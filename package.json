@@ -1,0 +1,24 @@
+{
+  "name": "kec-qa-automation",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Playwright 测试工程：AI助手 / 成果集市 / 成果推广（KEC 1.8.1）",
+  "type": "module",
+  "scripts": {
+    "test": "playwright test",
+    "test:api": "playwright test --project=api",
+    "test:ui": "playwright test --project=ui",
+    "test:smoke": "playwright test --grep @smoke",
+    "test:p0": "playwright test --grep @p0",
+    "report": "playwright show-report",
+    "probe:login": "node scripts/probe-login.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1",
+    "typescript": "^7.0.2"
+  },
+  "dependencies": {
+    "dotenv": "^18.0.10",
+    "mysql2": "^3.24.6"
+  }
+}

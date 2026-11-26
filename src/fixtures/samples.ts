@@ -1,0 +1,29 @@
+/** 已确认可用的测试样本（内网恢复后如有变更，只改这一处） */
+export const SAMPLES = {
+  /** 画像/漏斗/ROI 主样本：online，画像综合分 55（D·培育） */
+  main: { name: '新建研发项目333', id: '2121169382727864321' },
+  /** 有 10 条有效评价（含 1 条已删除），用于情感三档复核 */
+  rated: { name: '测试三首展示', id: '1983779096488710146' },
+  /** 第二样本，用于「多成果对比」类能力 */
+  second: { name: '验证采购清单关联22', id: '' },
+  /** 无评价样本，用于降级分支 */
+  noRating: { name: '新建研发项目333', id: '2121169382727864321' },
+  /** 不存在的成果名，用于「未找到」提示 */
+  absent: { name: '绝对不存在的成果名称XYZ', id: '' }
+}
+
+export const PROMPTS = {
+  portrait: (name: string) => `给《${name}》出一份价值画像（成熟度 / 需求热度 / 竞争力 / 综合评分）`,
+  roi: (name: string) => `测算《${name}》的ROI、投资回收期与节约成本（含节约人工、提效）`,
+  roiCompare: (a: string, b: string) => `对比《${a}》和《${b}》的经济效益`,
+  potential: (name: string) => `《${name}》还能拓展到哪些新场景 / 新行业，潜力评级如何、依据是什么`,
+  funnel: (name: string) => `诊断《${name}》的转化漏斗，瓶颈在哪一阶段、如何优化`,
+  review: () => `复盘本期推广活动各渠道的曝光、点击、对接与ROI`,
+  sentiment: (name: string) => `分析《${name}》的好评 / 中评 / 差评占比与差评关键词`,
+  retention: () => `查看平台高价值用户画像与流失风险，给出留存建议`,
+  brief: (topic: string) => `出一份${topic}市场简报：技术趋势、需求热点、在库竞品、政策影响`,
+  report: () => `把刚才的分析生成报告并导出（PDF / Excel / Word），可套用模板并追加备注`,
+  duplication: (name: string) => `把这份材料与在库成果做智能查重，给出相似度与相似片段报告。材料名称：《${name}》`,
+  duplicationHistory: () => `查询本人（超管 / 运营管理员可查全平台）查重记录与通过率统计`,
+  knowledgeDraft: () => `上传素材（图片 / 文档 / 视频），帮我解析并生成一条成果草稿`
+}
