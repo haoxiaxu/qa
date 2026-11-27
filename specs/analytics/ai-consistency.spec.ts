@@ -4,7 +4,8 @@ import path from 'node:path'
 import { injectIdentity } from '../../src/fixtures/identity'
 import { Track } from '../../src/fixtures/analytics'
 import { gotoApp } from '../../src/fixtures/nav'
-import { clickFirstCard } from '../../src/fixtures/market'
+import { requireFirstCard } from '../../src/fixtures/market'
+import { blocked } from '../../src/fixtures/status'
 
 /**
  * AI 助手埋点 + 事件字典一致性 + 上报可靠性
@@ -60,13 +61,13 @@ test.beforeEach(async ({ page }) => {
 })
 
 test.describe('AI 助手埋点 @track', () => {
-  test('AI-01 发起提问上报 ai_ask_click @P0 @write', async ({ page }) => {
+  test('AIQ-01 发起提问上报 ai_ask_click @P0 @write', async ({ page }) => {
     test.skip(process.env.ALLOW_WRITE !== '1', '写操作未授权：AI 提问会写会话，置 ALLOW_WRITE=1 才执行')
     const track = new Track(page)
     await gotoApp(page, '/aiassitant')
 
     const box = page.getByPlaceholder('请描述您的需求，或点击上方卡片直接体验')
-    if (!(await box.count())) test.fixme(true, 'AI助手无输入框')
+    await expect(box, 'AI助手未渲染输入框').toBeVisible()
 
     await box.fill('埋点自动化验证提问')
     await page.locator('.entry-composer__send').click()
@@ -75,21 +76,21 @@ test.describe('AI 助手埋点 @track', () => {
     expect(ev.payload.properties.question_length).toBeGreaterThan(0)
   })
 
-  test('AI-02 点击 AI 推荐卡片上报 ai_rec_click @P1', async ({ page }) => {
+  test('AIQ-02 点击 AI 推荐卡片上报 ai_rec_click @P1', async ({ page }) => {
     const track = new Track(page)
     await gotoApp(page, '/aiassitant')
     await page.getByPlaceholder('请描述您的需求，或点击上方卡片直接体验').fill('推荐AI技术领域的成果')
     await page.locator('.entry-composer__send').click()
 
     const card = page.locator('[class*="outcome"], [class*="card"]').filter({ hasText: /成果|评分/ }).first()
-    if (!(await card.count())) test.fixme(true, '未出现 AI 推荐卡片')
+    if (!(await card.count())) blocked.missingSample('提问后未出现可点击推荐卡，可能是样本或模型输出问题')
 
     await card.click()
     const ev = await track.waitForEvent('ai_rec_click', 15000)
     expect(ev.payload.properties.outcome_id, '应带推荐成果ID').toMatch(/^\d+$/)
   })
 
-  test('AI-03 AI助手页上报 page-view @P2', async ({ page }) => {
+  test('AIQ-03 AI助手页上报 page-view @P2', async ({ page }) => {
     const track = new Track(page)
     await gotoApp(page, '/aiassitant')
 
@@ -190,7 +191,7 @@ test.describe('上报可靠性 @track', () => {
   test('RL-01 事件 id 唯一，不因重试重复上报 @P1', async ({ page }) => {
     const track = new Track(page)
     await gotoApp(page, '/achievementfair')
-    if (!(await clickFirstCard(page))) test.fixme(true, '列表无可点击成果卡片')
+    await requireFirstCard(page)
     await page.waitForTimeout(3000)
 
     const ids = track.events().map((e) => e.payload.event_id)

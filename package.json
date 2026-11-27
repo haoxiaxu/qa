@@ -9,7 +9,11 @@
     "test:api": "playwright test --project=api",
     "test:ui": "playwright test --project=ui",
     "test:smoke": "playwright test --grep @smoke",
-    "test:p0": "playwright test --grep @p0",
+    "test:p0": "playwright test --grep @P0",
+    "test:p1": "playwright test --grep @P1",
+    "test:batch": "node scripts/run-batch.mjs",
+    "check:evidence": "node scripts/check-evidence.mjs",
+    "check:traceability": "node scripts/check-traceability.mjs",
     "report": "playwright show-report",
     "probe:login": "node scripts/probe-login.mjs"
   },

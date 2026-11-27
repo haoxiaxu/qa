@@ -1,12 +1,13 @@
 import { test, expect } from '@playwright/test'
 import { injectIdentity } from '../../src/fixtures/identity'
 import { gotoApp } from '../../src/fixtures/nav'
+import { FIXTURES } from '../../src/fixtures/samples'
 
 /**
  * 三页面冒烟回归（10 条）：发版前 2 分钟内判断「页面开不了 / 按钮点不动 / 数据错位」
  * 定位全部复用已验证元素，不引入新猜测；单条失败即可判定该链路不可发版。
  */
-const STATIC_CARD = '【0525】测试成果集市1'
+const STATIC_CARD = FIXTURES.marketCardTitle
 
 test.beforeEach(async ({ page }) => {
   await injectIdentity(page)
@@ -62,7 +63,7 @@ test.describe('三页面冒烟 @smoke', () => {
   })
 
   test('SM-07 详情页主操作区渲染 @P0', async ({ page }) => {
-    await gotoApp(page, '/achievementfair/detail/1983779096488710146')
+    await gotoApp(page, FIXTURES.outcomeDetailPath)
     await expect(page.getByRole('button', { name: '我要应用' })).toBeVisible()
   })
 

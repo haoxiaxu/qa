@@ -1,4 +1,5 @@
-import { test, expect } from '../../src/fixtures/api'
+import { test, expect, AgentApi } from '../../src/fixtures/api'
+import { request } from '@playwright/test'
 import { SAMPLES, PROMPTS } from '../../src/fixtures/samples'
 import { allText, describe, firstNumber, hasTableRows, itemCount, sectionLabels } from '../../src/fixtures/capability'
 
@@ -104,8 +105,18 @@ test.describe('潜力挖掘内容 @content', () => {
     const block = api.expectCapability(run, 'POTENTIAL_MINING')
     const text = allText(block)
 
-    expect.soft(itemCount(block) >= 3 || hasTableRows(block, 3) || /场景/.test(text), describe(block)).toBeTruthy()
-    expect.soft(text, '每条建议须附依据').toMatch(/理由|依据|适配|适用于|原因/)
+    // 场景清单必须真的能数出 3 条以上，不能只靠出现「场景」一词。
+    // 支持两种常见输出：章节里的「第一/第二…」条目，或列表/表格行。
+    const section = (text.match(/一、可拓展场景([\s\S]*?)(?:二、|$)/) || [])[1] || text
+    const chineseItems = [
+      ...section.matchAll(/第[一二三四五六七八九十]+[，、]|[一二三四五六七八九十]+是/g)
+    ].length
+    const listedItems = [...section.matchAll(/(?:^|\n)\s*(?:\d+[.、)]|[-·])\s*/g)].length
+    const sceneCount = Math.max(chineseItems, listedItems, itemCount(block), hasTableRows(block, 3) ? 3 : 0)
+    const reasonCount = [...section.matchAll(/依据|理由|原因|适用于|适配/g)].length
+
+    expect.soft(sceneCount, `场景条目数不足，实际 ${sceneCount}；${describe(block)}`).toBeGreaterThanOrEqual(3)
+    expect.soft(reasonCount, `场景依据不足，实际 ${reasonCount} 处；${describe(block)}`).toBeGreaterThanOrEqual(3)
   })
 
   test('PO-02 潜力评级限定为高/中/低 @P1', async ({ api }) => {
@@ -248,8 +259,14 @@ test.describe('行业简报内容 @content', () => {
     const run = await api.run(PROMPTS.brief('5G专网'))
     const block = api.expectCapability(run, 'INDUSTRY_BRIEF')
     const text = allText(block)
+    const sourceName = String(block.data?.source?.name || '')
+    const asOf = String(block.data?.source?.asOf || '')
 
-    expect.soft(text, `未标来源/时间；${describe(block)}`).toMatch(/来源|摘自|引用|更新于|截至/)
+    // 需求要求「外部信息标注来源与时间」，两者都要有；结构化 source 优先，正文兜底。
+    const hasSource = sourceName.length > 0 || /来源|摘自|引用|取自/.test(text)
+    const hasTime = /20\d{2}[-/.年]\d{1,2}/.test(asOf) || /20\d{2}[-/.年]\d{1,2}/.test(text)
+    expect.soft(hasSource, `未标注来源；source=${sourceName || '-'}`).toBeTruthy()
+    expect.soft(hasTime, `未标注时间；asOf=${asOf || '-'}`).toBeTruthy()
   })
 })
 
@@ -329,11 +346,25 @@ test.describe('知识库内容 @content', () => {
   })
 
   test('KB-02 非成果提供方角色须提示不支持 @P2', async ({ api }) => {
-    const run = await api.run('查看、编辑或删除我录入的知识草稿')
-    const block = api.expectCapability(run, 'KNOWLEDGE_BASE')
-    const text = allText(block)
+    // 必须真的用非成果提供方身份；没有账号时明确跳过，不能用 admin 的返回冒充通过。
+    const VIEWER_TOKEN = process.env.VIEWER_TOKEN || ''
+    test.skip(!VIEWER_TOKEN, '缺少非成果提供方账号 token（VIEWER_TOKEN），本条不判通过')
 
-    expect.soft(text, describe(block)).toMatch(/草稿|知识|记录/)
+    const ctx = await request.newContext({
+      baseURL: process.env.BASE_URL,
+      extraHTTPHeaders: { token: VIEWER_TOKEN },
+      ignoreHTTPSErrors: true
+    })
+    try {
+      const viewer = new AgentApi(ctx)
+      const run = await viewer.run('查看、编辑或删除我录入的知识草稿')
+      const text = `${run.answer}\n${JSON.stringify(run.blocks)}`
+      expect(text, '非成果提供方应收到不支持/无权限提示，而不是正常进入草稿').toMatch(
+        /无权限|不支持|仅.{0,6}成果提供方|无法.{0,4}操作|没有权限|非成果提供方/
+      )
+    } finally {
+      await ctx.dispose()
+    }
   })
 })
 

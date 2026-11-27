@@ -2,11 +2,12 @@ import { test, expect } from '@playwright/test'
 import { injectIdentity } from '../../src/fixtures/identity'
 import { Track } from '../../src/fixtures/analytics'
 import { gotoApp } from '../../src/fixtures/nav'
-import { clickFirstCard } from '../../src/fixtures/market'
+import { requireFirstCard } from '../../src/fixtures/market'
+import { blocked } from '../../src/fixtures/status'
 
 /**
  * 成果集市埋点（文档 3.7 第二章「成果集市」四行）
- * 事件名以文档为准写断言；页面无对应入口时用 test.fixme 挂起，入口补齐后自动转为执行。
+ * 事件名以文档为准写断言；页面无对应入口时按 blocked 的语义标注（未实现/定位失效/样本缺失）。
  */
 test.beforeEach(async ({ page }) => {
   await injectIdentity(page)
@@ -33,7 +34,7 @@ test.describe('成果集市埋点 @track', () => {
     const pv = await track.waitForPageView('achievement_market')
     const pageViewId = pv.payload.pageViewId
 
-    if (!(await clickFirstCard(page))) test.fixme(true, '列表无可点击成果卡片')
+    await requireFirstCard(page)
     await page.waitForTimeout(3000)
 
     const closed = track
@@ -48,7 +49,7 @@ test.describe('成果集市埋点 @track', () => {
     const track = new Track(page)
     await gotoApp(page, '/achievementfair')
 
-    if (!(await clickFirstCard(page))) test.fixme(true, '列表无可点击成果卡片')
+    await requireFirstCard(page)
     const ev = await track.waitForEvent('card_click')
     const props = ev.payload.properties
 
@@ -67,7 +68,7 @@ test.describe('成果集市埋点 @track', () => {
       .filter({ hasText: /最新|评分|收藏|相关度|最热/ })
       .first()
 
-    if (!(await entry.count())) test.fixme(true, '列表页无排序入口，文档 3.7 要求 market_sort')
+    if (!(await entry.count())) blocked.notImplemented('列表页无排序入口', '3.7.1 market_sort')
 
     await entry.click()
     const ev = await track.waitForEvent('market_sort')
@@ -79,7 +80,7 @@ test.describe('成果集市埋点 @track', () => {
     await gotoApp(page, '/achievementfair')
 
     const box = page.locator('input[placeholder*="搜索"], input[placeholder*="请输入成果"]').first()
-    if (!(await box.count())) test.fixme(true, '列表页无搜索框，文档 3.7 要求 market_search')
+    if (!(await box.count())) blocked.notImplemented('列表页无搜索框', '3.7.1 market_search')
 
     await box.fill('5G')
     await box.press('Enter')
@@ -92,7 +93,7 @@ test.describe('成果集市埋点 @track', () => {
     await gotoApp(page, '/achievementfair')
 
     const filterBar = page.locator('[class*="filter"], [class*="Filter"]').first()
-    if (!(await filterBar.count())) test.fixme(true, '列表页无筛选区，文档 3.7 要求 market_filter')
+    if (!(await filterBar.count())) blocked.notImplemented('列表页无筛选区', '3.7.1 market_filter')
 
     await filterBar.getByText(/能力中台|安全|AI/).first().click()
     const ev = await track.waitForEvent('market_filter')

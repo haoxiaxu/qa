@@ -1,6 +1,8 @@
 import { test, expect } from '@playwright/test'
 import { injectIdentity } from '../../src/fixtures/identity'
 import { Track } from '../../src/fixtures/analytics'
+import { blocked } from '../../src/fixtures/status'
+import { FIXTURES } from '../../src/fixtures/samples'
 
 /**
  * 「我要应用」意向确认与分流（需求 3.3.1）
@@ -20,8 +22,8 @@ import { Track } from '../../src/fixtures/analytics'
  *    成功后按返回类型 push 到对应路由；FR-03/04 需断言“接口成功 + 落地路由”，且属写操作。
  * 4) 埋点为两条：outcome_introduce_click（点击按钮）、outcome_intent_dialog_click（弹窗内确认/取消）。
  */
-const DETAIL = '/achievementfair/detail/1983779096488710146'
-const OUTCOME_ID = '1983779096488710146'
+const DETAIL = FIXTURES.outcomeDetailPath
+const OUTCOME_ID = FIXTURES.outcomeId
 
 test.beforeEach(async ({ page }) => {
   await injectIdentity(page)
@@ -69,10 +71,9 @@ test.describe('我要应用分流 @routing', () => {
   })
 
   test('FR-03 选「是」进入分公司自主成果转化模块 @P0', async ({ page }) => {
-    test.fixme(
-      true,
-      '不执行（需求方 2026-11-27 明确写操作不放行）。另需自主软件成果样本（crossCityChoice=true）才有「是·跨地市转化」选项。' +
-        '断言口径见下方注释，条件具备后去掉 fixme 即启用。'
+    blocked.outOfScope(
+      '写操作不放行（需求方 2026-11-27 明确），且缺 crossCityChoice=true 的自主软件成果样本',
+      '3.3.1'
     )
     // 校准后的断言口径（换样本后去掉 fixme 即可启用）：
     // const dialog = await openDetailAndClickApply(page)
@@ -86,9 +87,9 @@ test.describe('我要应用分流 @routing', () => {
   })
 
   test('FR-04 选「否」进入商机管理模块 @P0', async ({ page }) => {
-    test.fixme(
-      true,
-      '不执行（需求方 2026-11-27 明确写操作不放行）。另需自主软件成果样本；「否」分支同样要 POST 创建商机。'
+    blocked.outOfScope(
+      '写操作不放行（需求方 2026-11-27 明确），「否」分支同样要 POST 创建商机',
+      '3.3.1'
     )
     // 校准后：选「否 · 同地市/本地转化」→ 确定 → 断言创建成功 + 落地商机管理路由
     const dialog = await openDetailAndClickApply(page)
