@@ -1,9 +1,8 @@
 import { test, expect } from '@playwright/test'
 import { injectIdentity } from '../../src/fixtures/identity'
 import { Track } from '../../src/fixtures/analytics'
-import { gotoApp } from '../../src/fixtures/nav'
-import { requireFirstCard } from '../../src/fixtures/market'
 import { blocked } from '../../src/fixtures/status'
+import { MarketPage } from '../../src/pages'
 
 /**
  * 成果集市埋点（文档 3.7 第二章「成果集市」四行）
@@ -16,7 +15,7 @@ test.beforeEach(async ({ page }) => {
 test.describe('成果集市埋点 @track', () => {
   test('MK-01 进入列表页上报 page-view：pageKey/路径/会话/角色 @P0', async ({ page }) => {
     const track = new Track(page)
-    await gotoApp(page, '/achievementfair')
+    await new MarketPage(page).goto()
 
     const pv = await track.waitForPageView('achievement_market')
     const extra = pv.payload.extraInfo
@@ -30,11 +29,12 @@ test.describe('成果集市埋点 @track', () => {
 
   test('MK-02 离开列表页时同一 pageViewId 补发停留时长 @P1', async ({ page }) => {
     const track = new Track(page)
-    await gotoApp(page, '/achievementfair')
+    const market = new MarketPage(page)
+    await market.goto()
     const pv = await track.waitForPageView('achievement_market')
     const pageViewId = pv.payload.pageViewId
 
-    await requireFirstCard(page)
+    await market.requireFirstCard()
     await page.waitForTimeout(3000)
 
     const closed = track
@@ -47,9 +47,10 @@ test.describe('成果集市埋点 @track', () => {
 
   test('MK-03 点击成果卡片上报 card_click：成果ID/位置/序号 @P0', async ({ page }) => {
     const track = new Track(page)
-    await gotoApp(page, '/achievementfair')
+    const market = new MarketPage(page)
+    await market.goto()
 
-    await requireFirstCard(page)
+    await market.requireFirstCard()
     const ev = await track.waitForEvent('card_click')
     const props = ev.payload.properties
 
@@ -61,41 +62,37 @@ test.describe('成果集市埋点 @track', () => {
 
   test('MK-04 排序上报 market_sort @P1', async ({ page }) => {
     const track = new Track(page)
-    await gotoApp(page, '/achievementfair')
+    const market = new MarketPage(page)
+    await market.goto()
 
-    const entry = page
-      .locator('[class*="sort"], [class*="Sort"], [class*="order"]')
-      .filter({ hasText: /最新|评分|收藏|相关度|最热/ })
-      .first()
+    if (!(await market.sortEntry.count())) blocked.notImplemented('列表页无排序入口', '3.7.1 market_sort')
 
-    if (!(await entry.count())) blocked.notImplemented('列表页无排序入口', '3.7.1 market_sort')
-
-    await entry.click()
+    await market.sortEntry.click()
     const ev = await track.waitForEvent('market_sort')
     expect(ev.payload.properties).toHaveProperty('sort_rule')
   })
 
   test('MK-05 关键词搜索上报 market_search @P1', async ({ page }) => {
     const track = new Track(page)
-    await gotoApp(page, '/achievementfair')
+    const market = new MarketPage(page)
+    await market.goto()
 
-    const box = page.locator('input[placeholder*="搜索"], input[placeholder*="请输入成果"]').first()
-    if (!(await box.count())) blocked.notImplemented('列表页无搜索框', '3.7.1 market_search')
+    if (!(await market.searchBox.count())) blocked.notImplemented('列表页无搜索框', '3.7.1 market_search')
 
-    await box.fill('5G')
-    await box.press('Enter')
+    await market.searchBox.fill('5G')
+    await market.searchBox.press('Enter')
     const ev = await track.waitForEvent('market_search')
     expect(ev.payload.properties.keyword_length, '应上报关键词长度而非明文').toBeGreaterThan(0)
   })
 
   test('MK-06 条件筛选上报 market_filter @P1', async ({ page }) => {
     const track = new Track(page)
-    await gotoApp(page, '/achievementfair')
+    const market = new MarketPage(page)
+    await market.goto()
 
-    const filterBar = page.locator('[class*="filter"], [class*="Filter"]').first()
-    if (!(await filterBar.count())) blocked.notImplemented('列表页无筛选区', '3.7.1 market_filter')
+    if (!(await market.filterBar.count())) blocked.notImplemented('列表页无筛选区', '3.7.1 market_filter')
 
-    await filterBar.getByText(/能力中台|安全|AI/).first().click()
+    await market.filterBar.getByText(/能力中台|安全|AI/).first().click()
     const ev = await track.waitForEvent('market_filter')
     expect(ev.payload.properties.action).toBe('select')
   })

@@ -11,17 +11,38 @@ import { fileURLToPath } from 'node:url'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 
+function expectedTests() {
+  try {
+    const known = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs', 'known-failures.json'), 'utf8'))
+    return Number(known.expectedTests || 0)
+  } catch {
+    return 0
+  }
+}
+
 function latestBatchReport() {
   const runsDir = path.join(ROOT, 'reports', 'runs')
   if (!fs.existsSync(runsDir)) return null
-  const candidates = fs
+  const ids = fs
     .readdirSync(runsDir, { withFileTypes: true })
-    .filter((d) => d.isDirectory())
-    .map((d) => path.join(runsDir, d.name, 'results.json'))
-    .filter((p) => fs.existsSync(p))
-    .map((p) => ({ p, mtime: fs.statSync(p).mtimeMs }))
-    .sort((a, b) => b.mtime - a.mtime)
-  return candidates[0]?.p || null
+    .filter((d) => d.isDirectory() && /^\d{8}-\d{6}$/.test(d.name))
+    .map((d) => d.name)
+    .sort()
+    .reverse()
+  const min = expectedTests()
+  if (min) {
+    for (const id of ids) {
+      const manifestPath = path.join(runsDir, id, 'manifest.json')
+      if (!fs.existsSync(manifestPath)) continue
+      try {
+        const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'))
+        if (Number(manifest.discovered || 0) >= min) return path.join(runsDir, id, 'results.json')
+      } catch {
+        /* 跳过损坏的批次 */
+      }
+    }
+  }
+  return ids.length ? path.join(runsDir, ids[0], 'results.json') : null
 }
 
 const target =

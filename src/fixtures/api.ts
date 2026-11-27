@@ -1,151 +1,23 @@
 import { test as base, expect, request, APIRequestContext } from '@playwright/test'
+import { KecApiClient } from '../clients/api-client'
+import type { ApiRole } from '../clients/api-client'
+import { roleToken, hasRole } from './roles'
 
-const BASE_URL = process.env.BASE_URL || 'http://192.168.100.153:8861'
-const TOKEN = process.env.TOKEN || ''
+export type { MessageBlock, RunResult } from '../clients/api-client'
+export { KecApiClient, KecApiClient as AgentApi } from '../clients/api-client'
 
-export interface MessageBlock {
-  blockId: string
-  kind: string
-  data: Record<string, any>
+function baseURL(): string {
+  return process.env.BASE_URL || 'http://192.168.100.153:8861'
 }
 
-export interface RunResult {
-  runId: string
-  conversationId: string
-  status: string
-  answer: string
-  blocks: MessageBlock[]
-  errorCode?: string
-  raw: any
-}
-
-const TERMINAL = ['COMPLETED', 'PARTIAL', 'FAILED', 'CANCELLED', 'UNKNOWN']
-
-/** 同一 prompt 在一次测试进程内只真正发一次，避免多条用例重复调 AI 把时长拉长 */
-const RUN_CACHE = new Map<string, RunResult>()
-
-export class AgentApi {
-  constructor(private ctx: APIRequestContext) {}
-
-  async get(path: string, params?: Record<string, any>) {
-    const resp = await this.ctx.get(path, { params, timeout: 40_000 })
-    const body = await resp.json()
-    return { status: resp.status(), body }
-  }
-
-  async post(path: string, data: any) {
-    const resp = await this.ctx.post(path, { data, timeout: 60_000 })
-    const body = await resp.json()
-    return { status: resp.status(), body }
-  }
-
-  /** 发起一次 AI 会话并轮询到终态 */
-  async run(
-    message: string,
-    options: {
-      taskKind?: string
-      parameters?: Record<string, any>
-      conversationId?: string | null
-      timeoutMs?: number
-      pollMs?: number
-    } = {}
-  ): Promise<RunResult> {
-    const { taskKind = 'chat', parameters = {}, conversationId = null, timeoutMs = 120_000, pollMs = 1500 } = options
-    const cacheKey = conversationId ? '' : `${taskKind}::${message}`
-    if (cacheKey) {
-      const hit = RUN_CACHE.get(cacheKey)
-      if (hit) return hit
-    }
-    const payload: Record<string, any> = {
-      clientRequestId: crypto.randomUUID(),
-      conversationType: 'base_chat',
-      taskKind,
-      message,
-      parameters,
-      inputArtifactIds: []
-    }
-    if (conversationId) payload.conversationId = conversationId
-
-    const created = await this.post('/api/sys/aichat/runs', payload)
-    if (created.body?.code !== 0) {
-      throw new Error(`创建 run 失败: ${JSON.stringify(created.body).slice(0, 300)}`)
-    }
-    const runId: string = created.body.data.runId
-    const deadline = Date.now() + timeoutMs
-
-    while (Date.now() < deadline) {
-      await new Promise((r) => setTimeout(r, pollMs))
-      const snap = await this.get(`/api/sys/aichat/runs/${encodeURIComponent(runId)}`)
-      const d = snap.body?.data
-      if (!d) continue
-      if (TERMINAL.includes(d.status)) {
-        const result = d.result || {}
-        const value: RunResult = {
-          runId,
-          conversationId: d.conversationId,
-          status: d.status,
-          answer: result.answer || '',
-          blocks: result.blocks || [],
-          errorCode: d.errorCode,
-          raw: d
-        }
-        if (cacheKey) RUN_CACHE.set(cacheKey, value)
-        return value
-      }
-    }
-    throw new Error(`run ${runId} 在 ${timeoutMs}ms 内未进入终态`)
-  }
-
-  /** 取附加能力 block；不存在时返回 undefined */
-  feature(run: RunResult) {
-    return run.blocks.find((b) => b.kind === 'additional_feature')
-  }
-
-  /** 断言命中了指定能力码，并返回该 block */
-  expectCapability(run: RunResult, code: string) {
-    expect(['COMPLETED', 'PARTIAL'], `run 状态(错误码: ${run.errorCode || '-'})`).toContain(run.status)
-    const block = this.feature(run)
-    expect(block, `未命中附加能力，实际 blocks: ${run.blocks.map((b) => b.kind).join(',')}`).toBeTruthy()
-    expect(block!.data.capability).toBe(code)
-    return block!
-  }
-
-  /** 断言没有命中任何附加能力（用于"同义改写不触发"） */
-  expectNoCapability(run: RunResult) {
-    const block = this.feature(run)
-    expect(block, `不应命中附加能力，实际命中 ${block?.data?.capability}`).toBeFalsy()
-  }
-
-  /** sections 里按 label 取 value */
-  sectionValue(block: MessageBlock, label: string): string | undefined {
-    const sections = block.data?.sections
-    if (!Array.isArray(sections)) return undefined
-    const hit = sections.find((s: any) => s?.label === label)
-    return hit?.value
-  }
-
-  /**
-   * 结构化断言：同一能力在不同查询下 renderType 可能不同（kv / table / text），
-   * 因此只校验类型存在，并按类型校验对应数据体。
-   */
-  expectStructured(block: MessageBlock) {
-    const renderType = block.data?.renderType
-    expect(typeof renderType, '缺少 renderType').toBe('string')
-    if (renderType === 'kv') {
-      expect(Array.isArray(block.data.sections), 'kv 类型缺少 sections').toBe(true)
-      expect(block.data.sections.length, 'kv 类型 sections 为空').toBeGreaterThan(0)
-    }
-    if (renderType === 'table') {
-      expect(Array.isArray(block.data.table?.rows), 'table 类型缺少 rows').toBe(true)
-      expect(block.data.table.rows.length, 'table 类型 rows 为空').toBeGreaterThan(0)
-    }
-    if (renderType === 'list') {
-      expect(Array.isArray(block.data.items) || Array.isArray(block.data.list), 'list 类型缺少 items').toBe(true)
-    }
-    if (renderType === 'text') {
-      expect(String(block.data.summary || '').length, 'text 类型 summary 为空').toBeGreaterThan(0)
-    }
-  }
+async function createApi(role: ApiRole): Promise<{ ctx: APIRequestContext; api: KecApiClient }> {
+  const token = roleToken(role)
+  const ctx = await request.newContext({
+    baseURL: baseURL(),
+    extraHTTPHeaders: token ? { token } : {},
+    ignoreHTTPSErrors: true
+  })
+  return { ctx, api: new KecApiClient(ctx, role) }
 }
 
 export interface DbClient {
@@ -153,16 +25,44 @@ export interface DbClient {
   scalar<T = any>(sql: string, params?: any[]): Promise<T>
 }
 
-const test = base.extend<{ api: AgentApi; db: DbClient }>({
-  api: async ({}, use) => {
-    const ctx = await request.newContext({
-      baseURL: BASE_URL,
-      extraHTTPHeaders: TOKEN ? { token: TOKEN } : {},
-      ignoreHTTPSErrors: true
-    })
-    const api = new AgentApi(ctx)
+type Fixtures = {
+  /** 默认 admin，保持既有 spec 的 api 用法不变 */
+  api: KecApiClient
+  adminApi: KecApiClient
+  providerApi: KecApiClient
+  viewerApi: KecApiClient
+  roles: { has: typeof hasRole; token: typeof roleToken }
+  db: DbClient
+}
+
+const test = base.extend<Fixtures>({
+  adminApi: async ({}, use) => {
+    const { ctx, api } = await createApi('admin')
     await use(api)
     await ctx.dispose()
+  },
+
+  // 默认角色别名：不重复创建 context
+  api: async ({ adminApi }, use) => {
+    await use(adminApi)
+  },
+
+  providerApi: async ({}, use, testInfo) => {
+    testInfo.skip(!hasRole('provider'), '缺少成果提供方账号 token（PROVIDER_TOKEN），本条不判通过')
+    const { ctx, api } = await createApi('provider')
+    await use(api)
+    await ctx.dispose()
+  },
+
+  viewerApi: async ({}, use, testInfo) => {
+    testInfo.skip(!hasRole('viewer'), '缺少非成果提供方账号 token（VIEWER_TOKEN），本条不判通过')
+    const { ctx, api } = await createApi('viewer')
+    await use(api)
+    await ctx.dispose()
+  },
+
+  roles: async ({}, use) => {
+    await use({ has: hasRole, token: roleToken })
   },
 
   db: async ({}, use) => {

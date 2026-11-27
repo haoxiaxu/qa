@@ -1,7 +1,7 @@
-import { test, expect } from '@playwright/test'
+import { test, expect } from '../../src/fixtures/api'
 import { injectIdentity } from '../../src/fixtures/identity'
-import { gotoApp } from '../../src/fixtures/nav'
 import { FIXTURES } from '../../src/fixtures/samples'
+import { AiAssistantPage, MarketPage, OutcomeDetailPage, PromotionPage } from '../../src/pages'
 
 /**
  * 三页面冒烟回归（10 条）：发版前 2 分钟内判断「页面开不了 / 按钮点不动 / 数据错位」
@@ -14,72 +14,67 @@ test.beforeEach(async ({ page }) => {
 })
 
 test.describe('三页面冒烟 @smoke', () => {
-  test('SM-01 登录态有效 @P0', async ({ request }) => {
-    const res = await request.get('/api/auth/getUserInfo')
-    expect(res.status(), 'getUserInfo 应 200').toBe(200)
-    const body = await res.json()
-    expect(body.code, '登录态应有效').toBe(0)
-    expect(body.data?.account, '应返回当前账号').toBeTruthy()
+  test('SM-01 登录态有效 @P0', async ({ api }) => {
+    const res = await api.auth.getUserInfo()
+    expect(res.status, 'getUserInfo 应 200').toBe(200)
+    expect(res.body.code, '登录态应有效').toBe(0)
+    expect(res.body.data?.account, '应返回当前账号').toBeTruthy()
   })
 
   test('SM-02 AI助手页可打开 @P0', async ({ page }) => {
-    await gotoApp(page, '/aiassitant')
+    const ai = new AiAssistantPage(page)
+    await ai.goto()
     await expect(page).toHaveTitle(/AI助手/)
-    await expect(page.getByPlaceholder('请描述您的需求，或点击上方卡片直接体验')).toBeVisible()
+    await expect(ai.composer).toBeVisible()
   })
 
   test('SM-03 三张能力卡可见 @P0', async ({ page }) => {
-    await gotoApp(page, '/aiassitant')
-    for (const name of ['成果查重', '智能数据分析', '图像生成']) {
-      await expect(page.getByRole('button', { name, exact: true })).toBeVisible()
-    }
+    const ai = new AiAssistantPage(page)
+    await ai.goto()
+    await ai.expectCards(['成果查重', '智能数据分析', '图像生成'])
   })
 
-  test('SM-04 能力列表接口正常 @P0', async ({ request }) => {
-    const res = await request.get('/api/sys/aichat/capabilities')
-    expect(res.status()).toBe(200)
-    const body = await res.json()
-    expect(body.code).toBe(0)
+  test('SM-04 能力列表接口正常 @P0', async ({ api }) => {
+    const res = await api.capabilities.list()
+    expect(res.status).toBe(200)
+    expect(res.body.code).toBe(0)
   })
 
   test('SM-05 集市页可打开且统计卡有数 @P0', async ({ page }) => {
-    await gotoApp(page, '/achievementfair')
+    const market = new MarketPage(page)
+    await market.goto()
     await expect(page).toHaveTitle(/成果集市/)
-
-    const text = await page.locator('body').innerText()
-    const m = /成果上架数\s*(\d+)/.exec(text)
-    expect(m, '统计卡未渲染「成果上架数」').toBeTruthy()
-    expect(Number(m![1]), '上架数不应为 0').toBeGreaterThan(0)
+    const count = await market.publishedCount()
+    expect(count, '统计卡未渲染「成果上架数」').toBeTruthy()
+    expect(count, '上架数不应为 0').toBeGreaterThan(0)
   })
 
   test('SM-06 集市卡片可进入详情 @P0', async ({ page }) => {
-    // 集市卡片是整屏轮播，只有 is-active 那张在视口内；跳转绑在卡片标题 .title1 上
-    await page.goto('/achievementfair', { waitUntil: 'domcontentloaded' })
-    const title = page.locator('.el-carousel__item.is-active .title1').first()
-    await expect(title).toBeVisible({ timeout: 20_000 })
-    await title.click()
-
+    const market = new MarketPage(page)
+    await market.goto()
+    await market.requireFirstCard()
     await expect(page).toHaveURL(/achievementfair\/detail|achievementFair\/detail/i, { timeout: 15_000 })
   })
 
   test('SM-07 详情页主操作区渲染 @P0', async ({ page }) => {
-    await gotoApp(page, FIXTURES.outcomeDetailPath)
-    await expect(page.getByRole('button', { name: '我要应用' })).toBeVisible()
+    const detail = new OutcomeDetailPage(page)
+    await detail.goto(FIXTURES.outcomeDetailPath)
+    await expect(detail.applyButton).toBeVisible()
   })
 
   test('SM-08 推广页可打开且活动非空 @P0', async ({ page }) => {
-    // 推广页有持续轮询，networkidle 常等不到；用 domcontentloaded + 显式等元素
-    await page.goto('/promotionManage', { waitUntil: 'domcontentloaded' })
+    const promotion = new PromotionPage(page)
+    await promotion.goto()
     await expect(page).toHaveTitle(/成果推广/, { timeout: 20_000 })
-
-    await expect(page.locator('body')).toContainText(/活动宣传数|总浏览量/, { timeout: 20_000 })
-    expect(await page.getByRole('button', { name: '进入活动' }).count(), '无活动可进入').toBeGreaterThan(0)
+    await expect(promotion.body).toContainText(/活动宣传数|总浏览量/, { timeout: 20_000 })
+    expect(await promotion.activityCount(), '无活动可进入').toBeGreaterThan(0)
   })
 
   test('SM-09 活动可进入详情 @P0', async ({ page }) => {
-    await page.goto('/promotionManage', { waitUntil: 'domcontentloaded' })
-    await expect(page.getByRole('button', { name: '进入活动' }).first()).toBeVisible({ timeout: 20_000 })
-    await page.getByRole('button', { name: '进入活动' }).first().click()
+    const promotion = new PromotionPage(page)
+    await promotion.goto()
+    await expect(promotion.enterActivityButtons.first()).toBeVisible({ timeout: 20_000 })
+    await promotion.openFirstActivity()
     await expect(page).toHaveURL(/promotionManage\/detail|promotionmanage\/detail/i, { timeout: 15_000 })
   })
 
@@ -93,9 +88,9 @@ test.describe('三页面冒烟 @smoke', () => {
       if (m.type() === 'error') errs.push(m.text().slice(0, 160))
     })
 
-    for (const path of ['/aiassitant', '/achievementfair', '/promotionManage']) {
-      await gotoApp(page, path)
-    }
+    await new AiAssistantPage(page).goto()
+    await new MarketPage(page).goto()
+    await new PromotionPage(page).goto()
 
     expect(bad, `失败接口:\n${bad.join('\n')}`).toHaveLength(0)
     expect(errs, `控制台错误:\n${errs.join('\n')}`).toHaveLength(0)

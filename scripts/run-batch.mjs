@@ -73,7 +73,10 @@ function gitCommit() {
 
 const startedAt = new Date().toISOString()
 const npx = process.platform === 'win32' ? 'npx.cmd' : 'npx'
-const args = ['playwright', 'test', ...process.argv.slice(2)]
+const rawArgs = process.argv.slice(2)
+const gateEnabled = rawArgs.includes('--gate')
+const playwrightArgs = rawArgs.filter((a) => a !== '--gate')
+const args = ['playwright', 'test', ...playwrightArgs]
 // Windows 下必须走 shell 才能找到 npx.cmd；参数逐个加引号，避免 --grep 里的 | 被当成管道。
 const command = [npx, ...args.map((a) => JSON.stringify(a))].join(' ')
 const child = spawnSync(command, {
@@ -99,7 +102,8 @@ if (fs.existsSync(RESULTS)) {
     accounted: evidence.accounted,
     attachments: { total: evidence.attachments.length, missing: evidence.missing.length },
     missingAttachments: evidence.missing,
-    exitCode: child.status
+    exitCode: child.status,
+    gateEnabled
   }
   fs.mkdirSync(REPORT_DIR, { recursive: true })
   fs.writeFileSync(path.join(REPORT_DIR, 'manifest.json'), JSON.stringify(manifest, null, 2), 'utf8')
@@ -123,4 +127,15 @@ if (fs.existsSync(RESULTS)) {
   process.exit(child.status || 1)
 }
 
-process.exit(child.status || 0)
+let gateStatus = 0
+if (gateEnabled) {
+  console.log('\n[gate] 执行发布门禁...')
+  const gate = spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'release-gate.mjs'), '--run', RUN_ID], {
+    cwd: ROOT,
+    stdio: 'inherit'
+  })
+  gateStatus = gate.status ?? 1
+}
+
+// 开闸时以门禁结论为准：允许清单内的已知失败，但不能放过新增红。
+process.exit(gateEnabled ? gateStatus : (child.status || 0))

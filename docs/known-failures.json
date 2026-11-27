@@ -1,0 +1,24 @@
+{
+  "baselineRunId": "20261127-084217",
+  "updatedAt": "2026-11-27",
+  "expectedTests": 102,
+  "policy": "发布门禁只允许清单内的失败与跳过；出现新红、新跳、flaky、附件缺失或统计口径不一致即阻断。清单项到期后必须重新定性。",
+  "failures": [
+    { "id": "PC-04", "category": "product", "requirement": "3.1.3", "expires": "2026-12-31", "reason": "数据不足维度未标「数据不足」，分值来源待产品确认" },
+    { "id": "EC-01", "category": "product", "requirement": "3.1.4", "expires": "2026-12-31", "reason": "经济效益只返回台账表，无 ROI 与投资回收期" },
+    { "id": "EC-02", "category": "product", "requirement": "3.1.4", "expires": "2026-12-31", "reason": "节约成本与节约人工未分项列明" },
+    { "id": "EC-04", "category": "product", "requirement": "3.1.4", "expires": "2026-12-31", "reason": "无 ROI 数值可解析，随 EC-01" },
+    { "id": "PO-03", "category": "product", "requirement": "3.1.5", "expires": "2026-12-31", "reason": "预测/建议类内容未标「参考建议」" },
+    { "id": "PR-01", "category": "product", "requirement": "3.1.7", "expires": "2026-12-31", "reason": "曝光/点击/对接/成交四指标与页面触达/访问/互动口径不一致" },
+    { "id": "PR-03", "category": "product", "requirement": "3.1.7", "expires": "2026-12-31", "reason": "成本缺失渠道用「—」占位，无「不参与排名」说明" },
+    { "id": "SE-01", "category": "product", "requirement": "3.1.8", "expires": "2026-12-31", "reason": "口碑情感只给三档占比与总结，未提取差评关键词" },
+    { "id": "RB-01", "category": "product", "requirement": "3.1.11", "expires": "2026-12-31", "reason": "报告三格式导出偶发静默失败（3 次中 2 次无 downloads）" },
+    { "id": "RB-03", "category": "product", "requirement": "3.1.11", "expires": "2026-12-31", "reason": "柱状/折线/饼图/热力图能力未实现或上下文丢失" },
+    { "id": "DU-01", "category": "defect", "requirement": "3.1.12", "expires": "2026-12-15", "reason": "DEF-001 智能查重服务不可用" },
+    { "id": "DU-02", "category": "defect", "requirement": "3.1.12", "expires": "2026-12-15", "reason": "DEF-001 同 DU-01，导出格式无从验起" },
+    { "id": "KB-01", "category": "test", "requirement": "3.1.13", "expires": "2026-12-31", "reason": "用例未附素材，只验证到「未收到素材」降级提示" }
+  ],
+  "knownDefects": [
+    { "id": "AC-04", "defect": "DEF-002", "expires": "2026-12-15", "reason": "活动「换一批」点击后不上报 activity_refresh_click" }
+  ]
+}

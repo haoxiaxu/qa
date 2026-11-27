@@ -12,8 +12,10 @@
     "test:p0": "playwright test --grep @P0",
     "test:p1": "playwright test --grep @P1",
     "test:batch": "node scripts/run-batch.mjs",
+    "test:release": "node scripts/run-batch.mjs --gate --workers=1",
     "check:evidence": "node scripts/check-evidence.mjs",
     "check:traceability": "node scripts/check-traceability.mjs",
+    "gate:release": "node scripts/release-gate.mjs",
     "report": "playwright show-report",
     "probe:login": "node scripts/probe-login.mjs"
   },

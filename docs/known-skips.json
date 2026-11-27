@@ -1,0 +1,25 @@
+{
+  "baselineRunId": "20261127-084217",
+  "updatedAt": "2026-11-27",
+  "policy": "跳过项必须是清单内的已知缺口；新增跳过视为覆盖倒退，阻断发布。",
+  "skips": [
+    { "id": "KB-02", "category": "account", "reason": "缺非成果提供方账号 VIEWER_TOKEN" },
+    { "id": "FR-03", "category": "out-of-scope", "reason": "写操作不放行，且缺自主软件成果样本" },
+    { "id": "FR-04", "category": "out-of-scope", "reason": "写操作不放行" },
+    { "id": "AIQ-01", "category": "write-guard", "reason": "AI 提问会写会话，未授权 ALLOW_WRITE=1" },
+    { "id": "AIQ-02", "category": "sample", "reason": "提问后未出现可点击推荐卡" },
+    { "id": "DT-03", "category": "locator", "reason": "详情页收藏入口定位未命中" },
+    { "id": "DT-05", "category": "not-implemented", "reason": "详情页联系人入口未实现" },
+    { "id": "DT-06", "category": "not-implemented", "reason": "详情页资料下载入口未实现" },
+    { "id": "AC-02", "category": "locator", "reason": "活动页点赞入口未命中" },
+    { "id": "AC-03", "category": "locator", "reason": "活动页点踩入口未命中" },
+    { "id": "AC-05", "category": "write-guard", "reason": "发表评论属写操作，未授权 ALLOW_WRITE=1" },
+    { "id": "AC-06", "category": "not-implemented", "reason": "活动页评论展开入口未实现" },
+    { "id": "AC-07", "category": "not-implemented", "reason": "活动页申报入口未实现" },
+    { "id": "AC-08", "category": "not-implemented", "reason": "活动页评价入口未实现" },
+    { "id": "AC-09", "category": "not-implemented", "reason": "活动页侧边入口定义待产品确认" },
+    { "id": "MK-04", "category": "not-implemented", "reason": "列表页无排序入口" },
+    { "id": "MK-05", "category": "not-implemented", "reason": "列表页无搜索框" },
+    { "id": "MK-06", "category": "not-implemented", "reason": "列表页无筛选区" }
+  ]
+}

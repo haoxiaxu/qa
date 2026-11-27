@@ -3,6 +3,7 @@ import { injectIdentity } from '../../src/fixtures/identity'
 import { Track } from '../../src/fixtures/analytics'
 import { blocked } from '../../src/fixtures/status'
 import { FIXTURES } from '../../src/fixtures/samples'
+import { OutcomeDetailPage } from '../../src/pages'
 
 /**
  * 「我要应用」意向确认与分流（需求 3.3.1）
@@ -22,29 +23,16 @@ import { FIXTURES } from '../../src/fixtures/samples'
  *    成功后按返回类型 push 到对应路由；FR-03/04 需断言“接口成功 + 落地路由”，且属写操作。
  * 4) 埋点为两条：outcome_introduce_click（点击按钮）、outcome_intent_dialog_click（弹窗内确认/取消）。
  */
-const DETAIL = FIXTURES.outcomeDetailPath
 const OUTCOME_ID = FIXTURES.outcomeId
 
 test.beforeEach(async ({ page }) => {
   await injectIdentity(page)
 })
 
-/**
- * 打开详情并点击「我要应用」。
- * 校准：详情页有持续轮询，networkidle 永不静默（实测 40s 超时），改用 domcontentloaded + 显式等按钮。
- */
-async function openDetailAndClickApply(page: import('@playwright/test').Page) {
-  await page.goto(DETAIL, { waitUntil: 'domcontentloaded' })
-  const btn = page.getByRole('button', { name: '我要应用' })
-  await expect(btn, '详情页未渲染「我要应用」入口').toBeVisible({ timeout: 20_000 })
-  await btn.click()
-  await expect(page.locator('.view-quote-dialog'), '点击后未弹出意向确认弹窗').toBeVisible({ timeout: 8_000 })
-  return page.locator('.view-quote-dialog')
-}
-
 test.describe('我要应用分流 @routing', () => {
   test('FR-01 点击「我要应用」弹出意向确认弹窗 @P0', async ({ page }) => {
-    const dialog = await openDetailAndClickApply(page)
+    const detail = new OutcomeDetailPage(page)
+    const dialog = await detail.openApplyDialog()
 
     await expect(dialog.locator('.view-quote-title'), '弹窗标题').toHaveText('提 示')
     await expect(dialog.locator('.view-quote-message'), '弹窗正文应说明申请结果').toContainText(/成果引入申请/)
@@ -54,7 +42,8 @@ test.describe('我要应用分流 @routing', () => {
   })
 
   test('FR-02 弹窗文案含意向去向与确认/取消操作 @P0', async ({ page }) => {
-    const dialog = await openDetailAndClickApply(page)
+    const detail = new OutcomeDetailPage(page)
+    const dialog = await detail.openApplyDialog()
 
     // 需求 3.3.1 的「是/否」仅存在于自主软件成果的跨地市分支；本样本为普通成果，
     // 可验证的是「去向说明 + 确认/取消」这一层，已核到正文含「储备商机」且两个按钮齐备。
@@ -76,13 +65,14 @@ test.describe('我要应用分流 @routing', () => {
       '3.3.1'
     )
     // 校准后的断言口径（换样本后去掉 fixme 即可启用）：
-    // const dialog = await openDetailAndClickApply(page)
+    // const dialog = await detail.openApplyDialog()
     // await dialog.getByRole('radio', { name: /是 · 跨地市转化/ }).click()
     // const created = page.waitForResponse((r) => r.url().includes('/addBusinessOpportunity') && r.status() === 200)
     // await dialog.getByRole('button', { name: /确\s*定/ }).click()
     // expect((await (await created).json()).code, '创建商机接口应成功').toBe(0)
     // await expect(page).toHaveURL(/transform|autonomous|branch|subcompany/, { timeout: 10_000 })
-    const dialog = await openDetailAndClickApply(page)
+    const detail = new OutcomeDetailPage(page)
+    const dialog = await detail.openApplyDialog()
     await dialog.getByRole('radio', { name: /是/ }).click()
   })
 
@@ -92,12 +82,14 @@ test.describe('我要应用分流 @routing', () => {
       '3.3.1'
     )
     // 校准后：选「否 · 同地市/本地转化」→ 确定 → 断言创建成功 + 落地商机管理路由
-    const dialog = await openDetailAndClickApply(page)
+    const detail = new OutcomeDetailPage(page)
+    const dialog = await detail.openApplyDialog()
     await dialog.getByRole('radio', { name: /否/ }).click()
   })
 
   test('FR-05 取消后弹窗关闭且不跳转 @P1', async ({ page }) => {
-    const dialog = await openDetailAndClickApply(page)
+    const detail = new OutcomeDetailPage(page)
+    const dialog = await detail.openApplyDialog()
     await dialog.getByRole('button', { name: /取\s*消/ }).click()
 
     await expect(dialog, '取消后弹窗应关闭').toBeHidden({ timeout: 5_000 })
@@ -106,7 +98,8 @@ test.describe('我要应用分流 @routing', () => {
 
   test('FR-06 点击「我要应用」与弹窗操作上报意向埋点 @P0', async ({ page }) => {
     const track = new Track(page)
-    const dialog = await openDetailAndClickApply(page)
+    const detail = new OutcomeDetailPage(page)
+    const dialog = await detail.openApplyDialog()
 
     // 1) 点击按钮即发 outcome_introduce_click，带 outcome_id / entry_name
     const click = await track.waitForEvent('outcome_introduce_click')

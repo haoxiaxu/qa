@@ -1,6 +1,6 @@
 import { test, expect } from '../../src/fixtures/api'
 import { shot, saveBody } from './evidence'
-import { gotoApp } from '../../src/fixtures/nav'
+import { AiAssistantPage, MarketPage, PromotionPage } from '../../src/pages'
 
 /**
  * 界面层用例：验证三页面可打开、关键元素可见、页面数据与接口/数据库一致、加载过程无异常接口
@@ -31,22 +31,21 @@ function watchPage(page: import('@playwright/test').Page) {
 }
 
 test.describe('三页面界面 @ui', () => {
-  test('UI-01 AI助手首页：入口与三张能力卡 @P0', async ({ page, request }) => {
+  test('UI-01 AI助手首页：入口与三张能力卡 @P0', async ({ page, api }) => {
     const { bad, errs } = watchPage(page)
+    const ai = new AiAssistantPage(page)
 
-    await gotoApp(page, '/aiassitant')
+    await ai.goto()
     await shot(page, 'UI-01', 1, '打开AI助手')
     await expect(page).toHaveTitle(/AI助手/)
 
-    await expect(page.getByPlaceholder('请描述您的需求，或点击上方卡片直接体验')).toBeVisible()
-    for (const name of ['成果查重', '智能数据分析', '图像生成']) {
-      await expect(page.getByRole('button', { name, exact: true })).toBeVisible()
-    }
-    await expect(page.locator('.entry-composer__send')).toBeVisible()
+    await expect(ai.composer).toBeVisible()
+    await ai.expectCards(['成果查重', '智能数据分析', '图像生成'])
+    await expect(ai.sendButton).toBeVisible()
 
-    const caps = await (await request.get('/api/sys/aichat/capabilities')).json()
-    expect(caps.code, '能力列表接口应成功').toBe(0)
-    expect(Array.isArray(caps.data) || typeof caps.data === 'object').toBeTruthy()
+    const caps = await api.capabilities.list()
+    expect(caps.body.code, '能力列表接口应成功').toBe(0)
+    expect(Array.isArray(caps.body.data) || typeof caps.body.data === 'object').toBeTruthy()
 
     await shot(page, 'UI-01', 2, '能力卡与输入区')
     await saveBody(page, 'UI-01', 'AI助手-页面文本')
@@ -54,27 +53,27 @@ test.describe('三页面界面 @ui', () => {
     expect(errs, `存在控制台错误:\n${errs.join('\n')}`).toHaveLength(0)
   })
 
-  test('UI-02 成果集市：上架数与接口、库三方一致 @P0', async ({ page, request, db }) => {
+  test('UI-02 成果集市：上架数与接口、库三方一致 @P0', async ({ page, api, db }) => {
     const { bad, errs } = watchPage(page)
+    const market = new MarketPage(page)
 
-    await gotoApp(page, '/achievementfair')
+    await market.goto()
     await shot(page, 'UI-02', 1, '打开成果集市')
     await expect(page).toHaveTitle(/成果集市/)
 
-    const text = await page.locator('body').innerText()
-    const uiNum = Number(/成果上架数\s*(\d+)/.exec(text)?.[1])
-
-    const apiRes = await (await request.get('/api/sys/homepage/queryNumber')).json()
-    expect(apiRes.code).toBe(0)
+    const uiNum = await market.publishedCount()
+    const apiRes = await api.homepage.queryNumber()
+    expect(apiRes.body.code).toBe(0)
 
     const dbNum = Number(
       await db.scalar(`SELECT COUNT(*) FROM sys_outcome WHERE status = 'online' AND del_flag = 0`)
     )
 
     expect(uiNum, '页面未取到「成果上架数」').toBeGreaterThan(0)
-    expect(uiNum, '页面与接口不一致').toBe(Number(apiRes.data.outcomePublishNumber))
+    expect(uiNum, '页面与接口不一致').toBe(Number(apiRes.body.data?.outcomePublishNumber))
     expect(uiNum, '页面与数据库不一致').toBe(dbNum)
 
+    const text = await market.pageText()
     expect(text, '集市未渲染成果卡片').toContain('所属组织')
     await shot(page, 'UI-02', 2, '统计区与成果卡片')
     await saveBody(page, 'UI-02', '集市-页面文本')
@@ -84,17 +83,16 @@ test.describe('三页面界面 @ui', () => {
 
   test('UI-03 成果推广：活动列表与统计区 @P0', async ({ page }) => {
     const { bad, errs } = watchPage(page)
+    const promotion = new PromotionPage(page)
 
-    await gotoApp(page, '/promotionManage')
+    await promotion.goto()
     await shot(page, 'UI-03', 1, '打开成果推广')
     await expect(page).toHaveTitle(/成果推广/)
 
-    const text = await page.locator('body').innerText()
+    const text = await promotion.pageText()
     expect(text, '推广页缺少统计区').toMatch(/活动宣传数/)
     expect(text, '推广页缺少浏览量统计').toMatch(/总浏览量/)
-
-    const enterBtns = page.getByRole('button', { name: '进入活动' })
-    expect(await enterBtns.count(), '推广页未渲染任何活动').toBeGreaterThan(0)
+    expect(await promotion.activityCount(), '推广页未渲染任何活动').toBeGreaterThan(0)
 
     await shot(page, 'UI-03', 2, '活动列表')
     await saveBody(page, 'UI-03', '推广-页面文本')

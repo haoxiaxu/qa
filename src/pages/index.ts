@@ -1,0 +1,6 @@
+export { BasePage } from './base.page'
+export { AiAssistantPage } from './ai-assistant.page'
+export { MarketPage } from './market.page'
+export { OutcomeDetailPage } from './outcome-detail.page'
+export { PromotionPage } from './promotion.page'
+export { ActivityDetailPage } from './activity-detail.page'

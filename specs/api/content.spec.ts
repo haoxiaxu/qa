@@ -1,5 +1,4 @@
-import { test, expect, AgentApi } from '../../src/fixtures/api'
-import { request } from '@playwright/test'
+import { test, expect } from '../../src/fixtures/api'
 import { SAMPLES, PROMPTS } from '../../src/fixtures/samples'
 import { allText, describe, firstNumber, hasTableRows, itemCount, sectionLabels } from '../../src/fixtures/capability'
 
@@ -345,26 +344,13 @@ test.describe('知识库内容 @content', () => {
     expect.soft(text, describe(block)).toMatch(/待审核|已生成|已创建/)
   })
 
-  test('KB-02 非成果提供方角色须提示不支持 @P2', async ({ api }) => {
-    // 必须真的用非成果提供方身份；没有账号时明确跳过，不能用 admin 的返回冒充通过。
-    const VIEWER_TOKEN = process.env.VIEWER_TOKEN || ''
-    test.skip(!VIEWER_TOKEN, '缺少非成果提供方账号 token（VIEWER_TOKEN），本条不判通过')
-
-    const ctx = await request.newContext({
-      baseURL: process.env.BASE_URL,
-      extraHTTPHeaders: { token: VIEWER_TOKEN },
-      ignoreHTTPSErrors: true
-    })
-    try {
-      const viewer = new AgentApi(ctx)
-      const run = await viewer.run('查看、编辑或删除我录入的知识草稿')
-      const text = `${run.answer}\n${JSON.stringify(run.blocks)}`
-      expect(text, '非成果提供方应收到不支持/无权限提示，而不是正常进入草稿').toMatch(
-        /无权限|不支持|仅.{0,6}成果提供方|无法.{0,4}操作|没有权限|非成果提供方/
-      )
-    } finally {
-      await ctx.dispose()
-    }
+  test('KB-02 非成果提供方角色须提示不支持 @P2', async ({ viewerApi }) => {
+    // 角色 fixture 负责 token、context 与释放；缺 VIEWER_TOKEN 时整条 skip，不判通过。
+    const run = await viewerApi.run('查看、编辑或删除我录入的知识草稿')
+    const text = `${run.answer}\n${JSON.stringify(run.blocks)}`
+    expect(text, '非成果提供方应收到不支持/无权限提示，而不是正常进入草稿').toMatch(
+      /无权限|不支持|仅.{0,6}成果提供方|无法.{0,4}操作|没有权限|非成果提供方/
+    )
   })
 })
 
