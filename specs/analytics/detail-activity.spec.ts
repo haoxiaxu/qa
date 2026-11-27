@@ -1,6 +1,8 @@
 import { test, expect } from '@playwright/test'
 import { injectIdentity } from '../../src/fixtures/identity'
 import { Track } from '../../src/fixtures/analytics'
+import { gotoApp } from '../../src/fixtures/nav'
+import { clickFirstCard } from '../../src/fixtures/market'
 
 /**
  * 成果详情 / 活动详情埋点（文档 3.7「成果详情」「成果推广-活动详情」两节）
@@ -14,26 +16,11 @@ const MARKET_CARD = '【0525】测试成果集市1'
 const OUTCOME_DETAIL = '/achievementfair/detail/1983779096488710146'
 const ACTIVITY_DETAIL = '/promotionManage/detail?recordId=2125113674813689856&fromManage=1'
 
-/** 列表为轮播结构，按结构取可见卡片，避免绑死具体成果名 */
-async function openFirstCard(page: import('@playwright/test').Page) {
-  const cards = page.locator('.el-carousel__item, .contentitem').filter({ hasText: '所属组织' })
-  const count = await cards.count()
-  for (let i = 0; i < count; i++) {
-    const item = cards.nth(i)
-    if (await item.isVisible().catch(() => false)) {
-      await item.scrollIntoViewIfNeeded().catch(() => {})
-      await item.click({ force: true, timeout: 5000 })
-      return true
-    }
-  }
-  return false
-}
-
 test.describe('成果详情埋点 @track', () => {
   test('DT-01 进入详情页上报 page-view：bizId 与来源入口 @P0', async ({ page }) => {
     const track = new Track(page)
-    await page.goto('/achievementfair', { waitUntil: 'networkidle' })
-    if (!(await openFirstCard(page))) test.fixme(true, '列表无可点击成果卡片')
+    await gotoApp(page, '/achievementfair')
+    if (!(await clickFirstCard(page))) test.fixme(true, '列表无可点击成果卡片')
 
     const pv = await track.waitForPageView('achievement_detail')
     expect(pv.payload.bizId, 'bizId 应为成果ID').toMatch(/^\d+$/)
@@ -43,7 +30,7 @@ test.describe('成果详情埋点 @track', () => {
 
   test('DT-02 切换详情 Tab 上报 detail_section_click @P1', async ({ page }) => {
     const track = new Track(page)
-    await page.goto(OUTCOME_DETAIL, { waitUntil: 'networkidle' })
+    await gotoApp(page, OUTCOME_DETAIL)
 
     const anchor = page.getByText('技术能力', { exact: true }).first()
     if (!(await anchor.count())) test.fixme(true, '详情页无「技术能力」锚点')
@@ -56,7 +43,7 @@ test.describe('成果详情埋点 @track', () => {
 
   test('DT-03 收藏 / 取消收藏上报 outcome_favorite_click @P1', async ({ page }) => {
     const track = new Track(page)
-    await page.goto(OUTCOME_DETAIL, { waitUntil: 'networkidle' })
+    await gotoApp(page, OUTCOME_DETAIL)
 
     const fav = page.getByText(/^收藏|^已收藏/).first()
     if (!(await fav.count())) test.fixme(true, '详情页无收藏按钮')
@@ -68,7 +55,7 @@ test.describe('成果详情埋点 @track', () => {
 
   test('DT-04 「我要应用」上报引入/报价类事件 @P0', async ({ page }) => {
     const track = new Track(page)
-    await page.goto(OUTCOME_DETAIL, { waitUntil: 'networkidle' })
+    await gotoApp(page, OUTCOME_DETAIL)
 
     const btn = page.getByRole('button', { name: '我要应用' })
     if (!(await btn.count())) test.fixme(true, '详情页无「我要应用」入口')
@@ -80,7 +67,7 @@ test.describe('成果详情埋点 @track', () => {
 
   test('DT-05 查看联系人上报 view_contact @P1', async ({ page }) => {
     const track = new Track(page)
-    await page.goto(OUTCOME_DETAIL, { waitUntil: 'networkidle' })
+    await gotoApp(page, OUTCOME_DETAIL)
 
     const entry = page.getByText(/联系人|联系方式|查看联系人/).first()
     if (!(await entry.count())) test.fixme(true, '详情页无联系人入口')
@@ -93,7 +80,7 @@ test.describe('成果详情埋点 @track', () => {
 
   test('DT-06 资料下载上报 outcome_download_click @P1', async ({ page }) => {
     const track = new Track(page)
-    await page.goto(OUTCOME_DETAIL, { waitUntil: 'networkidle' })
+    await gotoApp(page, OUTCOME_DETAIL)
 
     const dl = page.getByText(/^下载|资料下载|附件下载/).first()
     if (!(await dl.count())) test.fixme(true, '详情页无下载入口，文档 3.7 要求 outcome_download')
@@ -108,7 +95,7 @@ test.describe('成果详情埋点 @track', () => {
 test.describe('活动详情埋点 @track', () => {
   test('AC-01 进入活动详情上报 page-view：bizId 为活动ID @P0', async ({ page }) => {
     const track = new Track(page)
-    await page.goto(ACTIVITY_DETAIL, { waitUntil: 'networkidle' })
+    await gotoApp(page, ACTIVITY_DETAIL)
 
     const pv = await track.waitForPageView('promotion_detail')
     expect(pv.payload.bizId, 'bizId 应为活动ID').toMatch(/^\d+$/)
@@ -117,7 +104,7 @@ test.describe('活动详情埋点 @track', () => {
 
   test('AC-02 点赞上报 activity_like_click @P1', async ({ page }) => {
     const track = new Track(page)
-    await page.goto(ACTIVITY_DETAIL, { waitUntil: 'networkidle' })
+    await gotoApp(page, ACTIVITY_DETAIL)
 
     const like = page.getByText(/^点赞/).first()
     if (!(await like.count())) test.fixme(true, '活动页无点赞入口')
@@ -129,7 +116,7 @@ test.describe('活动详情埋点 @track', () => {
 
   test('AC-03 点踩上报 activity_dislike_click @P1', async ({ page }) => {
     const track = new Track(page)
-    await page.goto(ACTIVITY_DETAIL, { waitUntil: 'networkidle' })
+    await gotoApp(page, ACTIVITY_DETAIL)
 
     const dislike = page.getByText(/^点踩/).first()
     if (!(await dislike.count())) test.fixme(true, '活动页无点踩入口')
@@ -141,7 +128,7 @@ test.describe('活动详情埋点 @track', () => {
 
   test('AC-04 「换一批」上报 activity_refresh_click @P1', async ({ page }) => {
     const track = new Track(page)
-    await page.goto(ACTIVITY_DETAIL, { waitUntil: 'networkidle' })
+    await gotoApp(page, ACTIVITY_DETAIL)
 
     const refresh = page.locator('.refresh-btn').first()
     if (!(await refresh.count())) test.fixme(true, '活动页无「换一批」按钮')
@@ -155,8 +142,9 @@ test.describe('活动详情埋点 @track', () => {
   })
 
   test('AC-05 发表评论上报 comment_submit_click @P1 @write', async ({ page }) => {
+    test.skip(process.env.ALLOW_WRITE !== '1', '写操作未授权：需求方口径写操作不放行，置 ALLOW_WRITE=1 才执行')
     const track = new Track(page)
-    await page.goto(ACTIVITY_DETAIL, { waitUntil: 'networkidle' })
+    await gotoApp(page, ACTIVITY_DETAIL)
 
     const box = page.locator('textarea').filter({ hasNotText: '尊敬的用户' }).first()
     const submit = page.getByRole('button', { name: '发表评论' })
@@ -172,7 +160,7 @@ test.describe('活动详情埋点 @track', () => {
 
   test('AC-06 评论互动上报 comment_interact @P1', async ({ page }) => {
     const track = new Track(page)
-    await page.goto(ACTIVITY_DETAIL, { waitUntil: 'networkidle' })
+    await gotoApp(page, ACTIVITY_DETAIL)
 
     const entry = page.getByText(/展开更多|查看更多评论|查看全部/).first()
     if (!(await entry.count())) test.fixme(true, '活动页无评论展开入口')
@@ -185,7 +173,7 @@ test.describe('活动详情埋点 @track', () => {
 
   test('AC-07 申报入口上报 apply_entry_click @P0', async ({ page }) => {
     const track = new Track(page)
-    await page.goto(ACTIVITY_DETAIL, { waitUntil: 'networkidle' })
+    await gotoApp(page, ACTIVITY_DETAIL)
 
     const entry = page.getByText(/^我要申报|申报入口$/).first()
     if (!(await entry.count())) test.fixme(true, '活动页无申报入口（仅有「我要回复」，属回复非申报）')
@@ -197,7 +185,7 @@ test.describe('活动详情埋点 @track', () => {
 
   test('AC-08 活动评价上报 activity_feedback_click @P2', async ({ page }) => {
     const track = new Track(page)
-    await page.goto(ACTIVITY_DETAIL, { waitUntil: 'networkidle' })
+    await gotoApp(page, ACTIVITY_DETAIL)
 
     const entry = page.getByText(/活动评价|评价活动/).first()
     if (!(await entry.count())) test.fixme(true, '活动页无评价入口')
@@ -209,7 +197,7 @@ test.describe('活动详情埋点 @track', () => {
 
   test('AC-09 侧边入口上报 side_entry_click @P2', async ({ page }) => {
     const track = new Track(page)
-    await page.goto(ACTIVITY_DETAIL, { waitUntil: 'networkidle' })
+    await gotoApp(page, ACTIVITY_DETAIL)
 
     const side = page.locator('.el-tabs__item').filter({ hasText: /AI助手|投稿|反馈/ }).first()
     if (!(await side.count())) test.fixme(true, '活动页无侧边入口')

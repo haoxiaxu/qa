@@ -3,6 +3,8 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { injectIdentity } from '../../src/fixtures/identity'
 import { Track } from '../../src/fixtures/analytics'
+import { gotoApp } from '../../src/fixtures/nav'
+import { clickFirstCard } from '../../src/fixtures/market'
 
 /**
  * AI 助手埋点 + 事件字典一致性 + 上报可靠性
@@ -59,8 +61,9 @@ test.beforeEach(async ({ page }) => {
 
 test.describe('AI 助手埋点 @track', () => {
   test('AI-01 发起提问上报 ai_ask_click @P0 @write', async ({ page }) => {
+    test.skip(process.env.ALLOW_WRITE !== '1', '写操作未授权：AI 提问会写会话，置 ALLOW_WRITE=1 才执行')
     const track = new Track(page)
-    await page.goto('/aiassitant', { waitUntil: 'networkidle' })
+    await gotoApp(page, '/aiassitant')
 
     const box = page.getByPlaceholder('请描述您的需求，或点击上方卡片直接体验')
     if (!(await box.count())) test.fixme(true, 'AI助手无输入框')
@@ -74,7 +77,7 @@ test.describe('AI 助手埋点 @track', () => {
 
   test('AI-02 点击 AI 推荐卡片上报 ai_rec_click @P1', async ({ page }) => {
     const track = new Track(page)
-    await page.goto('/aiassitant', { waitUntil: 'networkidle' })
+    await gotoApp(page, '/aiassitant')
     await page.getByPlaceholder('请描述您的需求，或点击上方卡片直接体验').fill('推荐AI技术领域的成果')
     await page.locator('.entry-composer__send').click()
 
@@ -88,7 +91,7 @@ test.describe('AI 助手埋点 @track', () => {
 
   test('AI-03 AI助手页上报 page-view @P2', async ({ page }) => {
     const track = new Track(page)
-    await page.goto('/aiassitant', { waitUntil: 'networkidle' })
+    await gotoApp(page, '/aiassitant')
 
     const pv = await track.waitForPageViewMatch(/ai/i)
     expect(pv.payload.extraInfo.session_id).toBeTruthy()
@@ -186,19 +189,8 @@ test.describe('事件字典一致性 @static', () => {
 test.describe('上报可靠性 @track', () => {
   test('RL-01 事件 id 唯一，不因重试重复上报 @P1', async ({ page }) => {
     const track = new Track(page)
-    await page.goto('/achievementfair', { waitUntil: 'networkidle' })
-    const cards = page.locator('.el-carousel__item, .contentitem').filter({ hasText: '所属组织' })
-    const count = await cards.count()
-    let clicked = false
-    for (let i = 0; i < count; i++) {
-      if (await cards.nth(i).isVisible().catch(() => false)) {
-        await cards.nth(i).scrollIntoViewIfNeeded().catch(() => {})
-        await cards.nth(i).click({ force: true, timeout: 5000 })
-        clicked = true
-        break
-      }
-    }
-    if (!clicked) test.fixme(true, '列表无可点击成果卡片')
+    await gotoApp(page, '/achievementfair')
+    if (!(await clickFirstCard(page))) test.fixme(true, '列表无可点击成果卡片')
     await page.waitForTimeout(3000)
 
     const ids = track.events().map((e) => e.payload.event_id)

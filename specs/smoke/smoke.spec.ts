@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test'
 import { injectIdentity } from '../../src/fixtures/identity'
+import { gotoApp } from '../../src/fixtures/nav'
 
 /**
  * 三页面冒烟回归（10 条）：发版前 2 分钟内判断「页面开不了 / 按钮点不动 / 数据错位」
@@ -21,13 +22,13 @@ test.describe('三页面冒烟 @smoke', () => {
   })
 
   test('SM-02 AI助手页可打开 @P0', async ({ page }) => {
-    await page.goto('/aiassitant', { waitUntil: 'networkidle' })
+    await gotoApp(page, '/aiassitant')
     await expect(page).toHaveTitle(/AI助手/)
     await expect(page.getByPlaceholder('请描述您的需求，或点击上方卡片直接体验')).toBeVisible()
   })
 
   test('SM-03 三张能力卡可见 @P0', async ({ page }) => {
-    await page.goto('/aiassitant', { waitUntil: 'networkidle' })
+    await gotoApp(page, '/aiassitant')
     for (const name of ['成果查重', '智能数据分析', '图像生成']) {
       await expect(page.getByRole('button', { name, exact: true })).toBeVisible()
     }
@@ -41,7 +42,7 @@ test.describe('三页面冒烟 @smoke', () => {
   })
 
   test('SM-05 集市页可打开且统计卡有数 @P0', async ({ page }) => {
-    await page.goto('/achievementfair', { waitUntil: 'networkidle' })
+    await gotoApp(page, '/achievementfair')
     await expect(page).toHaveTitle(/成果集市/)
 
     const text = await page.locator('body').innerText()
@@ -61,7 +62,7 @@ test.describe('三页面冒烟 @smoke', () => {
   })
 
   test('SM-07 详情页主操作区渲染 @P0', async ({ page }) => {
-    await page.goto('/achievementfair/detail/1983779096488710146', { waitUntil: 'networkidle' })
+    await gotoApp(page, '/achievementfair/detail/1983779096488710146')
     await expect(page.getByRole('button', { name: '我要应用' })).toBeVisible()
   })
 
@@ -92,7 +93,7 @@ test.describe('三页面冒烟 @smoke', () => {
     })
 
     for (const path of ['/aiassitant', '/achievementfair', '/promotionManage']) {
-      await page.goto(path, { waitUntil: 'networkidle' })
+      await gotoApp(page, path)
     }
 
     expect(bad, `失败接口:\n${bad.join('\n')}`).toHaveLength(0)

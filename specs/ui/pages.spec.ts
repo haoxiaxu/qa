@@ -1,5 +1,6 @@
 import { test, expect } from '../../src/fixtures/api'
 import { shot, saveBody } from './evidence'
+import { gotoApp } from '../../src/fixtures/nav'
 
 /**
  * 界面层用例：验证三页面可打开、关键元素可见、页面数据与接口/数据库一致、加载过程无异常接口
@@ -33,7 +34,7 @@ test.describe('三页面界面 @ui', () => {
   test('UI-01 AI助手首页：入口与三张能力卡 @P0', async ({ page, request }) => {
     const { bad, errs } = watchPage(page)
 
-    await page.goto('/aiassitant', { waitUntil: 'networkidle' })
+    await gotoApp(page, '/aiassitant')
     await shot(page, 'UI-01', 1, '打开AI助手')
     await expect(page).toHaveTitle(/AI助手/)
 
@@ -56,7 +57,7 @@ test.describe('三页面界面 @ui', () => {
   test('UI-02 成果集市：上架数与接口、库三方一致 @P0', async ({ page, request, db }) => {
     const { bad, errs } = watchPage(page)
 
-    await page.goto('/achievementfair', { waitUntil: 'networkidle' })
+    await gotoApp(page, '/achievementfair')
     await shot(page, 'UI-02', 1, '打开成果集市')
     await expect(page).toHaveTitle(/成果集市/)
 
@@ -84,7 +85,7 @@ test.describe('三页面界面 @ui', () => {
   test('UI-03 成果推广：活动列表与统计区 @P0', async ({ page }) => {
     const { bad, errs } = watchPage(page)
 
-    await page.goto('/promotionManage', { waitUntil: 'networkidle' })
+    await gotoApp(page, '/promotionManage')
     await shot(page, 'UI-03', 1, '打开成果推广')
     await expect(page).toHaveTitle(/成果推广/)
 
