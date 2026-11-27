@@ -8,7 +8,7 @@ import { allText, describe, firstNumber, hasTableRows, itemCount, sectionLabels 
  * 策略：首条硬断言「能力被命中」，内容要素用 expect.soft，一次跑完能拿到完整缺口清单。
  * 注意：本文件在无内网时无法执行，字段名以语义正则匹配，首次跑后按实际结构微调。
  */
-test.describe.configure({ mode: 'serial' })
+// 独立模式：一条失败不阻断后续，一次跑完拿完整缺口清单（原 serial 模式会在首条失败后跳过全部）
 
 test.describe('价值画像内容 @content', () => {
   test('PC-01 四维分项与综合评分齐全 @P0', async ({ api }) => {

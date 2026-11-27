@@ -21,6 +21,9 @@ export interface RunResult {
 
 const TERMINAL = ['COMPLETED', 'PARTIAL', 'FAILED', 'CANCELLED', 'UNKNOWN']
 
+/** 同一 prompt 在一次测试进程内只真正发一次，避免多条用例重复调 AI 把时长拉长 */
+const RUN_CACHE = new Map<string, RunResult>()
+
 export class AgentApi {
   constructor(private ctx: APIRequestContext) {}
 
@@ -48,6 +51,11 @@ export class AgentApi {
     } = {}
   ): Promise<RunResult> {
     const { taskKind = 'chat', parameters = {}, conversationId = null, timeoutMs = 120_000, pollMs = 1500 } = options
+    const cacheKey = conversationId ? '' : `${taskKind}::${message}`
+    if (cacheKey) {
+      const hit = RUN_CACHE.get(cacheKey)
+      if (hit) return hit
+    }
     const payload: Record<string, any> = {
       clientRequestId: crypto.randomUUID(),
       conversationType: 'base_chat',
@@ -72,7 +80,7 @@ export class AgentApi {
       if (!d) continue
       if (TERMINAL.includes(d.status)) {
         const result = d.result || {}
-        return {
+        const value: RunResult = {
           runId,
           conversationId: d.conversationId,
           status: d.status,
@@ -81,6 +89,8 @@ export class AgentApi {
           errorCode: d.errorCode,
           raw: d
         }
+        if (cacheKey) RUN_CACHE.set(cacheKey, value)
+        return value
       }
     }
     throw new Error(`run ${runId} 在 ${timeoutMs}ms 内未进入终态`)

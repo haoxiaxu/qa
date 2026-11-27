@@ -51,21 +51,11 @@ test.describe('三页面冒烟 @smoke', () => {
   })
 
   test('SM-06 集市卡片可进入详情 @P0', async ({ page }) => {
-    await page.goto('/achievementfair', { waitUntil: 'networkidle' })
-
-    const cards = page.locator('.el-carousel__item, .contentitem').filter({ hasText: '所属组织' })
-    const count = await cards.count()
-    let clicked = false
-    for (let i = 0; i < count; i++) {
-      const item = cards.nth(i)
-      if (await item.isVisible().catch(() => false)) {
-        await item.scrollIntoViewIfNeeded().catch(() => {})
-        await item.click({ force: true, timeout: 5000 })
-        clicked = true
-        break
-      }
-    }
-    if (!clicked) test.fixme(true, '无可点击成果卡片')
+    // 集市卡片是整屏轮播，只有 is-active 那张在视口内；跳转绑在卡片标题 .title1 上
+    await page.goto('/achievementfair', { waitUntil: 'domcontentloaded' })
+    const title = page.locator('.el-carousel__item.is-active .title1').first()
+    await expect(title).toBeVisible({ timeout: 20_000 })
+    await title.click()
 
     await expect(page).toHaveURL(/achievementfair\/detail|achievementFair\/detail/i, { timeout: 15_000 })
   })
@@ -76,16 +66,17 @@ test.describe('三页面冒烟 @smoke', () => {
   })
 
   test('SM-08 推广页可打开且活动非空 @P0', async ({ page }) => {
-    await page.goto('/promotionManage', { waitUntil: 'networkidle' })
-    await expect(page).toHaveTitle(/成果推广/)
+    // 推广页有持续轮询，networkidle 常等不到；用 domcontentloaded + 显式等元素
+    await page.goto('/promotionManage', { waitUntil: 'domcontentloaded' })
+    await expect(page).toHaveTitle(/成果推广/, { timeout: 20_000 })
 
-    const text = await page.locator('body').innerText()
-    expect(text, '缺少统计区').toMatch(/活动宣传数|总浏览量/)
+    await expect(page.locator('body')).toContainText(/活动宣传数|总浏览量/, { timeout: 20_000 })
     expect(await page.getByRole('button', { name: '进入活动' }).count(), '无活动可进入').toBeGreaterThan(0)
   })
 
   test('SM-09 活动可进入详情 @P0', async ({ page }) => {
-    await page.goto('/promotionManage', { waitUntil: 'networkidle' })
+    await page.goto('/promotionManage', { waitUntil: 'domcontentloaded' })
+    await expect(page.getByRole('button', { name: '进入活动' }).first()).toBeVisible({ timeout: 20_000 })
     await page.getByRole('button', { name: '进入活动' }).first().click()
     await expect(page).toHaveURL(/promotionManage\/detail|promotionmanage\/detail/i, { timeout: 15_000 })
   })
