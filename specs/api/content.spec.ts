@@ -60,7 +60,7 @@ test.describe('价值画像内容 @content', () => {
 
 test.describe('经济效益内容 @content', () => {
   test('EC-01 ROI 与投资回收期均给出 @P0', async ({ api }) => {
-    const run = await api.run(PROMPTS.roi(SAMPLES.main.name))
+    const run = await api.run(PROMPTS.roi(SAMPLES.benefit.name))
     const block = api.expectCapability(run, 'ECONOMIC_BENEFIT')
     const text = allText(block)
 
@@ -69,7 +69,7 @@ test.describe('经济效益内容 @content', () => {
   })
 
   test('EC-02 节约成本与节约人工分项列明 @P0', async ({ api }) => {
-    const run = await api.run(PROMPTS.roi(SAMPLES.main.name))
+    const run = await api.run(PROMPTS.roi(SAMPLES.benefit.name))
     const block = api.expectCapability(run, 'ECONOMIC_BENEFIT')
     const text = allText(block)
 
@@ -88,7 +88,7 @@ test.describe('经济效益内容 @content', () => {
   })
 
   test('EC-04 ROI 数值可解析且不是占位符 @P1', async ({ api }) => {
-    const run = await api.run(PROMPTS.roi(SAMPLES.main.name))
+    const run = await api.run(PROMPTS.roi(SAMPLES.benefit.name))
     const block = api.expectCapability(run, 'ECONOMIC_BENEFIT')
     const text = allText(block)
     const roi = firstNumber(text, /ROI[^0-9\-]{0,12}(\d+(\.\d+)?)/)
@@ -255,13 +255,25 @@ test.describe('行业简报内容 @content', () => {
 
 test.describe('报告工作台内容 @content', () => {
   test('RB-01 支持 PDF/Excel/Word 三种格式 @P0', async ({ api }) => {
-    const run = await api.run(PROMPTS.report())
+    // 「刚才的分析」必须真在同一会话里存在：先做一次结构化分析（价值画像），再带 conversationId 请求导出
+    const seed = await api.run(PROMPTS.portrait(SAMPLES.main.name))
+    expect(seed.status, `前序分析未完成（${seed.status}），导出会退化为历史列表`).toBe('COMPLETED')
+    expect(seed.conversationId, '前序分析未返回 conversationId').toBeTruthy()
+    const run = await api.run(PROMPTS.report(), { conversationId: seed.conversationId })
     const block = api.expectCapability(run, 'REPORT_WORKBENCH')
     const text = allText(block)
 
     expect.soft(text, describe(block)).toMatch(/PDF/i)
     expect.soft(text, describe(block)).toMatch(/Excel|xlsx|表格/i)
     expect.soft(text, describe(block)).toMatch(/Word|docx|文档/i)
+    // 三种格式应落到真实下载链接：断言结构化 downloads，而不是正文回显
+    const downloads = block.data?.downloads || {}
+    expect.soft(Object.keys(downloads), `downloads=${JSON.stringify(downloads)}`).toEqual(
+      expect.arrayContaining(['docx', 'xlsx', 'pdf'])
+    )
+    for (const [fmt, url] of Object.entries(downloads)) {
+      expect.soft(String(url), `${fmt} 下载地址应为 http 链接`).toMatch(/^http/)
+    }
   })
 
   test('RB-02 分析历史可检索 @P0', async ({ api }) => {
@@ -273,11 +285,16 @@ test.describe('报告工作台内容 @content', () => {
   })
 
   test('RB-03 支持柱状/折线/饼图/热力图选型 @P1', async ({ api }) => {
-    const run = await api.run('把刚才的分析用柱状图展示')
-    const block = api.expectCapability(run, 'REPORT_WORKBENCH')
-    const text = allText(block)
-
-    expect.soft(text, describe(block)).toMatch(/柱状|折线|饼图|热力|图表/)
+    // 图表选型同样依赖「刚才的分析」：先在同一会话做价值画像，再要求用柱状图展示
+    const seed = await api.run(PROMPTS.portrait(SAMPLES.main.name))
+    const run = await api.run('把刚才的分析用柱状图展示', { conversationId: seed.conversationId })
+    const block = api.feature(run)
+    expect(
+      block?.data?.capability,
+      `实际状态 ${run.status}；answer=${String(run.answer).slice(0, 160)}`
+    ).toBe('REPORT_WORKBENCH')
+    const text = block ? allText(block) : run.answer
+    expect.soft(text, describe(block || { data: { summary: run.answer } })).toMatch(/柱状|折线|饼图|热力|图表/)
   })
 })
 

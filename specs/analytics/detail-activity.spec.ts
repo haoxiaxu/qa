@@ -45,10 +45,14 @@ test.describe('成果详情埋点 @track', () => {
     const track = new Track(page)
     await gotoApp(page, OUTCOME_DETAIL)
 
-    const fav = page.getByText(/^收藏|^已收藏/).first()
-    if (!(await fav.count())) test.fixme(true, '详情页无收藏按钮')
+    const fav = page
+      .locator('[class*="collect"], [class*="Collect"], [class*="favorite"], [class*="Favorite"]')
+      .first()
+    const favText = page.getByText(/收藏/).first()
+    if (!(await fav.count()) && !(await favText.count())) test.fixme(true, '详情页无收藏入口')
 
-    await fav.click()
+    const target = (await fav.count()) ? fav : favText
+    await target.click()
     const ev = await track.waitForEvent('outcome_favorite_click')
     expect(['favorite', 'cancel']).toContain(ev.payload.properties.action)
   })
@@ -131,6 +135,8 @@ test.describe('活动详情埋点 @track', () => {
     await gotoApp(page, ACTIVITY_DETAIL)
 
     const refresh = page.locator('.refresh-btn').first()
+    // 按钮由接口数据驱动渲染，先有界等待再计数，避免慢渲染被误判为「无入口」而挂起
+    await refresh.waitFor({ state: 'visible', timeout: 10_000 }).catch(() => {})
     if (!(await refresh.count())) test.fixme(true, '活动页无「换一批」按钮')
 
     // 已知缺陷：按钮存在但点击后未上报 activity_refresh_click（已用探针复现）
