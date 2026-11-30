@@ -2,13 +2,18 @@
  * 按批次执行并归档：每次运行一个独立 RUN_ID，结果、HTML 报告、trace/视频/截图都落在同一目录。
  *
  * 用法：
- *   node scripts/run-batch.mjs                 # 全量
- *   node scripts/run-batch.mjs --project=smoke # 透传 Playwright 参数
+ *   node scripts/run-batch.mjs                    # 全量
+ *   node scripts/run-batch.mjs --project=smoke    # 透传 Playwright 参数
+ *   node scripts/run-batch.mjs --grep @180        # 只跑 1.8.0 回归集（标签已可用）
+ *   node scripts/run-batch.mjs --version 1.8.0 --grep @180 --gate
+ *                                                 # 按版本选门禁清单：docs/known-{failures,skips}-1.8.0.json
  *
  * 归档结构：
  *   reports/runs/<RUN_ID>/results.json
  *   reports/runs/<RUN_ID>/html/
  *   reports/runs/<RUN_ID>/manifest.json
+ *   reports/runs/<RUN_ID>/cost.json     # 成本看板：条数/耗时/层级分布
+ *   reports/cost-trend.csv              # 累积趋势
  *   test-results/<RUN_ID>/...
  */
 import fs from 'node:fs'
@@ -74,8 +79,27 @@ function gitCommit() {
 const startedAt = new Date().toISOString()
 const npx = process.platform === 'win32' ? 'npx.cmd' : 'npx'
 const rawArgs = process.argv.slice(2)
-const gateEnabled = rawArgs.includes('--gate')
-const playwrightArgs = rawArgs.filter((a) => a !== '--gate')
+
+/** --version 是 run-batch 自己的参数（选门禁清单），不传给 Playwright */
+function takeVersion(argv) {
+  const out = []
+  let version = ''
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i]
+    if (a === '--version') {
+      version = String(argv[++i] || '')
+    } else if (a.startsWith('--version=')) {
+      version = a.slice('--version='.length)
+    } else {
+      out.push(a)
+    }
+  }
+  return { version, args: out }
+}
+
+const { version, args: afterVersion } = takeVersion(rawArgs)
+const gateEnabled = afterVersion.includes('--gate')
+const playwrightArgs = afterVersion.filter((a) => a !== '--gate')
 const args = ['playwright', 'test', ...playwrightArgs]
 // Windows 下必须走 shell 才能找到 npx.cmd；参数逐个加引号，避免 --grep 里的 | 被当成管道。
 const command = [npx, ...args.map((a) => JSON.stringify(a))].join(' ')
@@ -103,10 +127,12 @@ if (fs.existsSync(RESULTS)) {
     attachments: { total: evidence.attachments.length, missing: evidence.missing.length },
     missingAttachments: evidence.missing,
     exitCode: child.status,
-    gateEnabled
+    gateEnabled,
+    version: version || '1.8.1'
   }
   fs.mkdirSync(REPORT_DIR, { recursive: true })
   fs.writeFileSync(path.join(REPORT_DIR, 'manifest.json'), JSON.stringify(manifest, null, 2), 'utf8')
+  writeCost(evidence, manifest)
   console.log(`\n[archive] ${path.relative(ROOT, REPORT_DIR)}`)
   console.log(
     `[archive] discovered=${evidence.discovered} expected=${evidence.stats.expected || 0} ` +
@@ -127,10 +153,81 @@ if (fs.existsSync(RESULTS)) {
   process.exit(child.status || 1)
 }
 
+/**
+ * 成本看板：每次 run 落一份 cost.json，并追加到 reports/cost-trend.csv。
+ * 评估方案 §4.4 要求「没有趋势线的成本数字都是拍脑袋」，这里把单次与趋势都固化下来。
+ */
+function writeCost(evidence, manifest) {
+  const specs = []
+  walk(
+    evidence.data.suites,
+    () => {},
+    (spec) => specs.push(spec)
+  )
+
+  const caseCount = specs.length
+  const machineSeconds = Number((Number(evidence.stats.duration || 0) / 1000).toFixed(1))
+  const skippedRatio = caseCount ? Number((Number(evidence.stats.skipped || 0) / caseCount).toFixed(3)) : 0
+  const redRatio = caseCount ? Number((Number(evidence.stats.unexpected || 0) / caseCount).toFixed(3)) : 0
+
+  let totalMs = 0
+  let counted = 0
+  walk(
+    evidence.data.suites,
+    (result) => {
+      if (result.status && result.status !== 'skipped') {
+        totalMs += Number(result.duration || 0)
+        counted++
+      }
+    }
+  )
+
+  const cost = {
+    runId: manifest.runId,
+    version: version || '1.8.1',
+    caseCount,
+    machineSeconds,
+    machineMinutes: Number((machineSeconds / 60).toFixed(2)),
+    perCaseSeconds: counted ? Number((totalMs / counted / 1000).toFixed(2)) : 0,
+    executedCount: counted,
+    skippedRatio,
+    redRatio,
+    tagMix: {
+      p0: specs.filter((s) => (s.tags || []).includes('P0')).length,
+      p1: specs.filter((s) => (s.tags || []).includes('P1')).length,
+      p2: specs.filter((s) => (s.tags || []).includes('P2')).length,
+      tier: specs.filter((s) => (s.tags || []).some((t) => t.startsWith('tier'))).length,
+      v180: specs.filter((s) => (s.tags || []).includes('180')).length
+    },
+    producedAt: new Date().toISOString()
+  }
+
+  fs.writeFileSync(path.join(REPORT_DIR, 'cost.json'), JSON.stringify(cost, null, 2), 'utf8')
+
+  const trend = path.join(ROOT, 'reports', 'cost-trend.csv')
+  const header = 'runId,version,caseCount,machineSeconds,machineMinutes,perCaseSeconds,executedCount,skippedRatio,redRatio,p0,p1,tier,v180\n'
+  const row = [
+    cost.runId, cost.version, cost.caseCount, cost.machineSeconds, cost.machineMinutes,
+    cost.perCaseSeconds, cost.executedCount, cost.skippedRatio, cost.redRatio,
+    cost.tagMix.p0, cost.tagMix.p1, cost.tagMix.tier, cost.tagMix.v180
+  ].join(',')
+  if (!fs.existsSync(trend)) fs.writeFileSync(trend, header, 'utf8')
+  fs.appendFileSync(trend, row + '\n', 'utf8')
+
+  console.log(
+    `[cost] ${cost.caseCount} 条 / ${cost.machineSeconds}s / 单条均 ${cost.perCaseSeconds}s / ` +
+      `跳过率 ${(skippedRatio * 100).toFixed(1)}% / 红率 ${(redRatio * 100).toFixed(1)}%`
+  )
+}
+
 let gateStatus = 0
 if (gateEnabled) {
   console.log('\n[gate] 执行发布门禁...')
-  const gate = spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'release-gate.mjs'), '--run', RUN_ID], {
+  const gateArgs = [path.join(ROOT, 'scripts', 'release-gate.mjs'), '--run', RUN_ID]
+  if (version) {
+    gateArgs.push('--version', version)
+  }
+  const gate = spawnSync(process.execPath, gateArgs, {
     cwd: ROOT,
     stdio: 'inherit'
   })

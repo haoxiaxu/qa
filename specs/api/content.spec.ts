@@ -1,6 +1,8 @@
 import { test, expect } from '../../src/fixtures/api'
 import { SAMPLES, PROMPTS } from '../../src/fixtures/samples'
-import { allText, describe, firstNumber, hasTableRows, itemCount, sectionLabels } from '../../src/fixtures/capability'
+import { uploadMaterial } from '../../src/fixtures/material'
+import { duplicationBlock, expectDuplicationDownloads, expectTaskCode } from '../../src/fixtures/duplication'
+import { allText, describe, firstNumber, hasTableRows, itemCount, sectionLabels, sectionValue } from '../../src/fixtures/capability'
 
 /**
  * 能力内容级断言（第二批，30 条）
@@ -51,10 +53,31 @@ test.describe('价值画像内容 @content', () => {
   test('PC-04 数据不足的维度须标注而非臆造得分 @P1', async ({ api }) => {
     const run = await api.run(PROMPTS.portrait(SAMPLES.noRating.name))
     const block = api.expectCapability(run, 'OUTCOME_PORTRAIT')
-    const text = allText(block)
 
-    // 需求 3.1.3 补充说明：外部市场数据缺失的维度降级标注「数据不足」，不臆造得分
-    expect.soft(text, '应有降级标注（数据不足/暂无/无法评估）').toMatch(/数据不足|暂无|无法评估|无有效数据/)
+    // 需求 3.1.3 补充说明：外部市场数据缺失的维度降级标注「数据不足」，不臆造得分。
+    // 样本事实（库内已核实）：该成果 sys_outcome_evaluation 为 0 条，「用户评价」维度无任何数据。
+    // 拆成两条断言，避免「文案不对」被误报成「结构不对」：
+    //   PC-04 管形态——该维度必须存在、且不得给数字分；
+    //   PC-04b 管文案——必须出现可识别的降级措辞。
+    const reviewValue = sectionValue(block, /用户评价/)
+    expect(reviewValue, `画像缺「用户评价」维度；${describe(block)}`).toBeDefined()
+    if (reviewValue === undefined) return
+
+    expect(reviewValue, `「用户评价」无数据（库内 0 条）时不得给分，实际值：${reviewValue}`).not.toMatch(/\d+\s*分/)
+  })
+
+  test('PC-04b 无数据维度须用可识别的降级措辞 @P1', async ({ api }) => {
+    const run = await api.run(PROMPTS.portrait(SAMPLES.noRating.name))
+    const block = api.expectCapability(run, 'OUTCOME_PORTRAIT')
+    const reviewValue = sectionValue(block, /用户评价/)
+
+    expect(reviewValue, `画像缺「用户评价」维度；${describe(block)}`).toBeDefined()
+    if (reviewValue === undefined) return
+    // 实际返回「用户评价可持续积累」：既非数字分、也不是标准降级措辞，前端无法据此渲染「暂无数据」样式
+    expect(
+      reviewValue,
+      `无数据维度应使用标准降级措辞（数据不足/暂无/无法评估），实际值：${reviewValue}`
+    ).toMatch(/数据不足|暂无|无法评估|无有效数据/)
   })
 })
 
@@ -316,32 +339,65 @@ test.describe('报告工作台内容 @content', () => {
 
 test.describe('查重内容 @content', () => {
   test('DU-01 返回相似度、相似片段与来源 @P0', async ({ api }) => {
-    const run = await api.run(PROMPTS.duplication('5G云基站技术方案'))
-    const block = api.expectCapability(run, 'CONVERSATIONAL_DUPLICATION')
-    const text = allText(block)
+    // 查重必须先有材料：之前不带素材直接发指令，产品正确回「未收到素材/服务不可用」，
+    // 被误记成产品缺陷。上传素材后查重正常完成。
+    const material = await uploadMaterial(api)
+    const run = await api.run(PROMPTS.duplication('5G云基站技术方案'), {
+      conversationId: material.conversationId,
+      inputArtifactIds: [material.inputArtifactId]
+    })
+    const block = duplicationBlock(run)
+    const data = block.data
 
-    expect.soft(text, describe(block)).toMatch(/相似度|重复率|匹配度/)
-    expect.soft(text, describe(block)).toMatch(/片段|段落|原句/)
-    expect.soft(text, describe(block)).toMatch(/来源|成果名称|出处/)
+    expect(data.totalSimilarityPercent ?? data.totalSimilarity, '应给出总体相似度').toBeDefined()
+    expect(Array.isArray(data.segments), 'segments 应是数组（无相似片段时为空数组）').toBe(true)
+    expect(data.reportSummary, '应给出可读的查重结论摘要').toBeTruthy()
   })
 
   test('DU-02 报告支持三种格式导出 @P1', async ({ api }) => {
-    const run = await api.run(PROMPTS.duplication('5G云基站技术方案'))
-    const block = api.expectCapability(run, 'CONVERSATIONAL_DUPLICATION')
-    const text = allText(block)
+    // 原来只断言 reply 文本里出现「PDF/Word/Excel」——文案提到格式不等于真能导出。
+    // 改为按 taskCode 逐格式真实下载，校验 content-type 与附件头。
+    const material = await uploadMaterial(api)
+    const run = await api.run(PROMPTS.duplication('5G云基站技术方案'), {
+      conversationId: material.conversationId,
+      inputArtifactIds: [material.inputArtifactId]
+    })
+    const taskCode = expectTaskCode(duplicationBlock(run))
 
-    expect.soft(text, describe(block)).toMatch(/PDF|Word|Excel|docx|xlsx/i)
+    await expectDuplicationDownloads(api, taskCode)
   })
 })
 
 test.describe('知识库内容 @content', () => {
-  test('KB-01 生成草稿并返回草稿标识 @P1', async ({ api }) => {
-    const run = await api.run(PROMPTS.knowledgeDraft())
+  test('KB-01 解析素材并回填成果信息（不自动建草稿）@P1', async ({ api }) => {
+    // 依据后端 KnowledgeBaseHandler 的设计：「本期只解析回填，不自动创建草稿」。
+    // 因此本条的通过基准不是「出现草稿状态」，而是：
+    //   1) 从素材中解析出成果名称/简介（prefill），2) 返回跳转新增页的 action，3) 明确声明不自动建草稿。
+    // 曾经的断言要求「待审核/已生成/已创建」，与设计相反，属用例自身缺陷。
+    const material = await uploadMaterial(api)
+    const run = await api.run(PROMPTS.knowledgeDraft(), {
+      conversationId: material.conversationId,
+      inputArtifactIds: [material.inputArtifactId]
+    })
     const block = api.expectCapability(run, 'KNOWLEDGE_BASE')
     const text = allText(block)
 
-    expect.soft(text, describe(block)).toMatch(/草稿/)
-    expect.soft(text, describe(block)).toMatch(/待审核|已生成|已创建/)
+    // 首条硬断言：必须真的解析出了成果名（区别于「未收到素材」「解析失败」两种降级分支）
+    const prefill = block.data?.prefill
+    expect(prefill?.outcomeName, `未解析出成果名称；${describe(block)}`).toBeTruthy()
+    expect(prefill?.introduction, `未解析出成果简介；${describe(block)}`).toBeTruthy()
+
+    // 回填内容应真的来自素材，而不是占位
+    expect.soft(prefill.outcomeName, '成果名不应是占位符').not.toMatch(/undefined|null|待补充/)
+    expect.soft(text, `${describe(block)}`).toMatch(/解析/)
+
+    // 必须给出「去创建成果」的跳转动作
+    expect.soft(block.data?.action?.path, '缺少跳转新增成果页的 action').toBe('/addOutcome')
+
+    // 必须声明不会自动建草稿，避免用户误以为已保存
+    expect
+      .soft(block.data?.note, '缺少「不会自动创建草稿」的说明')
+      .toMatch(/不会自动创建草稿|请确认/)
   })
 
   test('KB-02 非成果提供方角色须提示不支持 @P2', async ({ viewerApi }) => {

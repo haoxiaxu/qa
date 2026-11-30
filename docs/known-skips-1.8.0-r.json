@@ -1,0 +1,9 @@
+{
+  "version": "1.8.0-r",
+  "updatedAt": "2026-11-30",
+  "policy": "跳过项必须是清单内的已知缺口；新增跳过视为覆盖倒退，阻断发布。",
+  "skips": [
+    { "id": "MKT-07", "category": "env", "requirement": "3.2 L58", "reason": "商机确认邮件由后台异步发送，缺可读测试邮箱，链接指向无法核对" }
+  ],
+  "unimplementedSkips": { "items": [] }
+}

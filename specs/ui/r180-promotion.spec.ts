@@ -29,7 +29,7 @@ test.beforeEach(async ({ page }) => {
   await injectIdentity(page)
 })
 
-test.describe('成果推广 守护 @r180', () => {
+test.describe('成果推广 守护 @r180 @r180ui', () => {
   test('PRM-01 成果推广页可达，活动列表与统计区渲染 @P1', async ({ page }) => {
     const promotion = new PromotionPage(page)
     const hits = await watchList(page)

@@ -33,7 +33,52 @@ export interface ApiResponse<T = any> {
   body: { code?: number; data?: T; [key: string]: any }
 }
 
+export interface DownloadResponse {
+  status: number
+  headers: Record<string, string>
+  contentType: string
+  bytes: number
+}
+
+/** 素材类型：与前端 resolveMaterialKind 的可选值一致 */
+export type MaterialKind = 'image' | 'video' | 'document'
+
+export interface UploadResponse {
+  inputArtifactId: string
+  conversationId: string
+  [key: string]: any
+}
+
 const TERMINAL = ['COMPLETED', 'PARTIAL', 'FAILED', 'CANCELLED', 'UNKNOWN']
+
+/**
+ * 模型侧偶发错误码白名单。
+ *
+ * 依据：RG-25「推荐型提问」同一输入连续 3 次全部通过，但整套跑时偶发 `invalid_model_response`，
+ * 说明是上游模型输出抖动，不是产品能力缺失。20 轮回归如果把它当红，会把噪声误报成回归；
+ * 但也不能无限重试掩盖真实问题，所以：只对这几个码重跑、最多 2 次，且不写缓存。
+ *
+ * 注意是**白名单**：参数非法、能力未命中、明确的业务 FAILED 码都不在这里，一律不重跑。
+ */
+const TRANSIENT_MODEL_CODES = new Set([
+  'INVALID_MODEL_RESPONSE',
+  'MODEL_RESPONSE_INVALID',
+  'EXECUTION_INTERRUPTED',
+  'MODEL_TIMEOUT',
+  'UPSTREAM_TIMEOUT',
+  'AI_CONTENT_ERROR'
+])
+
+/** 是否为模型侧偶发错误（大小写不敏感） */
+export function isTransientModelError(run: RunResult): boolean {
+  const code = String(run.errorCode || '').toUpperCase()
+  if (code && TRANSIENT_MODEL_CODES.has(code)) return true
+  // 兼容后端直接以 answer 文本返回上游抖动、而 errorCode 为空的情况
+  if (run.status === 'FAILED' && !code) {
+    return /invalid_model_response|model.*response|timeout/i.test(String(run.answer || ''))
+  }
+  return false
+}
 
 /** 同一 (role, taskKind, message, parameters) 在一次测试进程内只真正发一次 */
 const RUN_CACHE = new Map<string, RunResult>()
@@ -89,6 +134,46 @@ export class KecApiClient {
     return { status: resp.status(), body: await resp.json() }
   }
 
+  /**
+   * 下载类接口（导出 Excel/PDF/Word）。
+   * 返回头里带 content-disposition，用它断言文件名与格式；响应体不解析。
+   */
+  async download(path: string, params?: Record<string, any>): Promise<DownloadResponse> {
+    const resp = await this.ctx.get(path, { params, timeout: 60_000 })
+    return {
+      status: resp.status(),
+      headers: resp.headers(),
+      contentType: resp.headers()['content-type'] || '',
+      bytes: (await resp.body()).length
+    }
+  }
+
+  /**
+   * 上传会话素材（文档/图片/视频），返回 inputArtifactId 供 run 的 inputArtifactIds 使用。
+   *
+   * 依据 fronted 的 uploadAgentMaterial：POST /api/sys/aichat/materials，
+   * multipart 字段为 file + kind（image/video/document 之一），返回体含 inputArtifactId 与 conversationId。
+   * 不传素材直接要求「上传素材生成草稿」，产品只会回「未收到素材」——那是用例没准备前置条件，不是产品缺陷。
+   */
+  async uploadMaterial(
+    file: { name: string; mimeType: string; buffer: Buffer },
+    kind: MaterialKind,
+    conversationId?: string
+  ): Promise<UploadResponse> {
+    const resp = await this.ctx.post('/api/sys/aichat/materials', {
+      multipart: {
+        file: { name: file.name, mimeType: file.mimeType, buffer: file.buffer },
+        kind,
+        ...(conversationId ? { conversationId } : {})
+      },
+      timeout: 120_000
+    })
+    const body = await resp.json()
+    expect(resp.status(), `上传素材 HTTP ${resp.status()}`).toBeLessThan(400)
+    expect(body?.code, `上传素材失败：${JSON.stringify(body).slice(0, 200)}`).toBe(0)
+    return body.data as UploadResponse
+  }
+
   /** 登录态 / 当前用户 */
   get auth() {
     return {
@@ -117,25 +202,62 @@ export class KecApiClient {
       taskKind?: string
       parameters?: Record<string, any>
       conversationId?: string | null
+      /** 已上传素材的 inputArtifactId 列表（素材类能力的前置条件） */
+      inputArtifactIds?: string[]
       timeoutMs?: number
       pollMs?: number
+      /** 模型侧偶发错误的额外重跑次数，默认 2（合计最多 3 次） */
+      retries?: number
     } = {}
   ): Promise<RunResult> {
-    const { taskKind = 'chat', parameters = {}, conversationId = null, timeoutMs = 120_000, pollMs = 1500 } = options
+    const {
+      taskKind = 'chat',
+      parameters = {},
+      conversationId = null,
+      inputArtifactIds = [],
+      timeoutMs = 120_000,
+      pollMs = 1500,
+      retries = 2
+    } = options
+    // 素材不同 => 结果不同，缓存键必须带上，否则同一进程里会命中没带素材的旧结果
     const cacheKey = conversationId
       ? ''
-      : buildRunCacheKey({ role: this.role, taskKind, message, parameters })
+      : buildRunCacheKey({ role: this.role, taskKind, message, parameters }) + (inputArtifactIds.length ? `|${inputArtifactIds.join(',')}` : '')
     if (cacheKey) {
       const hit = RUN_CACHE.get(cacheKey)
       if (hit) return hit
     }
+
+    let last: RunResult | undefined
+    for (let attempt = 0; attempt <= retries; attempt++) {
+      last = await this.runOnce({ taskKind, message, parameters, conversationId, inputArtifactIds, timeoutMs, pollMs })
+      // 只对模型侧偶发错误重跑：同一输入实测可通过，说明是上游抖动而非产品缺陷。
+      // 业务性错误（参数非法、能力未命中、明确的 FAILED 业务码）一律不重跑，避免掩盖真实缺口。
+      if (!isTransientModelError(last) || attempt === retries) break
+    }
+    const value = last!
+    if (cacheKey && !isTransientModelError(value)) RUN_CACHE.set(cacheKey, value)
+    return value
+  }
+
+  /** 单次提交 + 轮询到终态，不做任何重试 */
+  private async runOnce(input: {
+    taskKind: string
+    message: string
+    parameters: Record<string, any>
+    conversationId: string | null
+    inputArtifactIds: string[]
+    timeoutMs: number
+    pollMs: number
+  }): Promise<RunResult> {
+    const { taskKind, message, parameters, conversationId, inputArtifactIds, timeoutMs, pollMs } = input
     const payload: Record<string, any> = {
       clientRequestId: crypto.randomUUID(),
       conversationType: 'base_chat',
       taskKind,
       message,
       parameters,
-      inputArtifactIds: []
+      inputArtifactIds
     }
     if (conversationId) payload.conversationId = conversationId
 
@@ -153,7 +275,7 @@ export class KecApiClient {
       if (!d) continue
       if (TERMINAL.includes(d.status)) {
         const result = d.result || {}
-        const value: RunResult = {
+        return {
           runId,
           conversationId: d.conversationId,
           status: d.status,
@@ -162,8 +284,6 @@ export class KecApiClient {
           errorCode: d.errorCode,
           raw: d
         }
-        if (cacheKey) RUN_CACHE.set(cacheKey, value)
-        return value
       }
     }
     throw new Error(`run ${runId} 在 ${timeoutMs}ms 内未进入终态`)

@@ -1,0 +1,23 @@
+{
+  "version": "1.8.0-r",
+  "updatedAt": "2026-11-30",
+  "caseCount": 30,
+  "policy": "重写版 1.8.0 界面层（@r180ui）。13 条需求缺口以 test.fail 表达，全部登记为 knownDefects；缺口未裁决前不得转绿。",
+  "failures": [],
+  "knownDefects": [
+    { "id": "AIA-B01", "category": "requirement-gap", "gap": "GAP-R180-12", "requirement": "L18", "expires": "2027-01-31", "reason": "无固定指标/自由提问双模式 tab，只有单一输入框" },
+    { "id": "AIA-B02", "category": "requirement-gap", "gap": "GAP-R180-12", "requirement": "L20", "expires": "2027-01-31", "reason": "无固定指标表单（指标下拉/周期/时间/查询按钮）" },
+    { "id": "AIA-B03", "category": "requirement-gap", "gap": "GAP-R180-02", "requirement": "L22", "expires": "2027-01-31", "reason": "数字卡只有当月值与上月切换，无同比/环比" },
+    { "id": "AIA-B05", "category": "requirement-gap", "gap": "GAP-R180-06", "requirement": "L24", "expires": "2027-01-31", "reason": "明细表体 20 行可见，但无分页、无导出按钮" },
+    { "id": "AIA-B06", "category": "requirement-gap", "gap": "GAP-R180-03", "requirement": "L25", "expires": "2027-01-31", "reason": "fixed_metric 结果不下发 suggestions，UI 无追问建议" },
+    { "id": "AIA-B08", "category": "requirement-gap", "gap": "GAP-R180-07", "requirement": "L27", "expires": "2027-01-31", "reason": "能力标签为「智能数据分析」，需求要求「📊 智能数据查询结果」" },
+    { "id": "AIA-B09", "category": "requirement-gap", "gap": "GAP-R180-11", "requirement": "L35-L37", "expires": "2027-01-31", "reason": "点组织排名数值不追加明细消息，下钻未实现" },
+    { "id": "AIA-B10", "category": "requirement-gap", "gap": "GAP-R180-04", "requirement": "L39-L40", "expires": "2027-01-31", "reason": "推荐型提问返回 query_table + text，无成果卡片块" },
+    { "id": "AIA-B11", "category": "requirement-gap", "gap": "GAP-R180-04", "requirement": "L41", "expires": "2027-01-31", "reason": "无卡片流，卡片跳转无从触发" },
+    { "id": "AIA-B12", "category": "requirement-gap", "gap": "GAP-R180-08", "requirement": "L42", "expires": "2027-01-31", "reason": "无排序控件、无查看更多，默认 3 条（需求 4 条）" },
+    { "id": "AIA-B13", "category": "requirement-gap", "gap": "GAP-R180-09", "requirement": "L44", "expires": "2027-01-31", "reason": "首页引导语为旧文案，与需求 L44 三处不一致" },
+    { "id": "AIA-B14", "category": "requirement-gap", "gap": "GAP-R180-13", "requirement": "L45", "expires": "2027-01-31", "reason": "首页能力卡无「常用」徽标（预置词带入已成立）" },
+    { "id": "AIA-B17", "category": "requirement-gap", "gap": "GAP-R180-10", "requirement": "L49", "expires": "2027-01-31", "reason": "无对话摘要抽屉组件" }
+  ],
+  "unimplemented": { "items": [] }
+}

@@ -18,7 +18,9 @@
     "audit:maintainability": "node scripts/audit-maintainability.mjs",
     "gate:release": "node scripts/release-gate.mjs",
     "report": "playwright show-report",
-    "probe:login": "node scripts/probe-login.mjs"
+    "probe:login": "node scripts/probe-login.mjs",
+    "selftest:gate": "node scripts/selftest-gate.mjs",
+    "check:all": "node scripts/check-traceability.mjs && node scripts/selftest-gate.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",

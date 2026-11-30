@@ -5,3 +5,5 @@ reports/
 test-results/
 .env
 *.log
+# 沙箱内做验证时的临时编译产物，不进版本库
+.tmp-verify/

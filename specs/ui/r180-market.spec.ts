@@ -26,7 +26,7 @@ test.beforeEach(async ({ page }) => {
   await injectIdentity(page)
 })
 
-test.describe('成果集市 · 我要应用意向分流 @r180', () => {
+test.describe('成果集市 · 我要应用意向分流 @r180 @r180ui', () => {
   test('MKT-01 普通成果：点击【我要应用】弹出意向确认弹窗 @P0', async ({ page }) => {
     const detail = new OutcomeDetailPage(page)
     const dialog = await detail.openApplyDialog()

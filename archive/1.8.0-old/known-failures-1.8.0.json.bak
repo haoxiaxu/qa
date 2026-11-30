@@ -1,0 +1,74 @@
+{
+  "version": "1.8.0",
+  "updatedAt": "2026-11-30",
+  "tag": "@180",
+  "policy": "1.8.0 独立清单。三条硬规则：1) 只允许登记真实存在于 spec 里的编号，幽灵编号由门禁 BLOCK；2) category=test/harness 一律禁止入清单，自己的问题必须修；3) 未实现的需求不进本清单，进 unimplemented 段，由门禁单独统计、不计入覆盖。",
+  "policyNotes": {
+    "whyNoGhostIds": "2026-11-30 复核发现：上一版清单里的 RG-19/20/26/28/29/33/35/01 与 RG-45/46/47/15/36/40~43 共 18 个编号来自回归方案的规划编号，从未实现成 spec。清单看起来在管理 9 个已知缺口，实际 9 条全是空引用，门禁因此永远等不到它们。",
+    "countSource": "本文件的 caseCount 由 scripts/lib/required-set.mjs 从 spec 源码推导，不再手填。历史教训：曾手填 expectedTests=21，而 @180 实际只有 19 条。"
+  },
+
+  "caseCount": 20,
+
+  "failures": [
+    {
+      "id": "RG-24",
+      "category": "product",
+      "gap": "GAP-180-08",
+      "requirement": "3.1.1",
+      "layer": "api",
+      "expires": "2027-03-31",
+      "reason": "追问建议恒为空数组，结果下方无快捷追问按钮（需求 3.1.1 明确要求展示）",
+      "evidence": {
+        "actual": "result.suggestions = []",
+        "note": "旧用例只断言 length<=3，空数组恒真，把该缺口判成了绿；已改为必须先非空"
+      }
+    },
+    {
+      "id": "RG-07b",
+      "category": "product",
+      "gap": "GAP-180-11",
+      "requirement": "3.1.1",
+      "layer": "api",
+      "expires": "2027-03-31",
+      "reason": "INDEX12 收到 month/year 非法周期时返回 FAILED/EXECUTION_INTERRUPTED 与 kind=error，不是可读的参数错误",
+      "evidence": {
+        "actual": "type=month -> status=FAILED, errorCode=EXECUTION_INTERRUPTED, blocks=error；type=year 同",
+        "note": "旧用例 RG-07 用公共参数函数，非法周期被前端逻辑改写成 all，实际从未发出；已拆出 runFixedMetricRaw 直发原样请求"
+      }
+    },
+    {
+      "id": "PC-04b",
+      "category": "product",
+      "gap": "GAP-180-15",
+      "requirement": "3.1.3",
+      "layer": "api",
+      "expires": "2027-03-31",
+      "reason": "无用户评价时「用户评价」维度返回「用户评价可持续积累」，不是标准降级措辞，前端无法据此渲染暂无数据样式",
+      "evidence": {
+        "sample": "新建研发项目333 / 2121169382727864321",
+        "dbProof": "sys_outcome_evaluation 中该 outcome_id 记录数为 0（对照样本 1983779096488710146 有 10 条有效评价）",
+        "actual": "用户评价可持续积累",
+        "source": "backen OutcomePortraitScoreSupport#evaluationText：average==null 时直接 return 该固定文案"
+      }
+    }
+  ],
+
+  "knownDefects": [],
+
+  "unimplemented": {
+    "note": "以下需求缺口来自《回归方案-v1.8.0-三页面.md》的规划编号，spec 中尚无对应用例。它们不计入 caseCount、不参与门禁的覆盖核对，但必须单独列出，避免像上一版那样伪装成「已登记已知失败」。补用例时把编号从本段移动到 failures。",
+    "items": [
+      { "plannedId": "RG-01", "gap": "GAP-180-09", "summary": "首页引导语文案与需求不一致" },
+      { "plannedId": "RG-19", "gap": "GAP-180-02", "summary": "数字卡无同比/环比" },
+      { "plannedId": "RG-20", "gap": "GAP-180-01", "summary": "明细表与「导出Excel/返回 N 条」被 CSS 隐藏" },
+      { "plannedId": "RG-26", "gap": "GAP-180-03", "summary": "卡片无「甄选」角标与评分" },
+      { "plannedId": "RG-28", "gap": "GAP-180-04", "summary": "默认展示 3 条（需求 4 条）" },
+      { "plannedId": "RG-29", "gap": "GAP-180-05", "summary": "无相关度/评分/收藏数排序控件" },
+      { "plannedId": "RG-33", "gap": "GAP-180-06", "summary": "能力标签无「智能数据查询结果」前缀" },
+      { "plannedId": "RG-35", "gap": "GAP-180-07", "summary": "对话摘要抽屉未实现" }
+    ]
+  },
+
+  "scopeNote": "本清单只覆盖 A 层（接口可断言）用法。B 层 UI 用例的缺口见 unimplemented 段。"
+}

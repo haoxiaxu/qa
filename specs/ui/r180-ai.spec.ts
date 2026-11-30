@@ -44,7 +44,7 @@ test.beforeEach(async ({ page }) => {
   await injectIdentity(page)
 })
 
-test.describe('AI助手 界面层 @r180', () => {
+test.describe('AI助手 界面层 @r180 @r180ui', () => {
   test('AIA-B01 双查询模式入口（固定指标 / 自由提问）@P1', async ({ page }) => {
     test.fail(true, 'GAP-R180-12：需求 L18 要求输入框上方两个查询模式 tab，实现只有单一输入框')
     const ai = new AiAssistantPage(page)
