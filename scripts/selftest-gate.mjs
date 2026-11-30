@@ -19,7 +19,12 @@ import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const VERSION = '1.8.0'
+/**
+ * 自测默认跟随「当前在用版本」。1.8.0 的三件套已归档到 archive/1.8.0-old，
+ * 硬编码 1.8.0 会让自测因为读不到台账直接崩，而不是去验证门禁逻辑。
+ * 需要核旧版时：SELFTEST_VERSION=1.8.0，并先把台账放回 docs/。
+ */
+const VERSION = process.env.SELFTEST_VERSION || '1.8.0-r'
 
 /** 从 spec 推导必测集合，避免在这里再抄一份编号清单 */
 async function requiredIds() {
