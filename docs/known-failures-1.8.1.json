@@ -2,7 +2,7 @@
   "version": "1.8.1",
   "updatedAt": "2026-11-30",
   "baselineRunId": "20261130-100140",
-  "caseCount": 103,
+  "caseCount": 108,
   "policy": "1.8.1 既有面基线。按需求方口径：R2 老用例失败一律先按「回归缺陷」归属（不排除断言口径问题，R5 复核时逐条定性）。category=test/harness 不得登账，定位器漂移单独用 locator-drift 记在 known-skips。",
   "failures": [
     { "id": "PC-04b", "category": "regression", "requirement": "3.1.2 价值画像", "expires": "2027-01-31", "reason": "无数据维度未用标准降级措辞，实际输出「用户评价可持续积累」" },

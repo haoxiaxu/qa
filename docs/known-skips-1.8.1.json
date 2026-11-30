@@ -9,7 +9,6 @@
     { "id": "FR-03", "category": "out-of-scope", "requirement": "3.2", "reason": "写操作（选「是」会进入分公司自主成果转化并真实发起），同一场景已由 MKT-03 在 @r180ui 写批次覆盖" },
     { "id": "FR-04", "category": "out-of-scope", "requirement": "3.2", "reason": "写操作（选「否」会真实创建商机），同一场景已由 MKT-04 在 @r180ui 写批次覆盖" },
     { "id": "AIQ-02", "category": "sample", "requirement": "3.7.1 ai_rec_click", "reason": "提问后未出现可点击推荐卡，样本或模型输出不稳定，需固定样本后重跑" },
-    { "id": "DT-03", "category": "locator-drift", "requirement": "3.7.1 outcome_favorite_click", "reason": "详情页收藏入口定位未命中，需按 1.8.1 DOM 校准" },
     { "id": "DT-05", "category": "requirement-gap", "requirement": "3.7.1 view_contact", "reason": "详情页联系人入口未实现" },
     { "id": "DT-06", "category": "requirement-gap", "requirement": "3.7.1 outcome_download", "reason": "详情页资料下载入口未实现" },
     { "id": "AC-02", "category": "locator-drift", "requirement": "3.7.1 activity_like_click", "reason": "活动页点赞入口未命中（可能为纯图标按钮），需按 1.8.1 DOM 校准" },

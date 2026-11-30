@@ -1,0 +1,41 @@
+{
+  "base": "http://192.168.100.153:8861",
+  "capturedAt": "2026-11-30T10:20:21.612Z",
+  "endpoints": {
+    "/api/sys/analytics/reports/definitions": {
+      "status": 200,
+      "code": 0,
+      "msg": "success",
+      "dataKeys": [
+        "contract_version",
+        "timezone",
+        "implementation_status",
+        "max_query_days",
+        "core_modules",
+        "origin_groups",
+        "supported_visit_platforms",
+        "source_history_policy",
+        "observation_policy",
+        "metrics"
+      ],
+      "sample": "{\"contract_version\":\"analytics-metrics-v1.3.0\",\"timezone\":\"Asia/Shanghai\",\"implementation_status\":\"implemented\",\"max_query_days\":93,\"core_modules\":[\"home\",\"ai\",\"special_area\",\"market\",\"promotion\"],\"origin_groups\":[\"home\",\"special_area\",\"market\",\"promotion\",\"ai\",\"other\",\"unknown\"],\"supported_visit_platforms\":[\"web\"],\"source_history_policy\":{\"mode\":\"current_object_eligibility_at_generation\",\"activities\":\"current status='5'; published_cohort selects activities published before the window closes that were published inside it or show any period activity or were explicitly selected, observing each from max(publish_time,startDate); explicit period includes previously published activities\",\"outcomes\":\"current del_flag=0\",\"comments\":\"current root comments with del_flag=0\",\"declarations\":\"current non-deleted application and current workflow status\",\"reproducibility\":\"Direct queries use current business-object validity and may change as facts or business state change; no report persistence or historical object-state ledger is provided.\"},\"observation_policy\":{\"request_field\":\"observationEnd\",\"default\":\"endDate+1 day 00:00 Asia/Shanghai\",\"default_future_handling\":\"clamp_once_to_dataAsOf_and_echo\",\"explicit_future_handling\":\"400\",\"interval\":\"period: [startDate,endDate+1) clamped by dataAsOf; published_cohort: [max(publish_at,startDate),effectiveObservationEnd)\",\"max_span_days\":93,\"cutoff_is_not_snapshot\":true,\"activity_selection_default\":\"published_cohort\",\"activity_selection_modes\":[\"period\",\"published_cohort\"]},\"metrics\":[{\"id\":\"KPI-01\",\"calculation\":\"CORE_UV\",\"name\":\"核心模块UV\",\"formula\":\"count_distinct(tenant,user in core visits)\",\"dedup_key\":\"distinct tenant,user\",\"time_basis\":\"entered_at/stat_date\",\"unit\":\"user\",\"dimensions\":[\"module\"],\"zero_denominator\":\"null\",\"numerator_definition\":\"core distinct users\",\"denominator_definition\":null,\"fact_sources\":[\"analytics_page_visit\"]},{\"id\":\"KPI-02\",\"calculation\":\"CORE_PV\",\"name\":\"核心模块PV\",\"formula\":\"count(unique visits in core)\",\"dedup_key\":\"tenant,user,page_view_id\",\"time_basis\":\"entered_at/stat_date\",\"unit\":\"visit\",\"dimensions\":[\"module\"],\"zero_denominator\":\"null\",\"numerator_definition\":\"core unique visits\",\"denominator_definition\":null,\"fact_sources\":[\"analytics_page_visit\"]},{\"id\":\"KPI-03\",\"calculation\":\"CORE_DURATION\",\"name\":\"模块人均可见时长\",\"formula\":\"sum(duration_ms)/module_uv/1000\",\"dedup_key\":\"module; tenant,user\",\"time_basis\":\"entered_at/stat_date\",\"unit\":\"second\",\"dimensions\":[\"module\"],\"zero_denominator\":\"null\",\"numerator_definition\":\"module total visible milliseconds\",\"denominator_definition\":\"module distinct users\",\"fact_sources\":[\"analytics_page_visit\"]},{\"id\":\"KPI-04\",\"calculation\":\"DETAIL_UV\",\"name\":\"成果详情UV分入口\",\"formula\":\"distinct users within origin_group\",\"dedup_key\":\"tenant,user,origin_group\",\"time_basis\":\"entered_at/stat_date\",\"unit\":\"user\",\"dimensions\":[\"origin_group\",\"outcome_id\"],\"zero_denominator\":\"null\",\"numerator_definition\":\"detail distinct users by origin\",\"denominator_definition\":null,\"fact_sources\":[\"analytics_page_visit\"]},{\"id\":\"KPI-05\",\"calculation\":\"DETAIL_PV\",\"name\":\"成果详情PV\",\"formula\":\"count(unique achievement_detail visits)\",\"dedup_key\":\"tenant,user,page_view_id\",\"time_basis\":\"entered_at/stat_date\",\"unit\":\"visit\",\"dimensions\":[\"outcome_id\"],\"zero_denominator\":\"null\",\"numerator_definition\":\"detail unique visits\",\"denominator_definition\":null,\"fact_sources\":[\"analytics_page_visit\"]},{\"id\":\"KPI-06\",\"calculation\":\"SECTION_CLICKS\",\"event_name\":\"detail_section_click\",\"name\":\"成果详情模块访问量\",\"formula\":\"count(explicit section clicks); distinct users by outcome_id and section_key; page browsing alone excluded\",\"dedup_key\":\"tenant,user,event_id\",\"time_basis\":\"event_time\",\"unit\":\"click\",\"dimensions\":[\"outcome_id\",\"section_key\"],\"zero_denominator\":\"null\",\"numerator_definition\":\"仅独立点击八个模块入口计次；浏览详情、滚动和默认展示不计入；重复事件由采集层按event_id去重\",\"denominator_definition\":null,\"fact_sources\":[\"analytics_user_event\"],\"sections\":{\"technical\":\"技术能力\",\"innovation\":\"创新亮点\",\"scenario\":\"应用场景\",\"picture\":\"成果画像\",\""
+    },
+    "/api/sys/analytics/reports/delivery": {
+      "status": 200,
+      "code": 0,
+      "msg": "success",
+      "dataKeys": [
+        "mode",
+        "pending"
+      ],
+      "sample": "{\"mode\":\"async\",\"pending\":[]}"
+    },
+    "/api/sys/analytics/reports/coverage": {
+      "status": 200,
+      "code": 0,
+      "msg": "success",
+      "dataKeys": [],
+      "sample": "[]"
+    }
+  }
+}

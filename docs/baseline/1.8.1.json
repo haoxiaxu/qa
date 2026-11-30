@@ -3,16 +3,32 @@
   "env": { "baseUrl": "http://192.168.100.153:8861", "note": "唯一环境，1.8.1 形态；无 1.8.0 对照环境" },
   "note": "本文件为 gate 读取的 1.8.1 基线（gate 只认 docs/baseline/<version>.json）；首跑证据原件保留在同目录 1.8.1-baseline.json，二者首跑段落一致，本文件额外记录门禁批次与 flaky 观察",
   "gateRun": {
-    "runId": "20261130-101117",
+    "runId": "20261130-102320",
     "command": "node scripts/run-batch.mjs --version 1.8.1 --grep=@181 --gate --workers 2 --trace=off",
-    "discovered": 103,
-    "expected": 75,
+    "discovered": 108,
+    "expected": 80,
     "unexpected": 10,
     "skipped": 18,
     "flaky": 0,
-    "seconds": 352.2,
+    "seconds": 277.2,
     "verdict": "PASS",
-    "note": "意外失败 10 条全部在 known-failures-1.8.1.json；附件 20 缺失 0；DT-01 本批通过"
+    "note": "含 R4 新增 5 条 DELTA；意外失败 10 条全部在 known-failures-1.8.1.json；附件 20 缺失 0；DT-01 连续第二批通过"
+  },
+  "deltaCases": {
+    "spec": "specs/api/r181-delta.spec.ts",
+    "ids": ["DELTA-01", "DELTA-02", "DELTA-03", "DELTA-04", "DELTA-05"],
+    "covered": [
+      "报表契约 GET /api/sys/analytics/reports/definitions：contract_version/timezone/core_modules/origin_groups/metrics(21 条)",
+      "指标可追溯：每条指标的 id 唯一、必备字段齐全、fact_sources 指向 analytics_page_visit/analytics_user_event 等真实表",
+      "交付与覆盖：GET /reports/delivery（mode=async、pending 为待投递数组）、GET /reports/coverage（空数组，无对比期数据）",
+      "OutcomeCardsEnricher：『帮我推荐几个成果』下发 outcome_cards，10 张卡片字段齐全（outcomeId/coverUrl/introduction/marketTags/score/isSelection…）",
+      "事实链路在用：近 7 天 analytics_page_visit 的 achievement_detail 全部携带 biz_id；analytics_user_event 事件种类 > 3"
+    ],
+    "notCovered": [
+      "ComplianceNotificationServiceImpl → compliance_review_push_record 写入：需合规审核授权与写库，未自动化",
+      "analytics_export_job 从提交到落文件：需写操作 + 轮询任务状态，未自动化",
+      "aichat/additional 五个 Handler：已被 CAP-01..12（CAP-02/04/05/08/09）覆盖，不重复补"
+    ]
   },
   "flakyObserved": [
     {
@@ -20,7 +36,7 @@
       "firstSeen": "20261130-100140",
       "symptom": "只捕获 page-view:achievement_market、card_click，未捕获 achievement_detail 的 page-view",
       "reproAttempts": "单条 workers=1 连跑 3 次全通过；detail-activity+market 两 spec workers=2 连跑 2 次（8 条）全通过；门禁批次 20261130-101117 全量 103 条/2 workers 下通过",
-      "verdict": "偶发，非稳定回归；已临时登入 known-failures（category=regression）避免重复批次误 BLOCK，R6 稳定性批次（--repeat-each）复核后再定去留",
+      "verdict": "偶发，非稳定回归；已临时登入 known-failures（category=regression）避免重复批次误 BLOCK，R6 稳定性批次（--repeat-each）复核后再定去留；截至门禁批次 20261130-102320 已连续两批通过",
       "storageEvidence": "库内 analytics_page_visit 近 4 小时 achievement_detail 记录 65 条（含 origin_group=market 22 条），服务端落库正常，问题在前端上报捕获时序"
     }
   ],

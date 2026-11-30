@@ -18,10 +18,11 @@ export class OutcomeDetailPage extends BasePage {
     this.outcomeId = outcomeId
     this.applyButton = page.getByRole('button', { name: '我要应用' })
     this.applyDialog = page.locator('.view-quote-dialog')
-    this.favoriteEntry = page
-      .locator('[class*="collect"], [class*="Collect"], [class*="favorite"], [class*="Favorite"]')
-      .or(page.getByText(/^收藏$/))
-      .first()
+    // 收藏入口真实 DOM：detailHeader 中 el-tooltip(content=收藏) 包裹的 .operation-btn。
+    // 注意：1.8.1 把 SVG 内联成 data:image/svg+xml，src 里不再有 collect_no/collect_select 字样，
+    // 按 src 子串定位会全部落空；按「收藏数」图标（collect_num.svg）或 [class*=collect] 定位会点错元素。
+    // 头部操作区顺序固定为 收藏 → 点赞 → 点踩，取第一个 .operation-btn。
+    this.favoriteEntry = page.locator('.detail-header-wrapper .operation-btn').first()
     this.contactEntry = page.getByText(/联系人|联系方式|查看联系人/).first()
     this.downloadEntry = page.getByText(/^下载|资料下载|附件下载/).first()
   }
