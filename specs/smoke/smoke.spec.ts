@@ -13,7 +13,7 @@ test.beforeEach(async ({ page }) => {
   await injectIdentity(page)
 })
 
-test.describe('三页面冒烟 @smoke', () => {
+test.describe('三页面冒烟 @smoke @181', () => {
   test('SM-01 登录态有效 @P0', async ({ api }) => {
     const res = await api.auth.getUserInfo()
     expect(res.status, 'getUserInfo 应 200').toBe(200)

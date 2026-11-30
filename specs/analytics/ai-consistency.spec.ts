@@ -10,9 +10,9 @@ import { AiAssistantPage, MarketPage } from '../../src/pages'
  * AI 助手埋点 + 事件字典一致性 + 上报可靠性
  * 文档事件名取自 1.8.1 3.7；代码事件名取自 frontend/src/utils/analytics/actionTypes.ts
  */
-const ACTION_TYPES = 'D:/KEC1.8.2/fronted/src/utils/analytics/actionTypes.ts'
-const ANALYTICS_DIR = 'D:/KEC1.8.2/fronted/src/utils/analytics'
-const SRC_DIR = 'D:/KEC1.8.2/fronted/src'
+const ACTION_TYPES = 'D:/KEC1.8.2/1.8.1/fronted/src/utils/analytics/actionTypes.ts'
+const ANALYTICS_DIR = 'D:/KEC1.8.2/1.8.1/fronted/src/utils/analytics'
+const SRC_DIR = 'D:/KEC1.8.2/1.8.1/fronted/src'
 
 /** 文档 3.7 中与三页面相关的触发时机（事件名） */
 const DOC_EVENTS = [
@@ -59,7 +59,7 @@ test.beforeEach(async ({ page }) => {
   await injectIdentity(page)
 })
 
-test.describe('AI 助手埋点 @track', () => {
+test.describe('AI 助手埋点 @track @181', () => {
   test('AIQ-01 发起提问上报 ai_ask_click @P0 @write', async ({ page }) => {
     test.skip(process.env.ALLOW_WRITE !== '1', '写操作未授权：AI 提问会写会话，置 ALLOW_WRITE=1 才执行')
     const track = new Track(page)
@@ -97,7 +97,7 @@ test.describe('AI 助手埋点 @track', () => {
   })
 })
 
-test.describe('事件字典一致性 @static', () => {
+test.describe('事件字典一致性 @static @181', () => {
   test('CF-01 文档事件名在代码中是否存在（差异清单） @P0', async () => {
     const code = codeEvents()
     expect(code.length, '未能解析到代码事件清单').toBeGreaterThan(20)
@@ -184,7 +184,7 @@ test.describe('事件字典一致性 @static', () => {
   })
 })
 
-test.describe('上报可靠性 @track', () => {
+test.describe('上报可靠性 @track @181', () => {
   test('RL-01 事件 id 唯一，不因重试重复上报 @P1', async ({ page }) => {
     const track = new Track(page)
     const market = new MarketPage(page)

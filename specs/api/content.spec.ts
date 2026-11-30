@@ -12,7 +12,7 @@ import { allText, describe, firstNumber, hasTableRows, itemCount, sectionLabels,
  */
 // 独立模式：一条失败不阻断后续，一次跑完拿完整缺口清单（原 serial 模式会在首条失败后跳过全部）
 
-test.describe('价值画像内容 @content', () => {
+test.describe('价值画像内容 @content @181', () => {
   test('PC-01 四维分项与综合评分齐全 @P0', async ({ api }) => {
     const run = await api.run(PROMPTS.portrait(SAMPLES.main.name))
     const block = api.expectCapability(run, 'OUTCOME_PORTRAIT')
@@ -81,7 +81,7 @@ test.describe('价值画像内容 @content', () => {
   })
 })
 
-test.describe('经济效益内容 @content', () => {
+test.describe('经济效益内容 @content @181', () => {
   test('EC-01 ROI 与投资回收期均给出 @P0', async ({ api }) => {
     const run = await api.run(PROMPTS.roi(SAMPLES.benefit.name))
     const block = api.expectCapability(run, 'ECONOMIC_BENEFIT')
@@ -121,7 +121,7 @@ test.describe('经济效益内容 @content', () => {
   })
 })
 
-test.describe('潜力挖掘内容 @content', () => {
+test.describe('潜力挖掘内容 @content @181', () => {
   test('PO-01 场景清单至少 3 条且每条有理由 @P1', async ({ api }) => {
     const run = await api.run(PROMPTS.potential(SAMPLES.main.name))
     const block = api.expectCapability(run, 'POTENTIAL_MINING')
@@ -159,7 +159,7 @@ test.describe('潜力挖掘内容 @content', () => {
   })
 })
 
-test.describe('漏斗诊断内容 @content', () => {
+test.describe('漏斗诊断内容 @content @181', () => {
   test('FU-01 各阶段转化率齐全 @P0', async ({ api }) => {
     const run = await api.run(PROMPTS.funnel(SAMPLES.main.name))
     const block = api.expectCapability(run, 'FUNNEL_DIAGNOSIS')
@@ -187,7 +187,7 @@ test.describe('漏斗诊断内容 @content', () => {
   })
 })
 
-test.describe('推广复盘内容 @content', () => {
+test.describe('推广复盘内容 @content @181', () => {
   test('PR-01 曝光/点击/对接/成交四指标 @P0', async ({ api }) => {
     const run = await api.run(PROMPTS.review())
     const block = api.expectCapability(run, 'PROMOTION_REVIEW')
@@ -217,7 +217,7 @@ test.describe('推广复盘内容 @content', () => {
   })
 })
 
-test.describe('情感洞察内容 @content', () => {
+test.describe('情感洞察内容 @content @181', () => {
   test('SE-01 好评与差评关键词均提取 @P1', async ({ api }) => {
     const run = await api.run(PROMPTS.sentiment(SAMPLES.rated.name))
     const block = api.expectCapability(run, 'SENTIMENT_INSIGHT')
@@ -239,7 +239,7 @@ test.describe('情感洞察内容 @content', () => {
   })
 })
 
-test.describe('用户留存内容 @content', () => {
+test.describe('用户留存内容 @content @181', () => {
   test('UR-01 高价值用户画像 @P1', async ({ api }) => {
     const run = await api.run(PROMPTS.retention())
     const block = api.expectCapability(run, 'USER_RETENTION')
@@ -265,7 +265,7 @@ test.describe('用户留存内容 @content', () => {
   })
 })
 
-test.describe('行业简报内容 @content', () => {
+test.describe('行业简报内容 @content @181', () => {
   test('IB-01 四部分结构完整 @P1', async ({ api }) => {
     const run = await api.run(PROMPTS.brief('5G专网'))
     const block = api.expectCapability(run, 'INDUSTRY_BRIEF')
@@ -292,7 +292,7 @@ test.describe('行业简报内容 @content', () => {
   })
 })
 
-test.describe('报告工作台内容 @content', () => {
+test.describe('报告工作台内容 @content @181', () => {
   test('RB-01 支持 PDF/Excel/Word 三种格式 @P0', async ({ api }) => {
     // 「刚才的分析」必须真在同一会话里存在：先做一次结构化分析（价值画像），再带 conversationId 请求导出
     const seed = await api.run(PROMPTS.portrait(SAMPLES.main.name))
@@ -337,7 +337,7 @@ test.describe('报告工作台内容 @content', () => {
   })
 })
 
-test.describe('查重内容 @content', () => {
+test.describe('查重内容 @content @181', () => {
   test('DU-01 返回相似度、相似片段与来源 @P0', async ({ api }) => {
     // 查重必须先有材料：之前不带素材直接发指令，产品正确回「未收到素材/服务不可用」，
     // 被误记成产品缺陷。上传素材后查重正常完成。
@@ -368,7 +368,7 @@ test.describe('查重内容 @content', () => {
   })
 })
 
-test.describe('知识库内容 @content', () => {
+test.describe('知识库内容 @content @181', () => {
   test('KB-01 解析素材并回填成果信息（不自动建草稿）@P1', async ({ api }) => {
     // 依据后端 KnowledgeBaseHandler 的设计：「本期只解析回填，不自动创建草稿」。
     // 因此本条的通过基准不是「出现草稿状态」，而是：
@@ -410,7 +410,7 @@ test.describe('知识库内容 @content', () => {
   })
 })
 
-test.describe('查重历史内容 @content', () => {
+test.describe('查重历史内容 @content @181', () => {
   test('DU-03 查重记录与通过率统计可复核 @P1', async ({ api }) => {
     const run = await api.run(PROMPTS.duplicationHistory())
     const block = api.expectCapability(run, 'DUPLICATION_STATS')

@@ -12,7 +12,7 @@ test.beforeEach(async ({ page }) => {
   await injectIdentity(page)
 })
 
-test.describe('成果详情埋点 @track', () => {
+test.describe('成果详情埋点 @track @181', () => {
   test('DT-01 进入详情页上报 page-view：bizId 与来源入口 @P0', async ({ page }) => {
     const track = new Track(page)
     const market = new MarketPage(page)
@@ -92,7 +92,7 @@ test.describe('成果详情埋点 @track', () => {
   })
 })
 
-test.describe('活动详情埋点 @track', () => {
+test.describe('活动详情埋点 @track @181', () => {
   test('AC-01 进入活动详情上报 page-view：bizId 为活动ID @P0', async ({ page }) => {
     const track = new Track(page)
     await new ActivityDetailPage(page).goto()

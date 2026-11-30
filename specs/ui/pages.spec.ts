@@ -30,7 +30,7 @@ function watchPage(page: import('@playwright/test').Page) {
   return { bad, errs }
 }
 
-test.describe('三页面界面 @ui', () => {
+test.describe('三页面界面 @ui @181', () => {
   test('UI-01 AI助手首页：入口与三张能力卡 @P0', async ({ page, api }) => {
     const { bad, errs } = watchPage(page)
     const ai = new AiAssistantPage(page)

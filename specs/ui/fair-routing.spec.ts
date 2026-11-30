@@ -29,7 +29,7 @@ test.beforeEach(async ({ page }) => {
   await injectIdentity(page)
 })
 
-test.describe('我要应用分流 @routing', () => {
+test.describe('我要应用分流 @routing @181', () => {
   test('FR-01 点击「我要应用」弹出意向确认弹窗 @P0', async ({ page }) => {
     const detail = new OutcomeDetailPage(page)
     const dialog = await detail.openApplyDialog()

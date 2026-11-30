@@ -27,7 +27,13 @@ export const VERSION_TAG = {
    * 参数化用例共用编号属正常写法，不能为了过门禁去改断言。因此 @r180 保留为整集标签，
    * 门禁集合只取界面层 @r180ui（30 条，编号唯一）。A 层单独跑并人工登记缺口。
    */
-  '1.8.0-r': '@r180ui'
+  '1.8.0-r': '@r180ui',
+  /**
+   * 1.8.1 既有面回归集合：上线前已存在的 10 个 spec（content/capabilities/matcher/
+   * 埋点三件套/smoke/pages/fair-routing），共 103 条。与 @r180ui 并行存在：
+   * @r180ui 回答「1.8.0 需求是否实现」，@181 回答「既有能力有没有被改坏」。
+   */
+  '1.8.1': '@181'
 }
 
 /** 递归收集 specs 下所有 .spec.ts */
@@ -81,12 +87,15 @@ export function scanSpecs(rootDir) {
 
     // 数据驱动用例：编号写在 cases 数组的 id 字段里，标题里没有编号。
     // 例如 capabilities.spec.ts 的 CAP-01..12。这类用例的标签取所属 describe。
-    for (const m of src.matchAll(/\bid:\s*(['"`])([A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*-\d{2}[a-z]?)\1/g)) {
+    // 特例：数组定义在 describe 之前时（capabilities.spec.ts 就是这种写法），
+    // id 字面量前面没有任何 describe，会漏标签；当该文件只有一个 describe 时回退到它。
+    for (const m of src.matchAll(/\bid:\s*(['"`])([A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*-[A-Z]?\d{2}[a-z]?)\1/g)) {
       const id = m[2]
       let tags = []
       for (const d of describes) {
         if (d.at < m.index) tags = d.tags
       }
+      if (!tags.length && describes.length === 1) tags = describes[0].tags
       found.push({ id, file: rel, tags: [...new Set(tags)], kind: 'data-driven' })
     }
   }

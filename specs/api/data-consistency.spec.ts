@@ -13,7 +13,7 @@ function parseCount(value?: string): number {
   return m ? Number(m[1]) : NaN
 }
 
-test.describe('数据一致性 @data', () => {
+test.describe('数据一致性 @data @181', () => {
   test('DATA-01 情感三档条数与库内一致 @P0', async ({ api, db }) => {
     const run = await api.run(`分析《${RICH}》的好评 / 中评 / 差评占比与差评关键词`)
     const block = api.expectCapability(run, 'SENTIMENT_INSIGHT')

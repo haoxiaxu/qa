@@ -102,7 +102,7 @@ const cases: Array<{
   }
 ]
 
-test.describe('AI 附加能力命中与结构 @api', () => {
+test.describe('AI 附加能力命中与结构 @api @181', () => {
   for (const c of cases) {
     test(`${c.id} ${c.name} @${c.priority}`, async ({ api }) => {
       const run = await api.run(c.prompt)

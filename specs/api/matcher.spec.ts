@@ -7,7 +7,7 @@ import { test, expect } from '../../src/fixtures/api'
 
 const OUTCOME = '新建研发项目333'
 
-test.describe('AI 通用触发机制 @P0 @matcher', () => {
+test.describe('AI 通用触发机制 @P0 @matcher @181', () => {
   test('AI-01 固定句式原文命中 @P0', async ({ api }) => {
     const run = await api.run('检索5G相关的政策制度与公文')
     const block = api.expectCapability(run, 'TRUSTED_KNOWLEDGE')

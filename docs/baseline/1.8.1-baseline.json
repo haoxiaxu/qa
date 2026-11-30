@@ -1,0 +1,54 @@
+{
+  "version": "1.8.1",
+  "env": { "baseUrl": "http://192.168.100.153:8861", "note": "唯一环境，1.8.1 形态；无 1.8.0 对照环境" },
+  "firstRun": {
+    "runId": "20261130-095237",
+    "command": "node scripts/run-batch.mjs '--grep-invert=@r180|@write' --workers 2 '--trace=off'",
+    "discovered": 101,
+    "expected": 72,
+    "unexpected": 13,
+    "skipped": 16,
+    "flaky": 0,
+    "seconds": 291.4,
+    "note": "该批次排除了 @write，故集合 103 中的 AIQ-01/AC-05 未进入统计"
+  },
+  "breakdown": {
+    "byFile": {
+      "api/content.spec.ts": { "passed": 23, "failed": 10, "skipped": 1 },
+      "api/capabilities.spec.ts": { "passed": 12 },
+      "api/data-consistency.spec.ts": { "passed": 2 },
+      "api/matcher.spec.ts": { "passed": 9 },
+      "analytics/ai-consistency.spec.ts": { "passed": 3, "failed": 3, "skipped": 1 },
+      "analytics/detail-activity.spec.ts": { "passed": 2, "failed": 1, "skipped": 7 },
+      "analytics/market.spec.ts": { "passed": 3, "skipped": 3 },
+      "smoke/smoke.spec.ts": { "passed": 10 },
+      "ui/fair-routing.spec.ts": { "passed": 4, "skipped": 2 },
+      "ui/pages.spec.ts": { "passed": 3 }
+    }
+  },
+  "fixedDuringR2": [
+    {
+      "ids": ["CF-01", "CF-02", "CF-03"],
+      "cause": "用例内前端源码路径仍指向已不存在的 D:/KEC1.8.2/fronted，实际源码在 D:/KEC1.8.2/1.8.1/fronted",
+      "action": "修正 ACTION_TYPES/ANALYTICS_DIR/SRC_DIR 三个常量后复跑，3 条全部通过",
+      "verdict": "用例配置缺陷（harness），不计入产品缺陷"
+    }
+  ],
+  "regressions": [
+    "PC-04b", "EC-01", "EC-02", "EC-04", "PO-03", "PR-01", "PR-03", "SE-01", "RB-01", "RB-03"
+  ],
+  "skipsSummary": {
+    "write-guard": ["AIQ-01", "AC-05"],
+    "out-of-scope": ["FR-03", "FR-04"],
+    "env": ["KB-02"],
+    "sample": ["AIQ-02"],
+    "locator-drift": ["DT-03", "AC-02", "AC-03"],
+    "requirement-gap": ["DT-05", "DT-06", "AC-06", "AC-07", "AC-08", "AC-09", "MK-04", "MK-05", "MK-06"]
+  },
+  "openQuestions": [
+    "10 条回归缺陷中，EC-01/EC-02/EC-04（ROI 口径）、PR-01/PR-03（曝光/点击改触达/访问）、SE-01（关键词）可能与 1.8.1 有意调整呈现口径有关，需研发/产品确认「回归」还是「改需求」",
+    "3 条 locator-drift（DT-03/AC-02/AC-03）需先校准定位器再判定，校准可能把结果推翻",
+    "RB-03 是请求未被识别成 REPORT_WORKBENCH，属路由问题，可能与 OBS-R180-02 同源"
+  ],
+  "gaps": {}
+}
