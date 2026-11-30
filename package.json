@@ -15,6 +15,7 @@
     "test:release": "node scripts/run-batch.mjs --gate --workers=1",
     "check:evidence": "node scripts/check-evidence.mjs",
     "check:traceability": "node scripts/check-traceability.mjs",
+    "audit:maintainability": "node scripts/audit-maintainability.mjs",
     "gate:release": "node scripts/release-gate.mjs",
     "report": "playwright show-report",
     "probe:login": "node scripts/probe-login.mjs"

@@ -1,0 +1,257 @@
+{
+  "generatedAt": "2026-11-30T03:08:14.635Z",
+  "scope": "qa-automation 测试资产（确认口径：Tier 四层、ρ=20%、工时参数沿用估算）",
+  "weights": {
+    "M1": 0.12,
+    "M2": 0.18,
+    "M3": 0.1,
+    "M4": 0.12,
+    "M5": 0.08,
+    "M6": 0.12,
+    "M7": 0.1,
+    "M8": 0.1,
+    "M9": 0.08
+  },
+  "metrics": {
+    "M1": {
+      "uiSpecs": 4,
+      "pomSpecs": 4,
+      "pomCoverage": 1,
+      "bareLocators": 16,
+      "pomLocators": 28,
+      "bareShare": 0.364,
+      "formula": "5 * (0.5 * POM覆盖率 + 0.5 * (1 - 裸定位占比))",
+      "score": 4.1
+    },
+    "M2": {
+      "sites": 35,
+      "strong": 1,
+      "medium": 18,
+      "weak": 16,
+      "weakShare": 0.457,
+      "formula": "(strong*5 + medium*3 + weak*1) / 交互点总数",
+      "score": 2.1,
+      "weakSamples": [
+        {
+          "file": "src/pages/activity-detail.page.ts",
+          "line": 24,
+          "kind": "weak",
+          "text": "this.likeEntry = page.getByText(/^点赞/).first()"
+        },
+        {
+          "file": "src/pages/activity-detail.page.ts",
+          "line": 25,
+          "kind": "weak",
+          "text": "this.dislikeEntry = page.getByText(/^点踩/).first()"
+        },
+        {
+          "file": "src/pages/activity-detail.page.ts",
+          "line": 26,
+          "kind": "weak",
+          "text": "this.commentBox = page.locator('textarea').filter({ hasNotText: '尊敬的用户' }).first()"
+        },
+        {
+          "file": "src/pages/activity-detail.page.ts",
+          "line": 28,
+          "kind": "weak",
+          "text": "this.commentExpand = page.getByText(/展开更多|查看更多评论|查看全部/).first()"
+        },
+        {
+          "file": "src/pages/activity-detail.page.ts",
+          "line": 29,
+          "kind": "weak",
+          "text": "this.applyEntry = page.getByText(/^我要申报|申报入口$/).first()"
+        }
+      ]
+    },
+    "M3": {
+      "encapsulatedCalls": 100,
+      "hardcodedPaths": 2,
+      "directRequest": 0,
+      "formula": "5 * 封装调用 / (封装调用 + 硬编码路径 + 2*直连请求)",
+      "score": 4.9
+    },
+    "M4": {
+      "localExpects": 193,
+      "sharedAssertionCalls": 42,
+      "helperExpectsInSrc": 21,
+      "sharedShare": 0.179,
+      "formula": "5 * 共享断言调用 / (共享断言调用 + spec 内断言)",
+      "score": 0.9
+    },
+    "M5": {
+      "checks": {
+        "prefixNamespace": true,
+        "baselineSnapshot": true,
+        "logicalDelete": true,
+        "noPhysicalDelete": true
+      },
+      "writeSpecsPresent": false,
+      "formula": "四项机制各 1.25 分；写操作用例未落地时封顶 3.5（设计有、未验证）",
+      "score": 3.5
+    },
+    "M6": {
+      "cases": 102,
+      "withRequirement": 92,
+      "expectationField": 102,
+      "expectedTests": 102,
+      "coverage": 1,
+      "requirementCoverage": 0.902,
+      "formula": "5 * min(1, 用例数/102) * 需求条款覆盖率",
+      "score": 4.5
+    },
+    "M7": {
+      "hardRules": 12,
+      "knownFailures": 13,
+      "knownDefects": 1,
+      "knownSkips": 18,
+      "knownWithExpiry": 14,
+      "expiryCoverage": 0.43799999999999994,
+      "formula": "min(5, 硬阻断规则数) * 0.6 + 5 * 到期覆盖率 * 0.4",
+      "score": 3.9
+    },
+    "M8": {
+      "commits30d": 11,
+      "commitsTouchingSpecs": 7,
+      "avgSpecFilesPerCommit": 4.86,
+      "maxSpecFilesPerCommit": 11,
+      "topCoupling": [
+        "analytics/ai-consistency.spec.ts + analytics/detail-activity.spec.ts ×4",
+        "analytics/ai-consistency.spec.ts + analytics/market.spec.ts ×4",
+        "analytics/ai-consistency.spec.ts + smoke/smoke.spec.ts ×4"
+      ],
+      "formula": "平均触碰 spec 数 ≤1→5，≤2→3.5，≤3→2.5，>3→1.5",
+      "score": 1.5
+    },
+    "M9": {
+      "checks": {
+        "docker": false,
+        "ci": false,
+        "envTemplate": false,
+        "oneCommand": true,
+        "handoffDoc": true
+      },
+      "formula": "五项机制各 1 分，满分 5",
+      "score": 2
+    }
+  },
+  "weighted": [
+    {
+      "key": "M1",
+      "weight": 0.12,
+      "score": 4.1,
+      "points": 0.5
+    },
+    {
+      "key": "M2",
+      "weight": 0.18,
+      "score": 2.1,
+      "points": 0.4
+    },
+    {
+      "key": "M3",
+      "weight": 0.1,
+      "score": 4.9,
+      "points": 0.5
+    },
+    {
+      "key": "M4",
+      "weight": 0.12,
+      "score": 0.9,
+      "points": 0.1
+    },
+    {
+      "key": "M5",
+      "weight": 0.08,
+      "score": 3.5,
+      "points": 0.3
+    },
+    {
+      "key": "M6",
+      "weight": 0.12,
+      "score": 4.5,
+      "points": 0.5
+    },
+    {
+      "key": "M7",
+      "weight": 0.1,
+      "score": 3.9,
+      "points": 0.4
+    },
+    {
+      "key": "M8",
+      "weight": 0.1,
+      "score": 1.5,
+      "points": 0.2
+    },
+    {
+      "key": "M9",
+      "weight": 0.08,
+      "score": 2,
+      "points": 0.2
+    }
+  ],
+  "total": 3.1,
+  "verdict": "可维持但需改造",
+  "gapRank": [
+    {
+      "key": "M2",
+      "weight": 0.18,
+      "score": 2.1,
+      "gap": 0.5
+    },
+    {
+      "key": "M4",
+      "weight": 0.12,
+      "score": 0.9,
+      "gap": 0.5
+    },
+    {
+      "key": "M8",
+      "weight": 0.1,
+      "score": 1.5,
+      "gap": 0.4
+    },
+    {
+      "key": "M9",
+      "weight": 0.08,
+      "score": 2,
+      "gap": 0.2
+    },
+    {
+      "key": "M1",
+      "weight": 0.12,
+      "score": 4.1,
+      "gap": 0.1
+    },
+    {
+      "key": "M5",
+      "weight": 0.08,
+      "score": 3.5,
+      "gap": 0.1
+    },
+    {
+      "key": "M6",
+      "weight": 0.12,
+      "score": 4.5,
+      "gap": 0.1
+    },
+    {
+      "key": "M7",
+      "weight": 0.1,
+      "score": 3.9,
+      "gap": 0.1
+    },
+    {
+      "key": "M3",
+      "weight": 0.1,
+      "score": 4.9,
+      "gap": 0
+    }
+  ],
+  "codeSize": {
+    "specs": 1465,
+    "src": 1014,
+    "scripts": 1649
+  }
+}
