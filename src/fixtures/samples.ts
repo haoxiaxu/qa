@@ -8,7 +8,7 @@ export const SAMPLES = {
   rated: { name: '测试三首展示', id: '1983779096488710146' },
   /** 第二样本，用于「多成果对比」类能力 */
   second: { name: '验证采购清单关联22', id: '' },
-  /** 无评价样本，用于降级分支 */
+  /** 无评价样本：与 main 同名同 ID，库中 sys_outcome_evaluation 无任何记录（0 条），用于降级分支 */
   noRating: { name: '新建研发项目333', id: '2121169382727864321' },
   /** 不存在的成果名，用于「未找到」提示 */
   absent: { name: '绝对不存在的成果名称XYZ', id: '' }
@@ -18,6 +18,14 @@ export const SAMPLES = {
 export const FIXTURES = {
   outcomeId: '1983779096488710146',
   outcomeDetailPath: '/achievementfair/detail/1983779096488710146',
+  /**
+   * 分公司自主成果（软件类）且对外定价样本「【接口】服务定价+成果标签」。
+   * 库内核对（2026-11-30，innovation_achievement_test）：
+   *   sys_outcome_tag → sys_tag「分公司自主成果（软件类）」value=1（决定 crossCityChoice=true）
+   *   sys_outcome.is_show_pricing=1 且 sys_outcome_pricing 有 2 条（决定「服务方式」区与「查看报价」）
+   */
+  crossCityOutcomeId: '2079757165487034370',
+  crossCityDetailPath: '/achievementfair/detail/2079757165487034370',
   activityId: '2125113674813689856',
   activityDetailPath: '/promotionManage/detail?recordId=2125113674813689856&fromManage=1',
   marketCardTitle: '【0525】测试成果集市1'
