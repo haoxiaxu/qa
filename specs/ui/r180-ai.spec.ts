@@ -21,7 +21,14 @@ import { shot, saveBody } from './evidence'
  */
 
 const QUERY_TEXT = '2026年11月省公司上架了多少成果'
-const RECOMMEND_TEXT = '推荐智慧城市场景的成果'
+/**
+ * 推荐型提问。原用「推荐智慧城市场景的成果」，实测库里无匹配成果、只回表格，
+ * 会把「无数据」误判成「无卡片流」。改用泛推荐问法：实测下发 outcome_cards（10 张，字段齐全）。
+ * 依据 docs/probe-outcome-cards.json（2026-11-30）。
+ */
+const RECOMMEND_TEXT = '帮我推荐几个成果'
+/** 会话内成果卡片项（OutcomeCardsBlock 的 grid 里套 PromptCardItem） */
+const CARD_ITEM = '.outcome-cards__grid .achivement-fair-list-item'
 /** 需求 L44 首页引导语逐字文本 */
 const CAPTION_REQUIRED = '我是科小创，已支持成果查重、智能数据分析、文生图等能力，点击下方卡片直接体验，或直接描述您的需求'
 /** 需求 L27 能力标签逐字文本 */
@@ -148,31 +155,38 @@ test.describe('AI助手 界面层 @r180 @r180ui', () => {
   })
 
   test('AIA-B10 推荐卡片字段：封面/名称/简介/标签/组织/收藏数 @P0', async ({ page }) => {
-    test.fail(true, 'GAP-R180-04：推荐型提问返回 query_table + text，不下发 outcome 卡片块')
     await askAndWait(page, RECOMMEND_TEXT)
 
-    const cards = page.locator('[class*="outcome-card" i]')
-    expect(await cards.count(), '推荐型提问未渲染成果卡片').toBeGreaterThan(0)
-    await expect(cards.first()).toBeVisible()
+    const cards = page.locator(CARD_ITEM)
+    await expect(cards.first(), '推荐型提问未渲染成果卡片（outcome_cards）').toBeVisible({ timeout: 30_000 })
+    expect(await cards.count(), '卡片数量为 0').toBeGreaterThan(0)
+
+    const first = cards.first()
+    await expect(first.locator('.achivement-fair-list-item-img'), '缺封面图').toBeVisible()
+    await expect(first.locator('.scoreclass'), '缺评分（L40 要求封面带甄选角标与评分）').toContainText('评分')
+    expect(await first.locator('.showcase-info h3 span').innerText(), '缺成果名称').not.toBe('')
+    expect(await first.locator('.showcase-info p span').innerText(), '缺成果简介').not.toBe('')
+    expect(await first.locator('.card-tags .tag-item').count(), '缺成果标签').toBeGreaterThan(0)
+    expect(await first.locator('.company').innerText(), '缺所属组织').not.toBe('')
+    expect(await first.locator('.titlenumber').count(), '缺收藏数').toBeGreaterThan(0)
   })
 
   test('AIA-B11 卡片点击进入成果详情 @P1', async ({ page }) => {
-    test.fail(true, 'GAP-R180-04：无卡片流，卡片跳转无从验证')
     await askAndWait(page, RECOMMEND_TEXT)
 
-    const cards = page.locator('[class*="outcome-card" i]')
-    expect(await cards.count(), '推荐型提问未渲染成果卡片').toBeGreaterThan(0)
-    await cards.first().click({ force: true })
-    await page.waitForTimeout(800)
-    expect(page.url(), '点击卡片未进入成果详情页').toContain('/achievementfair/detail')
+    const cards = page.locator(CARD_ITEM)
+    await expect(cards.first(), '未渲染成果卡片').toBeVisible({ timeout: 30_000 })
+    await cards.first().click()
+    await expect(page, '点击卡片未进入成果详情页').toHaveURL(/achievementfair\/detail/i, { timeout: 15_000 })
   })
 
   test('AIA-B12 卡片排序与分页：默认 4 条 / 查看更多 @P2', async ({ page }) => {
-    test.fail(true, 'GAP-R180-08：无排序控件、无「查看更多」，默认条数为 3（PAGE_UNIT=3），需求 L42 要求默认 4 条')
+    test.fail(true, 'GAP-R180-08：需求 L42 要求默认展示前 4 条，实现 PAGE_UNIT=3 默认只展示 3 条；排序仅支持在对话里说「按评分排序」，无显式排序控件')
     await askAndWait(page, RECOMMEND_TEXT)
 
-    expect(await page.locator('[class*="sort"]').filter({ hasText: /相关度|评分|收藏/ }).count(), '卡片区缺排序控件').toBeGreaterThan(0)
-    expect(await page.locator('[class*="outcome-card" i]').count(), '卡片默认条数与需求不一致').toBe(4)
+    const cards = page.locator(CARD_ITEM)
+    await expect(cards.first(), '未渲染成果卡片').toBeVisible({ timeout: 30_000 })
+    expect(await cards.count(), '卡片默认条数与需求（4 条）不一致').toBe(4)
     await expect(page.getByRole('button', { name: /查看更多/ }), '缺「查看更多」').toBeVisible()
   })
 

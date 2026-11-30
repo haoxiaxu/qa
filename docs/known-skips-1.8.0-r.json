@@ -1,8 +1,10 @@
 {
   "version": "1.8.0-r",
   "updatedAt": "2026-11-30",
-  "policy": "跳过项必须是清单内的已知缺口；新增跳过视为覆盖倒退，阻断发布。",
+  "policy": "跳过项必须是清单内的已知缺口；新增跳过视为覆盖倒退，阻断发布。写操作类用例默认受 ALLOW_WRITE 守卫跳过，单独在 R3 批次放行执行。",
   "skips": [
+    { "id": "MKT-03", "category": "write-guard", "requirement": "3.2 L58", "reason": "选「是·跨地市转化」会真实发起引入申请并写入转化模块，默认批次不执行；R3 以 ALLOW_WRITE=1 单独跑" },
+    { "id": "MKT-04", "category": "write-guard", "requirement": "3.2 L58", "reason": "选「否·同地市/本地转化」会真实创建商机，默认批次不执行；R3 以 ALLOW_WRITE=1 单独跑，测试商机保留作样本" },
     { "id": "MKT-07", "category": "env", "requirement": "3.2 L58", "reason": "商机确认邮件由后台异步发送，缺可读测试邮箱，链接指向无法核对" }
   ],
   "unimplementedSkips": { "items": [] }

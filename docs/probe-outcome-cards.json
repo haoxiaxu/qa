@@ -1,0 +1,484 @@
+{
+  "base": "http://192.168.100.153:8861",
+  "capturedAt": "2026-11-30T09:31:54.970Z",
+  "cases": [
+    {
+      "message": "推荐智慧城市场景的成果",
+      "status": "COMPLETED",
+      "seconds": 59.4,
+      "blockKinds": [
+        "text",
+        "query_table",
+        "query_table",
+        "query_table"
+      ],
+      "answerHead": "根据我的查询，在当前已上架的成果中，没有找到与\"智慧城市场景\"直接相关的成果。\n\n**查询情况说明：**\n\n我分别从以下维度进行了检索：\n- 成果应用场景描述中包含\"智慧城市\"关键词\n- 成果名称中包含\"智慧城市\"关键词\n- 成果应用场景描",
+      "blocks": [
+        {
+          "kind": "text",
+          "keys": [
+            "text"
+          ]
+        },
+        {
+          "kind": "query_table",
+          "keys": [
+            "columns",
+            "rows",
+            "metadata",
+            "resultId",
+            "domain",
+            "returnedRows",
+            "hasMore",
+            "dataVersion",
+            "querySemantics",
+            "pagination",
+            "suggestions"
+          ],
+          "hasMore": false
+        },
+        {
+          "kind": "query_table",
+          "keys": [
+            "columns",
+            "rows",
+            "metadata",
+            "resultId",
+            "domain",
+            "returnedRows",
+            "hasMore",
+            "dataVersion",
+            "querySemantics",
+            "pagination",
+            "suggestions"
+          ],
+          "hasMore": false
+        },
+        {
+          "kind": "query_table",
+          "keys": [
+            "columns",
+            "rows",
+            "metadata",
+            "resultId",
+            "domain",
+            "returnedRows",
+            "hasMore",
+            "dataVersion",
+            "querySemantics",
+            "pagination",
+            "suggestions"
+          ],
+          "hasMore": false
+        }
+      ]
+    },
+    {
+      "message": "推荐信息化相关的成果",
+      "status": "COMPLETED",
+      "seconds": 57.9,
+      "blockKinds": [
+        "text",
+        "query_table",
+        "outcome_cards"
+      ],
+      "answerHead": "根据您\"信息化相关\"的查询，我通过成果名称、核心能力描述、应用场景三个维度进行了检索。当前查询范围内，名称中包含\"信息化\"的成果暂无匹配；在核心能力或应用场景正文中涉及\"信息化\"的成果共返回 **2 项**（去重后）：\n\n---\n\n### ",
+      "blocks": [
+        {
+          "kind": "text",
+          "keys": [
+            "text"
+          ]
+        },
+        {
+          "kind": "query_table",
+          "keys": [
+            "columns",
+            "rows",
+            "metadata",
+            "resultId",
+            "domain",
+            "returnedRows",
+            "hasMore",
+            "dataVersion",
+            "querySemantics",
+            "pagination",
+            "suggestions"
+          ],
+          "hasMore": false
+        },
+        {
+          "kind": "outcome_cards",
+          "keys": [
+            "resultId",
+            "domain",
+            "dataVersion",
+            "querySemantics",
+            "cards",
+            "total",
+            "returnedCards",
+            "hasMore",
+            "cardLimit",
+            "pageSize",
+            "sortRule",
+            "defaultSortRule",
+            "sortRules",
+            "queryTags",
+            "queryKeywords"
+          ],
+          "cardCount": 2,
+          "total": 2,
+          "hasMore": false,
+          "sampleCardKeys": [
+            "outcomeId",
+            "outcomeName",
+            "outcomeTagPaths",
+            "belongOrgNames",
+            "introduction",
+            "coverUrl",
+            "belongCompanyName",
+            "marketTags",
+            "score",
+            "collectionCount",
+            "isCollection",
+            "isSelection",
+            "matchScore",
+            "relevance"
+          ],
+          "sampleCard": {
+            "outcomeId": "2044323715311702017",
+            "outcomeName": "施工现场电子围栏调度预警工具",
+            "outcomeTagPaths": [
+              "战新产业任务>3005"
+            ],
+            "belongOrgNames": [
+              "苏州分公司"
+            ],
+            "introduction": "通过电子围栏调度预警工具，对施工现场违规行为进行主动管控，有效杜绝后补打卡行为，提升施工管理效率",
+            "coverUrl": "http://192.168.100.152:9000/innovation-achievement-test/77c18bb3-9e14-43d9-85c8-0494a7fbcb5d.png",
+            "belongCompanyName": "苏州分公司",
+            "marketTags": [
+              "战新产业任务"
+            ],
+            "score": 0,
+            "collectionCount": 0,
+            "isCollection": 0,
+            "isSelection": 0,
+            "matchScore": 0.0217,
+            "relevance": 0
+          }
+        }
+      ]
+    },
+    {
+      "message": "推荐微表情识别相关的成果",
+      "status": "COMPLETED",
+      "seconds": 78,
+      "blockKinds": [
+        "text",
+        "query_table",
+        "query_table",
+        "query_table",
+        "query_table",
+        "query_table",
+        "query_table",
+        "outcome_cards",
+        "query_table",
+        "query_table",
+        "query_table"
+      ],
+      "answerHead": "根据多轮检索结果，向您说明当前成果库中\"微表情识别\"相关成果的匹配情况：\n\n## 检索结果\n\n**严格按\"微表情\"关键词**（成果名称、核心能力、应用场景三个维度）：当前已上架成果中**没有匹配记录**。\n\n**放宽到\"表情\"、\"面部\"关键",
+      "blocks": [
+        {
+          "kind": "text",
+          "keys": [
+            "text"
+          ]
+        },
+        {
+          "kind": "query_table",
+          "keys": [
+            "columns",
+            "rows",
+            "metadata",
+            "resultId",
+            "domain",
+            "returnedRows",
+            "hasMore",
+            "dataVersion",
+            "querySemantics",
+            "pagination",
+            "suggestions"
+          ],
+          "hasMore": false
+        },
+        {
+          "kind": "query_table",
+          "keys": [
+            "columns",
+            "rows",
+            "metadata",
+            "resultId",
+            "domain",
+            "returnedRows",
+            "hasMore",
+            "dataVersion",
+            "querySemantics",
+            "pagination",
+            "suggestions"
+          ],
+          "hasMore": false
+        },
+        {
+          "kind": "query_table",
+          "keys": [
+            "columns",
+            "rows",
+            "metadata",
+            "resultId",
+            "domain",
+            "returnedRows",
+            "hasMore",
+            "dataVersion",
+            "querySemantics",
+            "pagination",
+            "suggestions"
+          ],
+          "hasMore": false
+        },
+        {
+          "kind": "query_table",
+          "keys": [
+            "columns",
+            "rows",
+            "metadata",
+            "resultId",
+            "domain",
+            "returnedRows",
+            "hasMore",
+            "dataVersion",
+            "querySemantics",
+            "pagination",
+            "suggestions"
+          ],
+          "hasMore": false
+        },
+        {
+          "kind": "query_table",
+          "keys": [
+            "columns",
+            "rows",
+            "metadata",
+            "resultId",
+            "domain",
+            "returnedRows",
+            "hasMore",
+            "dataVersion",
+            "querySemantics",
+            "pagination",
+            "suggestions"
+          ],
+          "hasMore": false
+        },
+        {
+          "kind": "query_table",
+          "keys": [
+            "columns",
+            "rows",
+            "metadata",
+            "resultId",
+            "domain",
+            "returnedRows",
+            "hasMore",
+            "dataVersion",
+            "querySemantics",
+            "pagination",
+            "suggestions"
+          ],
+          "hasMore": false
+        },
+        {
+          "kind": "outcome_cards",
+          "keys": [
+            "resultId",
+            "domain",
+            "dataVersion",
+            "querySemantics",
+            "cards",
+            "total",
+            "returnedCards",
+            "hasMore",
+            "cardLimit",
+            "pageSize",
+            "sortRule",
+            "defaultSortRule",
+            "sortRules",
+            "queryTags",
+            "queryKeywords"
+          ],
+          "cardCount": 5,
+          "total": 5,
+          "hasMore": false,
+          "sampleCardKeys": [
+            "outcomeId",
+            "outcomeName",
+            "outcomeTagPaths",
+            "belongOrgNames",
+            "introduction",
+            "coverUrl",
+            "belongCompanyName",
+            "marketTags",
+            "score",
+            "collectionCount",
+            "isCollection",
+            "isSelection",
+            "relevance"
+          ],
+          "sampleCard": {
+            "outcomeId": "1988207287009681410",
+            "outcomeName": "数字监理平台及服务",
+            "outcomeTagPaths": [],
+            "belongOrgNames": [
+              "江苏有限公司"
+            ],
+            "introduction": "数字监理基于通用算力和超算算力，创建工程建设数字监理模式，应用物联网、AI 、移动云存储、区块链、微服务及定位等技术，将数字技术与生产经营相结合，开发数字大屏、监控中心、坐席中心、",
+            "coverUrl": "http://192.168.100.152:9000/innovation-achievement-test/9b4e8857-778a-4792-8f6c-cc7bf1dd0aee.png",
+            "belongCompanyName": "江苏公司-简称",
+            "marketTags": [],
+            "score": 0,
+            "collectionCount": 0,
+            "isCollection": 0,
+            "isSelection": 0,
+            "relevance": 0
+          }
+        },
+        {
+          "kind": "query_table",
+          "keys": [
+            "columns",
+            "rows",
+            "metadata",
+            "resultId",
+            "domain",
+            "returnedRows",
+            "hasMore",
+            "dataVersion",
+            "querySemantics",
+            "pagination",
+            "suggestions"
+          ],
+          "hasMore": false
+        },
+        {
+          "kind": "query_table",
+          "keys": [
+            "columns",
+            "rows",
+            "metadata",
+            "resultId",
+            "domain",
+            "returnedRows",
+            "hasMore",
+            "dataVersion",
+            "querySemantics",
+            "pagination",
+            "suggestions"
+          ],
+          "hasMore": false
+        },
+        {
+          "kind": "query_table",
+          "keys": [
+            "columns",
+            "rows",
+            "metadata",
+            "resultId",
+            "domain",
+            "returnedRows",
+            "hasMore",
+            "dataVersion",
+            "querySemantics",
+            "pagination",
+            "suggestions"
+          ],
+          "hasMore": false
+        }
+      ]
+    },
+    {
+      "message": "帮我推荐几个成果",
+      "status": "COMPLETED",
+      "seconds": 39,
+      "blockKinds": [
+        "text",
+        "outcome_cards"
+      ],
+      "answerHead": "根据查询结果，我为你整理了 **本次返回10项** 最新上架的成果，按上架时间从新到旧排列：\n\n| 序号 | 成果名称 | 类别 | 阶段 | 交付形态 | 联系人组织 | 上架时间 |\n|------|---------|------|-",
+      "blocks": [
+        {
+          "kind": "text",
+          "keys": [
+            "text"
+          ]
+        },
+        {
+          "kind": "outcome_cards",
+          "keys": [
+            "resultId",
+            "domain",
+            "dataVersion",
+            "querySemantics",
+            "cards",
+            "total",
+            "returnedCards",
+            "hasMore",
+            "cardLimit",
+            "pageSize",
+            "sortRule",
+            "defaultSortRule",
+            "sortRules",
+            "queryTags",
+            "queryKeywords"
+          ],
+          "cardCount": 10,
+          "total": 10,
+          "hasMore": true,
+          "sampleCardKeys": [
+            "outcomeId",
+            "outcomeName",
+            "outcomeTagPaths",
+            "belongOrgNames",
+            "onlineTime",
+            "introduction",
+            "coverUrl",
+            "belongCompanyName",
+            "marketTags",
+            "score",
+            "collectionCount",
+            "isCollection",
+            "isSelection",
+            "relevance"
+          ],
+          "sampleCard": {
+            "outcomeId": "2121169382727864321",
+            "outcomeName": "新建研发项目333",
+            "outcomeTagPaths": [],
+            "belongOrgNames": [],
+            "onlineTime": "2026-11-18T16:42:26",
+            "introduction": "1",
+            "coverUrl": "http://192.168.100.152:9000/innovation-achievement-test/04d0bf80-4500-47e4-a6d5-ae7ba5d1e755.png",
+            "belongCompanyName": "苏州分公司",
+            "marketTags": [
+              "仅标记成果标签"
+            ],
+            "score": 0,
+            "collectionCount": 0,
+            "isCollection": 0,
+            "isSelection": 0,
+            "relevance": 0
+          }
+        }
+      ]
+    }
+  ]
+}
