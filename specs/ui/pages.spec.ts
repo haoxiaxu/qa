@@ -1,22 +1,14 @@
 import { test, expect } from '../../src/fixtures/api'
+import { useLoggedInPage } from '../../src/fixtures/session'
 import { shot, saveBody } from './evidence'
 import { AiAssistantPage, MarketPage, PromotionPage } from '../../src/pages'
 
 /**
  * 界面层用例：验证三页面可打开、关键元素可见、页面数据与接口/数据库一致、加载过程无异常接口
- * 登录态：前端 token 存于 sessionStorage（good-storage），通过 addInitScript 注入
+ * 登录态：前端 token 存于 sessionStorage（good-storage），统一由 session.ts 注入
+ * （原实现只注 token 缺 userInfo，会让埋点链路静默不上报，已收敛）
  */
-const TOKEN = process.env.TOKEN || ''
-
-test.beforeEach(async ({ page }) => {
-  await page.addInitScript((t) => {
-    try {
-      sessionStorage.setItem('token', t)
-    } catch {
-      /* ignore */
-    }
-  }, TOKEN)
-})
+test.beforeEach(useLoggedInPage())
 
 function watchPage(page: import('@playwright/test').Page) {
   const bad: string[] = []

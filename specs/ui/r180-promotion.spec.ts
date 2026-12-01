@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-import { injectIdentity } from '../../src/fixtures/identity'
+import { useLoggedInPage } from '../../src/fixtures/session'
 import { FIXTURES } from '../../src/fixtures/samples'
 import { PromotionPage } from '../../src/pages'
 import { shot, saveBody } from './evidence'
@@ -25,9 +25,7 @@ async function watchList(page: Page) {
   return hits
 }
 
-test.beforeEach(async ({ page }) => {
-  await injectIdentity(page)
-})
+test.beforeEach(useLoggedInPage())
 
 test.describe('成果推广 守护 @r180 @r180ui', () => {
   test('PRM-01 成果推广页可达，活动列表与统计区渲染 @P1', async ({ page }) => {

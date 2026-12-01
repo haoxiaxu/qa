@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
-import { injectIdentity } from '../../src/fixtures/identity'
-import { blocked } from '../../src/fixtures/status'
+import { useLoggedInPage } from '../../src/fixtures/session'
+import { blocked, requireWritePermission } from '../../src/fixtures/status'
 import { FIXTURES } from '../../src/fixtures/samples'
 import { OutcomeDetailPage } from '../../src/pages'
 import { shot } from './evidence'
@@ -19,12 +19,11 @@ import { shot } from './evidence'
  *
  * 写操作（MKT-03 / MKT-04）受 ALLOW_WRITE=1 保护，必须单独批次执行：
  *   npx playwright test specs/ui/r180-market.spec.ts --project=ui --grep @write
+ * 守卫统一走 status.ts 的 requireWritePermission，reason 前缀固定为 [写操作未授权]，
+ * 便于 scripts/validate-ledger.mjs 核对台账 category=write-guard。
  */
-const WRITE_GUARD = process.env.ALLOW_WRITE !== '1'
 
-test.beforeEach(async ({ page }) => {
-  await injectIdentity(page)
-})
+test.beforeEach(useLoggedInPage())
 
 test.describe('成果集市 · 我要应用意向分流 @r180 @r180ui', () => {
   test('MKT-01 普通成果：点击【我要应用】弹出意向确认弹窗 @P0', async ({ page }) => {
@@ -57,7 +56,7 @@ test.describe('成果集市 · 我要应用意向分流 @r180 @r180ui', () => {
   })
 
   test('MKT-03 选「是 · 跨地市转化」→ 分公司自主成果转化模块 @P0 @write', async ({ page }) => {
-    test.skip(WRITE_GUARD, '写操作未授权：确定会 POST 创建商机，置 ALLOW_WRITE=1 才执行')
+    requireWritePermission('选「是」确定会 POST 创建商机')
     const detail = new OutcomeDetailPage(page, FIXTURES.crossCityOutcomeId)
     const dialog = await detail.openApplyDialog()
 
@@ -81,7 +80,7 @@ test.describe('成果集市 · 我要应用意向分流 @r180 @r180ui', () => {
   })
 
   test('MKT-04 选「否 · 同地市/本地转化」→ 商机管理模块 @P0 @write', async ({ page }) => {
-    test.skip(WRITE_GUARD, '写操作未授权：确定会 POST 创建商机，置 ALLOW_WRITE=1 才执行')
+    requireWritePermission('选「否」确定会 POST 创建商机')
     const detail = new OutcomeDetailPage(page, FIXTURES.crossCityOutcomeId)
     const dialog = await detail.openApplyDialog()
 
