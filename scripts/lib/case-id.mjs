@@ -27,6 +27,19 @@ export function idOf(title) {
 }
 
 /**
+ * 编号是否合法（整串匹配，不是「包含」）。
+ * 台账校验用：条目 id 必须整体符合规则，`PC-04bb` / `RG-7` / `AIA-A1` 一律判非法。
+ * 单独提供一个函数，是为了让「合法」这件事只有一处定义——
+ * 上一轮各脚本各自 findall，结果同一个编号在不同报告里合法/非法不一致。
+ */
+export function isValidCaseId(id) {
+  const s = String(id || '')
+  if (!s) return false
+  const re = /^[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*-[A-Z]?\d{2}[a-z]?$/
+  return re.test(s)
+}
+
+/**
  * 从 spec 源码取所有声明的编号（保留重复，便于查重）。
  * 传**整份源码**；若只有纯标题，请用 idOf。
  */

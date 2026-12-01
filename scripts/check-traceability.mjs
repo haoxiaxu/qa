@@ -3,7 +3,14 @@
  * 1) 登记表（docs/case-registry.json）内编号唯一；
  * 2) 每个编号都能在 specs 中找到对应 test；
  * 3) specs 里没有登记表之外的孤编号；
- * 4) 需求出处能在对应版本的需求正文里找到章节。
+ * 4) 需求出处能在对应版本的需求正文里找到章节；
+ * 5) 归档编号（registry.archivedCases）不得再次出现在 specs 里，否则说明「复活」了旧编号。
+ *
+ * 归档为什么必须是一等公民：
+ *   20 轮回归计划里的 20 条 RG-* 编号实现时全部改用 AIA-*，登记表一直留着它们，
+ *   于是 check-traceability 长期 exit 1 —— 而一个长期红的检查等于没有检查。
+ *   直接删除会丢掉「曾经规划过、被谁替代」这段溯源，所以改成归档：
+ *   归档条目保留原字段 + archivedReason + replacedBy，不参与集合一致性，但参与「不得复活」校验。
  *
  * 用法：
  *   node scripts/check-traceability.mjs                 # 默认 1.8.1
@@ -69,6 +76,13 @@ function main() {
 
   const registry = JSON.parse(fs.readFileSync(REGISTRY, 'utf8'))
   const cases = registry.cases || []
+  const archived = registry.archivedCases || []
+
+  // 0) 归档与在用不得交叉
+  const liveSet = new Set(cases.map((c) => c.id))
+  const archivedSet = new Set(archived.map((c) => c.id))
+  const both = [...archivedSet].filter((id) => liveSet.has(id))
+  if (both.length) problems.push(`编号同时出现在在用与归档：${both.join(', ')}`)
 
   // 1) 编号唯一
   const ids = cases.map((c) => c.id)
@@ -135,11 +149,19 @@ function main() {
     problems.push(`脚本有、登记表无（共 ${extraInSpec.length} 条）：${extraInSpec.sort(compareCaseId).join(', ')}`)
   }
 
+  // 5) 归档编号不得复活：复活意味着编号被复用，历史报告会指向错误用例
+  const revived = [...specSet].filter((id) => archivedSet.has(id))
+  if (revived.length) {
+    problems.push(
+      `已归档编号在 specs 中复活（应改用新编号，或把归档条目恢复为在用）：${revived.sort(compareCaseId).join(', ')}`
+    )
+  }
+
   const dupSpec = specIds.filter((id, i) => specIds.indexOf(id) !== i)
   if (dupSpec.length) problems.push(`脚本编号重复：${[...new Set(dupSpec)].join(', ')}`)
 
   console.log(
-    `版本：${version}｜登记表：${cases.length} 条 / 脚本：${specSet.size} 个编号 / 扫描文件内用例：${specIds.length} 条`
+    `版本：${version}｜登记表：${cases.length} 条 / 脚本：${specSet.size} 个编号 / 扫描文件内用例：${specIds.length} 条 / 归档：${archived.length} 条`
   )
   if (hints.length) {
     console.log(`\n提示（${hints.length} 条，不阻断）：`)
