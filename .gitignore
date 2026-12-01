@@ -5,5 +5,7 @@ reports/
 test-results/
 .env
 *.log
+# 本地起实例时的日志与临时 token（token 明文，绝不入库）
+logs/
 # 沙箱内做验证时的临时编译产物，不进版本库
 .tmp-verify/

@@ -3,10 +3,18 @@ import { defineConfig } from '@playwright/test'
 
 const BASE_URL = process.env.BASE_URL || 'http://192.168.100.153:8861'
 const TOKEN = process.env.TOKEN || ''
-/** 由 scripts/run-batch.mjs 注入；不注入时保持原有单次输出路径 */
-const RUN_ID = process.env.PW_RUN_ID?.trim() || ''
-const OUT_DIR = RUN_ID ? `test-results/${RUN_ID}` : 'test-results'
-const REPORT_DIR = RUN_ID ? `reports/runs/${RUN_ID}` : 'reports'
+/** run-batch 注入的正式批次号；直接 `npx playwright test` 时生成独立 local 批次，避免落到全局 test-results 被下一次运行覆盖 */
+const OFFICIAL_RUN_ID = process.env.PW_RUN_ID?.trim() || ''
+const STAMP = new Date()
+  .toISOString()
+  .replace(/[-:]/g, '')
+  .replace(/\..+/, '')
+  .replace('T', '-')
+const RUN_ID = OFFICIAL_RUN_ID || `local-${STAMP}`
+process.env.PW_RUN_ID = RUN_ID
+process.env.PW_RUN_ID_OFFICIAL = OFFICIAL_RUN_ID ? '1' : '0'
+const OUT_DIR = `test-results/${RUN_ID}`
+const REPORT_DIR = OFFICIAL_RUN_ID ? `reports/runs/${RUN_ID}` : `reports/local/${RUN_ID}`
 
 export default defineConfig({
   testDir: './specs',

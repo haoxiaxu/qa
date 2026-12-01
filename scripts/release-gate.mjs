@@ -37,6 +37,7 @@ function parseArgs(argv) {
     else if (key === '--skips') out.skips = argv[++i]
     else if (key === '--version') out.version = argv[++i]
     else if (key.startsWith('--version=')) out.version = key.slice('--version='.length)
+    else if (key === '--allow-blocking') out.allowBlocking = argv[++i]
     else if (key === '--help' || key === '-h') out.help = true
     else throw new Error(`未知参数：${key}`)
   }
@@ -87,6 +88,35 @@ function lastStatus(spec) {
 function isFlaky(spec) {
   const statuses = (spec.tests?.[0]?.results || []).map((r) => r.status)
   return statuses.includes('failed') && statuses[statuses.length - 1] === 'passed'
+}
+
+/**
+ * 失败指纹：从结果里取错误消息并归类。
+ * 为什么必须分类：只按编号放行会让「已登记的断言失败」被网络超时、前置加载失败、
+ * 定位器失效冒名顶替，清单就从「已知问题」变成了万能通行证。
+ *
+ * 判定顺序：locator → network → timeout → precondition → assert
+ * （「等待 locator」同时命中 timeout 与 locator，按 locator 计，它是更具体的故障）。
+ */
+function failureDetail(spec) {
+  const results = spec.tests?.[0]?.results || []
+  const last = results[results.length - 1] || {}
+  const err = last.error || {}
+  const message = String(err.message || '')
+  const stack = String(err.stack || '')
+  let errorType = 'assert'
+  if (/locator|strict mode violation|resolved to 0 elements|element is not|element\(s\) not found/i.test(message)) {
+    errorType = 'locator'
+  } else if (/net::|ECONNREFUSED|ENOTFOUND|socket hang up|fetch failed|ERR_CONNECTION/i.test(message)) {
+    errorType = 'network'
+  } else if (/TimeoutError|Timeout .* exceeded|Timed out|waiting for/i.test(message)) {
+    errorType = 'timeout'
+  } else if (/beforeEach|beforeAll|global setup|fixture/i.test(stack)) {
+    errorType = 'precondition'
+  } else if (!message) {
+    errorType = 'unknown'
+  }
+  return { message: message.split('\n')[0].slice(0, 240), errorType }
 }
 
 function fail(message) {
@@ -149,9 +179,9 @@ function main() {
       failures.push({ id: id || spec.title, title: spec.title, kind: 'flaky' })
       return
     }
-    if (spec.ok === false) failures.push({ id: id || spec.title, title: spec.title, kind: 'unexpected' })
+    if (spec.ok === false) failures.push({ id: id || spec.title, title: spec.title, kind: 'unexpected', ...failureDetail(spec) })
     else if (status === 'skipped') skips.push({ id: id || spec.title, title: spec.title })
-    else if (status === 'failed') expectedFailures.push({ id: id || spec.title, title: spec.title })
+    else if (status === 'failed') expectedFailures.push({ id: id || spec.title, title: spec.title, kind: 'expected', ...failureDetail(spec) })
   })
 
   const knownFailureMap = new Map((knownFailures.failures || []).map((x) => [x.id, x]))
@@ -183,10 +213,71 @@ function main() {
     }
   }
 
+  // 例外项必须绑定失败指纹：检查点、错误类型、适用版本、期限。
+  // 为什么：只按编号放行时，「已知 EC-01 业务断言失败」变成网络超时也照样 PASS，
+  // 例外清单就从「已知问题」退化成万能通行证。
+  const BLOCKING_ERROR_TYPES = new Set(['precondition', 'network', 'timeout', 'locator', 'unknown'])
+  const fingerprintProblems = []
+  for (const f of [...failures, ...expectedFailures]) {
+    const item = knownFailureMap.get(f.id) || knownDefectMap.get(f.id)
+    if (!item) continue // 未登记的由「新增失败 / 预期失败未登记」单独拦截
+    if (!item.checkpoint || !item.errorType) {
+      fingerprintProblems.push(`${f.id} 未登记 checkpoint/errorType`)
+    }
+    if (BLOCKING_ERROR_TYPES.has(f.errorType)) {
+      fingerprintProblems.push(`${f.id} 失败类型=${f.errorType}（前置/网络/超时/定位器），不允许作为已知问题放行`)
+    }
+    if (item.errorType && item.errorType !== f.errorType) {
+      fingerprintProblems.push(`${f.id} 失败类型漂移：登记 ${item.errorType}，实际 ${f.errorType}`)
+    }
+    if (item.signature) {
+      let re = null
+      try {
+        re = new RegExp(item.signature)
+      } catch {
+        fingerprintProblems.push(`${f.id} signature 不是合法正则`)
+      }
+      if (re && !re.test(f.message)) {
+        fingerprintProblems.push(`${f.id} 失败原因与登记不符（signature 未命中 ${item.signature}）`)
+      }
+    }
+    if (item.version && version && item.version !== version) {
+      fingerprintProblems.push(`${f.id} 版本错配：登记 ${item.version}，本次 ${version}`)
+    }
+  }
+
+  // 定位器/阻断类跳过必须在本版本内修完，不能靠「登记后跳过」放行；
+  // 确需临时放过，用 --allow-blocking ID,ID 显式豁免，豁免会打印在结论里。
+  const allowBlocking = new Set(
+    String(args.allowBlocking || '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean)
+  )
+  const blockingSkips = skips.filter((s) => {
+    const item = knownSkipMap.get(s.id)
+    return item && (String(item.category || '').toLowerCase() === 'locator-drift' || item.blocking === true)
+  })
+  const unallowedBlocking = blockingSkips.filter((s) => !allowBlocking.has(s.id))
+  const waivedBlocking = blockingSkips.filter((s) => allowBlocking.has(s.id))
+  if (waivedBlocking.length) {
+    warn(`显式豁免阻断项：${waivedBlocking.map((x) => x.id).join('、')}（本轮不计阻断，必须在本版本内消除）`)
+  }
+
   const stats = manifest.stats || {}
-  const attachmentMissing = Number(manifest.attachments?.missing || 0)
-  const attachmentTotal = Number(manifest.attachments?.total || 0)
   const accounted = Number(manifest.accounted || 0)
+
+  /**
+   * 附件不能只看 manifest 自报。manifest 是执行时写的快照，批次目录被清理后
+   * 「missing: 0」仍然是 0——评审抓到的正是这一点。这里按 manifest 记录的路径逐个实检。
+   */
+  const declaredPaths = Array.isArray(manifest.attachments?.paths) ? manifest.attachments.paths : []
+  const realMissing = declaredPaths.filter((p) => {
+    const abs = path.isAbsolute(p) ? p : path.join(ROOT, p)
+    return !fs.existsSync(abs)
+  })
+  const attachmentTotal = declaredPaths.length || Number(manifest.attachments?.total || 0)
+  const attachmentMissing = declaredPaths.length ? realMissing.length : Number(manifest.attachments?.missing || 0)
 
   let blocked = false
   console.log(`Release gate · 批次 ${manifest.runId || runId || '-'}`)
@@ -240,6 +331,10 @@ function main() {
     blocked = true
     fail('manifest 缺少 baseUrl')
   }
+  if (manifest.version && version && String(manifest.version) !== String(version)) {
+    blocked = true
+    fail(`批次版本与清单版本不一致：manifest=${manifest.version}，本次核对=${version}`)
+  }
   if (discovered !== accounted) {
     blocked = true
     fail(`统计口径不一致：discovered=${discovered}, accounted=${accounted}`)
@@ -247,6 +342,27 @@ function main() {
   if (attachmentMissing > 0) {
     blocked = true
     fail(`附件缺失 ${attachmentMissing}/${attachmentTotal}`)
+  }
+  if (declaredPaths.length && Number(manifest.attachments?.missing || 0) !== realMissing.length) {
+    blocked = true
+    fail(
+      `manifest 自报附件缺失 ${manifest.attachments?.missing || 0} 与实检 ${realMissing.length} 不一致（证据目录被移动或清理？）`
+    )
+  }
+  if (!declaredPaths.length && attachmentTotal > 0) {
+    blocked = true
+    fail(`manifest 未记录附件路径，${attachmentTotal} 个附件无法核验（批次归档不完整）`)
+  }
+  if (fingerprintProblems.length) {
+    blocked = true
+    for (const p of fingerprintProblems) fail(`失败指纹校验：${p}`)
+  }
+  if (unallowedBlocking.length) {
+    blocked = true
+    fail(
+      `阻断类跳过未消除：${unallowedBlocking.map((x) => x.id).join('、')}` +
+        `（定位器失效/前置失败必须修，确需临时放过用 --allow-blocking 显式豁免）`
+    )
   }
   if (Number(stats.flaky || 0) > 0) {
     blocked = true

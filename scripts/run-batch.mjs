@@ -80,24 +80,29 @@ const startedAt = new Date().toISOString()
 const npx = process.platform === 'win32' ? 'npx.cmd' : 'npx'
 const rawArgs = process.argv.slice(2)
 
-/** --version 是 run-batch 自己的参数（选门禁清单），不传给 Playwright */
+/** --version / --allow-blocking 是 run-batch 自己的参数（用于选门禁清单和豁免阻断项），不传给 Playwright */
 function takeVersion(argv) {
   const out = []
   let version = ''
+  let allowBlocking = ''
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]
     if (a === '--version') {
       version = String(argv[++i] || '')
     } else if (a.startsWith('--version=')) {
       version = a.slice('--version='.length)
+    } else if (a === '--allow-blocking') {
+      allowBlocking = String(argv[++i] || '')
+    } else if (a.startsWith('--allow-blocking=')) {
+      allowBlocking = a.slice('--allow-blocking='.length)
     } else {
       out.push(a)
     }
   }
-  return { version, args: out }
+  return { version, allowBlocking, args: out }
 }
 
-const { version, args: afterVersion } = takeVersion(rawArgs)
+const { version, allowBlocking, args: afterVersion } = takeVersion(rawArgs)
 const gateEnabled = afterVersion.includes('--gate')
 const playwrightArgs = afterVersion.filter((a) => a !== '--gate')
 const args = ['playwright', 'test', ...playwrightArgs]
@@ -124,7 +129,15 @@ if (fs.existsSync(RESULTS)) {
     stats: evidence.stats,
     discovered: evidence.discovered,
     accounted: evidence.accounted,
-    attachments: { total: evidence.attachments.length, missing: evidence.missing.length },
+    attachments: {
+      total: evidence.attachments.length,
+      missing: evidence.missing.length,
+      // 记录每个附件的仓库相对路径，门禁据此逐条实检；只记数量的话，
+      // 目录被清理后 manifest 仍写着「缺失 0」，证据早就没了却照样放行。
+      paths: evidence.attachments
+        .map((p) => path.relative(ROOT, path.isAbsolute(p) ? p : path.join(ROOT, p)))
+        .map((p) => p.split(path.sep).join('/'))
+    },
     missingAttachments: evidence.missing,
     exitCode: child.status,
     gateEnabled,
@@ -226,6 +239,9 @@ if (gateEnabled) {
   const gateArgs = [path.join(ROOT, 'scripts', 'release-gate.mjs'), '--run', RUN_ID]
   if (version) {
     gateArgs.push('--version', version)
+  }
+  if (allowBlocking) {
+    gateArgs.push('--allow-blocking', allowBlocking)
   }
   const gate = spawnSync(process.execPath, gateArgs, {
     cwd: ROOT,

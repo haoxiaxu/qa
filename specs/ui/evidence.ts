@@ -2,7 +2,16 @@ import fs from 'node:fs'
 import path from 'node:path'
 import type { Locator, Page } from '@playwright/test'
 
-const ROOT = path.resolve('reports/evidence')
+/**
+ * 手工截图/文本证据：跟着当前批次走，不再写到固定目录。
+ * 旧实现写死 `reports/evidence/<caseId>`，同一用例多轮执行会互相覆盖，
+ * 结果就是「附件数量对得上、内容早已不是这一轮的」。
+ */
+const RUN_ID = process.env.PW_RUN_ID?.trim() || 'local-unattributed'
+const OFFICIAL = process.env.PW_RUN_ID_OFFICIAL === '1'
+const ROOT = path.resolve(
+  OFFICIAL ? `reports/runs/${RUN_ID}/evidence` : `reports/local/${RUN_ID}/evidence`
+)
 
 function ensure(caseId: string) {
   const dir = path.join(ROOT, caseId)
