@@ -1,9 +1,9 @@
 import { test, expect } from '@playwright/test'
 import fs from 'node:fs'
 import path from 'node:path'
-import { injectIdentity } from '../../src/fixtures/identity'
+import { useLoggedInPage } from '../../src/fixtures/session'
 import { Track } from '../../src/fixtures/analytics'
-import { blocked } from '../../src/fixtures/status'
+import { blocked, requireWritePermission } from '../../src/fixtures/status'
 import { AiAssistantPage, MarketPage } from '../../src/pages'
 
 /**
@@ -55,13 +55,11 @@ function codeEvents(): string[] {
   return [...body.matchAll(/\n\s{2}([a-z_]+):\s*\{/g)].map((m) => m[1])
 }
 
-test.beforeEach(async ({ page }) => {
-  await injectIdentity(page)
-})
+test.beforeEach(useLoggedInPage())
 
 test.describe('AI 助手埋点 @track @181', () => {
   test('AIQ-01 发起提问上报 ai_ask_click @P0 @write', async ({ page }) => {
-    test.skip(process.env.ALLOW_WRITE !== '1', '写操作未授权：AI 提问会写会话，置 ALLOW_WRITE=1 才执行')
+    requireWritePermission('AI 提问会写会话')
     const track = new Track(page)
     const ai = new AiAssistantPage(page)
     await ai.goto()

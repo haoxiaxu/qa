@@ -1,5 +1,5 @@
 import { test, expect } from '../../src/fixtures/api'
-import { injectIdentity } from '../../src/fixtures/identity'
+import { useLoggedInPage } from '../../src/fixtures/session'
 import { FIXTURES } from '../../src/fixtures/samples'
 import { AiAssistantPage, MarketPage, OutcomeDetailPage, PromotionPage } from '../../src/pages'
 
@@ -9,9 +9,7 @@ import { AiAssistantPage, MarketPage, OutcomeDetailPage, PromotionPage } from '.
  */
 const STATIC_CARD = FIXTURES.marketCardTitle
 
-test.beforeEach(async ({ page }) => {
-  await injectIdentity(page)
-})
+test.beforeEach(useLoggedInPage())
 
 test.describe('三页面冒烟 @smoke @181', () => {
   test('SM-01 登录态有效 @P0', async ({ api }) => {

@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-import { injectIdentity } from '../../src/fixtures/identity'
+import { useLoggedInPage } from '../../src/fixtures/session'
 import { AiAssistantPage } from '../../src/pages'
 import { shot, saveBody } from './evidence'
 
@@ -47,9 +47,7 @@ async function askAndWait(page: Page, text: string) {
   await page.waitForTimeout(600)
 }
 
-test.beforeEach(async ({ page }) => {
-  await injectIdentity(page)
-})
+test.beforeEach(useLoggedInPage())
 
 test.describe('AI助手 界面层 @r180 @r180ui', () => {
   test('AIA-B01 双查询模式入口（固定指标 / 自由提问）@P1', async ({ page }) => {
