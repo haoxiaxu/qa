@@ -10,6 +10,7 @@ import {
   expectText
 } from '../../src/assertions/content'
 import { SAMPLES, PROMPTS } from '../../src/fixtures/samples'
+import { blocked } from '../../src/fixtures/status'
 import { uploadMaterial } from '../../src/fixtures/material'
 import { duplicationBlock, expectDuplicationDownloads, expectTaskCode } from '../../src/fixtures/duplication'
 import { allText, describe, firstNumber, hasTableRows, itemCount, sectionLabels, sectionValue } from '../../src/fixtures/capability'
@@ -127,6 +128,13 @@ test.describe('经济效益内容 @content @181', () => {
 
 test.describe('潜力挖掘内容 @content @181', () => {
   test('PO-01 场景清单至少 3 条且每条有理由 @P1', async ({ api }) => {
+    // 已确认属产品缺口（非回归）：潜力挖掘只输出评级与建议文本，未产出「可拓展场景」清单，
+    // 实测场景条目 0 条。需求方 2026-12-01 定级 notImplemented，等 3.1.5 补齐清单结构后移除本行即可恢复断言。
+    blocked.notImplemented(
+      '潜力挖掘未输出「可拓展场景」清单，实测 0 条，仅有评级与建议文本',
+      '3.1.5 潜力挖掘'
+    )
+
     const run = await api.run(PROMPTS.potential(SAMPLES.main.name))
     const block = api.expectCapability(run, 'POTENTIAL_MINING')
     const text = allText(block)

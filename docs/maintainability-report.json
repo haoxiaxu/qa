@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-01T05:39:00.076Z",
+  "generatedAt": "2026-12-01T06:37:17.523Z",
   "scope": "qa-automation 测试资产（确认口径：Tier 四层、ρ=20%、工时参数沿用估算）",
   "weights": {
     "M1": 0.12,
@@ -242,16 +242,16 @@
         "docs/known-skips-1.8.0-r.json",
         "docs/known-skips-1.8.1.json"
       ],
-      "knownFailures": 11,
+      "knownFailures": 10,
       "knownDefects": 17,
-      "knownSkips": 20,
+      "knownSkips": 21,
       "knownWithExpiry": 28,
       "expiryCoverage": 0.583,
       "formula": "min(5, 硬阻断规则数) * 0.6 + 5 * 到期覆盖率 * 0.4",
       "score": 4.2
     },
     "M8": {
-      "commits30d": 40,
+      "commits30d": 42,
       "commitsTouchingSpecs": 18,
       "avgSpecFilesPerCommit": 3.72,
       "maxSpecFilesPerCommit": 11,
@@ -390,8 +390,8 @@
     }
   ],
   "codeSize": {
-    "specs": 2436,
+    "specs": 2444,
     "src": 1807,
-    "scripts": 4771
+    "scripts": 4793
   }
 }

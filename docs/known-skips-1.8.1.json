@@ -19,7 +19,8 @@
     { "id": "AC-09", "category": "requirement-gap", "requirement": "3.7.1 side_entry_click", "reason": "活动页无侧边入口，定义待产品确认" },
     { "id": "MK-04", "category": "requirement-gap", "requirement": "3.7.1 market_sort", "reason": "列表页无排序入口" },
     { "id": "MK-05", "category": "requirement-gap", "requirement": "3.7.1 market_search", "reason": "列表页无搜索框" },
-    { "id": "MK-06", "category": "requirement-gap", "requirement": "3.7.1 market_filter", "reason": "列表页无筛选区" }
+    { "id": "MK-06", "category": "requirement-gap", "requirement": "3.7.1 market_filter", "reason": "列表页无筛选区" },
+    { "id": "PO-01", "category": "requirement-gap", "requirement": "3.1.5 潜力挖掘", "expires": "2027-03-31", "reason": "未产出「可拓展场景」清单（实测 0 条），仅有评级与建议文本；2026-12-01 与需求方定级 notImplemented，3.1.5 补齐清单结构后移除 fixme" }
   ],
   "unimplementedSkips": { "items": [] }
 }
