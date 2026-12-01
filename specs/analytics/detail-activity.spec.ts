@@ -1,16 +1,14 @@
 import { test, expect } from '@playwright/test'
-import { injectIdentity } from '../../src/fixtures/identity'
+import { useLoggedInPage } from '../../src/fixtures/session'
 import { Track } from '../../src/fixtures/analytics'
-import { blocked } from '../../src/fixtures/status'
+import { blocked, requireWritePermission } from '../../src/fixtures/status'
 import { ActivityDetailPage, MarketPage, OutcomeDetailPage } from '../../src/pages'
 
 /**
  * 成果详情 / 活动详情埋点（文档 3.7「成果详情」「成果推广-活动详情」两节）
  * 挂起必须带语义：未实现/范围外、样本缺失、环境阻塞、定位器失效、已知缺陷分开标注。
  */
-test.beforeEach(async ({ page }) => {
-  await injectIdentity(page)
-})
+test.beforeEach(useLoggedInPage())
 
 test.describe('成果详情埋点 @track @181', () => {
   test('DT-01 进入详情页上报 page-view：bizId 与来源入口 @P0', async ({ page }) => {
@@ -145,7 +143,7 @@ test.describe('活动详情埋点 @track @181', () => {
   })
 
   test('AC-05 发表评论上报 comment_submit_click @P1 @write', async ({ page }) => {
-    test.skip(process.env.ALLOW_WRITE !== '1', '写操作未授权：需求方口径写操作不放行，置 ALLOW_WRITE=1 才执行')
+    requireWritePermission('需求方口径写操作不放行，评论会真实提交')
     const track = new Track(page)
     const activity = new ActivityDetailPage(page)
     await activity.goto()

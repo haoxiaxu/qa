@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { injectIdentity } from '../../src/fixtures/identity'
+import { useLoggedInPage } from '../../src/fixtures/session'
 import { Track } from '../../src/fixtures/analytics'
 import { blocked } from '../../src/fixtures/status'
 import { FIXTURES } from '../../src/fixtures/samples'
@@ -25,9 +25,7 @@ import { OutcomeDetailPage } from '../../src/pages'
  */
 const OUTCOME_ID = FIXTURES.outcomeId
 
-test.beforeEach(async ({ page }) => {
-  await injectIdentity(page)
-})
+test.beforeEach(useLoggedInPage())
 
 test.describe('我要应用分流 @routing @181', () => {
   test('FR-01 点击「我要应用」弹出意向确认弹窗 @P0', async ({ page }) => {
@@ -60,9 +58,11 @@ test.describe('我要应用分流 @routing @181', () => {
   })
 
   test('FR-03 选「是」进入分公司自主成果转化模块 @P0', async ({ page }) => {
-    blocked.outOfScope(
-      '写操作不放行（需求方 2026-11-27 明确），且缺 crossCityChoice=true 的自主软件成果样本',
-      '3.3.1'
+    // 语义归位：这不是「范围外」。选「是」会真实创建商机（写操作），且缺 crossCityChoice=true 的样本。
+    // 同一场景已由 MKT-03 在 @r180ui 写批次覆盖，故本条按 missingSample（skip）挂起；
+    // 台账 known-skips-1.8.1.json 对应 category 同步为 "sample"。
+    blocked.missingSample(
+      '缺 crossCityChoice=true 的自主软件成果样本；且选「是」会真实创建商机（写操作），同场景由 MKT-03 在写批次覆盖（需求 3.3.1）'
     )
     // 校准后的断言口径（换样本后去掉 fixme 即可启用）：
     // const dialog = await detail.openApplyDialog()
@@ -77,9 +77,9 @@ test.describe('我要应用分流 @routing @181', () => {
   })
 
   test('FR-04 选「否」进入商机管理模块 @P0', async ({ page }) => {
-    blocked.outOfScope(
-      '写操作不放行（需求方 2026-11-27 明确），「否」分支同样要 POST 创建商机',
-      '3.3.1'
+    // 同上：「否」分支同样要 POST 创建商机，属写操作 + 缺样本，不是范围外。
+    blocked.missingSample(
+      '「否」分支需 POST 创建商机（写操作），同场景由 MKT-04 在 @r180ui 写批次覆盖（需求 3.3.1）'
     )
     // 校准后：选「否 · 同地市/本地转化」→ 确定 → 断言创建成功 + 落地商机管理路由
     const detail = new OutcomeDetailPage(page)

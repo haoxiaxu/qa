@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { injectIdentity } from '../../src/fixtures/identity'
+import { useLoggedInPage } from '../../src/fixtures/session'
 import { Track } from '../../src/fixtures/analytics'
 import { blocked } from '../../src/fixtures/status'
 import { MarketPage } from '../../src/pages'
@@ -8,9 +8,7 @@ import { MarketPage } from '../../src/pages'
  * 成果集市埋点（文档 3.7 第二章「成果集市」四行）
  * 事件名以文档为准写断言；页面无对应入口时按 blocked 的语义标注（未实现/定位失效/样本缺失）。
  */
-test.beforeEach(async ({ page }) => {
-  await injectIdentity(page)
-})
+test.beforeEach(useLoggedInPage())
 
 test.describe('成果集市埋点 @track @181', () => {
   test('MK-01 进入列表页上报 page-view：pageKey/路径/会话/角色 @P0', async ({ page }) => {
