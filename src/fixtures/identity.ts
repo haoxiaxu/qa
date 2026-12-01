@@ -1,7 +1,13 @@
 import type { Page } from '@playwright/test'
 
 /**
- * 埋点身份注入：analytics 的 readIdentity 要求 sessionStorage 同时存在 token 与 userInfo(id)。
+ * 埋点身份常量 + 兼容入口。
+ *
+ * 登录态注入的唯一实现在 src/fixtures/session.ts（token 与 userInfo 必须同时写）。
+ * 本文件只保留 USER_ID / USER_INFO 供埋点断言核对「谁在操作」，
+ * injectIdentity 作为历史入口保留，内部改为委托 loginAs，避免两份 addInitScript 漂移。
+ *
+ * 埋点口径：analytics 的 readIdentity 要求 sessionStorage 同时存在 token 与 userInfo(id)。
  * 只注入 token 会导致整条埋点链静默不发送，用例会全部误判为「埋点缺失」。
  */
 export const USER_ID = process.env.USER_ID || '1'
@@ -14,16 +20,8 @@ export const USER_INFO = {
   whetherAdmin: true
 }
 
+/** @deprecated 新代码请用 `session.ts` 的 loginAs / useLoggedInPage；此处仅为兼容保留 */
 export async function injectIdentity(page: Page) {
-  await page.addInitScript(
-    ({ token, userInfo }) => {
-      try {
-        sessionStorage.setItem('token', token)
-        sessionStorage.setItem('userInfo', userInfo)
-      } catch {
-        /* ignore */
-      }
-    },
-    { token: process.env.TOKEN || '', userInfo: JSON.stringify(USER_INFO) }
-  )
+  const { loginAs } = await import('./session')
+  await loginAs(page)
 }
