@@ -1,13 +1,13 @@
 {
   "version": "1.8.1",
-  "updatedAt": "2026-11-30",
-  "policy": "跳过项必须逐条登记，category 不得为 test/harness。locator-drift 表示「入口存在性未证实、定位器需按 1.8.1 DOM 重新校准」，属待办而非放行，校准后必须移除本条并重跑。",
+  "updatedAt": "2026-12-01",
+  "policy": "跳过项必须逐条登记，category 不得为 test/harness。category 必须与 src/fixtures/status.ts 的调用语义一致（由 scripts/validate-ledger.mjs 校验）：write-guard→requireWritePermission / env→envBlocked / sample→missingSample / out-of-scope→outOfScope / requirement-gap→notImplemented（fixme）/ locator-drift→locatorBroken（fixme，阻断项）。locator-drift 属待办而非放行，校准后必须移除本条并重跑。",
   "skips": [
     { "id": "AIQ-01", "category": "write-guard", "requirement": "3.7.1 ai_ask_click", "reason": "发起提问会写会话，ALLOW_WRITE=1 才执行（R3）" },
     { "id": "AC-05", "category": "write-guard", "requirement": "3.7.1 comment_submit_click", "reason": "发表评论为写操作，ALLOW_WRITE=1 才执行（R3）" },
     { "id": "KB-02", "category": "env", "requirement": "3.1.10", "reason": "缺 VIEWER_TOKEN（无第二角色账号），角色用例无法执行" },
-    { "id": "FR-03", "category": "out-of-scope", "requirement": "3.2", "reason": "写操作（选「是」会进入分公司自主成果转化并真实发起），同一场景已由 MKT-03 在 @r180ui 写批次覆盖" },
-    { "id": "FR-04", "category": "out-of-scope", "requirement": "3.2", "reason": "写操作（选「否」会真实创建商机），同一场景已由 MKT-04 在 @r180ui 写批次覆盖" },
+    { "id": "FR-03", "category": "sample", "requirement": "3.2", "reason": "缺 crossCityChoice=true 的自主软件成果样本，且选「是」会真实创建商机；同场景已由 MKT-03 在 @r180ui 写批次覆盖" },
+    { "id": "FR-04", "category": "sample", "requirement": "3.2", "reason": "「否」分支需 POST 创建商机，同场景已由 MKT-04 在 @r180ui 写批次覆盖" },
     { "id": "AIQ-02", "category": "sample", "requirement": "3.7.1 ai_rec_click", "reason": "提问后未出现可点击推荐卡，样本或模型输出不稳定，需固定样本后重跑" },
     { "id": "DT-05", "category": "requirement-gap", "requirement": "3.7.1 view_contact", "reason": "详情页联系人入口未实现" },
     { "id": "DT-06", "category": "requirement-gap", "requirement": "3.7.1 outcome_download", "reason": "详情页资料下载入口未实现" },

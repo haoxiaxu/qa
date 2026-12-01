@@ -1,6 +1,9 @@
 {
   "version": "1.8.1",
-  "env": { "baseUrl": "http://192.168.100.153:8861", "note": "唯一环境，1.8.1 形态；无 1.8.0 对照环境" },
+  "env": {
+    "baseUrl": "http://192.168.100.153:8861",
+    "note": "唯一环境，1.8.1 形态；无 1.8.0 对照环境"
+  },
   "note": "本文件为 gate 读取的 1.8.1 基线（gate 只认 docs/baseline/<version>.json）；首跑证据原件保留在同目录 1.8.1-baseline.json，二者首跑段落一致，本文件额外记录门禁批次与 flaky 观察",
   "gateRun": {
     "runId": "20261130-102320",
@@ -16,7 +19,13 @@
   },
   "deltaCases": {
     "spec": "specs/api/r181-delta.spec.ts",
-    "ids": ["DELTA-01", "DELTA-02", "DELTA-03", "DELTA-04", "DELTA-05"],
+    "ids": [
+      "DELTA-01",
+      "DELTA-02",
+      "DELTA-03",
+      "DELTA-04",
+      "DELTA-05"
+    ],
     "covered": [
       "报表契约 GET /api/sys/analytics/reports/definitions：contract_version/timezone/core_modules/origin_groups/metrics(21 条)",
       "指标可追溯：每条指标的 id 唯一、必备字段齐全、fact_sources 指向 analytics_page_visit/analytics_user_event 等真实表",
@@ -53,41 +62,108 @@
   },
   "breakdown": {
     "byFile": {
-      "api/content.spec.ts": { "passed": 23, "failed": 10, "skipped": 1 },
-      "api/capabilities.spec.ts": { "passed": 12 },
-      "api/data-consistency.spec.ts": { "passed": 2 },
-      "api/matcher.spec.ts": { "passed": 9 },
-      "analytics/ai-consistency.spec.ts": { "passed": 3, "failed": 3, "skipped": 1 },
-      "analytics/detail-activity.spec.ts": { "passed": 2, "failed": 1, "skipped": 7 },
-      "analytics/market.spec.ts": { "passed": 3, "skipped": 3 },
-      "smoke/smoke.spec.ts": { "passed": 10 },
-      "ui/fair-routing.spec.ts": { "passed": 4, "skipped": 2 },
-      "ui/pages.spec.ts": { "passed": 3 }
+      "api/content.spec.ts": {
+        "passed": 23,
+        "failed": 10,
+        "skipped": 1
+      },
+      "api/capabilities.spec.ts": {
+        "passed": 12
+      },
+      "api/data-consistency.spec.ts": {
+        "passed": 2
+      },
+      "api/matcher.spec.ts": {
+        "passed": 9
+      },
+      "analytics/ai-consistency.spec.ts": {
+        "passed": 3,
+        "failed": 3,
+        "skipped": 1
+      },
+      "analytics/detail-activity.spec.ts": {
+        "passed": 2,
+        "failed": 1,
+        "skipped": 7
+      },
+      "analytics/market.spec.ts": {
+        "passed": 3,
+        "skipped": 3
+      },
+      "smoke/smoke.spec.ts": {
+        "passed": 10
+      },
+      "ui/fair-routing.spec.ts": {
+        "passed": 4,
+        "skipped": 2
+      },
+      "ui/pages.spec.ts": {
+        "passed": 3
+      }
     }
   },
   "fixedDuringR2": [
     {
-      "ids": ["CF-01", "CF-02", "CF-03"],
+      "ids": [
+        "CF-01",
+        "CF-02",
+        "CF-03"
+      ],
       "cause": "用例内前端源码路径仍指向已不存在的 D:/KEC1.8.2/fronted，实际源码在 D:/KEC1.8.2/1.8.1/fronted",
       "action": "修正 ACTION_TYPES/ANALYTICS_DIR/SRC_DIR 三个常量后复跑，3 条全部通过",
       "verdict": "用例配置缺陷（harness），不计入产品缺陷"
     }
   ],
   "regressions": [
-    "PC-04b", "EC-01", "EC-02", "EC-04", "PO-03", "PR-01", "PR-03", "SE-01", "RB-01", "RB-03"
+    "PC-04b",
+    "EC-01",
+    "EC-02",
+    "EC-04",
+    "PO-03",
+    "PR-01",
+    "PR-03",
+    "SE-01",
+    "RB-01",
+    "RB-03"
   ],
   "skipsSummary": {
-    "write-guard": ["AIQ-01", "AC-05"],
-    "out-of-scope": ["FR-03", "FR-04"],
-    "env": ["KB-02"],
-    "sample": ["AIQ-02"],
-    "locator-drift": ["DT-03", "AC-02", "AC-03"],
-    "requirement-gap": ["DT-05", "DT-06", "AC-06", "AC-07", "AC-08", "AC-09", "MK-04", "MK-05", "MK-06"]
+    "write-guard": [
+      "AIQ-01",
+      "AC-05"
+    ],
+    "out-of-scope": [
+      "FR-03",
+      "FR-04"
+    ],
+    "env": [
+      "KB-02"
+    ],
+    "sample": [
+      "AIQ-02"
+    ],
+    "locator-drift": [
+      "DT-03",
+      "AC-02",
+      "AC-03"
+    ],
+    "requirement-gap": [
+      "DT-05",
+      "DT-06",
+      "AC-06",
+      "AC-07",
+      "AC-08",
+      "AC-09",
+      "MK-04",
+      "MK-05",
+      "MK-06"
+    ]
   },
   "openQuestions": [
     "10 条回归缺陷中，EC-01/EC-02/EC-04（ROI 口径）、PR-01/PR-03（曝光/点击改触达/访问）、SE-01（关键词）可能与 1.8.1 有意调整呈现口径有关，需研发/产品确认「回归」还是「改需求」",
     "3 条 locator-drift（DT-03/AC-02/AC-03）需先校准定位器再判定，校准可能把结果推翻",
     "RB-03 是请求未被识别成 REPORT_WORKBENCH，属路由问题，可能与 OBS-R180-02 同源"
   ],
-  "gaps": {}
+  "gaps": {
+    "DEF-002": "点击活动页「换一批」不上报 activity_refresh_click（前端埋点缺失，AC-04 探针已复现；需求方确认本季度不修，顺延至 2027-01-31）"
+  }
 }

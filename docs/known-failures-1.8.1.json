@@ -18,7 +18,7 @@
     { "id": "DT-01", "category": "regression", "requirement": "3.7.2 详情页 page-view", "checkpoint": "详情页 achievement_detail page-view 上报", "errorType": "assert", "version": "1.8.1", "signature": "achievement_detail", "expires": "2027-01-31", "reason": "门禁批次偶发只捕获 page-view:achievement_market + card_click，未捕获 achievement_detail；单条与双 spec 并发复跑均通过，判定并发条件下上报时序抖动，R6 以 --repeat-each 复核后决定去留" }
   ],
   "knownDefects": [
-    { "id": "AC-04", "category": "requirement-gap", "defect": "DEF-002", "requirement": "3.7.1 activity_refresh_click", "checkpoint": "换一批 activity_refresh_click 上报", "errorType": "assert", "version": "1.8.1", "signature": "未捕获到埋点事件 activity_refresh_click", "expires": "2026-12-15", "reason": "点击「换一批」不上报 activity_refresh_click（用例内 knownDefect 标记）" }
+    { "id": "AC-04", "category": "requirement-gap", "defect": "DEF-002", "gap": "DEF-002", "requirement": "3.7.1 activity_refresh_click", "checkpoint": "换一批 activity_refresh_click 上报", "errorType": "assert", "version": "1.8.1", "signature": "未捕获到埋点事件 activity_refresh_click", "expires": "2027-01-31", "reason": "点击「换一批」不上报 activity_refresh_click（用例内 knownDefect 标记）。expires 原为 2026-12-15，已于 2026-12-01 与需求方确认顺延至 2027-01-31：该缺陷需前端版本排期，本季度无法修复" }
   ],
   "unimplemented": { "items": [] }
 }
