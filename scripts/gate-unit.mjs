@@ -1,0 +1,270 @@
+/**
+ * 门禁纯函数单测（不 spawn 子进程、不读批次目录、不依赖被测环境）。
+ *
+ * 与 selftest-gate.mjs 的分工：
+ *   - gate-unit.mjs   ：直接 import evaluateGate()，验证**判定口径**。任何环境都能跑。
+ *   - selftest-gate.mjs：构造真实批次目录 + spawn 子进程，验证**脚本接线**（参数解析、退出码、文件定位）。
+ * 两者互补：前者不会因为子进程被限制而全 FAIL，后者能抓到「薄壳写错」。
+ *
+ * 运行：node scripts/gate-unit.mjs
+ * 退出：0 = 全部符合预期；1 = 有场景不符合预期
+ */
+import { evaluateGate } from './lib/gate-core.mjs'
+
+const REQUIRED = ['AA-01', 'AA-02', 'AA-03', 'AA-04']
+const required = () => ({ ids: new Set(REQUIRED), problems: [], warnings: [], tag: '@t' })
+
+/** 构造一条 spec。outcome: pass | fail | skip | expected-fail */
+function spec(id, outcome = 'pass', message = '') {
+  const title = `${id} 单测占位用例 @P0`
+  const status = outcome === 'skip' ? 'skipped' : outcome === 'pass' ? 'passed' : 'failed'
+  const result = { status, duration: 1 }
+  if (outcome === 'fail' || outcome === 'expected-fail') result.error = { message: message || 'Error: 断言失败' }
+  return {
+    title,
+    ok: outcome === 'pass' || outcome === 'skip' || outcome === 'expected-fail',
+    tests: [{ title, status, results: [result] }]
+  }
+}
+
+function buildReport(entries, errors = []) {
+  return { suites: [{ title: 'root', specs: entries.map((e) => (typeof e === 'string' ? spec(e) : spec(e.id, e.outcome, e.message))) }], errors }
+}
+
+/** 与 buildReport 对齐的 manifest（discovered / accounted / stats 必须自洽，否则先被口径检查拦掉） */
+function buildManifest(entries, opts = {}) {
+  const list = entries.map((e) => (typeof e === 'string' ? { id: e, outcome: 'pass' } : e))
+  const n = list.length
+  const count = (o) => list.filter((e) => (e.outcome || 'pass') === o).length
+  return {
+    runId: 'unit-test',
+    baseUrl: opts.omitBaseUrl ? '' : 'http://unit.invalid',
+    version: opts.version ?? '1.8.1',
+    discovered: n,
+    accounted: n,
+    stats: { expected: n - count('fail') - count('skip'), unexpected: count('fail'), skipped: count('skip'), flaky: 0 },
+    attachments: opts.attachments || { total: 0, missing: 0, paths: [] }
+  }
+}
+
+function base(entries, opts = {}) {
+  return {
+    results: buildReport(entries, opts.errors || []),
+    manifest: buildManifest(entries, opts),
+    knownFailures: opts.knownFailures || { failures: [], knownDefects: [] },
+    knownSkips: opts.knownSkips || { skips: [] },
+    required: required(),
+    version: opts.manifestVersionForGate ?? '1.8.1',
+    attachments: opts.attachmentsInspected || { declaredPaths: [], realMissing: [], missing: 0, total: 0 },
+    baselineGaps: opts.baselineGaps ?? null,
+    allowBlocking: opts.allowBlocking || [],
+    today: opts.today || '2026-12-01'
+  }
+}
+
+const rows = []
+let failed = 0
+
+function check(name, input, expect, mustMatch) {
+  const out = evaluateGate(input)
+  const code = out.blocked ? 1 : 0
+  const text = [...out.blocks, ...out.warns].join('\n')
+  const matched = mustMatch ? mustMatch.test(text) : true
+  const pass = code === expect && matched
+  if (!pass) failed++
+  rows.push(`${pass ? 'PASS' : 'FAIL'}  ${name}｜verdict=${out.verdict}（期望 ${expect ? 'BLOCK' : 'PASS'}）${mustMatch ? ` 文案=${matched}` : ''}`)
+  if (!pass) rows.push(`      实际输出：${text.split('\n').slice(0, 4).join(' | ') || '(空)'}`)
+}
+
+// 1. 基线：全部通过 → PASS
+check('全部必测用例通过 → PASS', base(REQUIRED), 0)
+
+// 2. 无关用例凑数 → BLOCK（历史事故：ZZ-01..21 数量凑够即放行）
+check(
+  '无关用例凑数（ZZ-01..21）→ BLOCK',
+  base(['ZZ-01', 'ZZ-02', 'ZZ-03', 'ZZ-04', 'ZZ-05']),
+  1,
+  /必测用例未执行|必测集合之外/
+)
+
+// 3. 缺 1 条必测用例 → 点名
+check('缺 1 条必测用例 → BLOCK 并点名', base(REQUIRED.slice(1)), 1, /AA-01/)
+
+// 4. 混入集合外编号 → 点名
+check('混入集合外编号 → BLOCK 并点名', base([...REQUIRED, 'ZZ-99']), 1, /ZZ-99/)
+
+// 5. 全局错误 → BLOCK（全绿无意义）
+check('results.errors 非空 → BLOCK', base(REQUIRED, { errors: [{ message: 'global setup failed' }] }), 1, /全局错误/)
+
+// 6. manifest 缺 baseUrl → BLOCK
+check('manifest 缺 baseUrl → BLOCK', base(REQUIRED, { omitBaseUrl: true }), 1, /baseUrl/)
+
+// 7. 已知缺陷被网络错误顶替 → BLOCK
+check(
+  '已知缺陷被网络超时冒名 → BLOCK',
+  base(
+    [...REQUIRED.slice(1), { id: 'AA-01', outcome: 'expected-fail', message: 'Error: net::ERR_CONNECTION_REFUSED' }],
+    {
+      knownFailures: {
+        knownDefects: [{ id: 'AA-01', checkpoint: '某检查点', errorType: 'assert', version: '1.8.1', signature: '断言' }],
+        failures: []
+      }
+    }
+  ),
+  1,
+  /失败类型=network|失败类型漂移/
+)
+
+// 8. 已知缺陷指纹命中 → PASS（这是 knownDefect 的预期形态）
+check(
+  '已知缺陷指纹命中 → PASS',
+  base([...REQUIRED.slice(1), { id: 'AA-01', outcome: 'expected-fail', message: 'Error: 断言失败 expected 1 to be 2' }], {
+    knownFailures: {
+      knownDefects: [{ id: 'AA-01', checkpoint: '某检查点', errorType: 'assert', version: '1.8.1', signature: '断言失败' }],
+      failures: []
+    }
+  }),
+  0
+)
+
+// 9. 附件文件不存在但 manifest 自报缺失 0 → BLOCK
+check(
+  '附件实检缺失但 manifest 记 0 → BLOCK',
+  base(REQUIRED, {
+    attachments: { total: 1, missing: 0, paths: ['reports/runs/x/not-exist.png'] },
+    attachmentsInspected: { declaredPaths: ['reports/runs/x/not-exist.png'], realMissing: ['reports/runs/x/not-exist.png'], missing: 0, total: 1 }
+  }),
+  1,
+  /附件缺失|不一致/
+)
+
+// 10. manifest 标了别的版本 → BLOCK
+check('批次版本与清单版本不一致 → BLOCK', base(REQUIRED, { version: '1.8.0' }), 1, /批次版本与清单版本不一致/)
+
+// 11. 未知跳过（未登记）→ BLOCK
+check(
+  '新增跳过未登记 → BLOCK',
+  base([...REQUIRED.slice(1), { id: 'AA-01', outcome: 'skip' }], {
+    knownSkips: { skips: [{ id: 'AA-02', category: 'env' }] }
+  }),
+  1,
+  /新增跳过/
+)
+
+// 12. 登记为 write-guard 的跳过 → PASS（合法跳过）
+check(
+  '已登记合法跳过 → PASS',
+  base([...REQUIRED.slice(1), { id: 'AA-01', outcome: 'skip' }], {
+    knownSkips: { skips: [{ id: 'AA-01', category: 'write-guard' }] }
+  }),
+  0
+)
+
+// 13. locator-drift 跳过未豁免 → BLOCK
+check(
+  'locator-drift 跳过未豁免 → BLOCK',
+  base([...REQUIRED.slice(1), { id: 'AA-01', outcome: 'skip' }], {
+    knownSkips: { skips: [{ id: 'AA-01', category: 'locator-drift' }] }
+  }),
+  1,
+  /阻断类跳过未消除/
+)
+
+// 14. locator-drift 显式豁免 → PASS
+check(
+  'locator-drift 显式豁免 → PASS',
+  base([...REQUIRED.slice(1), { id: 'AA-01', outcome: 'skip' }], {
+    knownSkips: { skips: [{ id: 'AA-01', category: 'locator-drift' }] },
+    allowBlocking: ['AA-01']
+  }),
+  0,
+  /显式豁免阻断项/
+)
+
+// 15. 清单出现 category=test/harness → BLOCK（不许洗白）
+check(
+  '清单出现 category=test → BLOCK',
+  base(REQUIRED, { knownFailures: { failures: [{ id: 'AA-09', category: 'test' }], knownDefects: [] } }),
+  1,
+  /test\/harness/
+)
+
+// 16. 清单过期 → BLOCK
+check(
+  '已知问题清单过期 → BLOCK',
+  base([...REQUIRED.slice(1), { id: 'AA-01', outcome: 'expected-fail', message: 'Error: 断言失败' }], {
+    knownFailures: {
+      knownDefects: [
+        { id: 'AA-01', checkpoint: 'c', errorType: 'assert', version: '1.8.1', signature: '断言', expires: '2026-01-01' }
+      ],
+      failures: []
+    }
+  }),
+  1,
+  /已过期/
+)
+
+// 17. gap 引用悬空 → BLOCK
+check(
+  'gap 引用 baseline 中不存在的编号 → BLOCK',
+  base(REQUIRED, {
+    knownFailures: { failures: [], knownDefects: [{ id: 'AA-08', gap: 'GAP-XX-99', checkpoint: 'c', errorType: 'assert' }] },
+    baselineGaps: new Set(['GAP-XX-01'])
+  }),
+  1,
+  /baseline 中不存在的缺口编号/
+)
+
+// 18. flaky → BLOCK
+check(
+  'flaky → BLOCK',
+  (() => {
+    const r = buildReport(REQUIRED)
+    r.suites[0].specs[0].tests[0].results = [{ status: 'failed', error: { message: 'Error: 抖动' } }, { status: 'passed' }]
+    r.suites[0].specs[0].ok = true
+    const manifest = buildManifest(REQUIRED)
+    manifest.stats = { expected: 4, unexpected: 0, skipped: 0, flaky: 1 }
+    return {
+      results: r,
+      manifest,
+      knownFailures: { failures: [], knownDefects: [] },
+      knownSkips: { skips: [] },
+      required: required(),
+      version: '1.8.1'
+    }
+  })(),
+  1,
+  /flaky/
+)
+
+// 19. 统计口径不一致 → BLOCK
+check(
+  'discovered ≠ accounted → BLOCK',
+  (() => {
+    const inp = base(REQUIRED)
+    inp.manifest.accounted = 3
+    return inp
+  })(),
+  1,
+  /统计口径不一致/
+)
+
+// 20. 用例标题无法解析编号 → BLOCK
+check(
+  '标题无法解析编号 → BLOCK',
+  (() => {
+    const inp = base(REQUIRED)
+    inp.results.suites[0].specs.push({ title: '没有编号的用例', ok: true, tests: [{ results: [{ status: 'passed' }] }] })
+    inp.manifest.discovered = 5
+    inp.manifest.accounted = 5
+    inp.manifest.stats.expected = 5
+    return inp
+  })(),
+  1,
+  /无法解析编号/
+)
+
+console.log(`门禁纯函数单测｜${rows.length > 20 ? 20 : 20} 个场景`)
+console.log(rows.join('\n'))
+console.log(failed === 0 ? '✓ 全部场景符合预期' : `✗ ${failed} 个场景不符合预期`)
+process.exit(failed === 0 ? 0 : 1)
