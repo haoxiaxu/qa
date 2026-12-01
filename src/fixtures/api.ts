@@ -2,6 +2,7 @@ import { test as base, expect, request, APIRequestContext } from '@playwright/te
 import { KecApiClient } from '../clients/api-client'
 import type { ApiRole } from '../clients/api-client'
 import { roleToken, hasRole } from './roles'
+import { test as evidenceTest } from './evidence-auto'
 
 export type { MessageBlock, RunResult } from '../clients/api-client'
 export { KecApiClient, KecApiClient as AgentApi } from '../clients/api-client'
@@ -35,7 +36,13 @@ type Fixtures = {
   db: DbClient
 }
 
-const test = base.extend<Fixtures>({
+/**
+ * test 的基座是 evidenceTest（= @playwright/test 的 test + 失败自动取证 auto fixture），
+ * 这样 15 个 spec 里全部经由本文件的 test 导出，天然都带上了失败自动取证，
+ * spec 无需改动一行。只 import 了 @playwright/test 的 test 的新文件会漏掉取证，
+ * scripts/audit-maintainability.mjs 与 qa:check 会报出来。
+ */
+const test = evidenceTest.extend<Fixtures>({
   adminApi: async ({}, use) => {
     const { ctx, api } = await createApi('admin')
     await use(api)
@@ -71,7 +78,46 @@ const test = base.extend<Fixtures>({
      * mysql.exe 走直连可正常访问。为保证只读且可用，这里用 mysql CLI 的 batch 模式执行 SELECT。
      */
     const { execFileSync } = await import('child_process')
-    const MYSQL_BIN = process.env.MYSQL_BIN || 'D:\\MySQL\\mysql-8.0.46-winx64\\bin\\mysql.exe'
+    const { existsSync } = await import('fs')
+    const { join, delimiter, sep } = await import('path')
+
+    /**
+     * mysql CLI 定位顺序（原来是 4 处硬编码 D:\MySQL\... 的其中一处，换机器即炸）：
+     *   1. MYSQL_BIN 显式指定（CI 上用这个，最可控）
+     *   2. PATH 探测 mysql / mysql.exe（本机已装并加进 PATH 的常规情况）
+     *   3. 仓库内 script/mysql 目录（随仓库分发的便携版）
+     *   4. 直接报错，错误信息里给齐 4 种修法，而不是抛一个含糊的 ENOENT
+     */
+    function resolveMysqlBin(): string {
+      const explicit = process.env.MYSQL_BIN
+      if (explicit) {
+        if (!existsSync(explicit)) {
+          throw new Error(`[数据库客户端缺失] MYSQL_BIN=${explicit} 指向的文件不存在`)
+        }
+        return explicit
+      }
+      const exeNames = process.platform === 'win32' ? ['mysql.exe', 'mysql'] : ['mysql']
+      for (const dir of (process.env.PATH || '').split(delimiter).filter(Boolean)) {
+        for (const name of exeNames) {
+          const candidate = join(dir, name)
+          if (existsSync(candidate)) return candidate
+        }
+      }
+      for (const name of exeNames) {
+        const candidate = join(process.cwd(), 'script', 'mysql', name)
+        if (existsSync(candidate)) return candidate
+      }
+      throw new Error(
+        '[数据库客户端缺失] 未找到 mysql CLI，db fixture 不可用。修法任选其一：\n' +
+          '  1) 在 .env 设 MYSQL_BIN=<mysql.exe 绝对路径>（参考 .env.example）\n' +
+          '  2) 把 mysql 的 bin 目录加入 PATH\n' +
+          '  3) 把便携版放到 <仓库>/script/mysql/mysql.exe\n' +
+          '  4) 只用接口层用例：npm run test:api（db 相关用例会因缺前置而跳过）\n' +
+          `平台分隔符=${sep}`
+      )
+    }
+
+    const MYSQL_BIN = resolveMysqlBin()
     const args = [
       '-h', String(process.env.DB_HOST),
       '-P', String(process.env.DB_PORT || 3306),
