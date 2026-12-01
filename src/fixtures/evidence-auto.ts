@@ -1,6 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { test as base, expect, type Page, type TestInfo } from '@playwright/test'
+import { caseIdOfTitle } from '../../scripts/lib/case-id.mjs'
 
 /**
  * 失败自动取证。
@@ -42,13 +43,12 @@ function caseDir(caseId: string) {
 /**
  * 从用例标题里取用例编号（框架主键：<PREFIX>-<2位>[小写后缀]），取不到就按标题哈希兜底。
  *
- * 与 scripts/lib/case-id.mjs 的 CASE_ID_AT_START 保持同一规则；这里不能用 `\b` 收尾：
- * AIA-A02 的标题是 `AIA-A02 ${code} 可查询…`，在模板字符串层面已是 `AIA-A02 <值>…`，
- * `A` 后面跟空格时 `\b` 能匹配，但源码里紧跟的是 `$`，故统一改为「后面不能再接编号字符」。
+ * 规则本体只有一份，在 scripts/lib/case-id.mjs 的 caseIdOfTitle：本文件直接 import，
+ * 不再自己写第二份正则。这里只负责「取不到编号时」的兜底命名，属于证据目录的私有约定。
  */
 export function caseIdOf(title: string): string {
-  const m = String(title || '').match(/(?:^|\s)([A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*-[A-Z]?\d{2}[a-z]?)(?![A-Za-z0-9])/)
-  return m ? m[1] : `unattributed-${Buffer.from(String(title || '')).toString('hex').slice(0, 8)}`
+  const id = caseIdOfTitle(title)
+  return id || `unattributed-${Buffer.from(String(title || '')).toString('hex').slice(0, 8)}`
 }
 
 /** 用例是否「失败」——含 test.fail 的已知缺陷意外通过（errors 非空但 status=passed） */

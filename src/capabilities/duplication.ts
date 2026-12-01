@@ -7,8 +7,12 @@ import type { KecApiClient, MessageBlock, RunResult } from '../clients/api-clien
  * 实测事实（1.8.0，2026-11-30）：
  * - 查重结果不是 additional_feature，而是独立的 duplication_report 块；
  * - 该块带 taskCode，下载接口按 taskCode 走 /api/sys/aichat/duplication/download/{taskCode}?format=；
- * - 不带素材直接发指令，产品回「未收到素材」，因此查重类用例必须先上传素材（见 fixtures/material.ts）。
+ * - 不带素材直接发指令，产品回「未收到素材」，因此查重类用例必须先上传素材（见 capabilities/material.ts）。
  * 移植参考：fronted/src/apis/aiAssistant/index.ts（downloadDuplicationReport / downloadDuplicationBundle）
+ *
+ * 归属说明：原在 src/fixtures/ 下（看起来像夹具），实为查重领域的协议层；
+ * 现归 src/capabilities/，并直接 re-export 本文件唯一的外部依赖 uploadMaterial，
+ * 让「查重」成为一个自洽的入口——新增查重用例只需 `from '../../src/capabilities'`。
  */
 
 export const DUPLICATION_BLOCK_KIND = 'duplication_report'

@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import { useLoggedInPage } from '../../src/fixtures/session'
 import { FIXTURES } from '../../src/fixtures/samples'
-import { PromotionPage } from '../../src/pages'
+import { PromotionPage, ActivityDetailPage } from '../../src/pages'
 import { shot, saveBody } from './evidence'
 
 /**
@@ -47,31 +47,28 @@ test.describe('成果推广 守护 @r180 @r180ui', () => {
     const promotion = new PromotionPage(page)
     await promotion.goto()
 
-    const searchBox = page.getByPlaceholder('请输入标题等关键词进行检索')
+    const searchBox = promotion.searchBox
     await expect(searchBox, '推广页缺关键词搜索框').toBeVisible()
-    const resetBtn = page.locator('button', { hasText: /重\s*置/ }).first()
-    await expect(resetBtn, '推广页缺【重置】').toBeVisible()
+    await expect(promotion.resetButton, '推广页缺【重置】').toBeVisible()
 
     const before = await promotion.activityCount()
-    await searchBox.fill('测试')
-    await searchBox.press('Enter')
-    await page.waitForTimeout(1_500)
+    await promotion.search('测试')
     expect(await promotion.activityCount(), '搜索后列表未刷新').toBeGreaterThan(0)
 
-    await resetBtn.click()
-    await page.waitForTimeout(1_200)
+    await promotion.reset()
     expect(await promotion.activityCount(), '重置后列表未恢复').toBeGreaterThanOrEqual(Math.min(before, 1))
     await shot(page, 'PRM-02', 1, '搜索结果')
   })
 
   test('PRM-03 活动详情可打开，正文与关联成果渲染 @P1', async ({ page }) => {
     const hits = await watchList(page)
+    const detail = new ActivityDetailPage(page)
     await page.goto(FIXTURES.activityDetailPath, { waitUntil: 'domcontentloaded' })
-    await expect(page.locator('body'), '活动详情页未渲染').toBeVisible({ timeout: 20_000 })
+    await expect(detail.body, '活动详情页未渲染').toBeVisible({ timeout: 20_000 })
     await page.waitForTimeout(2_000)
 
     await expect(page).toHaveTitle(/成果推广详情/)
-    const text = await page.locator('body').innerText()
+    const text = await detail.body.innerText()
     expect(text, '详情页缺活动正文（发布时间/期次/发布部门）').toMatch(/发布时间|期次|发布部门/)
     expect(text, '详情页缺互动区').toMatch(/用户回复|发表评论|我要回复/)
     expect(hits.length, '活动详情页未观察到详情接口').toBeGreaterThan(0)
@@ -80,17 +77,16 @@ test.describe('成果推广 守护 @r180 @r180ui', () => {
   })
 
   test('PRM-04 活动详情关联成果可见 @P2', async ({ page }) => {
+    const detail = new ActivityDetailPage(page)
     await page.goto(FIXTURES.activityDetailPath, { waitUntil: 'domcontentloaded' })
     await page.waitForTimeout(2_500)
 
     // 详情页卡片结构（实测 2026-11-30）：.prompt-item > .card-container > .content-container > .title
-    const card = page.locator('.prompt-item .title').filter({ hasText: FIXTURES.marketCardTitle }).first()
+    const card = detail.relatedCard(FIXTURES.marketCardTitle)
     await expect(card, `活动详情未渲染关联成果「${FIXTURES.marketCardTitle}」`).toBeVisible({ timeout: 15_000 })
 
     const before = page.url()
-    await card.scrollIntoViewIfNeeded()
-    await page.locator('.prompt-item .card-container').filter({ hasText: FIXTURES.marketCardTitle }).first().click({ force: true })
-    await page.waitForTimeout(1_000)
+    await detail.clickRelatedCard(FIXTURES.marketCardTitle)
 
     test.info().annotations.push({
       type: '交互观测',

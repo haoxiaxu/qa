@@ -7,6 +7,8 @@ import { BasePage } from './base.page'
  */
 export class ActivityDetailPage extends BasePage {
   readonly activityId: string
+  readonly body: Locator
+  readonly relatedCardTitles: Locator
   readonly refreshButton: Locator
   readonly likeEntry: Locator
   readonly dislikeEntry: Locator
@@ -20,6 +22,9 @@ export class ActivityDetailPage extends BasePage {
   constructor(page: Page, activityId = FIXTURES.activityId) {
     super(page)
     this.activityId = activityId
+    this.body = page.locator('body')
+    // 详情页关联成果卡片结构（实测 2026-11-30）：.prompt-item > .card-container > .content-container > .title
+    this.relatedCardTitles = page.locator('.prompt-item .title')
     this.refreshButton = page.locator('.refresh-btn').first()
     this.likeEntry = page.getByText(/^点赞/).first()
     this.dislikeEntry = page.getByText(/^点踩/).first()
@@ -29,6 +34,26 @@ export class ActivityDetailPage extends BasePage {
     this.applyEntry = page.getByText(/^我要申报|申报入口$/).first()
     this.feedbackEntry = page.getByText(/活动评价|评价活动/).first()
     this.sideTab = page.locator('.el-tabs__item').filter({ hasText: /AI助手|投稿|反馈/ }).first()
+  }
+
+  /** 关联成果卡片的标题（按标题定位，避免用 nth 绑死顺序） */
+  relatedCard(title: string): Locator {
+    return this.relatedCardTitles.filter({ hasText: title }).first()
+  }
+
+  /**
+   * 点击关联成果卡片。
+   * 必须点带跳转 handler 的 `.card-container`：点标题层不触发跳转（实测）。
+   */
+  async clickRelatedCard(title: string): Promise<void> {
+    const card = this.relatedCard(title)
+    await card.scrollIntoViewIfNeeded()
+    await this.page
+      .locator('.prompt-item .card-container')
+      .filter({ hasText: title })
+      .first()
+      .click({ force: true })
+    await this.page.waitForTimeout(1_000)
   }
 
   get path(): string {

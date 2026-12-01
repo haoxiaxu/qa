@@ -116,13 +116,11 @@ test.describe('成果集市 · 我要应用意向分流 @r180 @r180ui', () => {
     await detail.goto()
 
     // 需求 L57：服务方式查看报价与【我要应用】同一环节。样本 is_show_pricing=1 且 pricing 2 条。
-    const quoteBtn = page.locator('.quote-btn', { hasText: '查看报价' }).first()
+    const quoteBtn = detail.quoteButton
     await expect(quoteBtn, '服务方式区缺「查看报价」').toBeVisible({ timeout: 15_000 })
     await shot(page, 'MKT-06', 1, '服务方式区')
 
-    await quoteBtn.click({ force: true })
-    const dialog = page.locator('.view-quote-dialog')
-    await expect(dialog, '查看报价未弹出确认弹窗').toBeVisible({ timeout: 8_000 })
+    const dialog = await detail.openQuoteDialog()
     await expect(dialog.locator('[role="radiogroup"]'), '查看报价弹窗未带跨地市二选一').toBeVisible()
     await expect(dialog.getByRole('button', { name: /确\s*定/ })).toBeVisible()
     await shot(page, 'MKT-06', 2, '报价确认弹窗')
@@ -142,7 +140,7 @@ test.describe('成果集市 · 我要应用意向分流 @r180 @r180ui', () => {
     await detail.goto()
     await detail.applyButton.click()
 
-    const dialog = page.locator('.view-quote-dialog')
+    const dialog = detail.applyDialog
     await expect(dialog).toBeVisible({ timeout: 8_000 })
     await dialog.getByRole('button', { name: /取\s*消/ }).click({ force: true })
     await page.waitForTimeout(1_200)

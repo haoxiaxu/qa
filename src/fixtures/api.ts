@@ -1,7 +1,7 @@
 import { test as base, expect, request, APIRequestContext } from '@playwright/test'
 import { KecApiClient } from '../clients/api-client'
 import type { ApiRole } from '../clients/api-client'
-import { roleToken, hasRole } from './roles'
+import { roleToken, resolveRoleToken, hasRole } from './roles'
 import { test as evidenceTest } from './evidence-auto'
 
 export type { MessageBlock, RunResult } from '../clients/api-client'
@@ -12,7 +12,7 @@ function baseURL(): string {
 }
 
 async function createApi(role: ApiRole): Promise<{ ctx: APIRequestContext; api: KecApiClient }> {
-  const token = roleToken(role)
+  const token = await resolveRoleToken(role)
   const ctx = await request.newContext({
     baseURL: baseURL(),
     extraHTTPHeaders: token ? { token } : {},

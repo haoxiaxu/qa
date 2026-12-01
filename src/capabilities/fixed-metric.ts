@@ -1,6 +1,10 @@
 import { expect } from '@playwright/test'
 import type { KecApiClient, MessageBlock, RunResult } from '../clients/api-client'
 
+// 归属说明：本文件原在 src/fixtures/ 下，与「测试夹具」混放，导致看起来只服务 r180-trimary.spec.ts。
+// 它其实是**领域协议层**（指标码、周期规则、结构契约、导出语义），与夹具生命周期无关，
+// 现已归到 src/capabilities/。要新增固定指标相关用例，直接从这里导入即可，不必复制。
+
 /**
  * 1.8.0 固定指标（fixed_metric）口径封装。
  *

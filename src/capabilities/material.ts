@@ -7,6 +7,9 @@ import type { KecApiClient, MaterialKind } from '../clients/api-client'
  * 产品只会回「请先上传素材」。那不是缺陷，是用例漏了前置条件。
  *
  * 素材内容用代码内生成的定长文本，不依赖仓库里的大文件，也不落盘。
+ *
+ * 归属说明：原在 src/fixtures/ 下，实为「素材上传」协议层（接口路径、MIME、会话复用语义），
+ * 现归 src/capabilities/。除查重外，知识库草稿（KB-01）等任何素材类能力都可以直接复用。
  */
 
 /** 一份最小但语义完整的成果正文，供知识库草稿/查重解析 */

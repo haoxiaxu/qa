@@ -8,7 +8,7 @@ import {
   expectFixedMetricBlock,
   fixedMetricParameters,
   queryTableBlock
-} from '../../src/fixtures/fixed-metric'
+} from '../../src/capabilities'
 
 /**
  * 1.8.0 三页面 · 用例重写版 · AI 助手接口层（A 层）。

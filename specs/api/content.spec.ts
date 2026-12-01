@@ -1,19 +1,27 @@
 import { test, expect } from '../../src/fixtures/api'
 import {
+  allText,
+  describe,
+  duplicationBlock,
   expectContains,
   expectDefined,
+  expectDuplicationDownloads,
   expectFlag,
   expectItemsAtLeast,
   expectLevel,
   expectNoPlaceholder,
   expectScoreInRange,
-  expectText
-} from '../../src/assertions/content'
+  expectTaskCode,
+  expectText,
+  firstNumber,
+  hasTableRows,
+  itemCount,
+  sectionLabels,
+  sectionValue,
+  uploadMaterial
+} from '../../src/capabilities'
 import { SAMPLES, PROMPTS } from '../../src/fixtures/samples'
 import { blocked } from '../../src/fixtures/status'
-import { uploadMaterial } from '../../src/fixtures/material'
-import { duplicationBlock, expectDuplicationDownloads, expectTaskCode } from '../../src/fixtures/duplication'
-import { allText, describe, firstNumber, hasTableRows, itemCount, sectionLabels, sectionValue } from '../../src/fixtures/capability'
 
 /**
  * 能力内容级断言（第二批，30 条）

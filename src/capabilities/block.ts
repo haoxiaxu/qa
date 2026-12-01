@@ -2,8 +2,15 @@
 type CapabilityBlock = any
 
 /**
- * 能力返回的语义归一化：kv / table / list / text 四种渲染类型统一拍平成文本，
+ * 能力返回块的语义归一化：kv / table / list / text 四种渲染类型统一拍平成文本，
  * 断言绑业务语义（ROI、回收期、瓶颈、参考建议），不绑死字段名。
+ *
+ * 归属说明（2026-12-01）：本文件原名 src/fixtures/capability.ts，是最容易被复制走的一层
+ * （谁写内容级断言都要 allText / sectionValue），却因为放在 fixtures/ 下、名字叫 capability，
+ * 看起来只服务 content.spec.ts。现归 src/capabilities/block.ts：
+ *   - block.ts       「返回块长什么样、怎么读」
+ *   - assertions.ts  「读出来之后怎么判」——统一 expect.soft 口径
+ * 新增内容级用例按这两个入口组合，不复制实现。
  */
 export function payload(block: CapabilityBlock): any {
   return (block as any).data ?? block
@@ -47,11 +54,28 @@ export function allText(block: CapabilityBlock): string {
   return parts.join('\n')
 }
 
-/** 按 label 正则取某个 section 的值 */
-export function sectionValue(block: CapabilityBlock, label: RegExp): string | undefined {
+/**
+ * 按 label 取某个 section 的值。
+ *
+ * label 支持两种写法，语义不同、不要混用：
+ *   - string：**精确相等**（如「总评价数」）。用于口径锁死的 label，拼错立刻取不到，
+ *     避免「包含匹配」把「好评（≥4 分）」误命中成「好评率」；
+ *   - RegExp：按正则匹配（如 /综合|总分/），用于 label 措辞不稳定的场景。
+ *
+ * 历史（2026-12-01）：本工程曾有两份等价实现——本函数（RegExp）与
+ * ApiClient.sectionValue（string 精确相等）。spec 改从能力层导入后传字符串，
+ * 运行时会因 `'x'.test` 不存在而抛 TypeError，类型检查也报 TS2345。
+ * 现在只保留这一份，ApiClient 的方法委托到这里。
+ */
+export function sectionValue(block: CapabilityBlock, label: string | RegExp): string | undefined {
   const d = payload(block)
   const list: any[] = Array.isArray(d.sections) ? d.sections : []
-  const hit = list.find((s) => label.test(String(s?.label ?? '')))
+  const hit = list.find((s) => {
+    const text = String(s?.label ?? '')
+    if (typeof label === 'string') return text === label
+    label.lastIndex = 0 // 带 g/y 标志的正则在多次 test 之间会记住上次位置
+    return label.test(text)
+  })
   return hit ? String(hit.value ?? '') : undefined
 }
 

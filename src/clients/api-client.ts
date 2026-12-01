@@ -1,4 +1,5 @@
 import { APIRequestContext, expect } from '@playwright/test'
+import { sectionValue as readSectionValue } from '../capabilities/block'
 
 /**
  * 全工程唯一的 HTTP 客户端。
@@ -195,6 +196,42 @@ export class KecApiClient {
     }
   }
 
+  /**
+   * 会话与资讯（移植自 kec-e2e 的独有覆盖）。
+   * 这些接口此前在 qa-automation 中完全没有触达，属覆盖缺口而非重复建设。
+   */
+  get conversation() {
+    return {
+      /** 会话分组列表 */
+      list: () => this.get<any[]>('/api/sys/aichat/conversations')
+    }
+  }
+
+  get news() {
+    return {
+      /** AI 助手首页「最新资讯」 */
+      aiAssistantLatest: () => this.get<any[]>('/api/newsportal/aiAssistantLatestNews')
+    }
+  }
+
+  /** 成果集市 */
+  get market() {
+    return {
+      /** 热门成果；历史返回 code=-1，需按实际判定而非直接当放行 */
+      top: () => this.get<any>('/api/sys/market/top')
+    }
+  }
+
+  /** 成果推广 */
+  get promotion() {
+    return {
+      /** 顶部轮播 banner 列表 */
+      banners: () => this.get<any[]>('/api/sys/achievementpromotion/queryTopAchievementBannerList'),
+      /** 活动导航树（主题 → 活动） */
+      navigationTree: () => this.get<any[]>('/api/sys/achievementpromotion/queryActivityNavigationTree')
+    }
+  }
+
   /** 发起一次 AI 会话并轮询到终态 */
   async run(
     message: string,
@@ -309,12 +346,13 @@ export class KecApiClient {
     expect(block, `不应命中附加能力，实际命中 ${block?.data?.capability}`).toBeFalsy()
   }
 
-  /** sections 里按 label 取 value */
-  sectionValue(block: MessageBlock, label: string): string | undefined {
-    const sections = block.data?.sections
-    if (!Array.isArray(sections)) return undefined
-    const hit = sections.find((s: any) => s?.label === label)
-    return hit?.value
+  /**
+   * sections 里按 label 取 value。
+   * 实现只有一份（src/capabilities/block.ts）：string 精确相等、RegExp 正则匹配。
+   * 这里保留方法只是为了让老 spec 的 `api.sectionValue(...)` 调用不改也能跑。
+   */
+  sectionValue(block: MessageBlock, label: string | RegExp): string | undefined {
+    return readSectionValue(block, label)
   }
 
   /**

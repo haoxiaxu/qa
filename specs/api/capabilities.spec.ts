@@ -1,11 +1,16 @@
 import { test, expect } from '../../src/fixtures/api'
+import { SAMPLES } from '../../src/fixtures/samples'
+import { expectNonEmpty, expectPositive, sectionValue } from '../../src/capabilities'
 
 /**
  * 13 个附加能力（V1.8.1 3.1.2 ~ 3.1.14）
  * 每个能力一条核心用例：命中能力码 + 返回结构化 block + 关键字段非空
+ *
+ * 样本名统一取自 samples.ts（支持 SAMPLE_MAIN 环境变量覆盖），
+ * 不在本文件里重复写死中文标题。
  */
 
-const OUTCOME = '新建研发项目333'
+const OUTCOME = SAMPLES.main.name
 
 const cases: Array<{
   id: string
@@ -110,11 +115,11 @@ test.describe('AI 附加能力命中与结构 @api @181', () => {
 
       expect(block.data.capabilityName, '缺少 capabilityName').toBeTruthy()
       api.expectStructured(block)
-      expect(run.answer.length, '缺少 answer 文本').toBeGreaterThan(0)
+      expectPositive(run.answer.length, 'answer 文本长度')
 
+      // 「本节必有的分项」：缺一个报一个，失败信息直接指出是哪个 label 没渲染。
       for (const label of c.mustHaveSections || []) {
-        const value = api.sectionValue(block, label)
-        expect(value, `sections 缺少「${label}」`).toBeTruthy()
+        expectNonEmpty(sectionValue(block, label), `sections「${label}」`)
       }
     })
   }

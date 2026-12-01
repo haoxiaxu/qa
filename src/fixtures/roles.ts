@@ -1,4 +1,5 @@
 import type { ApiRole } from '../clients/api-client'
+import { resolveAdminToken } from './auto-login'
 
 /**
  * 测试角色与账号来源。
@@ -26,8 +27,25 @@ export function roleToken(role: ApiRole): string {
   return process.env[ROLE_TOKEN_ENV[role]] || ''
 }
 
+/**
+ * 异步取 token：admin 角色在 `.env` 未配置 TOKEN 且开启 AUTO_LOGIN=1 时实时登录换取。
+ * 其他角色仍只认各自的 *_TOKEN——按角色自动登录需要对应账号口令，暂不提供，
+ * 缺失时照旧由 api fixture 的 testInfo.skip 明确跳过，不会静默放行。
+ */
+export async function resolveRoleToken(role: ApiRole): Promise<string> {
+  const explicit = roleToken(role)
+  if (explicit) return explicit
+  if (role === 'admin') return resolveAdminToken()
+  return ''
+}
+
 export function hasRole(role: ApiRole): boolean {
   return Boolean(roleToken(role))
+}
+
+/** hasRole 的异步版：管理员 token 可能来自自动登录 */
+export async function hasRoleAsync(role: ApiRole): Promise<boolean> {
+  return Boolean(await resolveRoleToken(role))
 }
 
 export function roleAccount(role: ApiRole): string {

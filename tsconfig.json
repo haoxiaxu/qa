@@ -7,7 +7,11 @@
     "esModuleInterop": true,
     "skipLibCheck": true,
     "resolveJsonModule": true,
-    "types": ["node"]
+    "types": ["node"],
+    /* src/fixtures/evidence-auto.ts 直接 import scripts/lib/case-id.mjs（编号解析唯一实现）。
+       只放开 JS 参与解析，不用 checkJs —— 脚本侧由 check:unit 的纯函数自测覆盖，不进 tsc 语义检查。 */
+    "allowJs": true,
+    "checkJs": false
   },
   "include": ["src", "specs", "playwright.config.ts"]
 }
