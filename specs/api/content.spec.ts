@@ -1,4 +1,14 @@
 import { test, expect } from '../../src/fixtures/api'
+import {
+  expectContains,
+  expectDefined,
+  expectFlag,
+  expectItemsAtLeast,
+  expectLevel,
+  expectNoPlaceholder,
+  expectScoreInRange,
+  expectText
+} from '../../src/assertions/content'
 import { SAMPLES, PROMPTS } from '../../src/fixtures/samples'
 import { uploadMaterial } from '../../src/fixtures/material'
 import { duplicationBlock, expectDuplicationDownloads, expectTaskCode } from '../../src/fixtures/duplication'
@@ -18,10 +28,10 @@ test.describe('价值画像内容 @content @181', () => {
     const block = api.expectCapability(run, 'OUTCOME_PORTRAIT')
     const labels = sectionLabels(block).join('|')
 
-    expect.soft(labels, describe(block)).toMatch(/成熟度/)
-    expect.soft(labels, describe(block)).toMatch(/需求热度|市场热度/)
-    expect.soft(labels, describe(block)).toMatch(/竞争力/)
-    expect.soft(labels, describe(block)).toMatch(/综合|总分|价值评分/)
+    expectText(labels, /成熟度/, block)
+    expectText(labels, /需求热度|市场热度/, block)
+    expectText(labels, /竞争力/, block)
+    expectText(labels, /综合|总分|价值评分/, block)
   })
 
   test('PC-02 综合分在 0-100 且带等级 @P0', async ({ api }) => {
@@ -30,12 +40,8 @@ test.describe('价值画像内容 @content @181', () => {
     const text = allText(block)
     const score = firstNumber(text, /综合[^0-9]{0,10}(\d+(\.\d+)?)/)
 
-    expect.soft(score, `未解析到综合分；${describe(block)}`).toBeDefined()
-    if (score !== undefined) {
-      expect.soft(score, '综合分应落在 0-100').toBeGreaterThanOrEqual(0)
-      expect.soft(score, '综合分应落在 0-100').toBeLessThanOrEqual(100)
-    }
-    expect.soft(text, '应给出等级（A/B/C/D 或 优秀/良好/培育）').toMatch(/[A-D]·|优秀|良好|成长|培育|成熟/)
+    expectScoreInRange(score, block, '综合分')
+    expectLevel(text, block)
   })
 
   test('PC-03 各分项分值均落在 0-100 @P1', async ({ api }) => {
@@ -44,10 +50,8 @@ test.describe('价值画像内容 @content @181', () => {
     const text = allText(block)
     const nums = [...text.matchAll(/(\d{1,3}(?:\.\d+)?)\s*分/g)].map((m) => Number(m[1]))
 
-    expect.soft(nums.length, `未解析到「X 分」形式的分项；${describe(block)}`).toBeGreaterThan(0)
-    for (const n of nums) {
-      expect.soft(n, `分值 ${n} 超出 0-100`).toBeLessThanOrEqual(100)
-    }
+    expectItemsAtLeast(nums.length, 1, block, '「X 分」形式的分项')
+    for (const n of nums) expectScoreInRange(n, block, '分值')
   })
 
   test('PC-04 数据不足的维度须标注而非臆造得分 @P1', async ({ api }) => {
@@ -87,8 +91,8 @@ test.describe('经济效益内容 @content @181', () => {
     const block = api.expectCapability(run, 'ECONOMIC_BENEFIT')
     const text = allText(block)
 
-    expect.soft(text, describe(block)).toMatch(/ROI|投入产出比/)
-    expect.soft(text, describe(block)).toMatch(/回收期|回本|回收周期/)
+    expectText(text, /ROI|投入产出比/, block)
+    expectText(text, /回收期|回本|回收周期/, block)
   })
 
   test('EC-02 节约成本与节约人工分项列明 @P0', async ({ api }) => {
@@ -96,8 +100,8 @@ test.describe('经济效益内容 @content @181', () => {
     const block = api.expectCapability(run, 'ECONOMIC_BENEFIT')
     const text = allText(block)
 
-    expect.soft(text).toMatch(/节约成本|成本节约|节省成本/)
-    expect.soft(text).toMatch(/节约人工|节省人工|人力成本|工时/)
+    expectText(text, /节约成本|成本节约|节省成本/, block)
+    expectText(text, /节约人工|节省人工|人力成本|工时/, block)
   })
 
   test('EC-03 多成果对比返回并排数据 @P1', async ({ api }) => {
@@ -105,8 +109,8 @@ test.describe('经济效益内容 @content @181', () => {
     const block = api.expectCapability(run, 'ECONOMIC_BENEFIT')
     const text = allText(block)
 
-    expect.soft(text, describe(block)).toContain(SAMPLES.main.name)
-    expect.soft(text, '对比应包含第二个成果').toContain(SAMPLES.second.name)
+    expectContains(text, SAMPLES.main.name, block)
+    expectContains(text, SAMPLES.second.name, block, '对比应包含第二个成果')
     expect.soft(hasTableRows(block, 2) || /对比|比较/.test(text), '应给出对比表或对比结论').toBeTruthy()
   })
 
@@ -116,8 +120,8 @@ test.describe('经济效益内容 @content @181', () => {
     const text = allText(block)
     const roi = firstNumber(text, /ROI[^0-9\-]{0,12}(\d+(\.\d+)?)/)
 
-    expect.soft(roi, `ROI 应可解析为数字；${describe(block)}`).toBeDefined()
-    expect.soft(text, '不应出现占位符').not.toMatch(/undefined|null|NaN|待补充/)
+    expectDefined(roi, block, 'ROI 应可解析为数字')
+    expectNoPlaceholder(text, block, '不应出现占位符')
   })
 })
 
@@ -137,8 +141,8 @@ test.describe('潜力挖掘内容 @content @181', () => {
     const sceneCount = Math.max(chineseItems, listedItems, itemCount(block), hasTableRows(block, 3) ? 3 : 0)
     const reasonCount = [...section.matchAll(/依据|理由|原因|适用于|适配/g)].length
 
-    expect.soft(sceneCount, `场景条目数不足，实际 ${sceneCount}；${describe(block)}`).toBeGreaterThanOrEqual(3)
-    expect.soft(reasonCount, `场景依据不足，实际 ${reasonCount} 处；${describe(block)}`).toBeGreaterThanOrEqual(3)
+    expectItemsAtLeast(sceneCount, 3, block, '场景条目')
+    expectItemsAtLeast(reasonCount, 3, block, '场景依据')
   })
 
   test('PO-02 潜力评级限定为高/中/低 @P1', async ({ api }) => {
@@ -146,7 +150,7 @@ test.describe('潜力挖掘内容 @content @181', () => {
     const block = api.expectCapability(run, 'POTENTIAL_MINING')
     const text = allText(block)
 
-    expect.soft(text, `应给出高/中/低评级；${describe(block)}`).toMatch(/潜力[^，。]{0,8}(高|中|低)|评级[^，。]{0,8}(高|中|低)/)
+    expectText(text, /潜力[^，。]{0,8}(高|中|低)|评级[^，。]{0,8}(高|中|低)/, block, '应给出高/中/低评级；${describe(block)}')
   })
 
   test('PO-03 预测类内容标注「参考建议」 @P1', async ({ api }) => {
@@ -155,7 +159,7 @@ test.describe('潜力挖掘内容 @content @181', () => {
     const text = allText(block)
 
     // 需求 3.1.5 补充说明：预测与建议类统一标注「参考建议」，不打高置信分
-    expect.soft(text, `缺少参考建议标注；${describe(block)}`).toMatch(/参考建议|仅供参考|参考性/)
+    expectText(text, /参考建议|仅供参考|参考性/, block, '缺少参考建议标注；${describe(block)}')
   })
 })
 
@@ -165,9 +169,9 @@ test.describe('漏斗诊断内容 @content @181', () => {
     const block = api.expectCapability(run, 'FUNNEL_DIAGNOSIS')
     const text = allText(block)
 
-    expect.soft(text, describe(block)).toMatch(/申报|上架/)
-    expect.soft(text, describe(block)).toMatch(/对接/)
-    expect.soft(text, describe(block)).toMatch(/成交|转化率/)
+    expectText(text, /申报|上架/, block)
+    expectText(text, /对接/, block)
+    expectText(text, /成交|转化率/, block)
   })
 
   test('FU-02 明确指出瓶颈阶段 @P0', async ({ api }) => {
@@ -175,7 +179,7 @@ test.describe('漏斗诊断内容 @content @181', () => {
     const block = api.expectCapability(run, 'FUNNEL_DIAGNOSIS')
     const text = allText(block)
 
-    expect.soft(text, `未指出瓶颈；${describe(block)}`).toMatch(/瓶颈|短板|流失最大|转化率最低/)
+    expectText(text, /瓶颈|短板|流失最大|转化率最低/, block, '未指出瓶颈；${describe(block)}')
   })
 
   test('FU-03 给出针对瓶颈的优化建议 @P1', async ({ api }) => {
@@ -183,7 +187,7 @@ test.describe('漏斗诊断内容 @content @181', () => {
     const block = api.expectCapability(run, 'FUNNEL_DIAGNOSIS')
     const text = allText(block)
 
-    expect.soft(text, describe(block)).toMatch(/建议|优化|措施|改进/)
+    expectText(text, /建议|优化|措施|改进/, block)
   })
 })
 
@@ -193,9 +197,9 @@ test.describe('推广复盘内容 @content @181', () => {
     const block = api.expectCapability(run, 'PROMOTION_REVIEW')
     const text = allText(block)
 
-    expect.soft(text, describe(block)).toMatch(/曝光/)
-    expect.soft(text, describe(block)).toMatch(/点击/)
-    expect.soft(text, describe(block)).toMatch(/对接|咨询/)
+    expectText(text, /曝光/, block)
+    expectText(text, /点击/, block)
+    expectText(text, /对接|咨询/, block)
   })
 
   test('PR-02 分渠道对比给出 @P1', async ({ api }) => {
@@ -203,7 +207,7 @@ test.describe('推广复盘内容 @content @181', () => {
     const block = api.expectCapability(run, 'PROMOTION_REVIEW')
     const text = allText(block)
 
-    expect.soft(text, describe(block)).toMatch(/渠道|来源|入口/)
+    expectText(text, /渠道|来源|入口/, block)
     expect.soft(hasTableRows(block, 1) || /对比/.test(text), '应有渠道对比结构').toBeTruthy()
   })
 
@@ -213,7 +217,7 @@ test.describe('推广复盘内容 @content @181', () => {
     const text = allText(block)
 
     // 需求 3.1.7 补充说明；无缺失渠道时该标注可缺席，故只做软断言
-    expect.soft(text, `缺数据渠道应标注；${describe(block)}`).toMatch(/不参与|缺失|无成本|未接入|不计入/)
+    expectText(text, /不参与|缺失|无成本|未接入|不计入/, block, '缺数据渠道应标注；${describe(block)}')
   })
 })
 
@@ -223,7 +227,7 @@ test.describe('情感洞察内容 @content @181', () => {
     const block = api.expectCapability(run, 'SENTIMENT_INSIGHT')
     const text = allText(block)
 
-    expect.soft(text, describe(block)).toMatch(/关键词|高频词|热词/)
+    expectText(text, /关键词|高频词|热词/, block)
   })
 
   test('SE-02 三档占比之和为 100% @P0', async ({ api }) => {
@@ -245,7 +249,7 @@ test.describe('用户留存内容 @content @181', () => {
     const block = api.expectCapability(run, 'USER_RETENTION')
     const text = allText(block)
 
-    expect.soft(text, describe(block)).toMatch(/高价值|核心用户|活跃用户/)
+    expectText(text, /高价值|核心用户|活跃用户/, block)
   })
 
   test('UR-02 流失风险名单或阈值 @P1', async ({ api }) => {
@@ -253,7 +257,7 @@ test.describe('用户留存内容 @content @181', () => {
     const block = api.expectCapability(run, 'USER_RETENTION')
     const text = allText(block)
 
-    expect.soft(text, describe(block)).toMatch(/流失|未活跃|沉默用户|风险/)
+    expectText(text, /流失|未活跃|沉默用户|风险/, block)
   })
 
   test('UR-03 给出留存/召回建议 @P1', async ({ api }) => {
@@ -261,7 +265,7 @@ test.describe('用户留存内容 @content @181', () => {
     const block = api.expectCapability(run, 'USER_RETENTION')
     const text = allText(block)
 
-    expect.soft(text, describe(block)).toMatch(/留存|召回|运营策略|触达/)
+    expectText(text, /留存|召回|运营策略|触达/, block)
   })
 })
 
@@ -271,10 +275,10 @@ test.describe('行业简报内容 @content @181', () => {
     const block = api.expectCapability(run, 'INDUSTRY_BRIEF')
     const text = allText(block)
 
-    expect.soft(text, describe(block)).toMatch(/趋势/)
-    expect.soft(text, describe(block)).toMatch(/需求|热点/)
-    expect.soft(text, describe(block)).toMatch(/竞品|同类/)
-    expect.soft(text, describe(block)).toMatch(/政策/)
+    expectText(text, /趋势/, block)
+    expectText(text, /需求|热点/, block)
+    expectText(text, /竞品|同类/, block)
+    expectText(text, /政策/, block)
   })
 
   test('IB-02 外部信息标注来源与时间 @P1', async ({ api }) => {
@@ -287,8 +291,8 @@ test.describe('行业简报内容 @content @181', () => {
     // 需求要求「外部信息标注来源与时间」，两者都要有；结构化 source 优先，正文兜底。
     const hasSource = sourceName.length > 0 || /来源|摘自|引用|取自/.test(text)
     const hasTime = /20\d{2}[-/.年]\d{1,2}/.test(asOf) || /20\d{2}[-/.年]\d{1,2}/.test(text)
-    expect.soft(hasSource, `未标注来源；source=${sourceName || '-'}`).toBeTruthy()
-    expect.soft(hasTime, `未标注时间；asOf=${asOf || '-'}`).toBeTruthy()
+    expectFlag(hasSource, block, `未标注来源；source=${sourceName || '-'}`)
+    expectFlag(hasTime, block, `未标注时间；asOf=${asOf || '-'}`)
   })
 })
 
@@ -302,9 +306,9 @@ test.describe('报告工作台内容 @content @181', () => {
     const block = api.expectCapability(run, 'REPORT_WORKBENCH')
     const text = allText(block)
 
-    expect.soft(text, describe(block)).toMatch(/PDF/i)
-    expect.soft(text, describe(block)).toMatch(/Excel|xlsx|表格/i)
-    expect.soft(text, describe(block)).toMatch(/Word|docx|文档/i)
+    expectText(text, /PDF/i, block)
+    expectText(text, /Excel|xlsx|表格/i, block)
+    expectText(text, /Word|docx|文档/i, block)
     // 三种格式应落到真实下载链接：断言结构化 downloads，而不是正文回显
     const downloads = block.data?.downloads || {}
     expect.soft(Object.keys(downloads), `downloads=${JSON.stringify(downloads)}`).toEqual(
@@ -320,7 +324,7 @@ test.describe('报告工作台内容 @content @181', () => {
     const block = api.expectCapability(run, 'REPORT_WORKBENCH')
     const text = allText(block)
 
-    expect.soft(text, describe(block)).toMatch(/历史|记录|工作台/)
+    expectText(text, /历史|记录|工作台/, block)
   })
 
   test('RB-03 支持柱状/折线/饼图/热力图选型 @P1', async ({ api }) => {
@@ -333,7 +337,7 @@ test.describe('报告工作台内容 @content @181', () => {
       `实际状态 ${run.status}；answer=${String(run.answer).slice(0, 160)}`
     ).toBe('REPORT_WORKBENCH')
     const text = block ? allText(block) : run.answer
-    expect.soft(text, describe(block || { data: { summary: run.answer } })).toMatch(/柱状|折线|饼图|热力|图表/)
+    expectText(text, /柱状|折线|饼图|热力|图表/, block || { data: { summary: run.answer } })
   })
 })
 
@@ -388,8 +392,8 @@ test.describe('知识库内容 @content @181', () => {
     expect(prefill?.introduction, `未解析出成果简介；${describe(block)}`).toBeTruthy()
 
     // 回填内容应真的来自素材，而不是占位
-    expect.soft(prefill.outcomeName, '成果名不应是占位符').not.toMatch(/undefined|null|待补充/)
-    expect.soft(text, `${describe(block)}`).toMatch(/解析/)
+    expectNoPlaceholder(prefill.outcomeName, block, '成果名不应是占位符')
+    expectText(text, /解析/, block, '${describe(block)}')
 
     // 必须给出「去创建成果」的跳转动作
     expect.soft(block.data?.action?.path, '缺少跳转新增成果页的 action').toBe('/addOutcome')
@@ -416,7 +420,7 @@ test.describe('查重历史内容 @content @181', () => {
     const block = api.expectCapability(run, 'DUPLICATION_STATS')
     const text = allText(block)
 
-    expect.soft(text, describe(block)).toMatch(/查重记录|记录|历史/)
-    expect.soft(text, describe(block)).toMatch(/通过率|通过/)
+    expectText(text, /查重记录|记录|历史/, block)
+    expectText(text, /通过率|通过/, block)
   })
 })
