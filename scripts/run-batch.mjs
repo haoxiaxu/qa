@@ -104,6 +104,28 @@ function takeVersion(argv) {
 
 const { version, allowBlocking, args: afterVersion } = takeVersion(rawArgs)
 const gateEnabled = afterVersion.includes('--gate')
+
+/**
+ * --gate 必须显式给 --version。
+ *
+ * 门禁用「版本」同时定位两样东西：读哪份台账（known-failures-<v>.json）、
+ * 核哪组必测集合（@<v 末三位> 标签）。缺了版本，release-gate 会退回无后缀的
+ * 1.8.0 遗留台账、并算出一个空的必测集合，于是必然产出
+ * 「必测集合 0 条 / 未登记版本」「指纹未登记」「新增失败 N 条」这类假阻断。
+ *
+ * 20261201-054514 批次就是这样白跑了 39.7 分钟：132 条通过、产品侧无回归，
+ * 裁决却因口径错位判 BLOCK。宁可开跑前 1 秒退出，也不要把错误口径的结论
+ * 当成发布结论。
+ */
+if (gateEnabled && !version) {
+  console.error(
+    '[gate] 缺少 --version：门禁要版本号才能同时决定「读哪份台账」和「核哪组必测集合」。\n' +
+      '       发版裁决：node scripts/run-batch.mjs --version 1.8.1 --grep "@181" --gate --workers=1\n' +
+      '       回归摸底：node scripts/run-batch.mjs --workers=1                （全量，不带 --gate）'
+  )
+  process.exit(2)
+}
+
 const playwrightArgs = afterVersion.filter((a) => a !== '--gate')
 const args = ['playwright', 'test', ...playwrightArgs]
 // Windows 下必须走 shell 才能找到 npx.cmd；参数逐个加引号，避免 --grep 里的 | 被当成管道。
