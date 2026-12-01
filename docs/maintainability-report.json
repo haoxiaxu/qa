@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-01T05:31:53.961Z",
+  "generatedAt": "2026-12-01T05:39:00.076Z",
   "scope": "qa-automation 测试资产（确认口径：Tier 四层、ρ=20%、工时参数沿用估算）",
   "weights": {
     "M1": 0.12,
@@ -251,9 +251,9 @@
       "score": 4.2
     },
     "M8": {
-      "commits30d": 35,
-      "commitsTouchingSpecs": 16,
-      "avgSpecFilesPerCommit": 4,
+      "commits30d": 40,
+      "commitsTouchingSpecs": 18,
+      "avgSpecFilesPerCommit": 3.72,
       "maxSpecFilesPerCommit": 11,
       "topCoupling": [
         "analytics/ai-consistency.spec.ts + smoke/smoke.spec.ts ×6",
