@@ -108,11 +108,19 @@ const M3 = {
 
 // ---------- M4 断言复用率 ----------
 // 原实现用 5 个函数名白名单统计共享调用，新增共享断言包后统计恒为 0（M4 卡死在 0.5）。
-// 改为按 src/assertions 的导出名自动识别：spec 内调用这些函数即算共享断言，新增函数无需改脚本。
+// 改为按共享断言目录的导出名自动识别：spec 内调用这些函数即算共享断言，新增函数无需改脚本。
+// 2026-12-01：断言包从 src/assertions/content.ts 拆到 src/capabilities/{assertions,block-assertions}.ts
+// （原路径每个函数都强制要求能力 block，接口层用例用不了，只能手写 expect）。
+// 扫描范围因此改为 src/capabilities，同时保留 src/assertions 以兼容后续可能重新引入的目录。
+const ASSERTION_DIRS = ['src/capabilities', 'src/assertions'].filter((d) => exists(d))
 const localExpects = count(themes.specs, /expect(?:\.soft)?\s*\(/g)
-const assertionFns = [...new Set(walk('src/assertions', /\.ts$/).flatMap((f) => [...read(f).matchAll(/export function (\w+)/g)].map((m) => m[1])))].filter(
- (n) => /^expect/.test(n)
-)
+const assertionFns = [
+  ...new Set(
+    ASSERTION_DIRS.flatMap((d) => walk(d, /\.ts$/)).flatMap((f) =>
+      [...read(f).matchAll(/export (?:async )?function (\w+)/g)].map((m) => m[1])
+    )
+  )
+].filter((n) => /^expect/.test(n))
 const legacySharedRe = /\.(?:expectCapability|expectStructured|expectBlocks|expectMetric|expectSection)\(/g
 const assertionCallRe = assertionFns.length ? new RegExp(`\\b(?:${assertionFns.join('|')})\\(`, 'g') : null
 const sharedCalls = count(themes.specs, legacySharedRe) + (assertionCallRe ? count(themes.specs, assertionCallRe) : 0)

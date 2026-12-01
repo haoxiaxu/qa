@@ -45,7 +45,12 @@ function nodeStep(name, relScript, args = []) {
         stdio: 'inherit',
         windowsHide: true
       })
-      return r.status ?? 1
+      // status 为 null 表示子进程没跑起来（被沙箱/安全策略拒绝、可执行文件缺失等）。
+      // 直接 `?? 1` 会把它压成一个普通「失败步」，看不出是环境问题还是脚本真的红了。
+      if (r.status === null) {
+        throw new Error(`无法启动 ${relScript}（${r.error?.code || 'UNKNOWN'}）——属于运行环境限制，不是该步检查未通过`)
+      }
+      return r.status
     }
   }
 }
@@ -68,7 +73,10 @@ function tscStep() {
         stdio: 'inherit',
         windowsHide: true
       })
-      return r.status ?? 1
+      if (r.status === null) {
+        throw new Error(`无法启动 tsc（${r.error?.code || 'UNKNOWN'}）——属于运行环境限制，不是类型检查未通过`)
+      }
+      return r.status
     }
   }
 }
@@ -77,6 +85,9 @@ function main() {
   const args = parseArgs(process.argv.slice(2))
   const steps = [
     { name: 'ledger', ...nodeStep('ledger', 'scripts/validate-ledger.mjs') },
+    // 登记表的 result/execution 只允许由 sync-registry 回填，手工写入的中文状态会让
+    // 登记表与批次结果漂移（M-02）。这里做「取值域」这一件事，不涉及内容判断。
+    { name: 'registry-domain', ...nodeStep('registry-domain', 'scripts/sync-registry.mjs', ['--check']) },
     { name: 'traceability', ...nodeStep('traceability', 'scripts/check-traceability.mjs') },
     { name: 'gate-unit', ...nodeStep('gate-unit', 'scripts/gate-unit.mjs') },
     { name: 'evidence-unit', ...nodeStep('evidence-unit', 'scripts/evidence-unit.mjs') },

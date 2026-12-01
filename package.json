@@ -17,6 +17,8 @@
     "test:full": "node scripts/run-batch.mjs --workers=1",
     "qa:check": "node scripts/qa-check.mjs",
     "qa:check:advisory": "node scripts/qa-check.mjs --advisory",
+    "registry:sync": "node scripts/sync-registry.mjs",
+    "registry:check": "node scripts/sync-registry.mjs --check",
     "check:ledger": "node scripts/validate-ledger.mjs",
     "check:evidence": "node scripts/check-evidence.mjs",
     "check:traceability": "node scripts/check-traceability.mjs",

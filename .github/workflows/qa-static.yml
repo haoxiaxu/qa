@@ -1,0 +1,45 @@
+# 静态质量门禁（CI）
+#
+# 为什么有这个文件：仓库此前没有任何 CI，`qa:check` 的价值（「每次提交都跑」）只靠人记得。
+# 上一轮两处假绿（自检脚本自己坏了、11 个场景全假失败）就是这么漏掉的。
+#
+# 这里只接**不依赖被测环境**的两条：静态质量链 + 用例可收集性。
+# 真正跑用例需要 8861 环境与 DB/Redis/验证码通道，属于发布前人工触发，不进 CI。
+name: qa-static
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: qa-static-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  static:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      # 用 ci 而不是 install：lockfile 与 package.json 不一致时直接红，
+      # 这正是「换一台机器装出不同依赖」的最小拦截点。
+      - name: 安装依赖
+        run: npm ci
+
+      # 台账校验 + 追溯校验 + 门禁判定单测 + 证据编号单测 + 全量类型检查 + 可维护性体检
+      - name: 静态质量链 qa:check
+        run: npm run qa:check
+
+      # 只收集不执行：能拦住 import 路径错误、fixture 签名漂移、spec 语法问题这类
+      # 「本地跑一条才暴露」的低级故障，且不需要浏览器与被测环境。
+      - name: 用例可收集性
+        run: npx playwright test --list

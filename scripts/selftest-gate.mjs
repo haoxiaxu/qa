@@ -106,8 +106,23 @@ function runGate(resultsPath, gateArgs = []) {
     ['scripts/release-gate.mjs', ...gateArgs, '--results', resultsPath],
     { cwd: ROOT, encoding: 'utf8' }
   )
+  // spawn 本身失败时 r.status 为 null 且 r.stdout 为 undefined。若不显式区分，
+  // 会退化成「退出码 1 + 空输出」——恰好和「门禁正确拦截」长得一样：
+  // 期望拦截的场景全部假 PASS，期望放行的场景才报 FAIL，看起来像逻辑坏了。
+  // 因此把「没跑起来」和「跑了但结论不符」分开报。
+  if (r.error || r.status === null) {
+    const code = r.error?.code || 'UNKNOWN'
+    return {
+      code: -1,
+      out: '',
+      spawnError:
+        `无法启动门禁子进程（${code}）。这通常是运行环境限制，不是门禁逻辑失败：` +
+        'spawnSync 使用管道捕获输出时被沙箱/安全策略拒绝（EPERM）。' +
+        '请在普通终端或 CI 中执行本自检；若必须受限运行，可先用 `npx playwright ...` 之外的静态单测（gate-unit）验证判定口径。'
+    }
+  }
   // warn/fail 一个走 stderr 一个走 stdout，自测必须两者都看，否则「豁免已生效」的提示会丢
-  return { code: r.status ?? 1, out: `${r.stdout || ''}${r.stderr || ''}` }
+  return { code: r.status, out: `${r.stdout || ''}${r.stderr || ''}` }
 }
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'gate-selftest-'))
@@ -214,6 +229,7 @@ try {
     }
   ]
 
+  let spawnBroken = ''
   for (const s of scenarios) {
     const version = s.version || VERSION
     // 顺序要紧：s.opts 里的 version（构造「批次标了别的版本」）必须保留，不能被场景版本覆盖
@@ -221,6 +237,11 @@ try {
     const p = writeRun(tmp, `s${rows.length + 1}`, s.entries, opts)
     const gateArgs = ['--version', version, ...(s.gateArgs || [])]
     const r = runGate(p, gateArgs)
+    if (r.spawnError) {
+      // 环境不可用：立刻中止，不再把同一份环境问题重复报成 N 个「逻辑不符」
+      spawnBroken = r.spawnError
+      break
+    }
     const matched = s.mustMatch ? s.mustMatch.test(r.out) : true
     const pass = r.code === s.expect && matched
     if (!pass) failed++
@@ -229,6 +250,12 @@ try {
         (s.mustMatch ? ` 文案匹配=${matched}` : '')
     )
     if (!pass && process.env.SELFTEST_VERBOSE) console.log(`\n--- ${s.name} ---\n${r.out}`)
+  }
+
+  if (spawnBroken) {
+    console.error(`门禁自检无法执行：${spawnBroken}`)
+    console.error('（这不是门禁判定逻辑的问题，判定口径请用 node scripts/gate-unit.mjs 验证）')
+    process.exit(2)
   }
 
   console.log(`门禁自检 · 版本 ${VERSION} / ${SECOND_VERSION}｜必测集合 ${tag} 共 ${required.length} 条`)

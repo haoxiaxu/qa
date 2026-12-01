@@ -11,15 +11,14 @@ import { fileURLToPath } from 'node:url'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 
-function expectedTests() {
-  try {
-    const known = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs', 'known-failures.json'), 'utf8'))
-    return Number(known.expectedTests || 0)
-  } catch {
-    return 0
-  }
-}
-
+/**
+ * 最新一次正式批次。
+ *
+ * 历史：原实现读 docs/known-failures.json（1.8.0 遗留台账、expectedTests=102）当门槛，
+ * 用来跳过「只跑了几条」的小批次。该台账随后退役归档，门槛值也早已过期，
+ * 反而让 1.8.1 的批次因 discovered 数不同而挑错。现在改为让 manifest 自证：
+ * 只要有 manifest 且 discovered > 0，就认为是一次有效批次，取批次号最大的那一份。
+ */
 function latestBatchReport() {
   const runsDir = path.join(ROOT, 'reports', 'runs')
   if (!fs.existsSync(runsDir)) return null
@@ -29,17 +28,14 @@ function latestBatchReport() {
     .map((d) => d.name)
     .sort()
     .reverse()
-  const min = expectedTests()
-  if (min) {
-    for (const id of ids) {
-      const manifestPath = path.join(runsDir, id, 'manifest.json')
-      if (!fs.existsSync(manifestPath)) continue
-      try {
-        const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'))
-        if (Number(manifest.discovered || 0) >= min) return path.join(runsDir, id, 'results.json')
-      } catch {
-        /* 跳过损坏的批次 */
-      }
+  for (const id of ids) {
+    const manifestPath = path.join(runsDir, id, 'manifest.json')
+    if (!fs.existsSync(manifestPath)) continue
+    try {
+      const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'))
+      if (Number(manifest.discovered || 0) > 0) return path.join(runsDir, id, 'results.json')
+    } catch {
+      /* 跳过损坏的批次 */
     }
   }
   return ids.length ? path.join(runsDir, ids[0], 'results.json') : null

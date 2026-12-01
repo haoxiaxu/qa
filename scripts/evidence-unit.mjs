@@ -8,16 +8,11 @@
  * 运行：node scripts/evidence-unit.mjs
  * 退出：0 = 全部符合预期；1 = 有场景不符合预期
  *
- * 不 import playwright（该模块在纯 node 下不可用），而是复刻同一份正则做交叉验证：
- * 期望值来自 scripts/lib/case-id.mjs 这个唯一事实来源，两边必须给出相同结果。
+ * 不 import playwright（该模块在纯 node 下不可用），而是直接复用 scripts/lib/case-id.mjs
+ * 的 caseIdOfTitle —— 它同时被 src/fixtures/evidence-auto.ts 引用，是标题编号解析的唯一实现。
+ * 本自测的职责是「证明这条规则对下列真实标题给出正确结果」，而不是复刻一份规则再自证。
  */
-import { isValidCaseId } from './lib/case-id.mjs'
-
-/** 与 src/fixtures/evidence-auto.ts 的 caseIdOf 保持同一规则（见该文件注释） */
-function caseIdOf(title) {
-  const m = String(title || '').match(/(?:^|\s)([A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*-[A-Z]?\d{2}[a-z]?)(?![A-Za-z0-9])/)
-  return m ? m[1] : ''
-}
+import { caseIdOfTitle, isValidCaseId } from './lib/case-id.mjs'
 
 const CASES = [
   { title: 'MKT-03 选「是 · 跨地市转化」→ 分公司自主成果转化模块 @P0 @write', expect: 'MKT-03' },
@@ -36,7 +31,7 @@ let pass = 0
 let fail = 0
 console.log('证据自动采集 · 纯函数自测')
 for (const c of CASES) {
-  const got = caseIdOf(c.title)
+  const got = caseIdOfTitle(c.title)
   const ok = got === c.expect
   if (ok) pass++
   else fail++

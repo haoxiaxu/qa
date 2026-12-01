@@ -1,6 +1,6 @@
 {
   "source": "scripts/case-table/cases_part1.py + cases_part2.py（1.8.1 起以 specs/*.spec.ts 为准，登记表由 check-traceability 校验一致性）",
-  "count": 154,
+  "count": 159,
   "cases": [
     {
       "id": "AI-01",
@@ -13,7 +13,7 @@
       "expected": "capability=TRUSTED_KNOWLEDGE；summary 非空；返回政策/公文清单",
       "actual": "命中 TRUSTED_KNOWLEDGE，summary 与公文清单均正常返回",
       "priority": "高",
-      "execution": "已执行",
+      "execution": "manual-legacy",
       "result": "PASS",
       "defect": "无",
       "note": "整句锚定规则的基准用例，其余 matcher 用例以本条为对照"
@@ -29,7 +29,7 @@
       "expected": "无 additional_feature block；status=COMPLETED；answer 非空",
       "actual": "未命中能力，按普通对话作答，answer 非空",
       "priority": "高",
-      "execution": "已执行",
+      "execution": "manual-legacy",
       "result": "PASS",
       "defect": "无",
       "note": "本期不做开放语义理解，同义改写不命中属既定实现，非缺陷"
@@ -45,7 +45,7 @@
       "expected": "仍命中 TRUSTED_KNOWLEDGE",
       "actual": "命中 TRUSTED_KNOWLEDGE，归一化生效",
       "priority": "高",
-      "execution": "已执行",
+      "execution": "manual-legacy",
       "result": "PASS",
       "defect": "无",
       "note": "覆盖全半角归一化、空白与标点剥离"
@@ -61,7 +61,7 @@
       "expected": "不命中 additional_feature，走普通对话",
       "actual": "未命中，走普通对话",
       "priority": "中",
-      "execution": "已执行",
+      "execution": "manual-legacy",
       "result": "PASS",
       "defect": "无",
       "note": "原 AI-07「超长文本降级」已并入本条，编号空位保留，避免历史报告对不上"
@@ -77,7 +77,7 @@
       "expected": "命中 KNOWLEDGE_BASE",
       "actual": "命中 KNOWLEDGE_BASE",
       "priority": "中",
-      "execution": "已执行",
+      "execution": "manual-legacy",
       "result": "PASS",
       "defect": "无",
       "note": "指令 + 正文的混合输入形态"
@@ -93,7 +93,7 @@
       "expected": "命中 KNOWLEDGE_BASE",
       "actual": "命中 KNOWLEDGE_BASE",
       "priority": "中",
-      "execution": "已执行",
+      "execution": "manual-legacy",
       "result": "PASS",
       "defect": "无",
       "note": "验证锚定规则对指令位置的容忍度"
@@ -109,7 +109,7 @@
       "expected": "capability=OUTCOME_PORTRAIT；title 含成果名；sections 含「综合价值评分」",
       "actual": "命中 OUTCOME_PORTRAIT，title 含《新建研发项目333》，sections 含综合价值评分",
       "priority": "高",
-      "execution": "已执行",
+      "execution": "manual-legacy",
       "result": "PASS",
       "defect": "无",
       "note": "价值画像链路的主样本入口"
@@ -125,7 +125,7 @@
       "expected": "仍命中 OUTCOME_PORTRAIT；title+summary 含「未找到 / 不存在 / 未能匹配 / 请确认」",
       "actual": "命中能力，返回明确的未匹配提示",
       "priority": "中",
-      "execution": "已执行",
+      "execution": "manual-legacy",
       "result": "PASS",
       "defect": "无",
       "note": "异常成果名的降级路径"
@@ -141,7 +141,7 @@
       "expected": "block.data 序列化后含「候选 / 多个 / 请选择 / 相似」",
       "actual": "返回候选列表，未直接臆选其中一条",
       "priority": "中",
-      "execution": "已执行",
+      "execution": "manual-legacy",
       "result": "PASS",
       "defect": "无",
       "note": "短名歧义处理"
@@ -157,7 +157,7 @@
       "expected": "status∈{COMPLETED,PARTIAL}；存在 additional_feature；capability=TRUSTED_KNOWLEDGE；capabilityName 非空；结构符合 renderType；answer 非空",
       "actual": "能力命中，capabilityName 与结构均符合，answer 非空",
       "priority": "高",
-      "execution": "已执行",
+      "execution": "manual-legacy",
       "result": "PASS",
       "defect": "无",
       "note": "13 个能力统一判定口径见本节各条"
@@ -173,7 +173,7 @@
       "expected": "capability=OUTCOME_PORTRAIT；sections 必须含：综合价值评分、技术成熟度、市场需求热度、市场竞争力、经济效益",
       "actual": "能力命中，五段 sections 全部输出",
       "priority": "高",
-      "execution": "已执行",
+      "execution": "manual-legacy",
       "result": "PASS",
       "defect": "无",
       "note": "内容级正确性由 PC-01~04 覆盖"
@@ -189,7 +189,7 @@
       "expected": "capability=ECONOMIC_BENEFIT",
       "actual": "能力命中",
       "priority": "高",
-      "execution": "已执行",
+      "execution": "manual-legacy",
       "result": "PASS",
       "defect": "无",
       "note": "该样本无效益登记，内容级结论见 EC-01/02/04"
@@ -205,7 +205,7 @@
       "expected": "capability=POTENTIAL_MINING",
       "actual": "能力命中",
       "priority": "中",
-      "execution": "已执行",
+      "execution": "manual-legacy",
       "result": "PASS",
       "defect": "无",
       "note": "内容级结论见 PO-01~03"
@@ -221,7 +221,7 @@
       "expected": "capability=FUNNEL_DIAGNOSIS",
       "actual": "能力命中",
       "priority": "高",
-      "execution": "已执行",
+      "execution": "manual-legacy",
       "result": "PASS",
       "defect": "无",
       "note": "内容级结论见 FU-01~03"
@@ -237,7 +237,7 @@
       "expected": "capability=PROMOTION_REVIEW",
       "actual": "能力命中",
       "priority": "中",
-      "execution": "已执行",
+      "execution": "manual-legacy",
       "result": "PASS",
       "defect": "无",
       "note": "内容级结论见 PR-01~03"
@@ -253,7 +253,7 @@
       "expected": "capability=SENTIMENT_INSIGHT",
       "actual": "能力命中",
       "priority": "中",
-      "execution": "已执行",
+      "execution": "manual-legacy",
       "result": "PASS",
       "defect": "无",
       "note": "内容级结论见 SE-01/02"
@@ -269,7 +269,7 @@
       "expected": "capability=USER_RETENTION",
       "actual": "能力命中",
       "priority": "中",
-      "execution": "已执行",
+      "execution": "manual-legacy",
       "result": "PASS",
       "defect": "无",
       "note": "需管理员身份，普通用户权限另行验证"
@@ -285,7 +285,7 @@
       "expected": "capability=INDUSTRY_BRIEF",
       "actual": "能力命中",
       "priority": "低",
-      "execution": "已执行",
+      "execution": "manual-legacy",
       "result": "PASS",
       "defect": "无",
       "note": "需求定级 P2，可后排期"
@@ -301,7 +301,7 @@
       "expected": "capability=REPORT_WORKBENCH",
       "actual": "能力命中",
       "priority": "高",
-      "execution": "已执行",
+      "execution": "manual-legacy",
       "result": "PASS",
       "defect": "无",
       "note": "仅判命中；输出未给出三种格式，内容级判失败见 RB-01"
@@ -317,7 +317,7 @@
       "expected": "capability=CONVERSATIONAL_DUPLICATION",
       "actual": "能力命中",
       "priority": "中",
-      "execution": "已执行",
+      "execution": "manual-legacy",
       "result": "PASS",
       "defect": "无",
       "note": "仅判命中；handler 执行失败，内容级判失败见 DU-01/02"
@@ -333,7 +333,7 @@
       "expected": "capability=DUPLICATION_STATS",
       "actual": "能力命中",
       "priority": "中",
-      "execution": "已执行",
+      "execution": "manual-legacy",
       "result": "PASS",
       "defect": "无",
       "note": "内容级结论见 DU-03"
@@ -349,7 +349,7 @@
       "expected": "接口 10 条 = 4 / 5 / 1，且三档之和等于总数 10",
       "actual": "接口返回 10 条、4/5/1，与 SQL 完全一致（库内 11 条，含 1 条 del_flag=1 被正确过滤）",
       "priority": "高",
-      "execution": "已执行",
+      "execution": "manual-legacy",
       "result": "PASS",
       "defect": "无",
       "note": "全套最能自证的一条：SQL 可独立复算"
@@ -365,7 +365,7 @@
       "expected": "含「暂无评价 / 无评价」；不出现任何百分比数字",
       "actual": "返回暂无评价提示，未出现任何百分比",
       "priority": "高",
-      "execution": "已执行",
+      "execution": "manual-legacy",
       "result": "PASS",
       "defect": "无",
       "note": "验证「不瞎编」的降级路径"
@@ -381,7 +381,7 @@
       "expected": "sections 标签含：成熟度、需求热度/市场热度、竞争力、综合/总分/价值评分",
       "actual": "四类标签全部输出",
       "priority": "高",
-      "execution": "已执行",
+      "execution": "manual-legacy",
       "result": "PASS",
       "defect": "无",
       "note": "只断语义标签，不绑字段名，字段改名不需重写"
@@ -397,7 +397,7 @@
       "expected": "可解析出综合分且 0≤分≤100；带等级（A-D / 优秀 / 良好 / 成长 / 培育 / 成熟）",
       "actual": "综合分可解析且在区间内，等级正常输出",
       "priority": "高",
-      "execution": "已执行",
+      "execution": "manual-legacy",
       "result": "PASS",
       "defect": "无",
       "note": "—"
@@ -413,7 +413,7 @@
       "expected": "每个分项分值都在 0-100",
       "actual": "各分项均在区间内",
       "priority": "高",
-      "execution": "已执行",
+      "execution": "manual-legacy",
       "result": "PASS",
       "defect": "无",
       "note": "—"
@@ -429,7 +429,7 @@
       "expected": "出现「数据不足 / 暂无 / 无法评估」等缺失标注",
       "actual": "市场需求热度直接给 60 分、竞争力 41 分，全文无任何缺失标注",
       "priority": "高",
-      "execution": "已执行",
+      "execution": "manual-legacy",
       "result": "FAIL",
       "defect": "无",
       "note": "需求缺口，待产品确认：若分值由标签/收藏推算则合规，若是默认值则属臆造得分"
@@ -445,7 +445,7 @@
       "expected": "文本含 ROI / 投入产出比 + 回收期 / 回本 / 回收周期",
       "actual": "返回 ECONOMIC_BENEFIT，但只给效益台账表：7 条记录、合计 974.00 万元，列为「效益类型 / 金额（万元）/ 笔数 / 说明」，全文无 ROI、无投资回收期",
       "priority": "高",
-      "execution": "已执行",
+      "execution": "manual-legacy",
       "result": "FAIL",
       "defect": "无",
       "note": "定性：需求未实现（非样本问题）。换有效益登记样本《测试专区展示1》后仍只汇总台账，不测算 ROI/回收期"
@@ -461,7 +461,7 @@
       "expected": "含 节约成本/成本节约 + 节约人工/人力成本/工时 两个分项",
       "actual": "表内有「降本增效 121.00 万元、节约人月 211.00」，但无「节约成本」「节约人工」分项，口径未按需求拆分",
       "priority": "高",
-      "execution": "已执行",
+      "execution": "manual-legacy",
       "result": "FAIL",
       "defect": "无",
       "note": "定性：部分实现 / 口径不符；换样本后仍未分项列示"
@@ -477,7 +477,7 @@
       "expected": "文本同时含两个成果名，且有对比表（≥2 行）或「对比/比较」结论",
       "actual": "返回并排对比表，两个成果名均出现",
       "priority": "中",
-      "execution": "已执行",
+      "execution": "manual-legacy",
       "result": "PASS",
       "defect": "无",
       "note": "多成果对比是本期新增点"
@@ -493,7 +493,7 @@
       "expected": "能解析出 ROI 数字，且无 undefined / null / NaN / 待补充 占位",
       "actual": "无 ROI 数字可解析（能力未输出 ROI 指标，只有台账金额）",
       "priority": "高",
-      "execution": "已执行",
+      "execution": "manual-legacy",
       "result": "FAIL",
       "defect": "无",
       "note": "定性：随 EC-01，属需求未实现"
@@ -509,7 +509,7 @@
       "expected": "场景条目 ≥3（items/rows）；每条含「理由/依据/适配/适用于/原因」",
       "actual": "场景条目 ≥3，逐条给出理由",
       "priority": "中",
-      "execution": "已执行",
+      "execution": "manual-legacy",
       "result": "PASS",
       "defect": "无",
       "note": "—"
@@ -525,7 +525,7 @@
       "expected": "出现「潜力…高/中/低」或「评级…高/中/低」",
       "actual": "评级输出为三档之一",
       "priority": "中",
-      "execution": "已执行",
+      "execution": "manual-legacy",
       "result": "PASS",
       "defect": "无",
       "note": "—"
@@ -541,7 +541,7 @@
       "expected": "出现「参考建议 / 仅供参考」",
       "actual": "输出完整（场景/评级/迭代方向），全文无该标注",
       "priority": "中",
-      "execution": "已执行",
+      "execution": "manual-legacy",
       "result": "FAIL",
       "defect": "无",
       "note": "需求缺口：未实现主观内容标注"
@@ -557,7 +557,7 @@
       "expected": "文本覆盖 申报/上架、对接、成交/转化率 各阶段",
       "actual": "各阶段转化率均输出",
       "priority": "高",
-      "execution": "已执行",
+      "execution": "manual-legacy",
       "result": "PASS",
       "defect": "无",
       "note": "口径要求全平台一致、数值可复核，跨组织对比另需权限校验"
@@ -573,7 +573,7 @@
       "expected": "明确出现「瓶颈 / 短板 / 流失最大 / 转化率最低」",
       "actual": "明确指出瓶颈阶段并说明原因",
       "priority": "高",
-      "execution": "已执行",
+      "execution": "manual-legacy",
       "result": "PASS",
       "defect": "无",
       "note": "—"
@@ -589,7 +589,7 @@
       "expected": "出现「建议 / 优化 / 措施 / 改进」",
       "actual": "给出针对瓶颈的优化措施",
       "priority": "高",
-      "execution": "已执行",
+      "execution": "manual-legacy",
       "result": "PASS",
       "defect": "无",
       "note": "—"
@@ -605,7 +605,7 @@
       "expected": "文本含 曝光 + 点击 + 对接/咨询 + 成交",
       "actual": "实际指标为「触达人数 / 活动访问 / 互动 / 对接商机」，无曝光、点击、成交口径",
       "priority": "中",
-      "execution": "已执行",
+      "execution": "manual-legacy",
       "result": "FAIL",
       "defect": "无",
       "note": "口径差异，需产品确认是否与需求四指标等价；若等价则改为同义词映射"
@@ -621,7 +621,7 @@
       "expected": "含 渠道/来源/入口，且有表格或对比结论",
       "actual": "分渠道表格正常输出",
       "priority": "中",
-      "execution": "已执行",
+      "execution": "manual-legacy",
       "result": "PASS",
       "defect": "无",
       "note": "—"
@@ -637,7 +637,7 @@
       "expected": "缺成本渠道须标「不参与 / 缺失 / 无成本 / 未接入 / 不计入」",
       "actual": "空渠道用「—」占位，无任何文字说明",
       "priority": "中",
-      "execution": "已执行",
+      "execution": "manual-legacy",
       "result": "FAIL",
       "defect": "无",
       "note": "轻度未实现：占位符未说明排除规则"
@@ -653,7 +653,7 @@
       "expected": "出现「关键词 / 高频词 / 热词」",
       "actual": "仅输出三档占比 + AI 总结，无关键词提取",
       "priority": "中",
-      "execution": "已执行",
+      "execution": "manual-legacy",
       "result": "FAIL",
       "defect": "无",
       "note": "需求缺口：评价关键词提取未实现"
@@ -669,7 +669,7 @@
       "expected": "解析出的前三个百分比之和 = 100%",
       "actual": "40% + 50% + 10% = 100%",
       "priority": "中",
-      "execution": "已执行",
+      "execution": "manual-legacy",
       "result": "PASS",
       "defect": "无",
       "note": "与 DATA-01 互相印证"
@@ -685,7 +685,7 @@
       "expected": "含 高价值/核心用户/活跃用户",
       "actual": "输出高价值用户画像与标签",
       "priority": "中",
-      "execution": "已执行",
+      "execution": "manual-legacy",
       "result": "PASS",
       "defect": "无",
       "note": "需求要求画像标签须有行为数据支撑"
@@ -701,7 +701,7 @@
       "expected": "含 流失/未活跃/沉默用户/风险",
       "actual": "输出流失风险名单与判定阈值",
       "priority": "中",
-      "execution": "已执行",
+      "execution": "manual-legacy",
       "result": "PASS",
       "defect": "无",
       "note": "阈值需可配置，界面侧另行验证"
@@ -717,7 +717,7 @@
       "expected": "含 留存/召回/运营策略/触达",
       "actual": "给出召回与运营建议",
       "priority": "中",
-      "execution": "已执行",
+      "execution": "manual-legacy",
       "result": "PASS",
       "defect": "无",
       "note": "—"
@@ -733,7 +733,7 @@
       "expected": "四部分齐全：趋势、需求/热点、竞品/同类、政策",
       "actual": "四部分均输出",
       "priority": "低",
-      "execution": "已执行",
+      "execution": "manual-legacy",
       "result": "PASS",
       "defect": "无",
       "note": "需求定级 P2"
@@ -749,7 +749,7 @@
       "expected": "出现 来源/摘自/引用/更新于/截至 + 具体来源名与时间（结构化 source.name/source.asOf 优先）",
       "actual": "source.name=平台在库成果，source.asOf=2026-11-27；来源与时间均由结构化字段返回",
       "priority": "低",
-      "execution": "已执行",
+      "execution": "manual-legacy",
       "result": "PASS",
       "defect": "无",
       "note": "原断言只看关键词，已改为来源与时间双要素校验；结构化字段已满足"
@@ -765,7 +765,7 @@
       "expected": "文本含 PDF、Excel、Word 三种导出格式，并返回真实下载链接",
       "actual": "不稳定：同一会话同一请求 3 次中 1 次返回 .docx/.xlsx/.pdf 三个链接，2 次 downloads 为空、正文只复述历史列表且无错误提示（answer 无「生成失败」）",
       "priority": "高",
-      "execution": "已执行",
+      "execution": "manual-legacy",
       "result": "FAIL",
       "defect": "无",
       "note": "定性：导出链路依赖文件存储，偶发全格式失败且静默；可复现证据见 reports 与探针脚本 probe-rb*.mjs"
@@ -781,7 +781,7 @@
       "expected": "含 历史/记录/工作台；列表非空",
       "actual": "返回历史记录列表，实测 10 条",
       "priority": "高",
-      "execution": "已执行",
+      "execution": "manual-legacy",
       "result": "PASS",
       "defect": "无",
       "note": "批量导出勾选交互未验，属 UI 补充用例"
@@ -797,7 +797,7 @@
       "expected": "含 柱状/折线/饼图/热力/图表",
       "actual": "run=PARTIAL，无 REPORT_WORKBENCH 能力块；回答原文「图表渲染遇到技术问题，我直接用表格展示各组织的上架成果数量分布」",
       "priority": "高",
-      "execution": "已执行",
+      "execution": "manual-legacy",
       "result": "FAIL",
       "defect": "无",
       "note": "定性：需求未实现（图表渲染失败后降级为表格），非用例句式问题；带上下文后仍复现"
@@ -813,7 +813,7 @@
       "expected": "含 相似度/重复率 + 片段/段落 + 来源/成果名称",
       "actual": "返回「本次智能查重未完成：查重服务暂时不可用，请稍后重试」，两次重试均复现",
       "priority": "中",
-      "execution": "已执行",
+      "execution": "manual-legacy",
       "result": "FAIL",
       "defect": "DEF-001",
       "note": "真缺陷：能力已命中、capability 正确，handler 执行失败，需后端排查查重服务"
@@ -829,7 +829,7 @@
       "expected": "含 PDF / Word / Excel 任一导出格式",
       "actual": "同上，查重未完成，导出无从验起",
       "priority": "中",
-      "execution": "已执行",
+      "execution": "manual-legacy",
       "result": "FAIL",
       "defect": "DEF-001",
       "note": "同一缺陷连带，修复 DU-01 后重测"
@@ -845,7 +845,7 @@
       "expected": "含「草稿」+「待审核 / 已生成 / 已创建」",
       "actual": "返回「未收到素材」",
       "priority": "中",
-      "execution": "已执行",
+      "execution": "manual-legacy",
       "result": "FAIL",
       "defect": "无",
       "note": "用例未附素材，属预期降级；正确测法：指令后附成果正文（同 AI-05）或先上传附件取 inputArtifactId"
@@ -861,7 +861,7 @@
       "expected": "明确提示当前角色不支持/无权限，不接受正常草稿列表",
       "actual": "未执行：缺少非成果提供方账号 token；admin 返回草稿列表，不能作为通过依据",
       "priority": "中",
-      "execution": "未执行",
+      "execution": "NOT_RUN",
       "result": "N/A",
       "defect": "无",
       "note": "已改为真实角色校验；缺 VIEWER_TOKEN 时 skip，不再用 admin 冒充通过"
@@ -877,7 +877,7 @@
       "expected": "含 查重记录/记录/历史 + 通过率/通过；接口条数与库内一致",
       "actual": "返回查重记录与通过率统计，条数与库内对得上",
       "priority": "中",
-      "execution": "已执行",
+      "execution": "manual-legacy",
       "result": "PASS",
       "defect": "无",
       "note": "通过率须由明细现算，后续按日/月/季/年维度补测"
@@ -893,7 +893,7 @@
       "expected": "标题含「AI助手」；placeholder=「请描述您的需求，或点击上方卡片直接体验」；三卡「成果查重/智能数据分析/图像生成」可见；发送按钮 .entry-composer__send 可见；capabilities 接口 code=0；无 4xx、无 console error",
       "actual": "全部断言通过；三卡可见、接口 code=0、无报错",
       "priority": "高",
-      "execution": "已执行",
+      "execution": "manual-legacy",
       "result": "PASS",
       "defect": "无",
       "note": "需求缺口另记：3.1.1 要求的科小创形象与能力气泡未实现，13 个附加能力前端 0 入口，仅存 3 张老链路卡（成果查重/智能数据分析/图像生成）"
@@ -909,7 +909,7 @@
       "expected": "页面数字 = outcomePublishNumber = 库内在线成果数（109）",
       "actual": "三方均为 109，完全一致",
       "priority": "高",
-      "execution": "已执行",
+      "execution": "manual-legacy",
       "result": "PASS",
       "defect": "无",
       "note": "三方一致性是本套最硬的数据证据"
@@ -925,7 +925,7 @@
       "expected": "标题含「成果推广」；文本含「活动宣传数」「总浏览量」；「进入活动」按钮数 > 0",
       "actual": "全部断言通过，活动列表非空",
       "priority": "高",
-      "execution": "已执行",
+      "execution": "manual-legacy",
       "result": "PASS",
       "defect": "无",
       "note": "活动列表数据量随环境变化，只断非空不断具体条数"
@@ -941,7 +941,7 @@
       "expected": "可见 .view-quote-dialog 弹窗；标题「提 示」；正文含「成果引入申请」「储备商机」；按钮「取消」「确定」齐备",
       "actual": "通过：弹窗 .view-quote-dialog 可见，标题/正文/双按钮均符合；原脚本假设的 .el-dialog 并不存在，已校准",
       "priority": "高",
-      "execution": "已执行",
+      "execution": "manual-legacy",
       "result": "PASS",
       "defect": "无",
       "note": "等待口径改为 domcontentloaded（详情页持续轮询导致 networkidle 40s 超时）；证据 reports/fr-dialog-facts.json"
@@ -957,7 +957,7 @@
       "expected": "弹窗正文含「商机」，且「确定」「取消」按钮可见；「是/否」两选项仅在自主软件成果的跨地市分支出现",
       "actual": "通过（普通成果分支）；「是/否」两选项在本样本不存在，记需求缺口",
       "priority": "高",
-      "execution": "已执行",
+      "execution": "manual-legacy",
       "result": "PASS",
       "defect": "无",
       "note": "需求 3.3.1 的选是/选否依赖 crossCityChoice=true 的自主软件成果样本，需补样本后由 FR-03/FR-04 覆盖"
@@ -973,8 +973,8 @@
       "expected": "自主软件成果样本下 radio「是 · 跨地市转化，需跨地市分润」可选中；点确定后创建商机接口 code=0；落地路由与分公司自主成果转化模块一致",
       "actual": "挂起：本样本为普通成果，无「是」选项；写操作不放行（需求方 2026-11-27 明确不执行）",
       "priority": "高",
-      "execution": "未执行",
-      "result": "挂起",
+      "execution": "NOT_RUN",
+      "result": "SKIP",
       "defect": "无",
       "note": "阻塞两项：①自主软件成果样本 ②写操作不放行；断言口径已写在脚本注释中，条件具备后去掉 fixme 即启用"
     },
@@ -989,8 +989,8 @@
       "expected": "自主软件成果样本下 radio「否 · 同地市/本地转化」可选中；点确定后创建商机接口 code=0；落地商机管理路由",
       "actual": "挂起：本样本无「否」选项；「否」分支同样要 POST 创建商机，写操作不放行",
       "priority": "高",
-      "execution": "未执行",
-      "result": "挂起",
+      "execution": "NOT_RUN",
+      "result": "SKIP",
       "defect": "无",
       "note": "同 FR-03，条件具备后启用"
     },
@@ -1005,7 +1005,7 @@
       "expected": "仍在 /achievementfair/detail 下，弹窗消失",
       "actual": "通过：取消后弹窗隐藏、URL 未变",
       "priority": "中",
-      "execution": "已执行",
+      "execution": "manual-legacy",
       "result": "PASS",
       "defect": "无",
       "note": "—"
@@ -1021,7 +1021,7 @@
       "expected": "点击按钮发 outcome_introduce_click（outcome_id=1983779096488710146、entry_name=detail_header）；弹窗取消发 outcome_intent_dialog_click（action=cancel、outcome_id 一致）",
       "actual": "通过：两条事件均按预期发出，字段一致",
       "priority": "中",
-      "execution": "已执行",
+      "execution": "manual-legacy",
       "result": "PASS",
       "defect": "无",
       "note": "事件名以代码 actionTypes.ts 为准；与 1.8.1 文档的命名差异已记录在交接文档"
@@ -1037,7 +1037,7 @@
       "expected": "page-view：pageKey=achievement_market；extraInfo.page_path=/achievementfair；platform=web；enteredAt 有值；user_role 为数组",
       "actual": "全部属性符合",
       "priority": "高",
-      "execution": "已执行",
+      "execution": "manual-legacy",
       "result": "PASS",
       "defect": "无",
       "note": "公共属性口径见需求 3.7 埋点总体原则"
@@ -1053,7 +1053,7 @@
       "expected": "同一 pageViewId 补发一条 durationMs > 500 的事件",
       "actual": "补发成功，durationMs > 500",
       "priority": "高",
-      "execution": "已执行",
+      "execution": "manual-legacy",
       "result": "PASS",
       "defect": "无",
       "note": "点击即发、无批量"
@@ -1069,7 +1069,7 @@
       "expected": "card_click：outcome_id 为纯数字；placement 有值；position>0；page_view_id 有值",
       "actual": "全部属性符合",
       "priority": "高",
-      "execution": "已执行",
+      "execution": "manual-legacy",
       "result": "PASS",
       "defect": "无",
       "note": "非 active 的轮播项在视口外，点 .first() 会报 outside viewport"
@@ -1085,8 +1085,8 @@
       "expected": "market_sort：properties.sort_rule 存在且为选定值",
       "actual": "列表页无排序入口，无法构造操作，标 fixme 挂起",
       "priority": "高",
-      "execution": "未执行",
-      "result": "挂起",
+      "execution": "NOT_RUN",
+      "result": "SKIP",
       "defect": "无",
       "note": "需求缺口：3.7 要求采集排序，页面未提供控件"
     },
@@ -1101,8 +1101,8 @@
       "expected": "market_search：properties.keyword_length>0，不上报关键词明文",
       "actual": "列表页无搜索框，标 fixme 挂起",
       "priority": "高",
-      "execution": "未执行",
-      "result": "挂起",
+      "execution": "NOT_RUN",
+      "result": "SKIP",
       "defect": "无",
       "note": "需求缺口：搜索入口缺失"
     },
@@ -1117,8 +1117,8 @@
       "expected": "market_filter：properties.action=select，带维度与选中值",
       "actual": "列表页无筛选区，标 fixme 挂起",
       "priority": "高",
-      "execution": "未执行",
-      "result": "挂起",
+      "execution": "NOT_RUN",
+      "result": "SKIP",
       "defect": "无",
       "note": "需求缺口：筛选区缺失"
     },
@@ -1133,7 +1133,7 @@
       "expected": "page-view：pageKey=achievement_detail；bizId 纯数字；extraInfo.referrer=list；outcome_id=bizId",
       "actual": "全部属性符合",
       "priority": "高",
-      "execution": "已执行",
+      "execution": "manual-legacy",
       "result": "PASS",
       "defect": "无",
       "note": "来源入口是渠道归因的关键字段"
@@ -1149,7 +1149,7 @@
       "expected": "detail_section_click：outcome_id 为数字；section_key 有值",
       "actual": "全部属性符合",
       "priority": "中",
-      "execution": "已执行",
+      "execution": "manual-legacy",
       "result": "PASS",
       "defect": "无",
       "note": "注：需求文档事件名为 detail_tab_view，代码实现为 detail_section_click，属命名漂移（见 CF-01）"
@@ -1165,8 +1165,8 @@
       "expected": "outcome_favorite_click：action ∈ {favorite, cancel}",
       "actual": "本轮未取得结论：页面已加载（「我要应用」可见），但 class 与文案两种定位均 0 命中收藏入口；三次探针中一次见「收藏」文案、两次为空",
       "priority": "高",
-      "execution": "未执行",
-      "result": "挂起",
+      "execution": "NOT_RUN",
+      "result": "SKIP",
       "defect": "无",
       "note": "定性：详情页未见收藏入口，标 fixme；需求 3.7 要求 outcome_favorite，属需求缺口待产品/研发确认"
     },
@@ -1181,7 +1181,7 @@
       "expected": "outcome_introduce_click / outcome_quote_click / view_contact 任一，outcome_id 为数字",
       "actual": "上报成功且 outcome_id 正确",
       "priority": "高",
-      "execution": "已执行",
+      "execution": "manual-legacy",
       "result": "PASS",
       "defect": "无",
       "note": "与 FR-06 重叠部分：本条只验事件是否发出，弹窗分流由 FR 批验"
@@ -1197,8 +1197,8 @@
       "expected": "view_contact：outcome_id 为数字；entry_name 有值",
       "actual": "详情页无联系人入口，标 fixme 挂起",
       "priority": "高",
-      "execution": "未执行",
-      "result": "挂起",
+      "execution": "NOT_RUN",
+      "result": "SKIP",
       "defect": "无",
       "note": "需求缺口：联系人入口缺失（需求要求采集高意向信号）"
     },
@@ -1213,8 +1213,8 @@
       "expected": "outcome_download_click：download_type ∈ {single, all}",
       "actual": "详情页无下载入口，标 fixme 挂起",
       "priority": "中",
-      "execution": "未执行",
-      "result": "挂起",
+      "execution": "NOT_RUN",
+      "result": "SKIP",
       "defect": "无",
       "note": "需求缺口：下载入口缺失"
     },
@@ -1229,7 +1229,7 @@
       "expected": "page-view：pageKey=promotion_detail；bizId 为活动 ID；extraInfo.activity_id=bizId",
       "actual": "全部属性符合",
       "priority": "高",
-      "execution": "已执行",
+      "execution": "manual-legacy",
       "result": "PASS",
       "defect": "无",
       "note": "活动详情是平台主要公域曝光位"
@@ -1245,8 +1245,8 @@
       "expected": "activity_like_click：action ∈ {like, cancel_like}",
       "actual": "点击点赞不上报任何 analytics 事件，标 fixme 挂起",
       "priority": "中",
-      "execution": "未执行",
-      "result": "挂起",
+      "execution": "NOT_RUN",
+      "result": "SKIP",
       "defect": "无",
       "note": "实现缺口：点赞未接入埋点"
     },
@@ -1261,8 +1261,8 @@
       "expected": "activity_dislike_click：action ∈ {dislike, cancel_dislike}",
       "actual": "点踩同样不上报，标 fixme 挂起",
       "priority": "中",
-      "execution": "未执行",
-      "result": "挂起",
+      "execution": "NOT_RUN",
+      "result": "SKIP",
       "defect": "无",
       "note": "实现缺口：点踩未接入埋点"
     },
@@ -1277,7 +1277,7 @@
       "expected": "activity_refresh_click：带 activity_id 及换批次数",
       "actual": "点击后无对应事件上报，用例标 test.fail 如实记红",
       "priority": "中",
-      "execution": "已执行",
+      "execution": "manual-legacy",
       "result": "FAIL",
       "defect": "DEF-002",
       "note": "已知缺陷：机器报告中 test.fail 计为「预期失败」，故不进 14 条失败清单；本表按真实结论计 FAIL"
@@ -1293,7 +1293,7 @@
       "expected": "comment_submit_click：comment_length>0；is_anonymous 为布尔；has_attachment 为布尔",
       "actual": "未执行：@write 标签默认跳过，避免向测试库写脏数据",
       "priority": "中",
-      "execution": "未执行",
+      "execution": "NOT_RUN",
       "result": "N/A",
       "defect": "无",
       "note": "写操作是否允许执行待需求方确认，确认后可单独跑"
@@ -1309,8 +1309,8 @@
       "expected": "comment_interact：action 有值；activity_id 为数字",
       "actual": "页面无展开入口，标 fixme 挂起",
       "priority": "中",
-      "execution": "未执行",
-      "result": "挂起",
+      "execution": "NOT_RUN",
+      "result": "SKIP",
       "defect": "无",
       "note": "实现缺口：评论展开入口缺失"
     },
@@ -1325,8 +1325,8 @@
       "expected": "apply_entry_click：entry_name 有值",
       "actual": "页面仅有「我要回复」，无申报入口，标 fixme 挂起",
       "priority": "高",
-      "execution": "未执行",
-      "result": "挂起",
+      "execution": "NOT_RUN",
+      "result": "SKIP",
       "defect": "无",
       "note": "需求缺口：申报入口缺失，供给侧漏斗无法统计"
     },
@@ -1341,8 +1341,8 @@
       "expected": "activity_feedback_click：selected_level ∈ {great, improve, disappointed}",
       "actual": "页面无评价入口，标 fixme 挂起",
       "priority": "中",
-      "execution": "未执行",
-      "result": "挂起",
+      "execution": "NOT_RUN",
+      "result": "SKIP",
       "defect": "无",
       "note": "需求缺口：评价入口缺失"
     },
@@ -1357,8 +1357,8 @@
       "expected": "side_entry_click：entry_name 有值，且带跳转去向",
       "actual": "Tab 点击不上报，侧边入口定义待确认，标 fixme 挂起",
       "priority": "中",
-      "execution": "未执行",
-      "result": "挂起",
+      "execution": "NOT_RUN",
+      "result": "SKIP",
       "defect": "无",
       "note": "实现缺口 + 口径待确认（代码中侧边入口事件未定义）"
     },
@@ -1373,7 +1373,7 @@
       "expected": "ai_ask_click：question_length>0，不上报问题明文",
       "actual": "主流程内跳过（@write）；单独执行过一次，事件正常上报",
       "priority": "高",
-      "execution": "未执行",
+      "execution": "NOT_RUN",
       "result": "N/A",
       "defect": "无",
       "note": "原编号 AI-01（与句式匹配批重号），本表改为 AIQ-01 避免编号冲突"
@@ -1389,8 +1389,8 @@
       "expected": "ai_rec_click：outcome_id 为数字",
       "actual": "未出现可点击的推荐卡，标 fixme 挂起",
       "priority": "高",
-      "execution": "未执行",
-      "result": "挂起",
+      "execution": "NOT_RUN",
+      "result": "SKIP",
       "defect": "无",
       "note": "与 3.1.1 卡片流要求相关：推荐卡未渲染，推荐命中率无法评估"
     },
@@ -1405,7 +1405,7 @@
       "expected": "page-view：extraInfo.page_path=/aiassitant；session_id 有值",
       "actual": "全部属性符合",
       "priority": "高",
-      "execution": "已执行",
+      "execution": "manual-legacy",
       "result": "PASS",
       "defect": "无",
       "note": "会话路径还原依赖 session_id"
@@ -1421,7 +1421,7 @@
       "expected": "输出差异清单：page-view 承载 3 个、改名 9 个、无实现 7 个；关键 5 个（card_click、market_filter、market_sort、detail_section_click、view_contact）必须存在",
       "actual": "结论成立：文档 31 个 / 代码 36 个，改名 9 个、无实现 7 个（card_show、outcome_share、consult_start、ai_feedback、act_rec_show、ai_assist_used、apply_record_view）",
       "priority": "高",
-      "execution": "已执行",
+      "execution": "manual-legacy",
       "result": "PASS",
       "defect": "无",
       "note": "结论性用例，产出即差异清单，供后端与产品对齐口径"
@@ -1437,7 +1437,7 @@
       "expected": "已定义但无调用点的事件数 = 0",
       "actual": "扫描结果为 0，定义与调用对齐",
       "priority": "高",
-      "execution": "已执行",
+      "execution": "manual-legacy",
       "result": "PASS",
       "defect": "无",
       "note": "静态扫描，不依赖运行环境"
@@ -1453,7 +1453,7 @@
       "expected": "带 _click/_action 后缀的事件数 > 0，输出命名漂移清单",
       "actual": "统计结果 > 0，命名漂移已记录",
       "priority": "中",
-      "execution": "已执行",
+      "execution": "manual-legacy",
       "result": "PASS",
       "defect": "无",
       "note": "命名漂移是文档与实现不一致的主要来源"
@@ -1469,7 +1469,7 @@
       "expected": "捕获到的 event_id 数量 = 去重后数量",
       "actual": "完全相等，无重复上报",
       "priority": "高",
-      "execution": "已执行",
+      "execution": "manual-legacy",
       "result": "PASS",
       "defect": "无",
       "note": "重试幂等是埋点可信度的底线"
@@ -1485,7 +1485,7 @@
       "expected": "200 + code=0 + data.account 有值",
       "actual": "通过，account 正常返回",
       "priority": "高",
-      "execution": "已执行",
+      "execution": "manual-legacy",
       "result": "PASS",
       "defect": "无",
       "note": "冒烟第一条失败则后续全部无意义"
@@ -1501,7 +1501,7 @@
       "expected": "标题含「AI助手」；placeholder=「请描述您的需求，或点击上方卡片直接体验」",
       "actual": "通过",
       "priority": "高",
-      "execution": "已执行",
+      "execution": "manual-legacy",
       "result": "PASS",
       "defect": "无",
       "note": "—"
@@ -1517,7 +1517,7 @@
       "expected": "「成果查重」「智能数据分析」「图像生成」三卡可见",
       "actual": "通过",
       "priority": "高",
-      "execution": "已执行",
+      "execution": "manual-legacy",
       "result": "PASS",
       "defect": "无",
       "note": "—"
@@ -1533,7 +1533,7 @@
       "expected": "200 + code=0",
       "actual": "通过",
       "priority": "高",
-      "execution": "已执行",
+      "execution": "manual-legacy",
       "result": "PASS",
       "defect": "无",
       "note": "—"
@@ -1549,7 +1549,7 @@
       "expected": "页面可打开；「成果上架数」有值且 > 0",
       "actual": "通过（109）",
       "priority": "高",
-      "execution": "已执行",
+      "execution": "manual-legacy",
       "result": "PASS",
       "defect": "无",
       "note": "数字类断言只判 >0，不硬编码 109，避免环境数据变动即红"
@@ -1565,7 +1565,7 @@
       "expected": "URL 变为 /achievementFair/detail/<id>",
       "actual": "通过",
       "priority": "高",
-      "execution": "已执行",
+      "execution": "manual-legacy",
       "result": "PASS",
       "defect": "无",
       "note": "卡片是整屏轮播，只能点 is-active 那张"
@@ -1581,7 +1581,7 @@
       "expected": "按钮「我要应用」可见",
       "actual": "通过",
       "priority": "高",
-      "execution": "已执行",
+      "execution": "manual-legacy",
       "result": "PASS",
       "defect": "无",
       "note": "分流逻辑本身由 FR 批验"
@@ -1597,7 +1597,7 @@
       "expected": "标题含「成果推广」；文本含活动宣传数/总浏览量；「进入活动」按钮 > 0",
       "actual": "通过",
       "priority": "高",
-      "execution": "已执行",
+      "execution": "manual-legacy",
       "result": "PASS",
       "defect": "无",
       "note": "—"
@@ -1613,7 +1613,7 @@
       "expected": "URL 含 promotionManage/detail",
       "actual": "通过",
       "priority": "高",
-      "execution": "已执行",
+      "execution": "manual-legacy",
       "result": "PASS",
       "defect": "无",
       "note": "—"
@@ -1629,7 +1629,7 @@
       "expected": "无 /api/ 4xx 响应；无 console error",
       "actual": "通过，无异常",
       "priority": "高",
-      "execution": "已执行",
+      "execution": "manual-legacy",
       "result": "PASS",
       "defect": "无",
       "note": "发版前 10 条全绿才可发，约 2.7 分钟"
@@ -1645,7 +1645,7 @@
       "expected": "降级维度给出统一的「数据不足」类措辞；同族维度措辞一致",
       "actual": "实测 average 为空时硬编码「用户评价可持续积累」，而同族 economicBasis 用「综合研判」（GAP-180-15）",
       "priority": "中",
-      "execution": "已执行（红）",
+      "execution": "manual-legacy",
       "result": "FAIL",
       "defect": "GAP-180-15",
       "note": "对照样本 1983779096488710146（10 行评价）用于确认差异来自数据而非代码"
@@ -1661,8 +1661,8 @@
       "expected": "六类指标全部在清单内，无遗漏、无重名",
       "actual": "待本轮回归执行后填写",
       "priority": "中",
-      "execution": "已实现待执行",
-      "result": "未执行",
+      "execution": "NOT_RUN",
+      "result": "NOT_RUN",
       "defect": "无",
       "note": "1.8.0 三页面重写后新增；对应旧规划编号 RG-08/RG-13；标签 ；2026-12-01 由 check-traceability 收口时回填",
       "tags": []
@@ -1678,8 +1678,8 @@
       "expected": "返回结构含数字卡/趋势图/明细表三段，字段类型正确",
       "actual": "待本轮回归执行后填写",
       "priority": "中",
-      "execution": "已实现待执行",
-      "result": "未执行",
+      "execution": "NOT_RUN",
+      "result": "NOT_RUN",
       "defect": "无",
       "note": "参数化用例，同一编号出现多次属预期（16 次）；标签 ；2026-12-01 由 check-traceability 收口时回填",
       "tags": []
@@ -1695,8 +1695,8 @@
       "expected": "回显周期与入参完全一致，无默认值覆盖",
       "actual": "待本轮回归执行后填写",
       "priority": "中",
-      "execution": "已实现待执行",
-      "result": "未执行",
+      "execution": "NOT_RUN",
+      "result": "NOT_RUN",
       "defect": "无",
       "note": "标签 ；2026-12-01 由 check-traceability 收口时回填",
       "tags": []
@@ -1712,8 +1712,8 @@
       "expected": "非全量周期被明确拒绝，不返回错误口径数据",
       "actual": "待本轮回归执行后填写",
       "priority": "中",
-      "execution": "已实现待执行",
-      "result": "未执行",
+      "execution": "NOT_RUN",
+      "result": "NOT_RUN",
       "defect": "无",
       "note": "标签 ；2026-12-01 由 check-traceability 收口时回填",
       "tags": []
@@ -1729,8 +1729,8 @@
       "expected": "解析出的指标与问题意图一致",
       "actual": "待本轮回归执行后填写",
       "priority": "中",
-      "execution": "已实现待执行",
-      "result": "未执行",
+      "execution": "NOT_RUN",
+      "result": "NOT_RUN",
       "defect": "无",
       "note": "标签 ；2026-12-01 由 check-traceability 收口时回填",
       "tags": []
@@ -1746,8 +1746,8 @@
       "expected": "解析出的组织维度与问题意图一致",
       "actual": "待本轮回归执行后填写",
       "priority": "中",
-      "execution": "已实现待执行",
-      "result": "未执行",
+      "execution": "NOT_RUN",
+      "result": "NOT_RUN",
       "defect": "无",
       "note": "标签 ；2026-12-01 由 check-traceability 收口时回填",
       "tags": []
@@ -1763,8 +1763,8 @@
       "expected": "解析出的周期与问题意图一致",
       "actual": "待本轮回归执行后填写",
       "priority": "中",
-      "execution": "已实现待执行",
-      "result": "未执行",
+      "execution": "NOT_RUN",
+      "result": "NOT_RUN",
       "defect": "无",
       "note": "标签 ；2026-12-01 由 check-traceability 收口时回填",
       "tags": []
@@ -1780,8 +1780,8 @@
       "expected": "明细表含表头与数据行，字段数一致",
       "actual": "待本轮回归执行后填写",
       "priority": "中",
-      "execution": "已实现待执行",
-      "result": "未执行",
+      "execution": "NOT_RUN",
+      "result": "NOT_RUN",
       "defect": "无",
       "note": "标签 ；2026-12-01 由 check-traceability 收口时回填",
       "tags": []
@@ -1797,8 +1797,8 @@
       "expected": "趋势图数据点数量与周期跨度匹配",
       "actual": "待本轮回归执行后填写",
       "priority": "中",
-      "execution": "已实现待执行",
-      "result": "未执行",
+      "execution": "NOT_RUN",
+      "result": "NOT_RUN",
       "defect": "无",
       "note": "标签 ；2026-12-01 由 check-traceability 收口时回填",
       "tags": []
@@ -1814,8 +1814,8 @@
       "expected": "主指标值、同比、环比三字段齐全且为数值",
       "actual": "待本轮回归执行后填写",
       "priority": "中",
-      "execution": "已实现待执行",
-      "result": "未执行",
+      "execution": "NOT_RUN",
+      "result": "NOT_RUN",
       "defect": "无",
       "note": "标签 ；2026-12-01 由 check-traceability 收口时回填",
       "tags": []
@@ -1831,8 +1831,8 @@
       "expected": "追问建议非空，每条可直接带入下一轮",
       "actual": "待本轮回归执行后填写",
       "priority": "中",
-      "execution": "已实现待执行",
-      "result": "未执行",
+      "execution": "NOT_RUN",
+      "result": "NOT_RUN",
       "defect": "无",
       "note": "标签 ；2026-12-01 由 check-traceability 收口时回填",
       "tags": []
@@ -1848,8 +1848,8 @@
       "expected": "以表格结构返回，排名连续不跳号",
       "actual": "待本轮回归执行后填写",
       "priority": "中",
-      "execution": "已实现待执行",
-      "result": "未执行",
+      "execution": "NOT_RUN",
+      "result": "NOT_RUN",
       "defect": "无",
       "note": "标签 ；2026-12-01 由 check-traceability 收口时回填",
       "tags": []
@@ -1865,8 +1865,8 @@
       "expected": "返回可被 Excel 打开的文件，表头与明细表一致",
       "actual": "待本轮回归执行后填写",
       "priority": "中",
-      "execution": "已实现待执行",
-      "result": "未执行",
+      "execution": "NOT_RUN",
+      "result": "NOT_RUN",
       "defect": "无",
       "note": "标签 ；2026-12-01 由 check-traceability 收口时回填",
       "tags": []
@@ -1882,8 +1882,8 @@
       "expected": "返回卡片流而非空结果，卡片字段完整",
       "actual": "待本轮回归执行后填写",
       "priority": "中",
-      "execution": "已实现待执行",
-      "result": "未执行",
+      "execution": "NOT_RUN",
+      "result": "NOT_RUN",
       "defect": "无",
       "note": "标签 ；2026-12-01 由 check-traceability 收口时回填",
       "tags": []
@@ -1899,8 +1899,8 @@
       "expected": "按调用量降序，常用标记唯一，每卡带预置提示词",
       "actual": "待本轮回归执行后填写",
       "priority": "中",
-      "execution": "已实现待执行",
-      "result": "未执行",
+      "execution": "NOT_RUN",
+      "result": "NOT_RUN",
       "defect": "无",
       "note": "标签 ；2026-12-01 由 check-traceability 收口时回填",
       "tags": []
@@ -1916,8 +1916,8 @@
       "expected": "恰为三项，与需求点名的查重/数据分析/文生图一致",
       "actual": "待本轮回归执行后填写",
       "priority": "中",
-      "execution": "已实现待执行",
-      "result": "未执行",
+      "execution": "NOT_RUN",
+      "result": "NOT_RUN",
       "defect": "无",
       "note": "标签 ；2026-12-01 由 check-traceability 收口时回填",
       "tags": []
@@ -1933,8 +1933,8 @@
       "expected": "两个入口均可见，切换后输入区随之变化",
       "actual": "待本轮回归执行后填写",
       "priority": "中",
-      "execution": "已实现待执行",
-      "result": "未执行",
+      "execution": "NOT_RUN",
+      "result": "NOT_RUN",
       "defect": "无",
       "note": "标签 ；2026-12-01 由 check-traceability 收口时回填",
       "tags": []
@@ -1950,8 +1950,8 @@
       "expected": "四类控件齐全，默认值合理",
       "actual": "待本轮回归执行后填写",
       "priority": "中",
-      "execution": "已实现待执行",
-      "result": "未执行",
+      "execution": "NOT_RUN",
+      "result": "NOT_RUN",
       "defect": "无",
       "note": "标签 ；2026-12-01 由 check-traceability 收口时回填",
       "tags": []
@@ -1967,8 +1967,8 @@
       "expected": "三个数值位均有值，单位正确",
       "actual": "待本轮回归执行后填写",
       "priority": "中",
-      "execution": "已实现待执行",
-      "result": "未执行",
+      "execution": "NOT_RUN",
+      "result": "NOT_RUN",
       "defect": "无",
       "note": "标签 ；2026-12-01 由 check-traceability 收口时回填",
       "tags": []
@@ -1984,8 +1984,8 @@
       "expected": "图表类型随指标自动适配，无空图",
       "actual": "待本轮回归执行后填写",
       "priority": "中",
-      "execution": "已实现待执行",
-      "result": "未执行",
+      "execution": "NOT_RUN",
+      "result": "NOT_RUN",
       "defect": "无",
       "note": "标签 ；2026-12-01 由 check-traceability 收口时回填",
       "tags": []
@@ -2001,8 +2001,8 @@
       "expected": "表体有数据，分页与导出入口可用",
       "actual": "待本轮回归执行后填写",
       "priority": "中",
-      "execution": "已实现待执行",
-      "result": "未执行",
+      "execution": "NOT_RUN",
+      "result": "NOT_RUN",
       "defect": "无",
       "note": "标签 ；2026-12-01 由 check-traceability 收口时回填",
       "tags": []
@@ -2018,8 +2018,8 @@
       "expected": "点击后问题被带入输入区或直接发起下一轮",
       "actual": "待本轮回归执行后填写",
       "priority": "中",
-      "execution": "已实现待执行",
-      "result": "未执行",
+      "execution": "NOT_RUN",
+      "result": "NOT_RUN",
       "defect": "无",
       "note": "标签 ；2026-12-01 由 check-traceability 收口时回填",
       "tags": []
@@ -2035,8 +2035,8 @@
       "expected": "正文不含 ** __ # - 等未渲染标记",
       "actual": "待本轮回归执行后填写",
       "priority": "中",
-      "execution": "已实现待执行",
-      "result": "未执行",
+      "execution": "NOT_RUN",
+      "result": "NOT_RUN",
       "defect": "无",
       "note": "标签 ；2026-12-01 由 check-traceability 收口时回填",
       "tags": []
@@ -2052,8 +2052,8 @@
       "expected": "标签文案与需求逐字一致",
       "actual": "待本轮回归执行后填写",
       "priority": "中",
-      "execution": "已实现待执行",
-      "result": "未执行",
+      "execution": "NOT_RUN",
+      "result": "NOT_RUN",
       "defect": "无",
       "note": "标签 ；2026-12-01 由 check-traceability 收口时回填",
       "tags": []
@@ -2069,8 +2069,8 @@
       "expected": "下钻后维度切换为该组织，数据随之刷新",
       "actual": "待本轮回归执行后填写",
       "priority": "中",
-      "execution": "已实现待执行",
-      "result": "未执行",
+      "execution": "NOT_RUN",
+      "result": "NOT_RUN",
       "defect": "无",
       "note": "标签 ；2026-12-01 由 check-traceability 收口时回填",
       "tags": []
@@ -2086,8 +2086,8 @@
       "expected": "六类字段齐全，收藏数为数值",
       "actual": "待本轮回归执行后填写",
       "priority": "中",
-      "execution": "已实现待执行",
-      "result": "未执行",
+      "execution": "NOT_RUN",
+      "result": "NOT_RUN",
       "defect": "无",
       "note": "标签 ；2026-12-01 由 check-traceability 收口时回填",
       "tags": []
@@ -2103,8 +2103,8 @@
       "expected": "跳转到该成果详情页，成果 ID 一致",
       "actual": "待本轮回归执行后填写",
       "priority": "中",
-      "execution": "已实现待执行",
-      "result": "未执行",
+      "execution": "NOT_RUN",
+      "result": "NOT_RUN",
       "defect": "无",
       "note": "标签 ；2026-12-01 由 check-traceability 收口时回填",
       "tags": []
@@ -2120,8 +2120,8 @@
       "expected": "默认 4 条，查看更多后数量增加且不重复",
       "actual": "待本轮回归执行后填写",
       "priority": "中",
-      "execution": "已实现待执行",
-      "result": "未执行",
+      "execution": "NOT_RUN",
+      "result": "NOT_RUN",
       "defect": "无",
       "note": "标签 ；2026-12-01 由 check-traceability 收口时回填",
       "tags": []
@@ -2137,8 +2137,8 @@
       "expected": "引导语与需求逐字一致",
       "actual": "待本轮回归执行后填写",
       "priority": "中",
-      "execution": "已实现待执行",
-      "result": "未执行",
+      "execution": "NOT_RUN",
+      "result": "NOT_RUN",
       "defect": "无",
       "note": "标签 ；2026-12-01 由 check-traceability 收口时回填",
       "tags": []
@@ -2154,8 +2154,8 @@
       "expected": "顺序与接口一致，常用标记唯一，点击带入预置提示词",
       "actual": "待本轮回归执行后填写",
       "priority": "中",
-      "execution": "已实现待执行",
-      "result": "未执行",
+      "execution": "NOT_RUN",
+      "result": "NOT_RUN",
       "defect": "无",
       "note": "标签 ；2026-12-01 由 check-traceability 收口时回填",
       "tags": []
@@ -2171,8 +2171,8 @@
       "expected": "浮层展示日期与操作按钮",
       "actual": "待本轮回归执行后填写",
       "priority": "中",
-      "execution": "已实现待执行",
-      "result": "未执行",
+      "execution": "NOT_RUN",
+      "result": "NOT_RUN",
       "defect": "无",
       "note": "标签 ；2026-12-01 由 check-traceability 收口时回填",
       "tags": []
@@ -2188,8 +2188,8 @@
       "expected": "标签随当前能力变化，不串台",
       "actual": "待本轮回归执行后填写",
       "priority": "中",
-      "execution": "已实现待执行",
-      "result": "未执行",
+      "execution": "NOT_RUN",
+      "result": "NOT_RUN",
       "defect": "无",
       "note": "标签 ；2026-12-01 由 check-traceability 收口时回填",
       "tags": []
@@ -2205,8 +2205,8 @@
       "expected": "产物/资源与技能用量两区块均有内容",
       "actual": "待本轮回归执行后填写",
       "priority": "中",
-      "execution": "已实现待执行",
-      "result": "未执行",
+      "execution": "NOT_RUN",
+      "result": "NOT_RUN",
       "defect": "无",
       "note": "标签 ；2026-12-01 由 check-traceability 收口时回填",
       "tags": []
@@ -2222,8 +2222,8 @@
       "expected": "两接口结构完整，字段可读无 null 表名",
       "actual": "待本轮回归执行后填写",
       "priority": "高",
-      "execution": "已实现待执行",
-      "result": "未执行",
+      "execution": "NOT_RUN",
+      "result": "NOT_RUN",
       "defect": "无",
       "note": "标签 @P0；2026-12-01 由 check-traceability 收口时回填",
       "tags": [
@@ -2241,8 +2241,8 @@
       "expected": "全部指标有事实表出处，编号唯一无重复",
       "actual": "待本轮回归执行后填写",
       "priority": "中",
-      "execution": "已实现待执行",
-      "result": "未执行",
+      "execution": "NOT_RUN",
+      "result": "NOT_RUN",
       "defect": "无",
       "note": "标签 @P1；2026-12-01 由 check-traceability 收口时回填",
       "tags": [
@@ -2260,8 +2260,8 @@
       "expected": "两接口返回成功且结构稳定",
       "actual": "待本轮回归执行后填写",
       "priority": "中",
-      "execution": "已实现待执行",
-      "result": "未执行",
+      "execution": "NOT_RUN",
+      "result": "NOT_RUN",
       "defect": "无",
       "note": "标签 @P1；2026-12-01 由 check-traceability 收口时回填",
       "tags": [
@@ -2279,8 +2279,8 @@
       "expected": "卡片为富化结构，含 1.8.1 新增字段",
       "actual": "待本轮回归执行后填写",
       "priority": "高",
-      "execution": "已实现待执行",
-      "result": "未执行",
+      "execution": "NOT_RUN",
+      "result": "NOT_RUN",
       "defect": "无",
       "note": "标签 @P0；2026-12-01 由 check-traceability 收口时回填",
       "tags": [
@@ -2298,8 +2298,8 @@
       "expected": "存在近期写入记录，关键字段无空值",
       "actual": "待本轮回归执行后填写",
       "priority": "中",
-      "execution": "已实现待执行",
-      "result": "未执行",
+      "execution": "NOT_RUN",
+      "result": "NOT_RUN",
       "defect": "无",
       "note": "标签 @P1；2026-12-01 由 check-traceability 收口时回填",
       "tags": [
@@ -2317,8 +2317,8 @@
       "expected": "弹窗含标题、成果引入申请/储备商机正文、取消与确定",
       "actual": "待本轮回归执行后填写",
       "priority": "高",
-      "execution": "已实现待执行",
-      "result": "未执行",
+      "execution": "NOT_RUN",
+      "result": "NOT_RUN",
       "defect": "无",
       "note": "标签 @P0；2026-12-01 由 check-traceability 收口时回填",
       "tags": [
@@ -2336,8 +2336,8 @@
       "expected": "弹窗含 radiogroup 与「是/否」两选项，选项说明各自去向",
       "actual": "待本轮回归执行后填写",
       "priority": "高",
-      "execution": "已实现待执行",
-      "result": "未执行",
+      "execution": "NOT_RUN",
+      "result": "NOT_RUN",
       "defect": "无",
       "note": "标签 @P0；2026-12-01 由 check-traceability 收口时回填",
       "tags": [
@@ -2355,8 +2355,8 @@
       "expected": "创建商机成功（code=0），落地路由属分公司自主成果转化模块",
       "actual": "待本轮回归执行后填写",
       "priority": "高",
-      "execution": "已实现待执行",
-      "result": "未执行",
+      "execution": "NOT_RUN",
+      "result": "NOT_RUN",
       "defect": "无",
       "note": "写操作，需 ALLOW_WRITE=1 单独批次；对应旧规划编号 RG-40；标签 @P0 @write；2026-12-01 由 check-traceability 收口时回填",
       "tags": [
@@ -2375,8 +2375,8 @@
       "expected": "创建商机成功（code=0），落地路由属商机管理模块",
       "actual": "待本轮回归执行后填写",
       "priority": "高",
-      "execution": "已实现待执行",
-      "result": "未执行",
+      "execution": "NOT_RUN",
+      "result": "NOT_RUN",
       "defect": "无",
       "note": "写操作，需 ALLOW_WRITE=1 单独批次；对应旧规划编号 RG-41；标签 @P0 @write；2026-12-01 由 check-traceability 收口时回填",
       "tags": [
@@ -2395,8 +2395,8 @@
       "expected": "弹窗无 radiogroup，不出现跨地市转化文案",
       "actual": "待本轮回归执行后填写",
       "priority": "中",
-      "execution": "已实现待执行",
-      "result": "未执行",
+      "execution": "NOT_RUN",
+      "result": "NOT_RUN",
       "defect": "无",
       "note": "标签 @P1；2026-12-01 由 check-traceability 收口时回填",
       "tags": [
@@ -2414,8 +2414,8 @@
       "expected": "与【我要应用】共用同一确认弹窗",
       "actual": "待本轮回归执行后填写",
       "priority": "高",
-      "execution": "已实现待执行",
-      "result": "未执行",
+      "execution": "NOT_RUN",
+      "result": "NOT_RUN",
       "defect": "无",
       "note": "标签 @P0；2026-12-01 由 check-traceability 收口时回填",
       "tags": [
@@ -2433,8 +2433,8 @@
       "expected": "「是」指向分公司自主成果转化，「否」指向商机管理",
       "actual": "待本轮回归执行后填写",
       "priority": "中",
-      "execution": "已实现待执行",
-      "result": "未执行",
+      "execution": "NOT_RUN",
+      "result": "NOT_RUN",
       "defect": "无",
       "note": "对应旧规划编号 RG-50；标签 @P1；2026-12-01 由 check-traceability 收口时回填",
       "tags": [
@@ -2452,8 +2452,8 @@
       "expected": "无商机创建请求，页面停留在详情页",
       "actual": "待本轮回归执行后填写",
       "priority": "高",
-      "execution": "已实现待执行",
-      "result": "未执行",
+      "execution": "NOT_RUN",
+      "result": "NOT_RUN",
       "defect": "无",
       "note": "标签 @P0；2026-12-01 由 check-traceability 收口时回填",
       "tags": [
@@ -2471,8 +2471,8 @@
       "expected": "页面可达，列表有数据，统计区数字可见",
       "actual": "待本轮回归执行后填写",
       "priority": "中",
-      "execution": "已实现待执行",
-      "result": "未执行",
+      "execution": "NOT_RUN",
+      "result": "NOT_RUN",
       "defect": "无",
       "note": "标签 @P1；2026-12-01 由 check-traceability 收口时回填",
       "tags": [
@@ -2490,8 +2490,8 @@
       "expected": "搜索结果收敛到关键词，重置后恢复全量",
       "actual": "待本轮回归执行后填写",
       "priority": "低",
-      "execution": "已实现待执行",
-      "result": "未执行",
+      "execution": "NOT_RUN",
+      "result": "NOT_RUN",
       "defect": "无",
       "note": "标签 @P2；2026-12-01 由 check-traceability 收口时回填",
       "tags": [
@@ -2509,8 +2509,8 @@
       "expected": "详情正文非空，关联成果区有卡片",
       "actual": "待本轮回归执行后填写",
       "priority": "中",
-      "execution": "已实现待执行",
-      "result": "未执行",
+      "execution": "NOT_RUN",
+      "result": "NOT_RUN",
       "defect": "无",
       "note": "标签 @P1；2026-12-01 由 check-traceability 收口时回填",
       "tags": [
@@ -2528,8 +2528,8 @@
       "expected": "关联成果可见且可点击",
       "actual": "待本轮回归执行后填写",
       "priority": "低",
-      "execution": "已实现待执行",
-      "result": "未执行",
+      "execution": "NOT_RUN",
+      "result": "NOT_RUN",
       "defect": "无",
       "note": "标签 @P2；2026-12-01 由 check-traceability 收口时回填",
       "tags": [
@@ -2547,13 +2547,93 @@
       "expected": "status=200 且 code=0，data 非空",
       "actual": "待本轮回归执行后填写",
       "priority": "低",
-      "execution": "已实现待执行",
-      "result": "未执行",
+      "execution": "NOT_RUN",
+      "result": "NOT_RUN",
       "defect": "无",
       "note": "标签 @P2；2026-12-01 由 check-traceability 收口时回填",
       "tags": [
         "P2"
       ]
+    },
+    {
+      "id": "NAV-01",
+      "module": "成果推广·接口",
+      "requirement": "3.3 推广活动导航",
+      "purpose": "验证活动导航树接口可用且「主题 → 活动」两级结构完整",
+      "precondition": "docs/case-registry.json",
+      "steps": "1) GET 对应接口；\n2) 校验 HTTP 200 与业务码 code=0；\n3) 校验 data 结构类型与必需字段",
+      "input": "无参数",
+      "expected": "HTTP 200；code=0；data 为非空数组；每个主题含 themeId/themeName 且 activities 为数组",
+      "actual": "11 个主题返回，两级结构完整",
+      "priority": "中",
+      "execution": "manual-legacy",
+      "result": "PASS",
+      "defect": "无",
+      "note": "移植自 kec-e2e 推广-02，接口契约口径"
+    },
+    {
+      "id": "BNR-01",
+      "module": "成果推广·接口",
+      "requirement": "3.3 推广页 banner",
+      "purpose": "验证顶部轮播 banner 列表可用且字段完整",
+      "precondition": "docs/case-registry.json",
+      "steps": "1) GET 对应接口；\n2) 校验 HTTP 200 与业务码 code=0；\n3) 校验 data 结构类型与必需字段",
+      "input": "无参数",
+      "expected": "HTTP 200；code=0；data 为数组；非空时首条含 activityId/activityTitle/banner",
+      "actual": "返回 2 条 banner，字段完整",
+      "priority": "中",
+      "execution": "manual-legacy",
+      "result": "PASS",
+      "defect": "无",
+      "note": "移植自 kec-e2e 推广-01；列表允许为空（当期无活动）"
+    },
+    {
+      "id": "CONV-01",
+      "module": "AI助手·接口",
+      "requirement": "3.1.1 智能数据分析",
+      "purpose": "验证会话列表接口可用且分组结构完整",
+      "precondition": "docs/case-registry.json",
+      "steps": "1) GET 对应接口；\n2) 校验 HTTP 200 与业务码 code=0；\n3) 校验 data 结构类型与必需字段",
+      "input": "无参数",
+      "expected": "HTTP 200；code=0；data 为数组；每个分组含 conversations 数组与 date",
+      "actual": "返回 27 个会话分组，结构完整",
+      "priority": "中",
+      "execution": "manual-legacy",
+      "result": "PASS",
+      "defect": "无",
+      "note": "移植自 kec-e2e AI助手-02"
+    },
+    {
+      "id": "NEWS-01",
+      "module": "AI助手·接口",
+      "requirement": "3.1.2 资讯专区",
+      "purpose": "验证首页最新资讯接口可用且字段完整",
+      "precondition": "docs/case-registry.json",
+      "steps": "1) GET 对应接口；\n2) 校验 HTTP 200 与业务码 code=0；\n3) 校验 data 结构类型与必需字段",
+      "input": "无参数",
+      "expected": "HTTP 200；code=0；data 为数组；非空时首条含 newsId/newsTitle/newsIntro",
+      "actual": "返回 10 条资讯，字段完整",
+      "priority": "低",
+      "execution": "manual-legacy",
+      "result": "PASS",
+      "defect": "无",
+      "note": "移植自 kec-e2e AI助手-03"
+    },
+    {
+      "id": "MKT-09",
+      "module": "成果集市·接口",
+      "requirement": "3.3 成果集市热门成果",
+      "purpose": "验证热门成果接口可用（当前存在后端内部异常）",
+      "precondition": "docs/case-registry.json",
+      "steps": "1) GET 对应接口；\n2) 校验 HTTP 200 与业务码 code=0；\n3) 校验 data 结构类型与必需字段",
+      "input": "无参数",
+      "expected": "HTTP 200；code=0；data 非空",
+      "actual": "code=-1「系统内部异常，请联系管理员」，data 为 undefined",
+      "priority": "中",
+      "execution": "manual-legacy",
+      "result": "FAIL",
+      "defect": "DEF-003",
+      "note": "移植自 kec-e2e 集市-02；kec-e2e 原写法只打日志继续断言，本工程改为登记 knownDefect 并保留原断言"
     }
   ],
   "archivedCases": [
