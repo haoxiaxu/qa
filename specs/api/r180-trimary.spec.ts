@@ -1,4 +1,5 @@
 import { test, expect } from '../../src/fixtures/api'
+import { blocked } from '../../src/fixtures/status'
 import {
   METRIC_CODES,
   expectBlockShape,
@@ -42,7 +43,7 @@ async function rankRun(api: any) {
 
 test.describe('AIA 需求 3.1.1 接口层 @r180 @tier1', () => {
   test('AIA-A01 指标清单覆盖需求点名的六类指标 @P1', async ({ api }) => {
-    test.fail(true, 'GAP-R180-05 需求 L20 点名「拉通商机数」，指标清单 16 项里没有对应指标（最近的是「成果转化数」INDEX05）')
+    blocked.knownDefect('AIA-A01', 'GAP-R180-05 需求 L20 点名「拉通商机数」，指标清单 16 项里没有对应指标（最近的是「成果转化数」INDEX05）', '2027-01-31')
     const resp = await api.capabilities.list()
     expect(resp.status, 'capabilities HTTP').toBe(200)
     expect(resp.body.code, 'capabilities 业务码').toBe(0)
@@ -141,7 +142,7 @@ test.describe('AIA 需求 3.1.1 接口层 @r180 @tier1', () => {
   })
 
   test('AIA-A09 结果含趋势图数据（需求 L23 趋势图） @P0', async ({ api }) => {
-    test.fail(true, 'GAP-R180-01 需求 3.1.1 要求趋势图（折线/柱状，按时间维度）；接口未返回任何趋势序列字段')
+    blocked.knownDefect('AIA-A09', 'GAP-R180-01 需求 3.1.1 要求趋势图（折线/柱状，按时间维度）；接口未返回任何趋势序列字段', '2027-01-31')
     const run = await api.run('查询指标：INDEX01', {
       taskKind: 'fixed_metric',
       parameters: fixedMetricParameters('INDEX01', PERIOD_MONTH)
@@ -153,7 +154,7 @@ test.describe('AIA 需求 3.1.1 接口层 @r180 @tier1', () => {
   })
 
   test('AIA-A10 数字卡含同比/环比（需求 L22） @P0', async ({ api }) => {
-    test.fail(true, 'GAP-R180-02 需求要求数字卡「主指标值及同比、环比」；接口仅有 compareMetricVOList（上期对比）')
+    blocked.knownDefect('AIA-A10', 'GAP-R180-02 需求要求数字卡「主指标值及同比、环比」；接口仅有 compareMetricVOList（上期对比）', '2027-01-31')
     const run = await api.run('查询指标：INDEX01', {
       taskKind: 'fixed_metric',
       parameters: fixedMetricParameters('INDEX01', PERIOD_MONTH)
@@ -165,7 +166,7 @@ test.describe('AIA 需求 3.1.1 接口层 @r180 @tier1', () => {
   })
 
   test('AIA-A11 固定指标结果带追问建议（需求 L25） @P0', async ({ api }) => {
-    test.fail(true, 'GAP-R180-03 需求要求结果下方展示快捷追问按钮；fixed_metric 块无 suggestions 字段')
+    blocked.knownDefect('AIA-A11', 'GAP-R180-03 需求要求结果下方展示快捷追问按钮；fixed_metric 块无 suggestions 字段', '2027-01-31')
     const run = await api.run('查询指标：INDEX01', {
       taskKind: 'fixed_metric',
       parameters: fixedMetricParameters('INDEX01', PERIOD_MONTH)
@@ -191,7 +192,7 @@ test.describe('AIA 需求 3.1.1 接口层 @r180 @tier1', () => {
   })
 
   test('AIA-A14 推荐型提问返回成果卡片流（需求 L39–L40） @P0', async ({ api }) => {
-    test.fail(true, 'GAP-R180-04 需求要求推荐型提问以卡片流返回（封面/甄选角标/评分/标签/收藏数）；实际返回 query_table')
+    blocked.knownDefect('AIA-A14', 'GAP-R180-04 需求要求推荐型提问以卡片流返回（封面/甄选角标/评分/标签/收藏数）；实际返回 query_table', '2027-01-31')
     const run = await api.run('推荐电力行业的成果', { taskKind: 'query' })
     expect(['COMPLETED', 'PARTIAL']).toContain(run.status)
     const cardBlock = run.blocks.find((b) => /card/i.test(String(b.kind)))

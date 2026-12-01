@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 import { useLoggedInPage } from '../../src/fixtures/session'
+import { blocked } from '../../src/fixtures/status'
 import { AiAssistantPage } from '../../src/pages'
 import { shot, saveBody } from './evidence'
 
@@ -51,7 +52,7 @@ test.beforeEach(useLoggedInPage())
 
 test.describe('AI助手 界面层 @r180 @r180ui', () => {
   test('AIA-B01 双查询模式入口（固定指标 / 自由提问）@P1', async ({ page }) => {
-    test.fail(true, 'GAP-R180-12：需求 L18 要求输入框上方两个查询模式 tab，实现只有单一输入框')
+    blocked.knownDefect('AIA-B01', 'GAP-R180-12：需求 L18 要求输入框上方两个查询模式 tab，实现只有单一输入框', '2027-01-31')
     const ai = new AiAssistantPage(page)
     await ai.goto()
 
@@ -62,7 +63,7 @@ test.describe('AI助手 界面层 @r180 @r180ui', () => {
   })
 
   test('AIA-B02 固定指标表单：指标下拉 / 周期 / 查询时间 / 查询数据 @P0', async ({ page }) => {
-    test.fail(true, 'GAP-R180-12：需求 L20 的固定指标表单在 UI 上不存在，指标与周期只能靠自然语言或接口参数')
+    blocked.knownDefect('AIA-B02', 'GAP-R180-12：需求 L20 的固定指标表单在 UI 上不存在，指标与周期只能靠自然语言或接口参数', '2027-01-31')
     const ai = new AiAssistantPage(page)
     await ai.goto()
 
@@ -72,7 +73,7 @@ test.describe('AI助手 界面层 @r180 @r180ui', () => {
   })
 
   test('AIA-B03 数字卡：主指标值 + 同比 + 环比 @P0', async ({ page }) => {
-    test.fail(true, 'GAP-R180-02：数字卡只有当月值（.metric-num）与上月切换（.badge-pill），无同比/环比字段')
+    blocked.knownDefect('AIA-B03', 'GAP-R180-02：数字卡只有当月值（.metric-num）与上月切换（.badge-pill），无同比/环比字段', '2027-01-31')
     await askAndWait(page, QUERY_TEXT)
     await shot(page, 'AIA-B03', 1, '数字卡')
 
@@ -98,7 +99,7 @@ test.describe('AI助手 界面层 @r180 @r180ui', () => {
   })
 
   test('AIA-B05 明细表：表体可见 / 分页 / 导出 @P0', async ({ page }) => {
-    test.fail(true, 'GAP-R180-06（修正）：表体 20 行实测可见，但无分页控件、无导出按钮，需求 L24 的分页与导出未实现')
+    blocked.knownDefect('AIA-B05', 'GAP-R180-06（修正）：表体 20 行实测可见，但无分页控件、无导出按钮，需求 L24 的分页与导出未实现', '2027-01-31')
     await askAndWait(page, QUERY_TEXT)
 
     await page.locator('.query-selector-row .tab-btn').filter({ hasText: '表格' }).first().click({ force: true })
@@ -114,7 +115,7 @@ test.describe('AI助手 界面层 @r180 @r180ui', () => {
   })
 
   test('AIA-B06 追问建议：结果下方按钮可点击带入下一轮 @P1', async ({ page }) => {
-    test.fail(true, 'GAP-R180-03：fixed_metric 结果块不下发 suggestions，UI 无追问建议按钮')
+    blocked.knownDefect('AIA-B06', 'GAP-R180-03：fixed_metric 结果块不下发 suggestions，UI 无追问建议按钮', '2027-01-31')
     await askAndWait(page, QUERY_TEXT)
 
     const suggestions = page.locator('[class*="suggest"]')
@@ -132,7 +133,7 @@ test.describe('AI助手 界面层 @r180 @r180ui', () => {
   })
 
   test('AIA-B08 能力标签文案 @P1', async ({ page }) => {
-    test.fail(true, 'GAP-R180-07：能力标签取能力卡 title，实测「智能数据分析」，需求 L27 要求「📊 智能数据查询结果」')
+    blocked.knownDefect('AIA-B08', 'GAP-R180-07：能力标签取能力卡 title，实测「智能数据分析」，需求 L27 要求「📊 智能数据查询结果」', '2027-01-31')
     await askAndWait(page, QUERY_TEXT)
 
     const label = page.locator('.capability-source__label').first()
@@ -141,7 +142,7 @@ test.describe('AI助手 界面层 @r180 @r180ui', () => {
   })
 
   test('AIA-B09 组织排名下钻 @P1', async ({ page }) => {
-    test.fail(true, 'GAP-R180-11：点击排名里的组织数值不追加明细消息，需求 L35–L37 的对话内下钻未实现')
+    blocked.knownDefect('AIA-B09', 'GAP-R180-11：点击排名里的组织数值不追加明细消息，需求 L35–L37 的对话内下钻未实现', '2027-01-31')
     await askAndWait(page, QUERY_TEXT)
 
     const msgBefore = await page.locator('.message.assistant').count()
@@ -179,7 +180,7 @@ test.describe('AI助手 界面层 @r180 @r180ui', () => {
   })
 
   test('AIA-B12 卡片排序与分页：默认 4 条 / 查看更多 @P2', async ({ page }) => {
-    test.fail(true, 'GAP-R180-08：需求 L42 要求默认展示前 4 条，实现 PAGE_UNIT=3 默认只展示 3 条；排序仅支持在对话里说「按评分排序」，无显式排序控件')
+    blocked.knownDefect('AIA-B12', 'GAP-R180-08：需求 L42 要求默认展示前 4 条，实现 PAGE_UNIT=3 默认只展示 3 条；排序仅支持在对话里说「按评分排序」，无显式排序控件', '2027-01-31')
     await askAndWait(page, RECOMMEND_TEXT)
 
     const cards = page.locator(CARD_ITEM)
@@ -189,7 +190,7 @@ test.describe('AI助手 界面层 @r180 @r180ui', () => {
   })
 
   test('AIA-B13 首页引导语逐字一致 @P2', async ({ page }) => {
-    test.fail(true, 'GAP-R180-09：WelcomeArea.vue 硬编码旧文案（「支持…三项核心能力，点击气泡直接体验」），与需求 L44 不符')
+    blocked.knownDefect('AIA-B13', 'GAP-R180-09：WelcomeArea.vue 硬编码旧文案（「支持…三项核心能力，点击气泡直接体验」），与需求 L44 不符', '2027-01-31')
     const ai = new AiAssistantPage(page)
     await ai.goto()
 
@@ -199,7 +200,7 @@ test.describe('AI助手 界面层 @r180 @r180ui', () => {
   })
 
   test('AIA-B14 能力卡：顺序 / 常用标记 / 点击带入预置词 @P2', async ({ page }) => {
-    test.fail(true, 'GAP-R180-13：首页三张能力卡无「常用」徽标（仅会话内 CapabilityCards 有），点击带入预置词已实测成立')
+    blocked.knownDefect('AIA-B14', 'GAP-R180-13：首页三张能力卡无「常用」徽标（仅会话内 CapabilityCards 有），点击带入预置词已实测成立', '2027-01-31')
     const ai = new AiAssistantPage(page)
     await ai.goto()
 
@@ -242,7 +243,7 @@ test.describe('AI助手 界面层 @r180 @r180ui', () => {
   })
 
   test('AIA-B17 对话摘要抽屉：产物/资源与技能用量 @P2', async ({ page }) => {
-    test.fail(true, 'GAP-R180-10：前端无对话摘要抽屉组件，需求 L49 未实现')
+    blocked.knownDefect('AIA-B17', 'GAP-R180-10：前端无对话摘要抽屉组件，需求 L49 未实现', '2027-01-31')
     await askAndWait(page, QUERY_TEXT)
 
     expect(await page.locator('[class*="summary-drawer"], [class*="conversation-summary"]').count(), '无对话摘要抽屉入口').toBeGreaterThan(0)
