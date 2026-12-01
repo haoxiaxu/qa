@@ -90,7 +90,8 @@ const M2 = {
   weakShare: pct(kinds.weak, locatorSites.length),
   formula: '(strong*5 + medium*3 + weak*1) / 交互点总数',
   score: r1(clamp((kinds.strong * 5 + kinds.medium * 3 + kinds.weak * 1) / (locatorSites.length || 1))),
-  weakSamples: locatorSites.filter((s) => s.kind === 'weak').slice(0, 5)
+  // 全量输出，便于逐条整改复核（原先只留 5 条样本，整改时看不到清单）
+  weakSamples: locatorSites.filter((s) => s.kind === 'weak')
 }
 
 // ---------- M3 契约集中度 ----------
@@ -106,12 +107,20 @@ const M3 = {
 }
 
 // ---------- M4 断言复用率 ----------
+// 原实现用 5 个函数名白名单统计共享调用，新增共享断言包后统计恒为 0（M4 卡死在 0.5）。
+// 改为按 src/assertions 的导出名自动识别：spec 内调用这些函数即算共享断言，新增函数无需改脚本。
 const localExpects = count(themes.specs, /expect(?:\.soft)?\s*\(/g)
-const sharedCalls = count(themes.specs, /\.(?:expectCapability|expectStructured|expectBlocks|expectMetric|expectSection)\(/g)
+const assertionFns = [...new Set(walk('src/assertions', /\.ts$/).flatMap((f) => [...read(f).matchAll(/export function (\w+)/g)].map((m) => m[1])))].filter(
+ (n) => /^expect/.test(n)
+)
+const legacySharedRe = /\.(?:expectCapability|expectStructured|expectBlocks|expectMetric|expectSection)\(/g
+const assertionCallRe = assertionFns.length ? new RegExp(`\\b(?:${assertionFns.join('|')})\\(`, 'g') : null
+const sharedCalls = count(themes.specs, legacySharedRe) + (assertionCallRe ? count(themes.specs, assertionCallRe) : 0)
 const helperExpects = count(themes.src, /expect(?:\.soft)?\s*\(/g)
 const M4 = {
   localExpects,
   sharedAssertionCalls: sharedCalls,
+  sharedAssertionFns: assertionFns,
   helperExpectsInSrc: helperExpects,
   sharedShare: pct(sharedCalls, sharedCalls + localExpects),
   formula: '5 * 共享断言调用 / (共享断言调用 + spec 内断言)',
@@ -156,29 +165,46 @@ const M6 = {
 }
 
 // ---------- M7 门禁自动化率 ----------
-let gateText = ''
-try {
-  gateText = read('scripts/release-gate.mjs')
-} catch {
-  /* 无门禁脚本 */
+// 判定实现自 S1 起拆到 scripts/lib/gate-core.mjs，release-gate.mjs 只剩薄壳。
+// 只扫 release-gate.mjs 会把「硬阻断规则数」统计成 0（M7 曾因此从 4.4 掉到 0.9），
+// 故两处一起扫，按文案前缀去重。
+const GATE_SOURCES = ['scripts/lib/gate-core.mjs', 'scripts/release-gate.mjs']
+const failMessages = []
+for (const f of GATE_SOURCES) {
+  if (!exists(f)) continue
+  for (const m of read(f).matchAll(/(?:fail|block)\(\s*[`'"]([^`'"]{6,})/g)) failMessages.push(m[1])
 }
-const failMessages = [...gateText.matchAll(/fail\(\s*[`'"]([^`'"]{8,})/g)].map((m) => m[1])
 const hardRules = new Set(failMessages.map((s) => s.slice(0, 24))).size
-let knownF = {}
-let knownS = {}
-try {
-  knownF = JSON.parse(read('docs/known-failures.json'))
-  knownS = JSON.parse(read('docs/known-skips.json'))
-} catch {
-  /* 缺清单 */
-}
-const knownItems = [...(knownF.failures || []), ...(knownF.knownDefects || []), ...(knownS.skips || [])]
+// 台账按「未退役的版本文件」合并读取。无后缀的 known-failures.json / known-skips.json
+// 是 1.8.0 遗留，历史上让到期覆盖率用旧数据算（1.8.1 的 11/1/17 被读成 13/1/18）。
+const RETIRED_LEDGER_VERSIONS = new Set(['1.8.0'])
+const ledgerFiles = walk('docs', /^known-(failures|skips)-\d+\.\d+\.\d+(?:-[a-z0-9]+)?\.json$/).filter((f) => {
+  const m = f.match(/known-(?:failures|skips)-(\d+\.\d+\.\d+(?:-[a-z0-9]+)?)\.json/)
+  return m && !RETIRED_LEDGER_VERSIONS.has(m[1])
+})
+const ledgerField = (kind, field) =>
+  ledgerFiles
+    .filter((f) => f.includes(`known-${kind}-`))
+    .reduce((acc, f) => {
+      try {
+        return acc.concat(JSON.parse(read(f))[field] || [])
+      } catch {
+        return acc
+      }
+    }, [])
+const dedupeById = (arr) => [...new Map(arr.filter((x) => x && x.id).map((x) => [x.id, x])).values()]
+const failureItems = ledgerField('failures', 'failures')
+const defectItems = ledgerField('failures', 'knownDefects')
+const skipItems = ledgerField('skips', 'skips')
+const knownItems = dedupeById([...failureItems, ...defectItems, ...skipItems])
 const withExpiry = knownItems.filter((x) => x.expires)
 const M7 = {
   hardRules,
-  knownFailures: (knownF.failures || []).length,
-  knownDefects: (knownF.knownDefects || []).length,
-  knownSkips: (knownS.skips || []).length,
+  gateSources: GATE_SOURCES.filter((f) => exists(f)),
+  ledgerFiles,
+  knownFailures: failureItems.length,
+  knownDefects: defectItems.length,
+  knownSkips: skipItems.length,
   knownWithExpiry: withExpiry.length,
   expiryCoverage: pct(withExpiry.length, knownItems.length),
   formula: 'min(5, 硬阻断规则数) * 0.6 + 5 * 到期覆盖率 * 0.4',
@@ -186,7 +212,9 @@ const M7 = {
 }
 
 // ---------- M8 变更成本 ----------
-const gitBins = [process.env.GIT_BIN, 'D:\\Git\\cmd\\git.exe', 'git'].filter(Boolean)
+// git 路径不再硬编码 D:\Git\cmd\git.exe（与 MYSQL_BIN 同类问题：换机器静默返回空串，
+// M8 会静默退化为「无历史提交」）。优先 GIT_BIN，其次 PATH 上的 git。
+const gitBins = [process.env.GIT_BIN, 'git'].filter(Boolean)
 const git = (args) => {
   for (const bin of gitBins) {
     const r = spawnSync(bin, args, { cwd: ROOT, encoding: 'utf8' })
