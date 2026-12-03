@@ -1,4 +1,5 @@
-import { test, expect, type Page } from '@playwright/test'
+import { test, expect } from '../../src/fixtures/api'
+import type { Page } from '@playwright/test'
 import { useLoggedInPage } from '../../src/fixtures/session'
 import { FIXTURES } from '../../src/fixtures/samples'
 import { PromotionPage, ActivityDetailPage } from '../../src/pages'

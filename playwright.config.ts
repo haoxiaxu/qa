@@ -1,7 +1,16 @@
 import 'dotenv/config'
 import { defineConfig } from '@playwright/test'
+import { baseURL } from './src/config/env'
 
-const BASE_URL = process.env.BASE_URL || 'http://192.168.100.153:8861'
+/**
+ * 配置读取已收口到 src/config/env.ts。
+ *
+ * 原来这里写的是 `process.env.BASE_URL || 'http://192.168.100.153:8861'`——
+ * 一个指向具体内网设备的内置默认值。`.env` 不入库，换机器后必然丢失，
+ * 于是测试会**静默打到那台旧机器**，产出一批「全绿但测错对象」的结论。
+ * 现在缺 BASE_URL 直接在启动时报错，且错误信息里写清怎么填。
+ */
+const BASE_URL = baseURL()
 const TOKEN = process.env.TOKEN || ''
 /** run-batch 注入的正式批次号；直接 `npx playwright test` 时生成独立 local 批次，避免落到全局 test-results 被下一次运行覆盖 */
 const OFFICIAL_RUN_ID = process.env.PW_RUN_ID?.trim() || ''

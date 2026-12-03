@@ -3,14 +3,17 @@ import { KecApiClient } from '../clients/api-client'
 import type { ApiRole } from '../clients/api-client'
 import { roleToken, resolveRoleToken, hasRole } from './roles'
 import { test as evidenceTest } from './evidence-auto'
+import { baseURL } from '../config/env'
 
 export type { MessageBlock, RunResult } from '../clients/api-client'
 export { KecApiClient, KecApiClient as AgentApi } from '../clients/api-client'
 
-function baseURL(): string {
-  return process.env.BASE_URL || 'http://192.168.100.153:8861'
-}
-
+/**
+ * 基址的唯一来源是 src/config/env.ts 的 baseURL()。
+ * 原来这里自带一份 `process.env.BASE_URL || 'http://192.168.100.153:8861'`，
+ * 与 playwright.config.ts、auto-login.ts 各写一份，换环境时三处都要改且漏改不报错。
+ * 现在缺 BASE_URL 会抛 EnvError，错误信息给出 .env 的修法。
+ */
 async function createApi(role: ApiRole): Promise<{ ctx: APIRequestContext; api: KecApiClient }> {
   const token = await resolveRoleToken(role)
   const ctx = await request.newContext({
@@ -38,9 +41,15 @@ type Fixtures = {
 
 /**
  * test 的基座是 evidenceTest（= @playwright/test 的 test + 失败自动取证 auto fixture），
- * 这样 15 个 spec 里全部经由本文件的 test 导出，天然都带上了失败自动取证，
- * spec 无需改动一行。只 import 了 @playwright/test 的 test 的新文件会漏掉取证，
- * scripts/audit-maintainability.mjs 与 qa:check 会报出来。
+ * 这样所有 spec 都经由本文件的 test 导出，天然带有失败自动取证，spec 无需改动一行。
+ *
+ * 为什么不能直接 import @playwright/test 的 test：
+ *   绕过本导出会静默丢失 evidence-auto 产出的 99-failure.png / 99-failure-body.txt /
+ *   99-failure.json（含 URL、项目、错误摘要），失败时拿不到可贴缺陷单的现场。
+ *
+ * 这条规则**不只是注释**：scripts/check-spec-entry.mjs 会扫描 specs 的 import 行，
+ * 发现直连 @playwright/test 运行时导入 test/expect 即让 qa:check 失败（CI 同跑）。
+ * 历史：曾有 7 个 spec（占 58/174 条用例）长期绕过本入口，而当时没有任何检查能发现。
  */
 const test = evidenceTest.extend<Fixtures>({
   adminApi: async ({}, use) => {

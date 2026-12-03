@@ -1,5 +1,6 @@
 import crypto from 'node:crypto'
 import { MiniRedis } from '../clients/miniredis'
+import { autoLoginEnabled, baseURL, flagEnv, numberEnv, requiredEnv } from '../config/env'
 
 /**
  * 全自动登录：验证码(Redis 取明文) → SHA256 → /auth/login → token。
@@ -41,8 +42,13 @@ export interface AutoLoginResult {
   account: string
 }
 
+/**
+ * 基址：显式参数优先，否则走 src/config/env.ts 的唯一实现。
+ * 原来这里是 `options.baseUrl || process.env.BASE_URL || 'http://192.168.100.153:8861'`，
+ * 第三份内网默认值；换环境漏配时会静默登录到旧环境。
+ */
 function baseUrl(options: AutoLoginOptions): string {
-  return (options.baseUrl || process.env.BASE_URL || 'http://192.168.100.153:8861').replace(/\/$/, '')
+  return (options.baseUrl || baseURL()).replace(/\/$/, '')
 }
 
 /** 前端在提交前先对明文口令做 SHA256 小写 hex，后端再 sha512 + BCrypt 校验 */
@@ -87,11 +93,15 @@ export async function autoLogin(options: AutoLoginOptions = {}): Promise<AutoLog
   const imageId = cap.data.imageId
 
   // 2) 从 Redis 取验证码明文
+  //    REDIS_HOST 原来兜底 '127.0.0.1'：换到「Redis 在另一台机器」的环境时会连本机
+  //    （本机可能真的跑着一个 Redis），然后在「取不到验证码」那一步报错，
+  //    把「地址配错」伪装成「验证码过期」，排查方向全错。现在缺就直接说是缺。
+  const redisHost = requiredEnv('REDIS_HOST', 'AUTO_LOGIN=1 时读取图形验证码明文所需')
   const redis = new MiniRedis({
-    host: process.env.REDIS_HOST || '127.0.0.1',
-    port: Number(process.env.REDIS_PORT || 6379),
+    host: redisHost,
+    port: numberEnv('REDIS_PORT', 6379),
     password: redisPassword,
-    db: Number(process.env.REDIS_DB || 0)
+    db: numberEnv('REDIS_DB', 0)
   })
   let imageCode: string | null
   try {
@@ -138,9 +148,9 @@ export async function autoLogin(options: AutoLoginOptions = {}): Promise<AutoLog
   return { token, account }
 }
 
-/** AUTO_LOGIN=1 时才启用；其余情况一律返回 null，由既有逻辑回退到 .env 的 TOKEN */
+/** AUTO_LOGIN=1 时才启用；其余情况一律返回 false，由既有逻辑回退到 .env 的 TOKEN */
 export function isAutoLoginEnabled(): boolean {
-  return String(process.env.AUTO_LOGIN || '') === '1'
+  return autoLoginEnabled()
 }
 
 /**

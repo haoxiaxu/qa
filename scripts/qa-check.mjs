@@ -8,10 +8,13 @@
  *
  * 链上每一步的分工（顺序即依赖顺序，前一步失败立刻中止）：
  *   1. ledger     台账静态校验：分类合法、语义与 status.ts 一致、expires 未过期、gap 可追溯
- *   2. traceability 追溯校验：登记表 ↔ specs 一一对应、归档编号不复活、需求章节存在
- *   3. gate-unit  门禁判定口径单测：纯函数，不 spawn 子进程
- *   4. typecheck  TypeScript 全量类型检查（tsc --noEmit）
- *   5. maintainability 可维护性体检（只警告不阻断时用 --advisory）
+ *   2. registry-domain 登记表 result 取值域（只允许 sync-registry 回填）
+ *   3. traceability 追溯校验：登记表 ↔ specs 一一对应、归档编号不复活、需求章节存在
+ *   4. spec-entry 用例入口：spec 必须经由 src/fixtures 的 test（否则丢失失败自动取证）
+ *   5. gate-unit  门禁判定口径单测：纯函数，不 spawn 子进程
+ *   6. evidence-unit 证据编号解析单测
+ *   7. typecheck  TypeScript 全量类型检查（tsc --noEmit）
+ *   8. maintainability 可维护性体检（只警告不阻断时用 --advisory）
  *
  * 用法：
  *   node scripts/qa-check.mjs              # 全跑，任一失败即 exit 1
@@ -89,6 +92,10 @@ function main() {
     // 登记表与批次结果漂移（M-02）。这里做「取值域」这一件事，不涉及内容判断。
     { name: 'registry-domain', ...nodeStep('registry-domain', 'scripts/sync-registry.mjs', ['--check']) },
     { name: 'traceability', ...nodeStep('traceability', 'scripts/check-traceability.mjs') },
+    // 用例入口：spec 直连 @playwright/test 会静默丢失失败自动取证（99-failure.*）。
+    // 这条护栏此前只写在 src/fixtures/api.ts 的注释里，没有任何检查真正执行它，
+    // 导致 7 个 spec（占 58/174 条用例）长期无结构化证据。
+    { name: 'spec-entry', ...nodeStep('spec-entry', 'scripts/check-spec-entry.mjs') },
     { name: 'gate-unit', ...nodeStep('gate-unit', 'scripts/gate-unit.mjs') },
     { name: 'evidence-unit', ...nodeStep('evidence-unit', 'scripts/evidence-unit.mjs') },
     tscStep(),

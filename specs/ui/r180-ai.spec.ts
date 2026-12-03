@@ -1,4 +1,5 @@
-import { test, expect, type Page } from '@playwright/test'
+import { test, expect } from '../../src/fixtures/api'
+import type { Page } from '@playwright/test'
 import { useLoggedInPage } from '../../src/fixtures/session'
 import { blocked } from '../../src/fixtures/status'
 import { AiAssistantPage } from '../../src/pages'

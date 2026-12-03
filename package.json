@@ -22,6 +22,7 @@
     "check:ledger": "node scripts/validate-ledger.mjs",
     "check:evidence": "node scripts/check-evidence.mjs",
     "check:traceability": "node scripts/check-traceability.mjs",
+    "check:entry": "node scripts/check-spec-entry.mjs",
     "check:unit": "node scripts/gate-unit.mjs && node scripts/evidence-unit.mjs",
     "check:types": "tsc --noEmit -p tsconfig.json",
     "audit:maintainability": "node scripts/audit-maintainability.mjs",
