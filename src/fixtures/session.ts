@@ -82,8 +82,3 @@ export function useLoggedInPage(options: LoginOptions = {}) {
     await loginAs(page, options)
   }
 }
-
-/** 当前生效的身份，断言里需要核对「谁在操作」时用 */
-export function currentIdentity() {
-  return { ...USER_INFO, id: USER_ID }
-}

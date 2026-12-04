@@ -1,0 +1,154 @@
+{
+  "version": "1.7",
+  "updatedAt": "2026-12-03",
+  "policy": "跳过项逐条登记，category 必须与 src/fixtures/status.ts 的调用语义一致：write-guard→requireWritePermission / env→envBlocked / requirement-gap→notImplemented / sample→missingSample / out-of-scope→outOfScope。1.7 用例在 1.8.1 环境上回归，写操作默认不执行；视觉与 MOA/H5 项需验收基线截图与真机环境。",
+  "skips": [
+    {
+      "id": "AS-02",
+      "category": "write-guard",
+      "requirement": "3.1 重命名",
+      "reason": "重命名会修改历史对话名称，ALLOW_WRITE=1 才执行"
+    },
+    {
+      "id": "AS-03",
+      "category": "write-guard",
+      "requirement": "3.1 创建快捷方式",
+      "reason": "创建快捷方式会写会话快捷入口，ALLOW_WRITE=1 才执行"
+    },
+    {
+      "id": "AS-07",
+      "category": "write-guard",
+      "requirement": "3.1 置顶",
+      "reason": "置顶/取消置顶会修改会话排序，ALLOW_WRITE=1 才执行"
+    },
+    {
+      "id": "AS-10",
+      "category": "write-guard",
+      "requirement": "3.1 图像生成结果",
+      "reason": "生成图像会写生成记录并消耗模型额度，ALLOW_WRITE=1 才执行"
+    },
+    {
+      "id": "AS-11",
+      "category": "requirement-gap",
+      "requirement": "3.1 图像生成水印",
+      "reason": "结果图 DOM 未渲染「AI生成」水印层，仅下载文件名含「AI生成图像」；需产品确认水印由前端叠加还是后端生成"
+    },
+    {
+      "id": "AS-12",
+      "category": "requirement-gap",
+      "requirement": "3.1 查重操作指引",
+      "reason": "1.8.1 统一会话用预置提示词替代「立即输入 / 上传文件」引导按钮与输入区高亮，未见 1.7 的 is-highlighted 交互"
+    },
+    {
+      "id": "MS-03",
+      "category": "requirement-gap",
+      "requirement": "3.3 统计模块拖动关闭",
+      "reason": "集市统计模块 AchievementFairNumber.vue 只展示四项指标，无拖动/关闭控件"
+    },
+    {
+      "id": "PS-01",
+      "category": "requirement-gap",
+      "requirement": "3.4 统计模块拖动关闭",
+      "reason": "推广页 ActivityContent 统计区只展示活动宣传数/总浏览量/总回复数，无拖动/关闭控件"
+    },
+    {
+      "id": "PS-02",
+      "category": "requirement-gap",
+      "requirement": "3.4 历史申报入口",
+      "reason": "侧边申报卡为全局组件 Tip.vue，统一显示「申报记录」，未按推广页区分「历史申报」"
+    },
+    {
+      "id": "PS-04",
+      "category": "requirement-gap",
+      "requirement": "3.4 推广成果数",
+      "reason": "成果推广页未展示「推广成果数」统计，也无组织归属口径的前端呈现；数据看板仅有同名指标"
+    },
+    {
+      "id": "DS-02",
+      "category": "env",
+      "requirement": "3.4.1 浏览器缩放",
+      "reason": "整体等比缩放需人工提供多分辨率基线截图才能判定，当前无基线文件"
+    },
+    {
+      "id": "DS-03",
+      "category": "env",
+      "requirement": "3.4.1 MOA/H5 链接",
+      "reason": "MOA/H5 无自动化环境，链接去除与不可跳转需真机验收"
+    },
+    {
+      "id": "DS-04",
+      "category": "env",
+      "requirement": "3.4.1 MOA/H5 图片缩放",
+      "reason": "MOA/H5 无自动化环境，图片等比例缩放需真机验收"
+    },
+    {
+      "id": "AS-02a",
+      "category": "requirement-gap",
+      "requirement": "3.1 重命名",
+      "reason": "名称输入框只有 maxlength=30 的硬截断，没有超出 30 字符的提示文案或校验态"
+    },
+    {
+      "id": "AS-07a",
+      "category": "write-guard",
+      "requirement": "3.1 置顶",
+      "reason": "置顶会修改历史对话排序，ALLOW_WRITE=1 才执行"
+    },
+    {
+      "id": "AS-07b",
+      "category": "sample",
+      "requirement": "3.1 置顶",
+      "reason": "需预置至少 11 条历史对话，才能验证最多置顶 10 个"
+    },
+    {
+      "id": "AS-07c",
+      "category": "write-guard",
+      "requirement": "3.1 置顶",
+      "reason": "取消置顶会修改历史对话排序，ALLOW_WRITE=1 才执行"
+    },
+    {
+      "id": "AS-08a",
+      "category": "out-of-scope",
+      "requirement": "3.1 意图分析",
+      "reason": "活动数据权限口径属于接口/后端验收，UI 回归无法证明“不受数据权限限制”"
+    },
+    {
+      "id": "AS-09a",
+      "category": "write-guard",
+      "requirement": "3.1 图像生成入口",
+      "reason": "上传参考图会写素材记录，ALLOW_WRITE=1 才执行"
+    },
+    {
+      "id": "AS-09b",
+      "category": "requirement-gap",
+      "requirement": "3.1 图像生成入口",
+      "reason": "1.8.1 图像参数区只有图片类型/风格/比例三个下拉，没有尺寸宽高输入"
+    },
+    {
+      "id": "AS-10a",
+      "category": "write-guard",
+      "requirement": "3.1 图像生成结果",
+      "reason": "生成图像会写生成记录并消耗模型额度，ALLOW_WRITE=1 才执行"
+    },
+    {
+      "id": "AS-10b",
+      "category": "requirement-gap",
+      "requirement": "3.1 图像生成结果",
+      "reason": "1.8.1 统一会话的图像结果只渲染图集卡片，没有历史生成记录面板与点击回填"
+    },
+    {
+      "id": "AS-12a",
+      "category": "requirement-gap",
+      "requirement": "3.1 查重操作指引",
+      "reason": "未见「立即输入」按钮，也无 is-highlighted 输入框高亮"
+    },
+    {
+      "id": "AS-12b",
+      "category": "requirement-gap",
+      "requirement": "3.1 查重操作指引",
+      "reason": "未见「上传文件」按钮，也无 is-upload-highlighted 附件高亮"
+    }
+  ],
+  "unimplementedSkips": {
+    "items": []
+  }
+}

@@ -1,4 +1,4 @@
-import { test, expect } from '../../src/fixtures/api'
+import { test, expect } from '../../src/fixtures/ui'
 import type { Page } from '@playwright/test'
 import { useLoggedInPage } from '../../src/fixtures/session'
 import { FIXTURES } from '../../src/fixtures/samples'
@@ -66,7 +66,12 @@ test.describe('成果推广 守护 @r180 @r180ui', () => {
     const detail = new ActivityDetailPage(page)
     await page.goto(FIXTURES.activityDetailPath, { waitUntil: 'domcontentloaded' })
     await expect(detail.body, '活动详情页未渲染').toBeVisible({ timeout: 20_000 })
-    await page.waitForTimeout(2_000)
+    // 骨架屏会先出空 body：等到正文关键字段真的出现，替代固定 2s
+    await expect(detail.body, '活动详情正文未加载（发布时间/期次/发布部门）').toContainText(
+      /发布时间|期次|发布部门/,
+      { timeout: 15_000 }
+    )
+    await expect.poll(() => hits.length, { message: '活动详情页未观察到详情接口', timeout: 10_000 }).toBeGreaterThan(0)
 
     await expect(page).toHaveTitle(/成果推广详情/)
     const text = await detail.body.innerText()
@@ -80,7 +85,6 @@ test.describe('成果推广 守护 @r180 @r180ui', () => {
   test('PRM-04 活动详情关联成果可见 @P2', async ({ page }) => {
     const detail = new ActivityDetailPage(page)
     await page.goto(FIXTURES.activityDetailPath, { waitUntil: 'domcontentloaded' })
-    await page.waitForTimeout(2_500)
 
     // 详情页卡片结构（实测 2026-11-30）：.prompt-item > .card-container > .content-container > .title
     const card = detail.relatedCard(FIXTURES.marketCardTitle)
@@ -100,7 +104,7 @@ test.describe('成果推广 守护 @r180 @r180ui', () => {
     const hits = await watchList(page)
     const promotion = new PromotionPage(page)
     await promotion.goto()
-    await page.waitForTimeout(1_500)
+    await expect.poll(() => hits.length, { message: '活动列表未观察到接口响应', timeout: 10_000 }).toBeGreaterThan(0)
 
     const ok = hits.filter((h) => h.status >= 200 && h.status < 300)
     expect(ok.length, `活动列表无成功接口响应，实际：${hits.map((h) => `${h.status} ${h.url}`).join(' | ')}`).toBeGreaterThan(0)

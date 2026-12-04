@@ -41,6 +41,20 @@ export interface DownloadResponse {
   bytes: number
 }
 
+/**
+ * 接口调用记录：失败时写进证据的 99-network.json。
+ *
+ * 为什么不在客户端之外抓：接口用例已经不再创建浏览器，拿不到 page.on('request')；
+ * 而 KecApiClient 是唯一 HTTP 出口，在这里记一笔既完整又便宜（只存方法/路径/状态/耗时）。
+ * 不记录请求体与响应体，避免把样本数据、token 写进报告。
+ */
+export interface ApiTraceEntry {
+  method: string
+  path: string
+  status: number
+  ms: number
+}
+
 /** 素材类型：与前端 resolveMaterialKind 的可选值一致 */
 export type MaterialKind = 'image' | 'video' | 'document'
 
@@ -122,16 +136,28 @@ export function buildRunCacheKey(input: {
 export class KecApiClient {
   constructor(
     private readonly ctx: APIRequestContext,
-    readonly role: ApiRole = 'admin'
+    readonly role: ApiRole = 'admin',
+    private readonly trace?: ApiTraceEntry[]
   ) {}
 
+  /** 记录一次调用；超过 200 条丢最早的，避免失败用例的证据文件失控 */
+  private track(method: string, apiPath: string, status: number, startedAt: number) {
+    if (!this.trace) return
+    if (this.trace.length >= 200) this.trace.shift()
+    this.trace.push({ method, path: apiPath, status, ms: Date.now() - startedAt })
+  }
+
   async get<T = any>(path: string, params?: Record<string, any>): Promise<ApiResponse<T>> {
+    const startedAt = Date.now()
     const resp = await this.ctx.get(path, { params, timeout: 40_000 })
+    this.track('GET', path, resp.status(), startedAt)
     return { status: resp.status(), body: await resp.json() }
   }
 
   async post<T = any>(path: string, data: any): Promise<ApiResponse<T>> {
+    const startedAt = Date.now()
     const resp = await this.ctx.post(path, { data, timeout: 60_000 })
+    this.track('POST', path, resp.status(), startedAt)
     return { status: resp.status(), body: await resp.json() }
   }
 
@@ -140,7 +166,9 @@ export class KecApiClient {
    * 返回头里带 content-disposition，用它断言文件名与格式；响应体不解析。
    */
   async download(path: string, params?: Record<string, any>): Promise<DownloadResponse> {
+    const startedAt = Date.now()
     const resp = await this.ctx.get(path, { params, timeout: 60_000 })
+    this.track('GET', path, resp.status(), startedAt)
     return {
       status: resp.status(),
       headers: resp.headers(),
@@ -161,6 +189,7 @@ export class KecApiClient {
     kind: MaterialKind,
     conversationId?: string
   ): Promise<UploadResponse> {
+    const startedAt = Date.now()
     const resp = await this.ctx.post('/api/sys/aichat/materials', {
       multipart: {
         file: { name: file.name, mimeType: file.mimeType, buffer: file.buffer },
@@ -169,6 +198,7 @@ export class KecApiClient {
       },
       timeout: 120_000
     })
+    this.track('POST', '/api/sys/aichat/materials', resp.status(), startedAt)
     const body = await resp.json()
     expect(resp.status(), `上传素材 HTTP ${resp.status()}`).toBeLessThan(400)
     expect(body?.code, `上传素材失败：${JSON.stringify(body).slice(0, 200)}`).toBe(0)

@@ -1,4 +1,4 @@
-import { test, expect } from '../../src/fixtures/api'
+import { test, expect } from '../../src/fixtures/ui'
 import type { Page } from '@playwright/test'
 import { useLoggedInPage } from '../../src/fixtures/session'
 import { blocked } from '../../src/fixtures/status'
@@ -82,8 +82,9 @@ test.describe('AI助手 界面层 @r180 @r180ui', () => {
     await expect(tabs.filter({ hasText: '折线图' })).toBeVisible()
 
     await ai.switchChart('折线图')
-    await page.waitForTimeout(800)
-    expect(await ai.chartCanvases.count(), '切到折线图后未渲染图表画布').toBeGreaterThan(0)
+    await expect
+      .poll(() => ai.chartCanvases.count(), { message: '切到折线图后未渲染图表画布', timeout: 5_000 })
+      .toBeGreaterThan(0)
     await shot(page, 'AIA-B04', 1, '折线图视图')
   })
 
@@ -93,10 +94,11 @@ test.describe('AI助手 界面层 @r180 @r180ui', () => {
     await askAndWait(page, QUERY_TEXT)
 
     await ai.switchChart('表格')
-    await page.waitForTimeout(1000)
+    await expect
+      .poll(() => ai.tableRows.count(), { message: '切到表格后 8s 内无数据行', timeout: 8_000 })
+      .toBeGreaterThan(0)
 
     const rows = ai.tableRows
-    expect(await rows.count(), '表格视图无数据行').toBeGreaterThan(0)
     expect(await rows.first().isVisible(), '首行不可见（表体被隐藏）').toBe(true)
 
     expect(await ai.pagination.count(), '明细表缺分页控件').toBeGreaterThan(0)
@@ -142,9 +144,12 @@ test.describe('AI助手 界面层 @r180 @r180ui', () => {
     const msgBefore = await ai.assistantMessageCount()
     await expect(ai.rankRows.first(), '结果区未渲染组织排名').toBeVisible()
     await ai.clickRankRowValue(0)
-    await page.waitForTimeout(8_000)
-
-    expect(await ai.assistantMessageCount(), '下钻后未追加明细消息').toBeGreaterThan(msgBefore)
+    await expect
+      .poll(() => ai.assistantMessageCount(), {
+        message: '下钻后 12s 内未追加明细消息',
+        timeout: 12_000
+      })
+      .toBeGreaterThan(msgBefore)
   })
 
   test('AIA-B10 推荐卡片字段：封面/名称/简介/标签/组织/收藏数 @P0', async ({ page }) => {
@@ -206,8 +211,9 @@ test.describe('AI助手 界面层 @r180 @r180ui', () => {
     expect(await bubbles.filter({ hasText: '常用' }).count(), '首页能力卡缺「常用」标记').toBeGreaterThan(0)
 
     await ai.clickFloatAnalysisBubble()
-    await page.waitForTimeout(1_000)
-    expect(await ai.composerInputValue(), '点击能力卡未带入预置词').not.toBe('')
+    await expect
+      .poll(() => ai.composerInputValue(), { message: '点击能力卡未带入预置词', timeout: 5_000 })
+      .not.toBe('')
   })
 
   test('AIA-B15 用户消息悬停显示日期与操作 @P2', async ({ page }) => {

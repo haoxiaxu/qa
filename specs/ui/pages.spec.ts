@@ -1,7 +1,15 @@
-import { test, expect } from '../../src/fixtures/api'
+import { test, expect } from '../../src/fixtures/ui'
 import { useLoggedInPage } from '../../src/fixtures/session'
 import { shot, saveBody } from './evidence'
 import { AiAssistantPage, MarketPage, PromotionPage } from '../../src/pages'
+import {
+  expectApiOk,
+  expectMatch,
+  expectNoPageErrors,
+  expectPositive,
+  expectSameValue,
+  expectTruthy
+} from '../../src/capabilities'
 
 /**
  * 界面层用例：验证三页面可打开、关键元素可见、页面数据与接口/数据库一致、加载过程无异常接口
@@ -36,13 +44,15 @@ test.describe('三页面界面 @ui @181', () => {
     await expect(ai.sendButton).toBeVisible()
 
     const caps = await api.capabilities.list()
-    expect(caps.body.code, '能力列表接口应成功').toBe(0)
-    expect(Array.isArray(caps.body.data) || typeof caps.body.data === 'object').toBeTruthy()
+    expectApiOk(caps, '能力列表接口')
+    expectTruthy(
+      Array.isArray(caps.body.data) || typeof caps.body.data === 'object',
+      `能力列表 data 应为数组或对象，实际 ${typeof caps.body.data}`
+    )
 
     await shot(page, 'UI-01', 2, '能力卡与输入区')
     await saveBody(page, 'UI-01', 'AI助手-页面文本')
-    expect(bad, `存在失败接口:\n${bad.join('\n')}`).toHaveLength(0)
-    expect(errs, `存在控制台错误:\n${errs.join('\n')}`).toHaveLength(0)
+    expectNoPageErrors(bad, errs, 'AI助手首页')
   })
 
   test('UI-02 成果集市：上架数与接口、库三方一致 @P0', async ({ page, api, db }) => {
@@ -55,22 +65,21 @@ test.describe('三页面界面 @ui @181', () => {
 
     const uiNum = await market.publishedCount()
     const apiRes = await api.homepage.queryNumber()
-    expect(apiRes.body.code).toBe(0)
+    expectApiOk(apiRes, '首页统计接口')
 
     const dbNum = Number(
       await db.scalar(`SELECT COUNT(*) FROM sys_outcome WHERE status = 'online' AND del_flag = 0`)
     )
 
-    expect(uiNum, '页面未取到「成果上架数」').toBeGreaterThan(0)
-    expect(uiNum, '页面与接口不一致').toBe(Number(apiRes.body.data?.outcomePublishNumber))
-    expect(uiNum, '页面与数据库不一致').toBe(dbNum)
+    expectPositive(uiNum, '页面「成果上架数」')
+    expectSameValue(uiNum, Number(apiRes.body.data?.outcomePublishNumber), '页面成果上架数', '接口成果上架数')
+    expectSameValue(uiNum, dbNum, '页面成果上架数', '数据库成果上架数')
 
     const text = await market.pageText()
-    expect(text, '集市未渲染成果卡片').toContain('所属组织')
+    expectMatch(text, /所属组织/, '集市页面文本')
     await shot(page, 'UI-02', 2, '统计区与成果卡片')
     await saveBody(page, 'UI-02', '集市-页面文本')
-    expect(bad, `存在失败接口:\n${bad.join('\n')}`).toHaveLength(0)
-    expect(errs, `存在控制台错误:\n${errs.join('\n')}`).toHaveLength(0)
+    expectNoPageErrors(bad, errs, '成果集市')
   })
 
   test('UI-03 成果推广：活动列表与统计区 @P0', async ({ page }) => {
@@ -82,13 +91,12 @@ test.describe('三页面界面 @ui @181', () => {
     await expect(page).toHaveTitle(/成果推广/)
 
     const text = await promotion.pageText()
-    expect(text, '推广页缺少统计区').toMatch(/活动宣传数/)
-    expect(text, '推广页缺少浏览量统计').toMatch(/总浏览量/)
-    expect(await promotion.activityCount(), '推广页未渲染任何活动').toBeGreaterThan(0)
+    expectMatch(text, /活动宣传数/, '推广页统计区')
+    expectMatch(text, /总浏览量/, '推广页浏览量统计')
+    expectPositive(await promotion.activityCount(), '推广页活动数')
 
     await shot(page, 'UI-03', 2, '活动列表')
     await saveBody(page, 'UI-03', '推广-页面文本')
-    expect(bad, `存在失败接口:\n${bad.join('\n')}`).toHaveLength(0)
-    expect(errs, `存在控制台错误:\n${errs.join('\n')}`).toHaveLength(0)
+    expectNoPageErrors(bad, errs, '成果推广')
   })
 })

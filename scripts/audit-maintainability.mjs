@@ -137,6 +137,10 @@ const M4 = {
 
 // ---------- M5 数据隔离 ----------
 const allCode = themes.specs + themes.src + themes.scripts
+// 写用例是否落地：以 @write 标签为准（通用）。
+// 历史：原来只认 `@news-write|news.publish|/news/addNews`，是 1.8.0 资讯发布场景的专用判断；
+// 1.8.1 的写用例已变成集市申报/商机/评论（4 条 @write），于是被误判成「未落地」、封顶 3.5。
+const writeSpecs = specOnly.filter((f) => /@write\b/.test(specText[f]))
 const hasNewsWrite = specOnly.some((f) => /@news-write|news\.publish|\/news\/addNews/.test(specText[f]))
 const checks = {
   prefixNamespace: /【QA[-\d]|QA\d{3}|RUN_ID/.test(allCode),
@@ -144,14 +148,19 @@ const checks = {
   logicalDelete: /del_flag/.test(allCode),
   noPhysicalDelete: !/DELETE\s+FROM/i.test(allCode)
 }
+const writeSpecsPresent = writeSpecs.length > 0 || hasNewsWrite
 const M5 = {
   checks,
-  writeSpecsPresent: hasNewsWrite,
+  writeSpecsPresent,
+  writeSpecs: writeSpecs.length,
   formula: '四项机制各 1.25 分；写操作用例未落地时封顶 3.5（设计有、未验证）',
-  score: r1(clamp((Object.values(checks).filter(Boolean).length / 4) * 5, 0, hasNewsWrite ? 5 : 3.5))
+  score: r1(clamp((Object.values(checks).filter(Boolean).length / 4) * 5, 0, writeSpecsPresent ? 5 : 3.5))
 }
 
 // ---------- M6 追溯完备度 ----------
+// 历史：score 里有一项 `min(1, 用例数/102)`，102 是 1.8.0「三页面 102 条」的旧基线。
+// 现在登记表 201 条、实测 224 个用例实例，该分母既过时又让 coverage 出现 1.97 这种无意义值，
+// 且「规模」本就不该混进「追溯完备度」。现在只按需求条款覆盖率打分，规模另行报告。
 let registry = { cases: [] }
 try {
   registry = JSON.parse(read('docs/case-registry.json'))
@@ -160,16 +169,13 @@ try {
 }
 const cases = registry.cases || []
 const withReq = cases.filter((c) => c.requirement && /[0-9]+\.[0-9]+/.test(c.requirement))
-const expectedTests = 102
 const M6 = {
   cases: cases.length,
   withRequirement: withReq.length,
   expectationField: cases.filter((c) => c.expected && c.expected.length > 4).length,
-  expectedTests,
-  coverage: pct(cases.length, expectedTests),
   requirementCoverage: pct(withReq.length, cases.length),
-  formula: '5 * min(1, 用例数/102) * 需求条款覆盖率',
-  score: r1(clamp(5 * Math.min(1, cases.length / expectedTests) * (withReq.length / (cases.length || 1))))
+  formula: '5 * 需求条款覆盖率（不再叠加过时的 102 条规模分母）',
+  score: r1(clamp(5 * (withReq.length / (cases.length || 1))))
 }
 
 // ---------- M7 门禁自动化率 ----------

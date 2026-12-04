@@ -1,4 +1,5 @@
 import type { KecApiClient, MaterialKind } from '../clients/api-client'
+import { scopedName } from '../fixtures/data-ns'
 
 /**
  * 会话素材：素材类能力（知识库草稿、查重）的前置条件。
@@ -42,8 +43,11 @@ export interface Material {
   kind: MaterialKind
 }
 
-/** 生成一份可上传的文本素材（默认走 document 分支） */
-export function textMaterial(name = 'kec-material-fixture.txt', text = SAMPLE_MATERIAL_TEXT): Material {
+/** 生成一份可上传的文本素材（默认走 document 分支；文件名带本轮命名空间，重复跑不互相覆盖） */
+export function textMaterial(
+  name = scopedName('kec-material-fixture.txt'),
+  text = SAMPLE_MATERIAL_TEXT
+): Material {
   return {
     name,
     mimeType: 'text/plain',

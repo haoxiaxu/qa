@@ -21,19 +21,42 @@ function ensure(caseId: string) {
 
 const slug = (s: string) => s.replace(/[\\/:*?"<>|\s]+/g, '-').slice(0, 40)
 
-/** 整屏截图，记录执行步骤 */
+/** 整屏截图，记录执行步骤。
+ * 截图属于证据，不应改变用例判定：字体/动画卡住导致 screenshot 超时时，
+ * 降级为 allow 动画再试一次，仍失败只告警，不把一条已通过的业务用例判红。 */
 export async function shot(page: Page, caseId: string, index: number, name: string) {
   const file = path.join(ensure(caseId), `${String(index).padStart(2, '0')}-${slug(name)}.png`)
-  await page.screenshot({ path: file, animations: 'disabled' })
+  try {
+    await page.screenshot({ path: file, animations: 'disabled', timeout: 10_000 })
+  } catch (e) {
+    console.warn(`[evidence] 截图超时，降级重试：${file}（${e instanceof Error ? e.message.split('\n')[0] : e}）`)
+    // 卡住的是 page.screenshot 内部的「等待 document.fonts.ready」。
+    // 截图期间强制本地无衬线字体，绕开永远等不到的外部字体，同时不动页面本身。
+    await page
+      .screenshot({
+        path: file,
+        animations: 'allow',
+        timeout: 8_000,
+        style: '*, *::before, *::after { font-family: Arial, "Microsoft YaHei", sans-serif !important; }'
+      })
+      .catch((e2) => {
+        console.warn(`[evidence] 截图最终失败（不影响用例判定）：${file}（${e2 instanceof Error ? e2.message.split('\n')[0] : e2}）`)
+      })
+  }
   return file
 }
 
 /** 元素截图，聚焦断言对象 */
 export async function shotOf(locator: Locator, caseId: string, index: number, name: string) {
   const file = path.join(ensure(caseId), `${String(index).padStart(2, '0')}-${slug(name)}.png`)
-  await locator.screenshot({ path: file, animations: 'disabled' }).catch(async () => {
-    await locator.page().screenshot({ path: file, animations: 'disabled' })
-  })
+  await locator
+    .screenshot({ path: file, animations: 'disabled', timeout: 10_000 })
+    .catch(async () => {
+      await locator
+        .page()
+        .screenshot({ path: file, animations: 'allow', timeout: 5_000 })
+        .catch((e) => console.warn(`[evidence] 元素/页面截图失败（不影响用例判定）：${file}（${e instanceof Error ? e.message.split('\n')[0] : e}）`))
+    })
   return file
 }
 

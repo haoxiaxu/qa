@@ -1,4 +1,5 @@
 import { test } from '@playwright/test'
+import { allowWrite } from '../config/env'
 
 /**
  * 挂起/跳过必须有明确语义，避免把「产品未实现」「样本缺失」「定位器失效」混成一个 fixme。
@@ -51,5 +52,5 @@ export const blocked = {
  * 现在统一到这里，并保证 reason 前缀固定，便于台账 category=write-guard 的自动核对。
  */
 export function requireWritePermission(note: string) {
-  test.skip(process.env.ALLOW_WRITE !== '1', `[写操作未授权] ${note}；置 ALLOW_WRITE=1 才执行`)
+  test.skip(!allowWrite(), `[写操作未授权] ${note}；置 ALLOW_WRITE=1 才执行`)
 }

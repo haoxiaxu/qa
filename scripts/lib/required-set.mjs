@@ -14,26 +14,24 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { idOf } from './case-id.mjs'
+import { VERSIONS } from '../../config/project.mjs'
 
 /**
- * 版本 → 标签。新增版本时在这里登记一行，不要另起一套判断。
- * 标签写在 spec 的 test.describe 标题里，可被 `--grep` 选中。
+ * 版本 → 标签的唯一来源在 config/project.mjs 的 VERSIONS[].requiredTag。
+ * 这里只负责把标签字符串拆成 tokens，并和 spec 源码交叉验证。
+ *
+ * 值可以是空格分隔的多个标签，表示该版本必测集合是这几个标签的并集。
+ * 只在确有需要时使用（目前只有 1.8.0-r），不要为了"多挂一点"就随手加。
  */
-export const VERSION_TAG = {
-  '1.8.0': '@180',
-  /**
-   * 重写版 1.8.0（按需求文档重写、单环境 8861）。为什么门禁只挂 @r180ui 而不是 @r180：
-   * A 层的 AIA-A02 是 16 个参数化实例、编号同为 AIA-A02，扫源码必然判定「编号重复声明」；
-   * 参数化用例共用编号属正常写法，不能为了过门禁去改断言。因此 @r180 保留为整集标签，
-   * 门禁集合只取界面层 @r180ui（30 条，编号唯一）。A 层单独跑并人工登记缺口。
-   */
-  '1.8.0-r': '@r180ui',
-  /**
-   * 1.8.1 既有面回归集合：上线前已存在的 10 个 spec（content/capabilities/matcher/
-   * 埋点三件套/smoke/pages/fair-routing），共 103 条。与 @r180ui 并行存在：
-   * @r180ui 回答「1.8.0 需求是否实现」，@181 回答「既有能力有没有被改坏」。
-   */
-  '1.8.1': '@181'
+export const VERSION_TAG = Object.fromEntries(
+  Object.entries(VERSIONS).map(([version, profile]) => [version, profile.requiredTag])
+)
+
+/** 把 VERSION_TAG 的值拆成标签数组（兼容历史上的单标签字符串） */
+function tagTokens(tag) {
+  return String(tag || '')
+    .split(/\s+/)
+    .filter(Boolean)
 }
 
 /** 递归收集 specs 下所有 .spec.ts */
@@ -110,17 +108,28 @@ export function requiredSet(rootDir, version, knownFailures, knownSkips) {
   const problems = []
   const tag = VERSION_TAG[version]
   if (!tag) problems.push(`未登记版本 ${version} 对应的标签（见 scripts/lib/required-set.mjs 的 VERSION_TAG）`)
+  const tokens = tagTokens(tag)
 
   const scanned = scanSpecs(rootDir)
 
-  // 重复编号：同一编号被声明多次，说明复制粘贴出了错，也会让「集合」失去意义
-  const counts = new Map()
-  for (const s of scanned) counts.set(s.id, (counts.get(s.id) || 0) + 1)
-  const duplicated = [...counts.entries()].filter(([, n]) => n > 1).map(([id, n]) => `${id}(×${n})`)
-  if (duplicated.length) problems.push(`用例编号重复声明：${duplicated.join('、')}`)
-
-  const tagged = tag ? scanned.filter((s) => s.tags.includes(tag)).map((s) => s.id) : []
+  const tagged = tag ? scanned.filter((s) => s.tags.some((t) => tokens.includes(t))).map((s) => s.id) : []
   const taggedSet = new Set(tagged)
+
+  /**
+   * 重复编号：同一编号在当前必测集合里被声明多次，说明复制粘贴出了错，也会让「集合」失去意义。
+   *
+   * 只对**必测集合内**的编号查重，不对全仓库查重。原因：参数化用例共用编号是正常写法
+   * （r180-trimary.spec.ts 的 AIA-A02 按 16 个指标码展开），这类编号在集合外，
+   * 全仓库查重会把它们误判成配置错误并阻断整个门禁——这正是 AIA-A01..A16 曾经
+   * 被排除在门禁之外的直接原因。
+   */
+  const counts = new Map()
+  for (const s of scanned) {
+    if (!taggedSet.has(s.id)) continue
+    counts.set(s.id, (counts.get(s.id) || 0) + 1)
+  }
+  const duplicated = [...counts.entries()].filter(([, n]) => n > 1).map(([id, n]) => `${id}(×${n})`)
+  if (duplicated.length) problems.push(`必测集合内用例编号重复声明：${duplicated.join('、')}`)
 
   // 清单引用的编号必须真实存在。允许把「仍未实现」的编号放在 unimplemented /
   // unimplementedSkips 段里单独管理，但**不允许**把它们混进 failures/skips——

@@ -20,9 +20,6 @@ export const METRIC_CODES = [
   'INDEX13', 'INDEX14', 'INDEX15', 'INDEX16'
 ] as const
 
-/** 接口接受但不在 metrics[] 清单里的码（前端下拉隐藏，见 baseline.gaps / GAP-180-13） */
-export const HIDDEN_METRIC_CODES = ['INDEX17'] as const
-
 /** INDEX12 只支持全量；其余四个周期都支持 */
 export const FULL_ONLY_METRIC = 'INDEX12'
 
@@ -126,19 +123,6 @@ export function expectEffectiveParameters(block: MessageBlock, expected: MetricP
   if (expected.organization) {
     expect(actual.organization, 'effectiveParameters.organization 与入参不一致').toBe(expected.organization)
   }
-}
-
-/** 从 rows 汇总数值列（rows 为 [名称, 数值] 二元数组） */
-export function sumMetricRows(block: MessageBlock): number {
-  const rows: any[] = Array.isArray(block.data?.rows) ? block.data.rows : []
-  return rows.reduce((acc, row) => acc + (Number(Array.isArray(row) ? row[1] : 0) || 0), 0)
-}
-
-/** summary.status 取值校验（RG-17 空数据降级） */
-export function expectSummaryStatus(block: MessageBlock, allowed: string[]) {
-  const status = block.data?.summary?.status
-  expect(status, `summary.status 不在允许集合 ${allowed.join('/')}，实际 ${status}`).toBeTruthy()
-  expect(allowed).toContain(String(status))
 }
 
 /**

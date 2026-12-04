@@ -2,11 +2,15 @@
  * 按批次执行并归档：每次运行一个独立 RUN_ID，结果、HTML 报告、trace/视频/截图都落在同一目录。
  *
  * 用法：
- *   node scripts/run-batch.mjs                    # 全量
+ *   node scripts/run-batch.mjs                    # 全量执行并归档
  *   node scripts/run-batch.mjs --project=smoke    # 透传 Playwright 参数
  *   node scripts/run-batch.mjs --grep @180        # 只跑 1.8.0 回归集（标签已可用）
- *   node scripts/run-batch.mjs --version 1.8.0 --grep @180 --gate
- *                                                 # 按版本选门禁清单：docs/known-{failures,skips}-1.8.0.json
+ *   node scripts/run-batch.mjs --version 1.8.1 --grep @181
+ *                                                 # 只把版本写进 manifest；门禁不在这里跑
+ *   node scripts/run-batch.mjs --registry-sync    # 显式回填登记表；默认不回填
+ *
+ * 边界：run-batch 只负责「执行 + 落产物」。门禁、审批、归档由 release-gate / qa-run 负责，
+ * 避免一次跑批同时决定执行、判定和发布结论。
  *
  * 归档结构：
  *   reports/runs/<RUN_ID>/results.json
@@ -21,14 +25,27 @@ import path from 'node:path'
 import dotenv from 'dotenv'
 import { execFileSync, spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
+import { DEFAULT_VERSION } from '../config/project.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 dotenv.config({ path: path.join(ROOT, '.env') })
-const RUN_ID = new Date()
-  .toISOString()
-  .replace(/[-:]/g, '')
-  .replace(/\..+/, '')
-  .replace('T', '-')
+/**
+ * 批次号可由上层编排器（qa-run）注入，保证 plan/run.json/workspace 用同一个 RUN_ID。
+ * 只接受 `YYYYMMDD-HHMMSS`，既防路径穿越，也保证 release-gate 的 latestRunId 能找到该批次。
+ * 未注入时保持原有行为，直接 `node scripts/run-batch.mjs` 不受影响。
+ */
+const INJECTED_RUN_ID = String(process.env.PW_RUN_ID || '').trim()
+if (INJECTED_RUN_ID && !/^\d{8}-\d{6}$/.test(INJECTED_RUN_ID)) {
+  console.error(`[batch] PW_RUN_ID 非法：${INJECTED_RUN_ID}（只接受 YYYYMMDD-HHMMSS）`)
+  process.exit(2)
+}
+const RUN_ID =
+  INJECTED_RUN_ID ||
+  new Date()
+    .toISOString()
+    .replace(/[-:]/g, '')
+    .replace(/\..+/, '')
+    .replace('T', '-')
 const REPORT_DIR = path.join(ROOT, 'reports', 'runs', RUN_ID)
 const RESULTS = path.join(REPORT_DIR, 'results.json')
 
@@ -64,11 +81,20 @@ function readResults(file) {
   return { data, attachments, missing, discovered, accounted, stats }
 }
 
+/**
+ * 取当前 git commit，用于把结果钉在代码版本上。
+ *
+ * 原实现把 `'D:\\Git\\cmd\\git.exe'` 写死成候选路径——那是某台机器的安装位置，
+ * 换设备/换系统必然失效，而且失效时是**静默返回空串**，manifest 里 gitCommit 空着
+ * 也没人发现。现在只认标准位置：GIT_BIN 显式覆盖 → PATH 上的 git。
+ */
 function gitCommit() {
-  const candidates = [process.env.GIT_BIN, 'D:\\Git\\cmd\\git.exe', 'git'].filter(Boolean)
-  for (const bin of candidates) {
+  for (const bin of [process.env.GIT_BIN, 'git'].filter(Boolean)) {
     try {
-      return execFileSync(bin, ['-C', ROOT, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim()
+      return execFileSync(bin, ['-C', ROOT, 'rev-parse', 'HEAD'], {
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'ignore']
+      }).trim()
     } catch {
       /* try next */
     }
@@ -77,14 +103,15 @@ function gitCommit() {
 }
 
 const startedAt = new Date().toISOString()
-const npx = process.platform === 'win32' ? 'npx.cmd' : 'npx'
 const rawArgs = process.argv.slice(2)
 
-/** --version / --allow-blocking 是 run-batch 自己的参数（用于选门禁清单和豁免阻断项），不传给 Playwright */
+/** --version / --allow-blocking / --gate / --registry-sync 是批处理自己的参数，不传给 Playwright */
 function takeVersion(argv) {
   const out = []
   let version = ''
   let allowBlocking = ''
+  let gateRequested = false
+  let registrySync = false
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]
     if (a === '--version') {
@@ -95,47 +122,71 @@ function takeVersion(argv) {
       allowBlocking = String(argv[++i] || '')
     } else if (a.startsWith('--allow-blocking=')) {
       allowBlocking = a.slice('--allow-blocking='.length)
+    } else if (a === '--gate') {
+      gateRequested = true
+    } else if (a === '--registry-sync') {
+      registrySync = true
+    } else if (a === '--no-registry-sync') {
+      registrySync = false
     } else {
       out.push(a)
     }
   }
-  return { version, allowBlocking, args: out }
+  return { version, allowBlocking, gateRequested, registrySync, args: out }
 }
 
-const { version, allowBlocking, args: afterVersion } = takeVersion(rawArgs)
-const gateEnabled = afterVersion.includes('--gate')
+const { version, allowBlocking, gateRequested, registrySync, args: playwrightArgs } = takeVersion(rawArgs)
 
-/**
- * --gate 必须显式给 --version。
- *
- * 门禁用「版本」同时定位两样东西：读哪份台账（known-failures-<v>.json）、
- * 核哪组必测集合（@<v 末三位> 标签）。缺了版本，release-gate 会退回无后缀的
- * 1.8.0 遗留台账、并算出一个空的必测集合，于是必然产出
- * 「必测集合 0 条 / 未登记版本」「指纹未登记」「新增失败 N 条」这类假阻断。
- *
- * 20261201-054514 批次就是这样白跑了 39.7 分钟：132 条通过、产品侧无回归，
- * 裁决却因口径错位判 BLOCK。宁可开跑前 1 秒退出，也不要把错误口径的结论
- * 当成发布结论。
- */
-if (gateEnabled && !version) {
-  console.error(
-    '[gate] 缺少 --version：门禁要版本号才能同时决定「读哪份台账」和「核哪组必测集合」。\n' +
-      '       发版裁决：node scripts/run-batch.mjs --version 1.8.1 --grep "@181" --gate --workers=1\n' +
-      '       回归摸底：node scripts/run-batch.mjs --workers=1                （全量，不带 --gate）'
+if (gateRequested) {
+  console.warn(
+    '[batch] --gate 已废弃：run-batch 只负责执行和落产物，不再在这里做门禁。\n' +
+      '        发布裁决请用：node scripts/release-gate.mjs --run <RUN_ID> --version <版本>\n' +
+      '        端到端链路请用：npm run qa:run -- start --text "..."'
   )
-  process.exit(2)
+}
+if (allowBlocking) {
+  console.warn('[batch] --allow-blocking 已废弃：豁免属于门禁参数，请传给 release-gate.mjs。')
 }
 
-const playwrightArgs = afterVersion.filter((a) => a !== '--gate')
 const args = ['playwright', 'test', ...playwrightArgs]
-// Windows 下必须走 shell 才能找到 npx.cmd；参数逐个加引号，避免 --grep 里的 | 被当成管道。
-const command = [npx, ...args.map((a) => JSON.stringify(a))].join(' ')
-const child = spawnSync(command, {
-  cwd: ROOT,
-  stdio: 'inherit',
-  env: { ...process.env, PW_RUN_ID: RUN_ID },
-  shell: true
-})
+/**
+ * 跨平台启动 Playwright：**不走 shell**。
+ *
+ * 原实现是 `spawnSync(npx + 参数拼串, { shell: true })`，有两个后果：
+ *   1) Windows 上能跑，但 Linux/macOS 下 `npx.cmd` 不存在、参数拼串的引号规则也不同，
+ *      换系统即失效；`--grep` 里的正则还会经过一层 shell 解析。
+ *   2) 参数合法性与 shell 注入面绑在一起，只能靠 JSON.stringify 逐个加引号（脆）。
+ *
+ * 现在改为直接执行 `@playwright/test` 的 CLI 入口 JS（与 qa-check.mjs 启动 tsc 同一思路）：
+ * process.execPath + 真实脚本路径，参数以数组传递，不经过任何 shell，两端行为一致。
+ * 找不到时回退到 npx（仍走 shell）并给出告警，保证既有环境不受影响。
+ */
+function resolvePlaywrightCli() {
+  const candidates = [
+    'node_modules/@playwright/test/cli.js',
+    'node_modules/@playwright/test/cli.mjs'
+  ]
+  return candidates.map((p) => path.join(ROOT, p)).find((p) => fs.existsSync(p)) || ''
+}
+
+const playwrightCli = resolvePlaywrightCli()
+let child
+if (playwrightCli) {
+  child = spawnSync(process.execPath, [playwrightCli, ...args.slice(1)], {
+    cwd: ROOT,
+    stdio: 'inherit',
+    env: { ...process.env, PW_RUN_ID: RUN_ID }
+  })
+} else {
+  console.warn('[batch] ! 未找到 node_modules/@playwright/test/cli.js，回退到 npx（该路径依赖 shell，非 Windows 可能失败）')
+  const npx = process.platform === 'win32' ? 'npx.cmd' : 'npx'
+  child = spawnSync([npx, ...args.map((a) => JSON.stringify(a))].join(' '), {
+    cwd: ROOT,
+    stdio: 'inherit',
+    env: { ...process.env, PW_RUN_ID: RUN_ID },
+    shell: true
+  })
+}
 const finishedAt = new Date().toISOString()
 
 /**
@@ -205,8 +256,8 @@ if (fs.existsSync(RESULTS)) {
     },
     missingAttachments: evidence.missing,
     exitCode: child.status,
-    gateEnabled,
-    version: version || '1.8.1'
+    gateRequested,
+    version: version || DEFAULT_VERSION
   }
   fs.mkdirSync(REPORT_DIR, { recursive: true })
   fs.writeFileSync(path.join(REPORT_DIR, 'manifest.json'), JSON.stringify(manifest, null, 2), 'utf8')
@@ -262,7 +313,7 @@ function writeCost(evidence, manifest) {
 
   const cost = {
     runId: manifest.runId,
-    version: version || '1.8.1',
+    version: version || DEFAULT_VERSION,
     caseCount,
     machineSeconds,
     machineMinutes: Number((machineSeconds / 60).toFixed(2)),
@@ -298,11 +349,10 @@ function writeCost(evidence, manifest) {
   )
 }
 
-// 登记表回填（M-02）：跑完立即把**本批次真实结果**写回 docs/case-registry.json。
-// 这是 result / actual / execution 三个字段的唯一写入路径——只要有人手工编辑，
-// 登记表与批次结果就会立刻漂移（上一轮 74 PASS vs 实际 96 PASS 就是这么来的）。
-// 回填失败不改变本次判定：登记表是文档，不是门禁的输入。
-if (!rawArgs.includes('--no-registry-sync') && fs.existsSync(RESULTS)) {
+// 登记表回填（M-02）：只有显式 --registry-sync 才执行。
+// 默认不回填，原因不是「登记表不重要」，而是批处理只负责执行；
+// 需要回填时应由 qa-run 的 ARCHIVED 阶段或人工显式触发，避免每次摸底都改文档。
+if (registrySync && fs.existsSync(RESULTS)) {
   console.log('\n[registry] 回填登记表...')
   const sync = spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'sync-registry.mjs'), '--run', RUN_ID], {
     cwd: ROOT,
@@ -311,22 +361,5 @@ if (!rawArgs.includes('--no-registry-sync') && fs.existsSync(RESULTS)) {
   if (sync.status !== 0) console.warn('[registry] 回填失败，登记表保持原状（不影响本次判定）')
 }
 
-let gateStatus = 0
-if (gateEnabled) {
-  console.log('\n[gate] 执行发布门禁...')
-  const gateArgs = [path.join(ROOT, 'scripts', 'release-gate.mjs'), '--run', RUN_ID]
-  if (version) {
-    gateArgs.push('--version', version)
-  }
-  if (allowBlocking) {
-    gateArgs.push('--allow-blocking', allowBlocking)
-  }
-  const gate = spawnSync(process.execPath, gateArgs, {
-    cwd: ROOT,
-    stdio: 'inherit'
-  })
-  gateStatus = gate.status ?? 1
-}
-
-// 开闸时以门禁结论为准：允许清单内的已知失败，但不能放过新增红。
-process.exit(gateEnabled ? gateStatus : (child.status || 0))
+// 批次退出码只反映「测试本身」；发布结论由 release-gate / qa-run 另行给出。
+process.exit(child.status || 0)

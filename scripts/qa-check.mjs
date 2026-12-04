@@ -1,24 +1,14 @@
 /**
- * qa:check —— 发版前的「静态质量链」，全部在几秒内结束、不依赖被测环境、不跑用例。
+ * qa:check —— 「测试核心」的静态质量链，全部在几秒内结束、不依赖被测环境、不跑用例。
  *
- * 为什么把这些检查串成一条链而不是让人记住 5 个命令：
- *   这些检查的价值全在「每次提交都跑」。散成 5 条命令的结果就是没人跑，
- *   于是 check-traceability 能红着存在好几周（S3），台账能带着错分类上线（S2）。
- *   串成一条链并挂到 test:release 前面，红线才真正拦得住东西。
+ * 这里只放测试核心自己必须成立的契约：台账、登记表、追溯、spec 入口、用例表、门禁/证据/流程单测、类型。
+ * 可维护性体检（维护成本、分层漂移等）属于治理层，默认不进核心链；用 --full / --advisory 单独看。
  *
- * 链上每一步的分工（顺序即依赖顺序，前一步失败立刻中止）：
- *   1. ledger     台账静态校验：分类合法、语义与 status.ts 一致、expires 未过期、gap 可追溯
- *   2. registry-domain 登记表 result 取值域（只允许 sync-registry 回填）
- *   3. traceability 追溯校验：登记表 ↔ specs 一一对应、归档编号不复活、需求章节存在
- *   4. spec-entry 用例入口：spec 必须经由 src/fixtures 的 test（否则丢失失败自动取证）
- *   5. gate-unit  门禁判定口径单测：纯函数，不 spawn 子进程
- *   6. evidence-unit 证据编号解析单测
- *   7. typecheck  TypeScript 全量类型检查（tsc --noEmit）
- *   8. maintainability 可维护性体检（只警告不阻断时用 --advisory）
- *
- * 用法：
- *   node scripts/qa-check.mjs              # 全跑，任一失败即 exit 1
- *   node scripts/qa-check.mjs --advisory   # 可维护性体检改为只提示
+ * 用法（三种模式，互斥）：
+ *   node scripts/qa-check.mjs              # 默认 contract：只跑测试核心契约
+ *   node scripts/qa-check.mjs --contract   # 同上，显式写法
+ *   node scripts/qa-check.mjs --full       # contract + maintainability（可维护性只提示，不阻断）
+ *   node scripts/qa-check.mjs --advisory   # 只跑 maintainability，输出体检结果
  *   node scripts/qa-check.mjs --only ledger,traceability
  */
 import { spawnSync } from 'node:child_process'
@@ -31,10 +21,14 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 function parseArgs(argv) {
   const out = {}
   for (let i = 0; i < argv.length; i++) {
-    if (argv[i] === '--advisory') out.advisory = true
+    if (argv[i] === '--contract') out.contract = true
+    else if (argv[i] === '--full') out.full = true
+    else if (argv[i] === '--advisory') out.advisory = true
     else if (argv[i] === '--only') out.only = argv[++i].split(',').map((s) => s.trim())
     else if (argv[i].startsWith('--only=')) out.only = argv[i].slice(7).split(',').map((s) => s.trim())
   }
+  const modes = ['contract', 'full', 'advisory'].filter((k) => out[k])
+  if (modes.length > 1) throw new Error(`--contract / --full / --advisory 只能选一个，收到：${modes.join(' / ')}`)
   return out
 }
 
@@ -84,9 +78,65 @@ function tscStep() {
   }
 }
 
+/**
+ * 走外部命令（python 等）跑一步检查。UTF-8 环境变量显式传下去，
+ * 否则 Windows 默认 GBK 会让中文输出乱码、Python 3.7+ 读写文件也可能出错。
+ */
+function cmdStep(name, cmd, args = []) {
+  return {
+    name,
+    run: () => {
+      const env = { ...process.env, PYTHONIOENCODING: 'utf-8', PYTHONUTF8: '1' }
+      const r = spawnSync(cmd, args, { cwd: ROOT, stdio: 'inherit', windowsHide: true, env })
+      if (r.error?.code === 'ENOENT') {
+        console.error(`  ! 未找到 ${cmd}，跳过该步（用例表导出需要 Python 3 + openpyxl）`)
+        return 0
+      }
+      if (r.status === null) {
+        throw new Error(`无法启动 ${cmd}（${r.error?.code || 'UNKNOWN'}）——属于运行环境限制，不是该步检查未通过`)
+      }
+      return r.status
+    }
+  }
+}
+
+/**
+ * 用例表一致性：docs/测试用例表-<版本>-*.xlsx 必须与 docs/case-registry.json 逐条对齐。
+ * 新增用例后忘了重新导出表格，这条会红——这正是它存在的理由。
+ * 仓库里还没导出过表格时（首次 clone、只跑契约）不算失败。
+ */
+function caseTableStep() {
+  return {
+    name: 'case-table',
+    run: () => {
+      const docs = path.join(ROOT, 'docs')
+      const tables = fs.existsSync(docs) ? fs.readdirSync(docs).filter((f) => /^测试用例表-.+\.xlsx$/.test(f)) : []
+      if (!tables.length) {
+        console.error('  ! docs/ 下没有用例表，跳过（python scripts/case-table/build_xlsx.py 可生成）')
+        return 0
+      }
+      const python = process.env.PYTHON_BIN || (process.platform === 'win32' ? 'python' : 'python3')
+      return cmdStep('case-table', python, ['scripts/case-table/check_xlsx.py']).run()
+    }
+  }
+}
+
 function main() {
-  const args = parseArgs(process.argv.slice(2))
-  const steps = [
+  let args
+  try {
+    args = parseArgs(process.argv.slice(2))
+  } catch (e) {
+    console.error(`qa:check 参数错误：${e.message}`)
+    return 2
+  }
+
+  const maintainability = {
+    name: 'maintainability',
+    advisory: true,
+    ...nodeStep('maintainability', 'scripts/audit-maintainability.mjs', ['--json'])
+  }
+
+  const contractSteps = [
     { name: 'ledger', ...nodeStep('ledger', 'scripts/validate-ledger.mjs') },
     // 登记表的 result/execution 只允许由 sync-registry 回填，手工写入的中文状态会让
     // 登记表与批次结果漂移（M-02）。这里做「取值域」这一件事，不涉及内容判断。
@@ -96,21 +146,32 @@ function main() {
     // 这条护栏此前只写在 src/fixtures/api.ts 的注释里，没有任何检查真正执行它，
     // 导致 7 个 spec（占 58/174 条用例）长期无结构化证据。
     { name: 'spec-entry', ...nodeStep('spec-entry', 'scripts/check-spec-entry.mjs') },
+    // 用例表是交付物，但它由登记表生成。不把这一步串进来，新增用例后就有「登记表有、表格没有」的窗口。
+    caseTableStep(),
     { name: 'gate-unit', ...nodeStep('gate-unit', 'scripts/gate-unit.mjs') },
     { name: 'evidence-unit', ...nodeStep('evidence-unit', 'scripts/evidence-unit.mjs') },
-    tscStep(),
-    {
-      name: 'maintainability',
-      advisory: true,
-      ...nodeStep('maintainability', 'scripts/audit-maintainability.mjs', ['--json'])
-    }
+    // 端到端链路的状态机/审批哈希是纯函数，单独单测，避免流程改造把「审批绑错计划」这类问题带进发布
+    { name: 'flow-unit', ...nodeStep('flow-unit', 'scripts/flow-unit.mjs') },
+    tscStep()
   ]
 
-  const selected = args.only ? steps.filter((s) => args.only.includes(s.name)) : steps
+  const allSteps = [...contractSteps, maintainability]
+  const selected = args.only
+    ? allSteps.filter((s) => args.only.includes(s.name))
+    : args.advisory
+      ? [maintainability]
+      : args.full
+        ? allSteps
+        : contractSteps
+  const mode = args.only ? 'only' : args.advisory ? 'advisory' : args.full ? 'full' : 'contract'
   const results = []
   const t0 = Date.now()
 
-  console.log(`qa:check —— 静态质量链（${selected.length} 步）`)
+  console.log(`qa:check —— 静态质量链（${mode}，${selected.length} 步）`)
+  if (!selected.length) {
+    console.error('qa:check 没有匹配到任何步骤：请检查 --only 的名称')
+    return 2
+  }
   for (const step of selected) {
     const label = step.name.padEnd(16)
     process.stdout.write(`\n▶ ${label}`)
@@ -123,7 +184,7 @@ function main() {
       code = 1
     }
     const ms = Date.now() - started
-    const advisory = step.advisory || (step.name === 'maintainability' && args.advisory)
+    const advisory = Boolean(step.advisory)
     const ok = code === 0
     results.push({ name: step.name, ok, code, ms, advisory })
     process.stdout.write(`  ${ok ? '✓ 通过' : advisory ? '! 提示（不阻断）' : '✗ 失败'}  ${ms}ms\n`)

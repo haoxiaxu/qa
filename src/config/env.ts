@@ -97,25 +97,6 @@ export function flagEnv(name: string): boolean {
   return v === '1' || v === 'true'
 }
 
-/**
- * 启动自检：把所有必填项一次性核对完，缺失项合并成一条错误。
- *
- * 为什么不逐个 requiredEnv：逐个抛错时，用户改一个再跑一次、再发现下一个，
- * 五轮才配好；一次性列全可以一轮改完。
- *
- * @param spec  变量名 → 说明（说明会出现在错误里，告诉用户这项是干什么用的）
- * @param opts.require  额外强制必填的变量（例如 AUTO_LOGIN=1 时才需要 REDIS_*）
- */
-export function assertRequired(spec: Record<string, string>, opts: { require?: string[] } = {}): void {
-  const missing = [...Object.keys(spec), ...(opts.require || [])].filter((k) => !raw(k))
-  if (!missing.length) return
-  const lines = [...new Set(missing)].map((k) => `  - ${k}${spec[k] ? `：${spec[k]}` : ''}`)
-  throw new EnvError(
-    `[环境配置缺失] 以下 ${lines.length} 项未设置：\n${lines.join('\n')}\n` +
-      `  修法：复制 .env.example 为 .env 后逐项填写（${Object.keys(spec).length} 项必填）。`
-  )
-}
-
 /** 告警一次：同一 key 在一个进程内只打印一次 */
 export function warnOnce(key: string, message: string): void {
   if (WARNED.has(key)) return

@@ -32,6 +32,7 @@ const REGISTRY = path.join(ROOT, 'docs', 'case-registry.json')
 
 /** 版本 → 需求正文。新增版本在这里登记，不要只改路径常量。 */
 const REQ_DOC_BY_VERSION = {
+  '1.7': 'scripts/case-table/需求正文-1.7.txt',
   '1.8.0': 'scripts/case-table/需求正文-1.8.0.txt',
   '1.8.1': 'scripts/case-table/需求正文-1.8.1.txt'
 }

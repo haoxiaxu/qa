@@ -41,7 +41,6 @@ export async function gotoApp(page: Page, path: string) {
   if (/promotionManage\/detail/i.test(path)) {
     // 活动详情页锚点未固化：等 DOM 可见即可，具体元素由用例自身断言兜底
     await body.waitFor({ state: 'visible', timeout: 20_000 }).catch(() => {})
-    await page.waitForTimeout(400)
     return
   }
 

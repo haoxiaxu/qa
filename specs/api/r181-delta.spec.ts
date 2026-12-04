@@ -1,4 +1,20 @@
 import { test, expect } from '../../src/fixtures/api'
+import {
+  expectApiOk,
+  expectArray,
+  expectAtLeast,
+  expectAtMost,
+  expectFieldsDefined,
+  expectHasAll,
+  expectIdLike,
+  expectMatch,
+  expectNoDuplicate,
+  expectNonEmpty,
+  expectPositive,
+  expectSameValue,
+  expectTruthy,
+  expectTypeOf
+} from '../../src/capabilities'
 
 /**
  * 1.8.1 增量覆盖（R4）
@@ -28,127 +44,101 @@ const METRIC_KEYS = [
 test.describe('1.8.1 增量覆盖 @api @181 @delta', () => {
   test('DELTA-01 报表契约接口结构与指标字典可读 @P0', async ({ api }) => {
     const resp = await api.get('/api/sys/analytics/reports/definitions')
-    expect(resp.status, '报表契约接口应返回 200').toBe(200)
-    expect(resp.body.code, '业务码应为 0').toBe(0)
+    expectApiOk(resp, '报表契约接口')
 
     const data = resp.body.data || {}
-    for (const key of [
-      'contract_version',
-      'timezone',
-      'implementation_status',
-      'max_query_days',
-      'core_modules',
-      'origin_groups',
-      'metrics'
-    ]) {
-      expect(data[key], `报表契约缺少 ${key}`).toBeDefined()
-    }
+    expectFieldsDefined(
+      data,
+      ['contract_version', 'timezone', 'implementation_status', 'max_query_days', 'core_modules', 'origin_groups', 'metrics'],
+      '报表契约'
+    )
 
-    expect(data.timezone, '时区应为 Asia/Shanghai').toBe('Asia/Shanghai')
-    expect(data.contract_version, '契约版本应为 analytics-metrics-v*').toMatch(/^analytics-metrics-v\d/)
-    expect(Number(data.max_query_days), '最大查询跨度应为正数').toBeGreaterThan(0)
+    expectSameValue(data.timezone, 'Asia/Shanghai', '契约 timezone', '需求约定时区')
+    expectMatch(data.contract_version, /^analytics-metrics-v\d/, '契约版本')
+    expectPositive(Number(data.max_query_days), '最大查询跨度')
 
-    const modules: string[] = data.core_modules || []
-    for (const m of ['home', 'ai', 'special_area', 'market', 'promotion']) {
-      expect(modules, `core_modules 缺少 ${m}`).toContain(m)
-    }
-    const origins: string[] = data.origin_groups || []
-    for (const o of ['market', 'promotion', 'ai']) {
-      expect(origins, `origin_groups 缺少 ${o}`).toContain(o)
-    }
+    const modules = expectArray(data.core_modules, 'core_modules')
+    expectHasAll(modules as string[], ['home', 'ai', 'special_area', 'market', 'promotion'], 'core_modules')
+    const origins = expectArray(data.origin_groups, 'origin_groups')
+    expectHasAll(origins as string[], ['market', 'promotion', 'ai'], 'origin_groups')
 
-    const metrics = data.metrics
-    expect(Array.isArray(metrics), 'metrics 应为数组').toBe(true)
-    expect(metrics.length, '指标条数应覆盖 1.8.1 全部 KPI').toBeGreaterThanOrEqual(20)
+    const metrics = expectArray(data.metrics, 'metrics')
+    expectAtLeast(metrics.length, 20, '指标条数（应覆盖 1.8.1 全部 KPI）')
   })
 
   test('DELTA-02 每条指标可追溯到事实表且编号唯一 @P1', async ({ api }) => {
     const resp = await api.get('/api/sys/analytics/reports/definitions')
     const metrics: Array<Record<string, any>> = resp.body.data?.metrics || []
+    expectNoDuplicate(metrics.map((m) => m.id), '指标编号')
 
-    const ids = new Set<string>()
     for (const m of metrics) {
-      for (const key of METRIC_KEYS) {
-        expect(m[key], `指标 ${m.id || '?'} 缺少 ${key}`).toBeDefined()
-      }
-      expect(m.id, '指标编号应形如 KPI-01 / INDEX12').toMatch(/^(KPI-\d{2}|INDEX\d+)$/)
-      expect(ids.has(m.id), `指标编号重复：${m.id}`).toBe(false)
-      ids.add(m.id)
-
-      const sources: string[] = m.fact_sources || []
-      expect(sources.length, `指标 ${m.id} 未声明事实来源`).toBeGreaterThan(0)
+      expectFieldsDefined(m, METRIC_KEYS, `指标 ${m.id || '?'}`)
+      expectMatch(m.id, /^(KPI-\d{2}|INDEX\d+)$/, '指标编号')
+      const sources = expectArray(m.fact_sources, `指标 ${m.id} 的 fact_sources`)
+      expectPositive(sources.length, `指标 ${m.id} 事实来源数`)
       for (const s of sources) {
         // 事实来源允许 analytics_* 采集事实，也允许 activity_comment / sys_outcome 这类业务真值表
-        expect(s, `指标 ${m.id} 的事实来源 ${s} 不是合法表标识符`).toMatch(/^[a-z_][a-z0-9_]*$/)
+        expectMatch(s, /^[a-z_][a-z0-9_]*$/, `指标 ${m.id} 的事实来源 ${s}`)
       }
     }
 
     // 全部指标合起来必须真的指到两张核心采集事实表，否则「可追溯」只是字面声明
     const allSources = new Set(metrics.flatMap((m) => m.fact_sources || []))
-    for (const s of ['analytics_page_visit', 'analytics_user_event']) {
-      expect([...allSources], `指标字典未引用 ${s}`).toContain(s)
-    }
+    expectHasAll([...allSources], ['analytics_page_visit', 'analytics_user_event'], '指标字典事实来源')
   })
 
   test('DELTA-03 交付状态与覆盖接口结构可用 @P1', async ({ api }) => {
     const delivery = await api.get('/api/sys/analytics/reports/delivery')
-    expect(delivery.status, 'delivery 接口应返回 200').toBe(200)
-    expect(delivery.body.code, 'delivery 业务码应为 0').toBe(0)
+    expectApiOk(delivery, 'delivery 接口')
     const d = delivery.body.data || {}
-    expect(typeof d.mode, 'delivery.mode 应为字符串').toBe('string')
-    expect(d.mode.length, 'delivery.mode 不应为空').toBeGreaterThan(0)
+    expectTypeOf(d.mode, 'string', 'delivery.mode')
+    expectNonEmpty(d.mode, 'delivery.mode')
     // pending 可以是待投递条数（number）或待投递清单（array），两种形态都合法
-    expect(
+    expectTruthy(
       Array.isArray(d.pending) || Number.isInteger(d.pending),
       `delivery.pending 应为数组或整数，实际：${JSON.stringify(d.pending)}`
-    ).toBe(true)
+    )
 
     const coverage = await api.get('/api/sys/analytics/reports/coverage')
-    expect(coverage.status, 'coverage 接口应返回 200').toBe(200)
-    expect(coverage.body.code, 'coverage 业务码应为 0').toBe(0)
-    expect(Array.isArray(coverage.body.data), 'coverage.data 应为数组').toBe(true)
+    expectApiOk(coverage, 'coverage 接口')
+    expectArray(coverage.body.data, 'coverage.data')
   })
 
   test('DELTA-04 推荐型提问返回富化卡片结构 @P0', async ({ api }) => {
     const run = await api.run(RECOMMEND_TEXT)
-    expect(run.status, '推荐提问应完成').toBe('COMPLETED')
+    expectSameValue(run.status, 'COMPLETED', '能力运行状态', '需求约定完成态')
 
     const block = run.blocks.find((b) => b.kind === 'outcome_cards')
+    // 保持硬断言：block 是后续 data 读取的前置，缺失时继续执行只会抛 TypeError 掩盖真实原因
     expect(
       block,
       `未下发 outcome_cards，实际 blocks：${run.blocks.map((b) => b.kind).join(',')}`
     ).toBeTruthy()
 
     const data = block!.data || {}
-    for (const key of ['cards', 'total', 'returnedCards', 'cardLimit', 'pageSize', 'sortRule', 'querySemantics']) {
-      expect(data[key], `outcome_cards 缺少 ${key}`).toBeDefined()
-    }
-    expect(data.total, 'total 应大于 0').toBeGreaterThan(0)
-    expect(data.cardLimit, 'cardLimit 应为正数').toBeGreaterThan(0)
-    expect(data.pageSize, 'pageSize 应为正数').toBeGreaterThan(0)
+    expectFieldsDefined(
+      data,
+      ['cards', 'total', 'returnedCards', 'cardLimit', 'pageSize', 'sortRule', 'querySemantics'],
+      'outcome_cards'
+    )
+    expectPositive(data.total, 'total')
+    expectPositive(data.cardLimit, 'cardLimit')
+    expectPositive(data.pageSize, 'pageSize')
 
-    const cards: Array<Record<string, any>> = data.cards || []
-    expect(cards.length, '卡片数应大于 0').toBeGreaterThan(0)
-    expect(data.returnedCards, 'returnedCards 应等于实际卡片数').toBe(cards.length)
-    expect(cards.length, '卡片数不应超过 cardLimit').toBeLessThanOrEqual(Number(data.cardLimit))
+    const cards = expectArray(data.cards, 'outcome_cards.cards')
+    expectPositive(cards.length, '卡片数')
+    expectSameValue(data.returnedCards, cards.length, 'returnedCards', '实际卡片数')
+    expectAtMost(cards.length, Number(data.cardLimit), '卡片数（不得超 cardLimit）')
 
     for (const card of cards) {
-      for (const key of [
-        'outcomeId',
-        'outcomeName',
-        'introduction',
-        'coverUrl',
-        'belongCompanyName',
-        'marketTags',
-        'score',
-        'collectionCount',
-        'isSelection'
-      ]) {
-        expect(card[key], `卡片 ${card.outcomeId || '?'} 缺少 ${key}`).toBeDefined()
-      }
-      expect(String(card.outcomeId), '卡片 outcomeId 应为数字串').toMatch(/^\d+$/)
-      expect(String(card.outcomeName || '').length, '卡片成果名不应为空').toBeGreaterThan(0)
-      expect(String(card.coverUrl || ''), '卡片封面应为可访问 URL').toMatch(/^https?:\/\//)
+      expectFieldsDefined(
+        card,
+        ['outcomeId', 'outcomeName', 'introduction', 'coverUrl', 'belongCompanyName', 'marketTags', 'score', 'collectionCount', 'isSelection'],
+        `卡片 ${card.outcomeId || '?'}`
+      )
+      expectIdLike(card.outcomeId, '卡片 outcomeId')
+      expectNonEmpty(card.outcomeName, '卡片 outcomeName')
+      expectMatch(card.coverUrl, /^https?:\/\//, '卡片 coverUrl')
     }
   })
 
@@ -161,9 +151,9 @@ test.describe('1.8.1 增量覆盖 @api @181 @delta', () => {
         WHERE entered_at >= DATE_SUB(NOW(), INTERVAL 7 DAY)`
     )
     const v = visits[0]
-    expect(Number(v.total), '近 7 天应存在页面访问事实').toBeGreaterThan(0)
-    expect(Number(v.detail), '近 7 天应存在成果详情访问事实').toBeGreaterThan(0)
-    expect(Number(v.detail_with_biz), '成果详情访问须携带 biz_id').toBe(Number(v.detail))
+    expectPositive(Number(v.total), '近 7 天页面访问数')
+    expectPositive(Number(v.detail), '近 7 天成果详情访问数')
+    expectSameValue(Number(v.detail_with_biz), Number(v.detail), '带 biz_id 的详情访问', '详情访问总数')
 
     const events = await db.query<{ total: number; kinds: number }>(
       `SELECT COUNT(*) AS total, COUNT(DISTINCT event_name) AS kinds
@@ -171,7 +161,7 @@ test.describe('1.8.1 增量覆盖 @api @181 @delta', () => {
         WHERE event_time >= (UNIX_TIMESTAMP(NOW()) - 7 * 24 * 3600) * 1000`
     )
     const e = events[0]
-    expect(Number(e.total), '近 7 天应存在用户行为事件').toBeGreaterThan(0)
-    expect(Number(e.kinds), '事件种类不应单一').toBeGreaterThan(3)
+    expectPositive(Number(e.total), '近 7 天用户事件数')
+    expectAtLeast(Number(e.kinds), 4, '事件种类数（要求 >3）')
   })
 })

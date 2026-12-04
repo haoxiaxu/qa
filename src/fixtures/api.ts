@@ -1,6 +1,6 @@
 import { test as base, expect, request, APIRequestContext } from '@playwright/test'
 import { KecApiClient } from '../clients/api-client'
-import type { ApiRole } from '../clients/api-client'
+import type { ApiRole, ApiTraceEntry } from '../clients/api-client'
 import { roleToken, resolveRoleToken, hasRole } from './roles'
 import { test as evidenceTest } from './evidence-auto'
 import { baseURL } from '../config/env'
@@ -14,14 +14,14 @@ export { KecApiClient, KecApiClient as AgentApi } from '../clients/api-client'
  * 与 playwright.config.ts、auto-login.ts 各写一份，换环境时三处都要改且漏改不报错。
  * 现在缺 BASE_URL 会抛 EnvError，错误信息给出 .env 的修法。
  */
-async function createApi(role: ApiRole): Promise<{ ctx: APIRequestContext; api: KecApiClient }> {
+async function createApi(role: ApiRole, trace?: ApiTraceEntry[]): Promise<{ ctx: APIRequestContext; api: KecApiClient }> {
   const token = await resolveRoleToken(role)
   const ctx = await request.newContext({
     baseURL: baseURL(),
     extraHTTPHeaders: token ? { token } : {},
     ignoreHTTPSErrors: true
   })
-  return { ctx, api: new KecApiClient(ctx, role) }
+  return { ctx, api: new KecApiClient(ctx, role, trace) }
 }
 
 export interface DbClient {
@@ -52,8 +52,8 @@ type Fixtures = {
  * 历史：曾有 7 个 spec（占 58/174 条用例）长期绕过本入口，而当时没有任何检查能发现。
  */
 const test = evidenceTest.extend<Fixtures>({
-  adminApi: async ({}, use) => {
-    const { ctx, api } = await createApi('admin')
+  adminApi: async ({ apiTrace }, use) => {
+    const { ctx, api } = await createApi('admin', apiTrace)
     await use(api)
     await ctx.dispose()
   },
@@ -63,16 +63,16 @@ const test = evidenceTest.extend<Fixtures>({
     await use(adminApi)
   },
 
-  providerApi: async ({}, use, testInfo) => {
+  providerApi: async ({ apiTrace }, use, testInfo) => {
     testInfo.skip(!hasRole('provider'), '缺少成果提供方账号 token（PROVIDER_TOKEN），本条不判通过')
-    const { ctx, api } = await createApi('provider')
+    const { ctx, api } = await createApi('provider', apiTrace)
     await use(api)
     await ctx.dispose()
   },
 
-  viewerApi: async ({}, use, testInfo) => {
+  viewerApi: async ({ apiTrace }, use, testInfo) => {
     testInfo.skip(!hasRole('viewer'), '缺少非成果提供方账号 token（VIEWER_TOKEN），本条不判通过')
-    const { ctx, api } = await createApi('viewer')
+    const { ctx, api } = await createApi('viewer', apiTrace)
     await use(api)
     await ctx.dispose()
   },

@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test'
+import { waitForQuiet, waitUntil } from './wait'
 
 export type TrackedItem = {
   kind: 'event' | 'page-view'
@@ -76,13 +77,43 @@ export class Track {
     )
   }
 
+  /**
+   * 等同一 pageViewId 的停留时长补发。
+   *
+   * 原实现是 `await page.waitForTimeout(3000)` 后再过滤 durationMs>0，
+   * 慢机器上 3s 不够、快机器上白等 3s；改成等「补发真的出现」。
+   */
+  async waitForPageViewClose(pageViewId: string, timeout = 8000): Promise<TrackedItem> {
+    return this.poll(
+      () =>
+        this.pageViews().find(
+          (v) => v.payload.pageViewId === pageViewId && Number(v.payload.durationMs) > 0
+        ),
+      `页面 ${pageViewId} 的停留时长补发`,
+      timeout
+    )
+  }
+
+  /**
+   * 等事件流「这一波报完」：连续 quietMs 没有新增才返回。
+   *
+   * 用于「重试不得重复上报」这类断言：只等数量 > 0 会漏掉稍后到达的重复事件。
+   */
+  async waitForEventQuiet(quietMs = 800, timeout = 8000): Promise<number> {
+    return waitForQuiet(() => this.events().length, {
+      label: '埋点事件流稳定',
+      quietMs,
+      timeout,
+      describe: () => this.summary()
+    })
+  }
+
   private async poll<T>(pick: () => T | undefined, label: string, timeout: number): Promise<T> {
-    const started = Date.now()
-    while (Date.now() - started < timeout) {
-      const hit = pick()
-      if (hit) return hit
-      await this.page.waitForTimeout(120)
-    }
-    throw new Error(`未捕获到${label}；已捕获：${this.summary()}`)
+    // waitUntil 只在探测结果为真时返回，因此这里的 undefined 已被排除
+    return (await waitUntil(() => pick(), {
+      label,
+      timeout,
+      describe: () => `已捕获 ${this.summary()}`
+    })) as T
   }
 }

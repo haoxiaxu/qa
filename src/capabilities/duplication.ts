@@ -32,8 +32,6 @@ export const DUPLICATION_FORMATS = [
   }
 ] as const
 
-export type DuplicationFormat = (typeof DUPLICATION_FORMATS)[number]['format']
-
 /** 取查重报告块；没有就带着上下文失败，而不是返回 undefined 让下游炸在别处 */
 export function duplicationBlock(run: RunResult): MessageBlock {
   expect(['COMPLETED', 'PARTIAL'], `run 状态(错误码: ${run.errorCode || '-'})`).toContain(run.status)

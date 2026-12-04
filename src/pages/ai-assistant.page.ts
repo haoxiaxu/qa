@@ -89,7 +89,13 @@ export class AiAssistantPage extends BasePage {
     await expect(this.resultArea.first(), `提问「${text}」后 ${timeoutMs / 1000}s 内未渲染结果区`).toBeVisible({
       timeout: timeoutMs
     })
-    await this.page.waitForTimeout(600)
+    // 结果区可见不代表正文已流出：等到它真的有内容，替代固定 600ms
+    await expect
+      .poll(async () => (await this.resultArea.first().innerText().catch(() => '')).trim().length, {
+        message: `提问「${text}」后结果区可见，但 15s 内仍无正文`,
+        timeout: 15_000
+      })
+      .toBeGreaterThan(0)
   }
 
   /** 结果区标题栏的能力标签（第一个 / 最后一个） */
@@ -124,7 +130,7 @@ export class AiAssistantPage extends BasePage {
       .locator('.user-message__bubble')
       .hover({ force: true, timeout: 10_000 })
       .catch(() => {})
-    await this.page.waitForTimeout(800)
+    // 操作区的出现由调用方断言（带 10s 超时）；这里不再固定等 800ms
   }
 
   get userMessageActions(): Locator {
@@ -230,6 +236,222 @@ export class AiAssistantPage extends BasePage {
    */
   cardField(card: Locator, field: OutcomeCardField): Locator {
     return card.locator(OUTCOME_CARD_FIELDS[field])
+  }
+
+  /* ------------------------------------------------------------------ *
+   * 1.7 增量：历史对话操作、图像生成、查重引导。
+   * 选择器依据 1.8.1 前端源码（views/aiassitant/components/slider、
+   * imageSession、checkDuplipeSession），类名集中在这里。
+   * ------------------------------------------------------------------ */
+
+  get historySidebar(): Locator {
+    return this.page.locator('.sidebar')
+  }
+
+  get historyItems(): Locator {
+    return this.page.locator('.sidebar .itemclass')
+  }
+
+  get historyExportButton(): Locator {
+    return this.page.locator('.sidebar .export-btn')
+  }
+
+  get historySearchButton(): Locator {
+    return this.page.locator('.sidebar .icon-btn[title="搜索对话"]')
+  }
+
+  get conversationMenu(): Locator {
+    return this.page.locator('.conversation-menu')
+  }
+
+  menuEntry(text: string | RegExp): Locator {
+    return this.conversationMenu.locator('.menu-item-content').filter({ hasText: text }).first()
+  }
+
+  /** 打开第 index 条历史对话的「更多」菜单（必须先 hover 才出现入口） */
+  async openHistoryMenu(index = 0): Promise<void> {
+    const item = this.historyItems.nth(index)
+    await expect(item, `历史对话不足 ${index + 1} 条`).toBeVisible()
+    await item.hover()
+    await item.locator('.icon3').click()
+    await expect(this.conversationMenu).toBeVisible()
+  }
+
+  /** 历史对话标题列表（模糊检索断言用） */
+  async historyTitles(): Promise<string[]> {
+    return this.page.locator('.sidebar .itemtitle').allTextContents()
+  }
+
+  /** 历史对话前面的类型图标（智能问数/智能查重/普通对话各不同） */
+  get historyTypeIcons(): Locator {
+    return this.page.locator('.sidebar .itemclass .type-icon')
+  }
+
+  /** 类型图标的 src 集合，用于判断不同对话类型是否真的用了不同图标 */
+  async historyTypeIconSources(): Promise<string[]> {
+    return this.historyTypeIcons.evaluateAll((els) => els.map((el) => el.getAttribute('src') || ''))
+  }
+
+  get renameDialog(): Locator {
+    return this.page.getByRole('dialog').filter({ hasText: '编辑对话名称' })
+  }
+
+  get renameInput(): Locator {
+    return this.page.getByPlaceholder('请输入对话名称')
+  }
+
+  get renameConfirm(): Locator {
+    return this.renameDialog.getByRole('button', { name: /确\s*定/ })
+  }
+
+  get renameCancel(): Locator {
+    return this.renameDialog.getByRole('button', { name: /取\s*消/ })
+  }
+
+  get usageDialog(): Locator {
+    return this.page.getByRole('dialog').filter({ hasText: '使用频次' })
+  }
+
+  get usageBody(): Locator {
+    return this.page.locator('.usage-dialog-body')
+  }
+
+  get searchDialogInput(): Locator {
+    return this.page.getByPlaceholder('搜索对话名称...')
+  }
+
+  /** 切换「固定指标 / 自由提问」查询模式 */
+  async switchQueryMode(name: '固定指标' | '自由提问'): Promise<void> {
+    await this.modeTabs.filter({ hasText: name }).first().click()
+    // 切换后的表单渲染由调用方断言（固定指标/输入区各有自己的可见性断言）
+  }
+
+  async openHistorySearch(): Promise<void> {
+    await this.historySearchButton.click()
+    await expect(this.searchDialogInput).toBeVisible()
+  }
+
+  async searchHistory(keyword: string): Promise<void> {
+    await this.searchDialogInput.fill(keyword)
+    await this.searchDialogInput.press('Enter')
+    await this.page.waitForTimeout(800)
+  }
+
+  /** 侧栏「开启新对话」：能力入口只在首页新会话里出现 */
+  get newChatEntry(): Locator {
+    return this.page.locator('.sidebar .icon1')
+  }
+
+  async startNewChat(): Promise<void> {
+    await this.newChatEntry.click()
+    await expect(this.modeButtons.first()).toBeVisible({ timeout: 15_000 })
+  }
+
+  /** 输入区上方的能力入口：1.8.1 是欢迎页气泡（welcome__bubble），旧版是 mode-btn */
+  get modeButtons(): Locator {
+    return this.page.locator('.welcome__bubble, .mode-btn')
+  }
+
+  async openMode(name: '成果查重' | '智能数据分析' | '图像生成'): Promise<void> {
+    // 欢迎页气泡带持续浮动动画，普通 click 会一直等 stability；dispatchEvent 直接触发 Vue @click
+    await this.modeButtons.filter({ hasText: name }).first().dispatchEvent('click')
+  }
+
+  /** 首页点「图像生成」能力入口，进入图像生成智能体 */
+  async openImageSession(): Promise<void> {
+    await this.startNewChat()
+    await this.openMode('图像生成')
+    await expect(this.imageSession, '未进入图像生成智能体会话').toBeVisible({ timeout: 20_000 })
+  }
+
+  get imageSession(): Locator {
+    // 1.8.1 统一会话用 entry-composer.is-image；保留 1.7 老组件的容器选择器做兼容
+    return this.page.locator('.entry-composer.is-image, .image-session-container')
+  }
+
+  /** 图像参数区的三个字段标题：图片类型 / 风格 / 比例（1.8.1 统一会话） */
+  get imageParamLabels(): Locator {
+    return this.page.locator('.entry-image-params label span')
+  }
+
+  get imagePrompt(): Locator {
+    return this.page.locator('.entry-composer.is-image textarea')
+  }
+
+  /** 参考图上传入口（+ 号；图片模式 accept 为 png/jpg/jpeg，tip 标注最大 5MB） */
+  get imageReferenceUpload(): Locator {
+    return this.page.locator('.entry-composer.is-image .entry-composer__plus')
+  }
+
+  get imageReferenceFileInput(): Locator {
+    return this.page.locator('.entry-composer.is-image .entry-composer__file-input')
+  }
+
+  async uploadReferenceImage(buffer: Buffer): Promise<void> {
+    await this.imageReferenceFileInput.setInputFiles({
+      name: 'r170-reference.png',
+      mimeType: 'image/png',
+      buffer
+    })
+  }
+
+  get imageFileName(): Locator {
+    return this.page.locator('.entry-composer__file-name')
+  }
+
+  get imageGenerateButton(): Locator {
+    return this.page.locator('.entry-composer.is-image .entry-composer__send')
+  }
+
+  get imageResults(): Locator {
+    return this.page.locator('.image-gallery')
+  }
+
+  get imageGalleryCards(): Locator {
+    return this.page.locator('.image-gallery__card')
+  }
+
+  get imageViewButtons(): Locator {
+    return this.page.locator('.image-gallery__actions button').filter({ hasText: '查看' })
+  }
+
+  get imageViewer(): Locator {
+    return this.page.locator('.el-image-viewer__wrapper')
+  }
+
+  get imageDownloadButton(): Locator {
+    return this.page.locator('.image-gallery__actions button').filter({ hasText: '下载' })
+  }
+
+  /** 查重智能体的顶部操作指引（立即输入 / 上传文件） */
+  async openDuplicationSession(): Promise<void> {
+    await this.startNewChat()
+    await this.openMode('成果查重')
+    // 原实现等 1s 后由调用方截图/断言；这里直接等指引区出现，避免截到未渲染的页面
+    await expect(this.guideInputButton.first(), '未进入成果查重会话（顶部指引未出现）').toBeVisible({
+      timeout: 15_000
+    })
+  }
+
+  get guideInputButton(): Locator {
+    return this.page.getByRole('button', { name: /立即输入/ })
+  }
+
+  get guideUploadButton(): Locator {
+    return this.page.getByRole('button', { name: /上传文件/ })
+  }
+
+  get composerContainer(): Locator {
+    return this.page.locator('.inputcontainer')
+  }
+
+  /** 输入框附件按钮高亮态 */
+  get uploadButton(): Locator {
+    return this.page.locator('.upload-btn')
+  }
+
+  get toast(): Locator {
+    return this.page.locator('.el-message').last()
   }
 }
 

@@ -26,7 +26,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const SPECS = path.join(ROOT, 'specs')
 
 /** 允许提供测试入口的模块（相对 specs 的路径写法不强求，按模块名判定） */
-const ALLOWED_TEST_SOURCES = [/src\/fixtures\/(?:api|evidence-auto)$/]
+const ALLOWED_TEST_SOURCES = [/src\/fixtures\/(?:api|ui|evidence-auto)$/]
 
 /** spec 里不允许直接出现的页面定位器调用（POM 分层约束） */
 const BARE_LOCATOR_RE = /\.(?:locator|getByRole|getByText|getByTestId|getByPlaceholder|getByLabel)\s*\(/g

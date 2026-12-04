@@ -1,18 +1,42 @@
-import { test, expect } from '@playwright/test'
+import { test, expect } from '../../src/fixtures/ui'
 import fs from 'node:fs'
 import path from 'node:path'
 import { useLoggedInPage } from '../../src/fixtures/session'
 import { Track } from '../../src/fixtures/analytics'
 import { blocked, requireWritePermission } from '../../src/fixtures/status'
 import { AiAssistantPage, MarketPage } from '../../src/pages'
+import { optionalEnv } from '../../src/config/env'
+import {
+  expectAtLeast,
+  expectIdLike,
+  expectNoDuplicate,
+  expectPositive,
+  expectPresent,
+  expectSameValue,
+  expectTruthy
+} from '../../src/capabilities'
 
 /**
  * AI 助手埋点 + 事件字典一致性 + 上报可靠性
- * 文档事件名取自 1.8.1 3.7；代码事件名取自 frontend/src/utils/analytics/actionTypes.ts
+ * 文档事件名取自 1.8.1 3.7；代码事件名取自前端 src/utils/analytics/actionTypes.ts
+ *
+ * 换设备说明（2026-12-03）：原先这里写死 `D:/KEC1.8.2/1.8.1/fronted/src`，
+ * 换一台没有这份前端源码的机器，CF-01/02/03 会以 ENOENT 失败，看起来像产品缺陷。
+ * 现在改为读 `FRONTEND_SRC`（前端 src 目录）；未配置时按 envBlocked 挂起并说明原因。
  */
-const ACTION_TYPES = 'D:/KEC1.8.2/1.8.1/fronted/src/utils/analytics/actionTypes.ts'
-const ANALYTICS_DIR = 'D:/KEC1.8.2/1.8.1/fronted/src/utils/analytics'
-const SRC_DIR = 'D:/KEC1.8.2/1.8.1/fronted/src'
+const FRONTEND_SRC = optionalEnv('FRONTEND_SRC')
+const ACTION_TYPES = FRONTEND_SRC ? path.join(FRONTEND_SRC, 'utils/analytics/actionTypes.ts') : ''
+const SRC_DIR = FRONTEND_SRC || ''
+
+/** 静态扫描类用例的前置：前端源码必须可达，否则挂起而不是报错 */
+function requireFrontendSrc(): void {
+  if (!FRONTEND_SRC || !fs.existsSync(ACTION_TYPES)) {
+    blocked.envBlocked(
+      `未配置 FRONTEND_SRC 或指向无效目录：CF 用例需要读取前端 src 下 utils/analytics/actionTypes.ts。` +
+        `当前 FRONTEND_SRC=${FRONTEND_SRC || '(空)'}；在 .env 指向本地 frontend/src 即可启用本组用例。`
+    )
+  }
+}
 
 /** 文档 3.7 中与三页面相关的触发时机（事件名） */
 const DOC_EVENTS = [
@@ -68,7 +92,7 @@ test.describe('AI 助手埋点 @track @181', () => {
     await ai.ask('埋点自动化验证提问')
 
     const ev = await track.waitForEvent('ai_ask_click', 15000)
-    expect(ev.payload.properties.question_length).toBeGreaterThan(0)
+    expectPositive(ev.payload.properties.question_length, 'question_length')
   })
 
   test('AIQ-02 点击 AI 推荐卡片上报 ai_rec_click @P1', async ({ page }) => {
@@ -82,7 +106,7 @@ test.describe('AI 助手埋点 @track @181', () => {
 
     await card.click()
     const ev = await track.waitForEvent('ai_rec_click', 15000)
-    expect(ev.payload.properties.outcome_id, '应带推荐成果ID').toMatch(/^\d+$/)
+    expectIdLike(ev.payload.properties.outcome_id, 'outcome_id')
   })
 
   test('AIQ-03 AI助手页上报 page-view @P2', async ({ page }) => {
@@ -90,15 +114,16 @@ test.describe('AI 助手埋点 @track @181', () => {
     await new AiAssistantPage(page).goto()
 
     const pv = await track.waitForPageViewMatch(/ai/i)
-    expect(pv.payload.extraInfo.session_id).toBeTruthy()
-    expect(pv.payload.extraInfo.page_path).toBe('/aiassitant')
+    expectPresent(pv.payload.extraInfo.session_id, 'session_id')
+    expectSameValue(pv.payload.extraInfo.page_path, '/aiassitant', '埋点 page_path', 'AI 助手约定路径')
   })
 })
 
 test.describe('事件字典一致性 @static @181', () => {
   test('CF-01 文档事件名在代码中是否存在（差异清单） @P0', async () => {
+    requireFrontendSrc()
     const code = codeEvents()
-    expect(code.length, '未能解析到代码事件清单').toBeGreaterThan(20)
+    expectAtLeast(code.length, 20, '代码事件数')
 
     const docSet = new Set(DOC_EVENTS)
     const codeSet = new Set(code)
@@ -132,11 +157,12 @@ test.describe('事件字典一致性 @static @181', () => {
 
     // 关键事件必须存在，其余差异由 annotation 记录待业务确认
     for (const required of ['card_click', 'market_filter', 'market_sort', 'detail_section_click', 'view_contact']) {
-      expect(codeSet.has(required), `代码缺少关键事件 ${required}`).toBeTruthy()
+      expectTruthy(codeSet.has(required), `代码缺少关键事件 ${required}`)
     }
   })
 
   test('CF-02 代码事件是否都有调用点（无死定义） @P1', async () => {
+    requireFrontendSrc()
     const code = codeEvents()
     // 调用点分布在 views/ 等目录，必须全量扫描 src，仅扫 analytics 会得出「全部无调用」的假结论
     const files = (fs.readdirSync(SRC_DIR, { recursive: true }) as string[])
@@ -166,10 +192,11 @@ test.describe('事件字典一致性 @static @181', () => {
       description: `${unreferenced.length} 个：${unreferenced.join(', ') || '无'}（扫描 ${files.length} 个源文件）`
     })
     console.log(`扫描 ${files.length} 个源文件；已定义但无调用点：`, unreferenced.join(', ') || '无')
-    expect(Object.keys(references).length).toBeGreaterThan(20)
+    expectAtLeast(Object.keys(references).length, 20, '事件数')
   })
 
   test('CF-03 事件命名漂移清单（_click/_action 后缀） @P2', async () => {
+    requireFrontendSrc()
     const code = codeEvents()
     const suffixed = code.filter((n) => /_click$|_action$/.test(n))
     const docHasSuffix = DOC_EVENTS.filter((n) => /_click$|_action$/.test(n))
@@ -178,7 +205,7 @@ test.describe('事件字典一致性 @static @181', () => {
       type: '命名漂移',
       description: `代码中带后缀 ${suffixed.length} 个，文档中带后缀 ${docHasSuffix.length} 个`
     })
-    expect(suffixed.length).toBeGreaterThan(0)
+    expectPositive(suffixed.length, '带后缀事件数')
   })
 })
 
@@ -188,10 +215,11 @@ test.describe('上报可靠性 @track @181', () => {
     const market = new MarketPage(page)
     await market.goto()
     await market.requireFirstCard()
-    await page.waitForTimeout(3000)
+    // 等这一波上报稳定（连续 800ms 无新增），既不等固定 3s，也不会漏掉晚到的重试事件
+    await track.waitForEventQuiet(800, 6000)
 
     const ids = track.events().map((e) => e.payload.event_id)
-    expect(ids.length, '未捕获到事件').toBeGreaterThan(0)
-    expect(new Set(ids).size, '存在重复 event_id').toBe(ids.length)
+    expectPositive(ids.length, 'captured event 数')
+    expectNoDuplicate(ids, 'event_id')
   })
 })

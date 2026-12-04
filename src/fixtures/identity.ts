@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test'
+import { testAccount, userId } from '../config/env'
 
 /**
  * 埋点身份常量 + 兼容入口。
@@ -9,12 +10,15 @@ import type { Page } from '@playwright/test'
  *
  * 埋点口径：analytics 的 readIdentity 要求 sessionStorage 同时存在 token 与 userInfo(id)。
  * 只注入 token 会导致整条埋点链静默不发送，用例会全部误判为「埋点缺失」。
+ *
+ * 取值统一经 src/config/env.ts：原先是裸读 process.env 并各自兜底默认值，
+ * 换环境时若漏配会静默用 admin / '1' 跑出「能过但验错了人」的结果。
  */
-export const USER_ID = process.env.USER_ID || '1'
+export const USER_ID = userId()
 
 export const USER_INFO = {
   id: USER_ID,
-  account: process.env.TEST_ACCOUNT || 'admin',
+  account: testAccount(),
   nickName: '超管123',
   roles: [{ id: '1', roleName: '超级管理员' }],
   whetherAdmin: true

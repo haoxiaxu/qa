@@ -8,10 +8,11 @@
  * 用法：
  *   node scripts/release-gate.mjs                          # 检查最新批次（默认 1.8.1 清单）
  *   node scripts/release-gate.mjs --run 20261127-084217    # 检查指定批次
- *   node scripts/release-gate.mjs --version 1.8.0          # 用 docs/known-*-1.8.0.json
+ *   node scripts/release-gate.mjs --version 1.8.0-r        # 用 docs/known-*-1.8.0-r.json
  *   node scripts/release-gate.mjs --results reports/runs/<id>/results.json
  *
- * 阻断条件（共 19 类，实现见 gate-core.mjs）：
+ * 阻断条件（实现见 gate-core.mjs；具体条数以 `npm run audit:maintainability` 的 M7 统计为准，
+ * 不要在这里写死数字——历史上注释 19 / 文档 22 / 脚本 23 三处对不上）：
  *   集合完整性 / 结果可信度 / 证据完整性 / 失败指纹 / 台账纪律
  */
 import fs from 'node:fs'
@@ -19,6 +20,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { requiredSet } from './lib/required-set.mjs'
 import { evaluateGate } from './lib/gate-core.mjs'
+import { DEFAULT_VERSION, VERSIONS, versionProfile } from '../config/project.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -32,7 +34,11 @@ function parseArgs(argv) {
     else if (key === '--skips') out.skips = argv[++i]
     else if (key === '--version') out.version = argv[++i]
     else if (key.startsWith('--version=')) out.version = key.slice('--version='.length)
+    else if (key === '--scope') out.scope = argv[++i]
+    else if (key.startsWith('--scope=')) out.scope = key.slice('--scope='.length)
     else if (key === '--allow-blocking') out.allowBlocking = argv[++i]
+    else if (key === '--out') out.out = argv[++i]
+    else if (key.startsWith('--out=')) out.out = key.slice('--out='.length)
     else if (key === '--quiet') out.quiet = true
     else if (key === '--help' || key === '-h') out.help = true
     else throw new Error(`未知参数：${key}`)
@@ -99,21 +105,27 @@ function main() {
   if (args.help) {
     console.log(
       '用法: node scripts/release-gate.mjs [--run <RUN_ID>] [--version <x.y.z>] ' +
-        '[--results <results.json>] [--failures <json>] [--skips <json>] [--allow-blocking <IDS>]'
+        '[--scope full|targeted] [--results <results.json>] [--failures <json>] [--skips <json>] [--allow-blocking <IDS>]'
     )
     return 0
   }
 
   const runId = args.run || ''
-  const suffix = args.version ? `-${args.version}` : ''
-  const failuresPath = path.resolve(ROOT, args.failures || `docs/known-failures${suffix}.json`)
-  const skipsPath = path.resolve(ROOT, args.skips || `docs/known-skips${suffix}.json`)
+  const scope = String(args.scope || 'full')
+  if (!['full', 'targeted'].includes(scope)) throw new Error(`--scope 只支持 full / targeted，收到：${scope}`)
+  const requestedVersion = String(args.version || '').trim()
+  const profile = requestedVersion ? versionProfile(requestedVersion) : versionProfile(DEFAULT_VERSION)
+  if (requestedVersion && !profile) {
+    throw new Error(`版本 ${requestedVersion} 未在 config/project.mjs 登记；可用版本：${Object.keys(VERSIONS).join(' / ')}`)
+  }
+  const version = requestedVersion || DEFAULT_VERSION
+  const failuresPath = path.resolve(ROOT, args.failures || profile.failureLedger)
+  const skipsPath = path.resolve(ROOT, args.skips || profile.skipLedger)
   const knownFailures = readJson(failuresPath, '已知失败清单')
   const knownSkips = readJson(skipsPath, '已知跳过清单')
 
   // 必测集合：从 spec 源码 + 版本标签推导，不用手填数字。
   // --version 同时决定「读哪份清单」和「核哪组用例集合」，两者绑定在同一处。
-  const version = args.version || knownFailures.version || ''
   const required = requiredSet(ROOT, version, knownFailures, knownSkips)
 
   const resultsPath = args.results
@@ -132,8 +144,19 @@ function main() {
     required,
     version,
     attachments: inspectAttachments(manifest),
-    baselineGaps: loadBaselineGaps(args.version || '1.8.0'),
-    allowBlocking: String(args.allowBlocking || '').split(',')
+    baselineGaps: loadBaselineGaps(version),
+    allowBlocking: String(args.allowBlocking || '').split(','),
+    scope: args.scope || 'full',
+    // 参数化实例认领：AIA-A02 按 16 个指标码展开、编号相同。只在台账显式声明
+    // instanceCount 的编号上生效，超出数量的重名失败仍按「新增失败」阻断。
+    // 声明来源是台账本身（known-failures-<v>.json 的 knownDefects[].instanceCount），
+    // 不在脚本里另写一份，避免两处漂移。
+    idPrefixes: (knownFailures.knownDefects || []).filter((x) => x.instanceCount).map((x) => x.id),
+    instanceCount: Object.fromEntries(
+      (knownFailures.knownDefects || [])
+        .filter((x) => x.instanceCount)
+        .map((x) => [x.id, Number(x.instanceCount)])
+    )
   })
 
   // ---------- 打印 ----------
@@ -142,7 +165,7 @@ function main() {
   console.log(`  结果：${path.relative(ROOT, resultsPath)}`)
   console.log(`  清单：${path.relative(ROOT, failuresPath)} / ${path.relative(ROOT, skipsPath)}`)
   console.log(
-    `  版本：${version || '(未指定)'}｜必测集合 ${required.tag || '-'} 共 ${s.expectedTests} 条，本批次执行到 ${s.executed} 条`
+    `  版本：${version || '(未指定)'}｜范围：${scope}｜必测集合 ${required.tag || '-'} 共 ${s.expectedTests} 条，本批次执行到 ${s.executed} 条`
   )
   console.log(
     `  发现 ${s.discovered}，统计 ${s.accounted}；通过（含预期失败）${manifest.stats?.expected || 0}，` +
@@ -159,6 +182,31 @@ function main() {
     for (const b of outcome.blocks) console.error(`  ✗ ${b}`)
   } else if (outcome.blocks.length) {
     console.error(`  ✗ 共 ${outcome.blocks.length} 条阻断（--quiet 下省略明细）`)
+  }
+
+  // 编排器（qa-run）不靠解析 stdout 判断结论：把同一份 outcome 落成 gate.json，
+  // 审批页展示的阻断项与门禁进程实际判定的是同一个对象，避免两套口径。
+  if (args.out) {
+    const outPath = path.resolve(ROOT, args.out)
+    fs.mkdirSync(path.dirname(outPath), { recursive: true })
+    fs.writeFileSync(
+      outPath,
+      `${JSON.stringify(
+        {
+          at: new Date().toISOString(),
+          runId: manifest.runId || runId || '',
+          version,
+          scope,
+          blocked: outcome.blocked,
+          blocks: outcome.blocks,
+          warns: outcome.warns,
+          stats: outcome.stats
+        },
+        null,
+        2
+      )}\n`,
+      'utf8'
+    )
   }
 
   if (outcome.blocked) {

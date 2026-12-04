@@ -1,6 +1,6 @@
 {
   "source": "scripts/case-table/cases_part1.py + cases_part2.py（1.8.1 起以 specs/*.spec.ts 为准，登记表由 check-traceability 校验一致性）",
-  "count": 159,
+  "count": 201,
   "cases": [
     {
       "id": "AI-01",
@@ -768,7 +768,7 @@
       "execution": "manual-legacy",
       "result": "FAIL",
       "defect": "无",
-      "note": "定性：导出链路依赖文件存储，偶发全格式失败且静默；可复现证据见 reports 与探针脚本 probe-rb*.mjs"
+      "note": "定性：导出链路依赖文件存储，偶发全格式失败且静默；可复现证据见 reports 下的历史批次（探针脚本 probe-rb*.mjs 已于 2026-12-04 作为一次性脚本清理，结论以此处与 reports 为准）"
     },
     {
       "id": "RB-02",
@@ -2634,6 +2634,804 @@
       "result": "FAIL",
       "defect": "DEF-003",
       "note": "移植自 kec-e2e 集市-02；kec-e2e 原写法只打日志继续断言，本工程改为登记 knownDefect 并保留原断言"
+    },
+    {
+      "id": "AS-01",
+      "module": "AI助手·1.7增量·历史对话",
+      "requirement": "3.1 导出历史对话",
+      "purpose": "验证历史对话可导出，文件名与产生时间可下载",
+      "steps": "1) 打开 AI 助手；2) 点击左侧「近期对话」导出按钮；3) 捕获下载文件",
+      "input": "无",
+      "expected": "下载文件为 xlsx，含对话名称与产生时间",
+      "priority": "P1",
+      "precondition": "1) 1.8.1 环境 BASE_URL 可访问；2) TOKEN 有效；3) 写操作需 ALLOW_WRITE=1",
+      "actual": "待本轮回归执行后填写",
+      "execution": "NOT_RUN",
+      "result": "NOT_RUN",
+      "defect": "无",
+      "note": "1.7 三页面回归；标签 @170",
+      "tags": [
+        "P1"
+      ]
+    },
+    {
+      "id": "AS-02",
+      "module": "AI助手·1.7增量·历史对话",
+      "requirement": "3.1 重命名",
+      "purpose": "验证重命名弹窗、30 字符上限与名称更新",
+      "steps": "1) 打开 AI 助手并悬停首条历史对话；2) 更多菜单点重命名；3) 输入新名称并确定",
+      "input": "新名称 R170-<时间戳>",
+      "expected": "弹窗标题「编辑对话名称」，输入框 maxlength=30，确定后列表显示新名称",
+      "priority": "P1",
+      "precondition": "1) 1.8.1 环境 BASE_URL 可访问；2) TOKEN 有效；3) 写操作需 ALLOW_WRITE=1",
+      "actual": "待本轮回归执行后填写",
+      "execution": "NOT_RUN",
+      "result": "NOT_RUN",
+      "defect": "无",
+      "note": "1.7 三页面回归；标签 @170",
+      "tags": [
+        "P1"
+      ]
+    },
+    {
+      "id": "AS-03",
+      "module": "AI助手·1.7增量·历史对话",
+      "requirement": "3.1 创建快捷方式",
+      "purpose": "验证更多菜单可创建快捷方式并提示成功",
+      "steps": "1) 打开更多菜单；2) 点创建快捷方式",
+      "input": "无",
+      "expected": "提示创建快捷方式成功，会话进入快捷方式分组",
+      "priority": "P1",
+      "precondition": "1) 1.8.1 环境 BASE_URL 可访问；2) TOKEN 有效；3) 写操作需 ALLOW_WRITE=1",
+      "actual": "待本轮回归执行后填写",
+      "execution": "NOT_RUN",
+      "result": "NOT_RUN",
+      "defect": "无",
+      "note": "1.7 三页面回归；标签 @170",
+      "tags": [
+        "P1"
+      ]
+    },
+    {
+      "id": "AS-04",
+      "module": "AI助手·1.7增量·历史对话",
+      "requirement": "3.1 对话类型图标",
+      "purpose": "验证每条历史对话前都有对话类型图标",
+      "steps": "1) 打开 AI 助手；2) 统计历史对话条目与类型图标数量",
+      "input": "无",
+      "expected": "类型图标数量等于历史对话条目数量",
+      "priority": "P2",
+      "precondition": "1) 1.8.1 环境 BASE_URL 可访问；2) TOKEN 有效；3) 写操作需 ALLOW_WRITE=1",
+      "actual": "待本轮回归执行后填写",
+      "execution": "NOT_RUN",
+      "result": "NOT_RUN",
+      "defect": "无",
+      "note": "1.7 三页面回归；标签 @170",
+      "tags": [
+        "P2"
+      ]
+    },
+    {
+      "id": "AS-05",
+      "module": "AI助手·1.7增量·历史对话",
+      "requirement": "3.1 模糊检索",
+      "purpose": "验证按对话名称片段检索只返回匹配项",
+      "steps": "1) 打开搜索弹窗；2) 输入首条对话名称前 4 个字符并回车",
+      "input": "名称片段",
+      "expected": "结果非空，且每条标题都包含该片段",
+      "priority": "P1",
+      "precondition": "1) 1.8.1 环境 BASE_URL 可访问；2) TOKEN 有效；3) 写操作需 ALLOW_WRITE=1",
+      "actual": "待本轮回归执行后填写",
+      "execution": "NOT_RUN",
+      "result": "NOT_RUN",
+      "defect": "无",
+      "note": "1.7 三页面回归；标签 @170",
+      "tags": [
+        "P1"
+      ]
+    },
+    {
+      "id": "AS-06",
+      "module": "AI助手·1.7增量·历史对话",
+      "requirement": "3.1 使用频次",
+      "purpose": "验证使用频次弹窗展示累计与近 1 月两个口径",
+      "steps": "1) 打开更多菜单；2) 点使用频次",
+      "input": "无",
+      "expected": "弹窗含累计对话次数、近1月对话次数，数值以「次」结尾或为 --",
+      "priority": "P1",
+      "precondition": "1) 1.8.1 环境 BASE_URL 可访问；2) TOKEN 有效；3) 写操作需 ALLOW_WRITE=1",
+      "actual": "待本轮回归执行后填写",
+      "execution": "NOT_RUN",
+      "result": "NOT_RUN",
+      "defect": "无",
+      "note": "1.7 三页面回归；标签 @170",
+      "tags": [
+        "P1"
+      ]
+    },
+    {
+      "id": "AS-07",
+      "module": "AI助手·1.7增量·历史对话",
+      "requirement": "3.1 置顶/取消置顶",
+      "purpose": "验证置顶入口可用并提示成功",
+      "steps": "1) 打开更多菜单；2) 点置顶或取消置顶",
+      "input": "无",
+      "expected": "菜单点置顶后提示置顶相关成功文案",
+      "priority": "P1",
+      "precondition": "1) 1.8.1 环境 BASE_URL 可访问；2) TOKEN 有效；3) 写操作需 ALLOW_WRITE=1",
+      "actual": "待本轮回归执行后填写",
+      "execution": "NOT_RUN",
+      "result": "NOT_RUN",
+      "defect": "无",
+      "note": "1.7 三页面回归；标签 @170",
+      "tags": [
+        "P1"
+      ]
+    },
+    {
+      "id": "AS-08",
+      "module": "AI助手·1.7增量·智能数据分析",
+      "requirement": "3.1 意图分析",
+      "purpose": "验证固定指标/自由提问两种查询模式可切换",
+      "steps": "1) 打开 AI 助手；2) 切到自由提问；3) 确认输入区可用",
+      "input": "无",
+      "expected": "模式 tab 存在，切换后输入区仍可用",
+      "priority": "P1",
+      "precondition": "1) 1.8.1 环境 BASE_URL 可访问；2) TOKEN 有效；3) 写操作需 ALLOW_WRITE=1",
+      "actual": "待本轮回归执行后填写",
+      "execution": "NOT_RUN",
+      "result": "NOT_RUN",
+      "defect": "无",
+      "note": "1.7 三页面回归；标签 @170",
+      "tags": [
+        "P1"
+      ]
+    },
+    {
+      "id": "AS-09",
+      "module": "AI助手·1.7增量·图像生成",
+      "requirement": "3.1 图像生成入口",
+      "purpose": "验证图像生成入口与参数表单（图片类型/风格/比例、参考图入口、提示词、发送）",
+      "steps": "1) 开启新对话；2) 点“图像生成”气泡；3) 检查参数区与输入区",
+      "input": "无",
+      "expected": "图片类型/风格/比例三个下拉可见，参考图 + 入口可见，提示词已预置，发送按钮可见",
+      "priority": "P1",
+      "precondition": "1) 1.8.1 环境 BASE_URL 可访问；2) TOKEN 有效；3) 写操作需 ALLOW_WRITE=1",
+      "actual": "待本轮回归执行后填写",
+      "execution": "NOT_RUN",
+      "result": "NOT_RUN",
+      "defect": "无",
+      "note": "1.7 三页面回归；1.8.1 统一会话已改为下拉参数，参考图经 + 上传，tip 标注 ≤5MB",
+      "tags": [
+        "P1"
+      ]
+    },
+    {
+      "id": "AS-10",
+      "module": "AI助手·1.7增量·图像生成",
+      "requirement": "3.1 图像生成结果",
+      "purpose": "验证生成结果图可展示、可下载",
+      "steps": "1) 进入图像生成；2) 输入提示词；3) 点立即生成；4) 等待结果并检查下载按钮",
+      "input": "科创成果封面，商务科技风",
+      "expected": "结果图与下载按钮可见",
+      "priority": "P1",
+      "precondition": "1) 1.8.1 环境 BASE_URL 可访问；2) TOKEN 有效；3) 写操作需 ALLOW_WRITE=1",
+      "actual": "待本轮回归执行后填写",
+      "execution": "NOT_RUN",
+      "result": "NOT_RUN",
+      "defect": "无",
+      "note": "1.7 三页面回归；标签 @170",
+      "tags": [
+        "P1"
+      ]
+    },
+    {
+      "id": "AS-11",
+      "module": "AI助手·1.7增量·图像生成",
+      "requirement": "3.1 图像生成水印",
+      "purpose": "验证结果图展示「AI生成」水印",
+      "steps": "1) 生成图片；2) 检查结果图水印层",
+      "input": "无",
+      "expected": "结果图带「AI生成」水印",
+      "priority": "P1",
+      "precondition": "1) 1.8.1 环境 BASE_URL 可访问；2) TOKEN 有效；3) 写操作需 ALLOW_WRITE=1",
+      "actual": "待本轮回归执行后填写",
+      "execution": "NOT_RUN",
+      "result": "NOT_RUN",
+      "defect": "无",
+      "note": "1.7 三页面回归；标签 @170",
+      "tags": [
+        "P1"
+      ]
+    },
+    {
+      "id": "AS-12",
+      "module": "AI助手·1.7增量·成果查重",
+      "requirement": "3.1 查重操作指引",
+      "purpose": "验证查重顶部图文结合操作说明",
+      "steps": "1) 进入成果查重；2) 点立即输入；3) 点上传文件",
+      "input": "无",
+      "expected": "存在图文说明区",
+      "priority": "P2",
+      "precondition": "1) 1.8.1 环境 BASE_URL 可访问；2) TOKEN 有效；3) 写操作需 ALLOW_WRITE=1",
+      "actual": "待本轮回归执行后填写",
+      "execution": "NOT_RUN",
+      "result": "NOT_RUN",
+      "defect": "无",
+      "note": "1.7 三页面回归；1.8.1 统一会话以预置提示词替代引导按钮，按需求缺口登记",
+      "tags": [
+        "P2"
+      ]
+    },
+    {
+      "id": "MS-01",
+      "module": "成果集市·1.7增量·申报入口",
+      "requirement": "3.3 侧边申报卡",
+      "purpose": "验证申报卡默认打开且按钮文案正确",
+      "steps": "1) 打开成果集市；2) 等卡片；3) 检查两个按钮",
+      "input": "无",
+      "expected": "卡片默认可见，按钮为我要申报/申报记录",
+      "priority": "P1",
+      "precondition": "1) 1.8.1 环境 BASE_URL 可访问；2) TOKEN 有效；3) 写操作需 ALLOW_WRITE=1",
+      "actual": "待本轮回归执行后填写",
+      "execution": "NOT_RUN",
+      "result": "NOT_RUN",
+      "defect": "无",
+      "note": "1.7 三页面回归；标签 @170",
+      "tags": [
+        "P1"
+      ]
+    },
+    {
+      "id": "MS-02",
+      "module": "成果集市·1.7增量·申报入口",
+      "requirement": "3.3 申报跳转",
+      "purpose": "验证我要申报跳新建页",
+      "steps": "1) 点我要申报",
+      "input": "无",
+      "expected": "URL 命中 /addAutoOutcome",
+      "priority": "P1",
+      "precondition": "1) 1.8.1 环境 BASE_URL 可访问；2) TOKEN 有效；3) 写操作需 ALLOW_WRITE=1",
+      "actual": "待本轮回归执行后填写",
+      "execution": "NOT_RUN",
+      "result": "NOT_RUN",
+      "defect": "无",
+      "note": "1.7 三页面回归；标签 @170",
+      "tags": [
+        "P1"
+      ]
+    },
+    {
+      "id": "MS-03",
+      "module": "成果集市·1.7增量·统计模块",
+      "requirement": "3.3 统计模块拖动关闭",
+      "purpose": "验证统计模块支持拖动与关闭",
+      "steps": "1) 打开成果集市；2) 检查统计模块的拖动/关闭控件",
+      "input": "无",
+      "expected": "统计模块可拖动、可关闭",
+      "priority": "P2",
+      "precondition": "1) 1.8.1 环境 BASE_URL 可访问；2) TOKEN 有效；3) 写操作需 ALLOW_WRITE=1",
+      "actual": "待本轮回归执行后填写",
+      "execution": "NOT_RUN",
+      "result": "NOT_RUN",
+      "defect": "无",
+      "note": "1.7 三页面回归；标签 @170",
+      "tags": [
+        "P2"
+      ]
+    },
+    {
+      "id": "PS-01",
+      "module": "成果推广·1.7增量·统计模块",
+      "requirement": "3.4 统计模块拖动关闭",
+      "purpose": "验证推广统计模块支持拖动与关闭",
+      "steps": "1) 打开成果推广；2) 检查统计区的拖动/关闭控件",
+      "input": "无",
+      "expected": "统计模块可拖动、可关闭",
+      "priority": "P2",
+      "precondition": "1) 1.8.1 环境 BASE_URL 可访问；2) TOKEN 有效；3) 写操作需 ALLOW_WRITE=1",
+      "actual": "待本轮回归执行后填写",
+      "execution": "NOT_RUN",
+      "result": "NOT_RUN",
+      "defect": "无",
+      "note": "1.7 三页面回归；标签 @170",
+      "tags": [
+        "P2"
+      ]
+    },
+    {
+      "id": "PS-02",
+      "module": "成果推广·1.7增量·申报入口",
+      "requirement": "3.4 历史申报入口",
+      "purpose": "验证推广页申报卡提供历史申报按钮",
+      "steps": "1) 打开成果推广；2) 检查侧边申报卡按钮文案",
+      "input": "无",
+      "expected": "第二个按钮文案为历史申报",
+      "priority": "P1",
+      "precondition": "1) 1.8.1 环境 BASE_URL 可访问；2) TOKEN 有效；3) 写操作需 ALLOW_WRITE=1",
+      "actual": "待本轮回归执行后填写",
+      "execution": "NOT_RUN",
+      "result": "NOT_RUN",
+      "defect": "无",
+      "note": "1.7 三页面回归；标签 @170",
+      "tags": [
+        "P1"
+      ]
+    },
+    {
+      "id": "PS-03",
+      "module": "成果推广·1.7增量·申报入口",
+      "requirement": "3.4 申报跳转",
+      "purpose": "验证我要申报跳新建页",
+      "steps": "1) 点我要申报",
+      "input": "无",
+      "expected": "URL 命中 /addAutoOutcome",
+      "priority": "P1",
+      "precondition": "1) 1.8.1 环境 BASE_URL 可访问；2) TOKEN 有效；3) 写操作需 ALLOW_WRITE=1",
+      "actual": "待本轮回归执行后填写",
+      "execution": "NOT_RUN",
+      "result": "NOT_RUN",
+      "defect": "无",
+      "note": "1.7 三页面回归；标签 @170",
+      "tags": [
+        "P1"
+      ]
+    },
+    {
+      "id": "PS-04",
+      "module": "成果推广·1.7增量·统计口径",
+      "requirement": "3.4 推广成果数",
+      "purpose": "验证推广成果数按成果联系人组织统计",
+      "steps": "1) 打开成果推广；2) 查看推广成果数指标；3) 对照跨组织样本",
+      "input": "跨组织样本",
+      "expected": "指标口径为成果联系人所属组织，而非活动发布人组织",
+      "priority": "P1",
+      "precondition": "1) 1.8.1 环境 BASE_URL 可访问；2) TOKEN 有效；3) 写操作需 ALLOW_WRITE=1",
+      "actual": "待本轮回归执行后填写",
+      "execution": "NOT_RUN",
+      "result": "NOT_RUN",
+      "defect": "无",
+      "note": "1.7 三页面回归；标签 @170",
+      "tags": [
+        "P1"
+      ]
+    },
+    {
+      "id": "DS-01",
+      "module": "活动详情·1.7增量·申报入口",
+      "requirement": "3.4.1 侧边申报卡",
+      "purpose": "验证申报记录跳列表页",
+      "steps": "1) 点申报记录",
+      "input": "无",
+      "expected": "URL 命中 /autoOutcome",
+      "priority": "P1",
+      "precondition": "1) 1.8.1 环境 BASE_URL 可访问；2) TOKEN 有效；3) 写操作需 ALLOW_WRITE=1",
+      "actual": "待本轮回归执行后填写",
+      "execution": "NOT_RUN",
+      "result": "NOT_RUN",
+      "defect": "无",
+      "note": "1.7 三页面回归；标签 @170",
+      "tags": [
+        "P1"
+      ]
+    },
+    {
+      "id": "DS-02",
+      "module": "活动详情·1.7增量·视觉适配",
+      "requirement": "3.4.1 浏览器缩放",
+      "purpose": "验证缩放时图片与文本整体等比",
+      "steps": "1) 在 100%/125%/150% 缩放下截图；2) 对比图片与文本缩放比例",
+      "input": "基线截图",
+      "expected": "图片与文本同步缩放，无错位",
+      "priority": "P1",
+      "precondition": "1) 1.8.1 环境 BASE_URL 可访问；2) TOKEN 有效；3) 写操作需 ALLOW_WRITE=1",
+      "actual": "待本轮回归执行后填写",
+      "execution": "NOT_RUN",
+      "result": "NOT_RUN",
+      "defect": "无",
+      "note": "1.7 三页面回归；标签 @170",
+      "tags": [
+        "P1"
+      ]
+    },
+    {
+      "id": "DS-03",
+      "module": "活动详情·1.7增量·MOA/H5",
+      "requirement": "3.4.1 链接去除",
+      "purpose": "验证 MOA/H5 活动文本不含可点击链接，WEB 正常",
+      "steps": "1) MOA/H5 打开活动详情；2) 检查文本内链接与点击行为",
+      "input": "含链接的活动文本",
+      "expected": "MOA/H5 链接被去除且不可跳转；WEB 正常",
+      "priority": "P1",
+      "precondition": "1) 1.8.1 环境 BASE_URL 可访问；2) TOKEN 有效；3) 写操作需 ALLOW_WRITE=1",
+      "actual": "待本轮回归执行后填写",
+      "execution": "NOT_RUN",
+      "result": "NOT_RUN",
+      "defect": "无",
+      "note": "1.7 三页面回归；标签 @170",
+      "tags": [
+        "P1"
+      ]
+    },
+    {
+      "id": "DS-04",
+      "module": "活动详情·1.7增量·MOA/H5",
+      "requirement": "3.4.1 图片等比缩放",
+      "purpose": "验证 MOA/H5 活动图片按可视宽度等比缩放不拉伸",
+      "steps": "1) MOA/H5 打开活动详情；2) 对比原图与渲染尺寸",
+      "input": "含图片的活动文本",
+      "expected": "宽度贴合屏幕，宽高比与原图一致",
+      "priority": "P1",
+      "precondition": "1) 1.8.1 环境 BASE_URL 可访问；2) TOKEN 有效；3) 写操作需 ALLOW_WRITE=1",
+      "actual": "待本轮回归执行后填写",
+      "execution": "NOT_RUN",
+      "result": "NOT_RUN",
+      "defect": "无",
+      "note": "1.7 三页面回归；标签 @170",
+      "tags": [
+        "P1"
+      ]
+    },
+    {
+      "id": "AS-02a",
+      "module": "AI助手·1.7增量·历史对话",
+      "requirement": "3.1 重命名",
+      "purpose": "验证名称超过 30 字符时有提示而非静默截断",
+      "steps": "1) 打开重命名弹窗；2) 输入 31 个字符并确定",
+      "input": "31 个字符的名称",
+      "expected": "出现长度超限提示，弹窗不提交",
+      "priority": "P2",
+      "precondition": "1) 1.8.1 环境 BASE_URL 可访问；2) TOKEN 有效；3) 写操作需 ALLOW_WRITE=1",
+      "actual": "待本轮回归执行后填写",
+      "execution": "NOT_RUN",
+      "result": "NOT_RUN",
+      "defect": "无",
+      "note": "1.7 三页面回归；标签 @170",
+      "tags": [
+        "P2"
+      ]
+    },
+    {
+      "id": "AS-04a",
+      "module": "AI助手·1.7增量·历史对话",
+      "requirement": "3.1 对话类型图标",
+      "purpose": "验证智能问数、智能查重、普通对话使用不同图标",
+      "steps": "1) 打开 AI 助手；2) 取所有 type-icon 的 src",
+      "input": "历史对话样本",
+      "expected": "至少出现 2 种不同的图标资源",
+      "priority": "P2",
+      "precondition": "1) 1.8.1 环境 BASE_URL 可访问；2) TOKEN 有效；3) 写操作需 ALLOW_WRITE=1",
+      "actual": "待本轮回归执行后填写",
+      "execution": "NOT_RUN",
+      "result": "NOT_RUN",
+      "defect": "无",
+      "note": "1.7 三页面回归；标签 @170",
+      "tags": [
+        "P2"
+      ]
+    },
+    {
+      "id": "AS-05a",
+      "module": "AI助手·1.7增量·历史对话",
+      "requirement": "3.1 模糊检索",
+      "purpose": "验证无匹配时结果为空而不是返回全量",
+      "steps": "1) 打开搜索弹窗；2) 输入不存在的名称并回车",
+      "input": "ZZZ-170-不存在",
+      "expected": "历史对话列表为空",
+      "priority": "P2",
+      "precondition": "1) 1.8.1 环境 BASE_URL 可访问；2) TOKEN 有效；3) 写操作需 ALLOW_WRITE=1",
+      "actual": "待本轮回归执行后填写",
+      "execution": "NOT_RUN",
+      "result": "NOT_RUN",
+      "defect": "无",
+      "note": "1.7 三页面回归；标签 @170",
+      "tags": [
+        "P2"
+      ]
+    },
+    {
+      "id": "AS-07a",
+      "module": "AI助手·1.7增量·历史对话",
+      "requirement": "3.1 置顶",
+      "purpose": "验证置顶后同一菜单项变为取消置顶",
+      "steps": "1) 对首条对话点置顶；2) 重新打开更多菜单",
+      "input": "无",
+      "expected": "菜单出现「取消置顶」",
+      "priority": "P2",
+      "precondition": "1) 1.8.1 环境 BASE_URL 可访问；2) TOKEN 有效；3) 写操作需 ALLOW_WRITE=1",
+      "actual": "待本轮回归执行后填写",
+      "execution": "NOT_RUN",
+      "result": "NOT_RUN",
+      "defect": "无",
+      "note": "1.7 三页面回归；标签 @170",
+      "tags": [
+        "P2"
+      ]
+    },
+    {
+      "id": "AS-07b",
+      "module": "AI助手·1.7增量·历史对话",
+      "requirement": "3.1 置顶",
+      "purpose": "验证最多置顶 10 个",
+      "steps": "1) 准备 11 条历史对话；2) 依次置顶",
+      "input": "11 条历史对话",
+      "expected": "第 11 条置顶被限制，提示上限",
+      "priority": "P2",
+      "precondition": "1) 1.8.1 环境 BASE_URL 可访问；2) TOKEN 有效；3) 写操作需 ALLOW_WRITE=1",
+      "actual": "待本轮回归执行后填写",
+      "execution": "NOT_RUN",
+      "result": "NOT_RUN",
+      "defect": "无",
+      "note": "1.7 三页面回归；标签 @170",
+      "tags": [
+        "P2"
+      ]
+    },
+    {
+      "id": "AS-07c",
+      "module": "AI助手·1.7增量·历史对话",
+      "requirement": "3.1 置顶",
+      "purpose": "验证取消置顶后菜单恢复为置顶",
+      "steps": "1) 对已置顶对话点取消置顶；2) 重新打开更多菜单",
+      "input": "无",
+      "expected": "菜单恢复为「置顶」",
+      "priority": "P2",
+      "precondition": "1) 1.8.1 环境 BASE_URL 可访问；2) TOKEN 有效；3) 写操作需 ALLOW_WRITE=1",
+      "actual": "待本轮回归执行后填写",
+      "execution": "NOT_RUN",
+      "result": "NOT_RUN",
+      "defect": "无",
+      "note": "1.7 三页面回归；标签 @170",
+      "tags": [
+        "P2"
+      ]
+    },
+    {
+      "id": "AS-08a",
+      "module": "AI助手·1.7增量·智能数据分析",
+      "requirement": "3.1 意图分析",
+      "purpose": "验证活动相关数据查询不受数据权限限制",
+      "steps": "1) 用受限账号查询活动数据；2) 对比管理员结果",
+      "input": "受限账号",
+      "expected": "活动数据不被组织权限过滤",
+      "priority": "P2",
+      "precondition": "1) 1.8.1 环境 BASE_URL 可访问；2) TOKEN 有效；3) 写操作需 ALLOW_WRITE=1",
+      "actual": "待本轮回归执行后填写",
+      "execution": "NOT_RUN",
+      "result": "NOT_RUN",
+      "defect": "无",
+      "note": "1.7 三页面回归；标签 @170",
+      "tags": [
+        "P2"
+      ]
+    },
+    {
+      "id": "AS-09a",
+      "module": "AI助手·1.7增量·图像生成",
+      "requirement": "3.1 图像生成入口",
+      "purpose": "验证参考图可上传且只接受 png/jpg",
+      "steps": "1) 进入图像生成；2) 上传 1x1 png；3) 检查文件名",
+      "input": "1x1 png",
+      "expected": "文件名显示 r170-reference.png，未出现第二张",
+      "priority": "P1",
+      "precondition": "1) 1.8.1 环境 BASE_URL 可访问；2) TOKEN 有效；3) 写操作需 ALLOW_WRITE=1",
+      "actual": "待本轮回归执行后填写",
+      "execution": "NOT_RUN",
+      "result": "NOT_RUN",
+      "defect": "无",
+      "note": "1.7 三页面回归；标签 @170",
+      "tags": [
+        "P1"
+      ]
+    },
+    {
+      "id": "AS-09b",
+      "module": "AI助手·1.7增量·图像生成",
+      "requirement": "3.1 图像生成入口",
+      "purpose": "验证尺寸可手动输入宽高且仅纯数字",
+      "steps": "1) 进入图像生成；2) 找宽高输入；3) 输入字母",
+      "input": "宽 800 高 600；字母",
+      "expected": "宽高可输入，字母被拒绝",
+      "priority": "P2",
+      "precondition": "1) 1.8.1 环境 BASE_URL 可访问；2) TOKEN 有效；3) 写操作需 ALLOW_WRITE=1",
+      "actual": "待本轮回归执行后填写",
+      "execution": "NOT_RUN",
+      "result": "NOT_RUN",
+      "defect": "无",
+      "note": "1.7 三页面回归；标签 @170",
+      "tags": [
+        "P2"
+      ]
+    },
+    {
+      "id": "AS-10a",
+      "module": "AI助手·1.7增量·图像生成",
+      "requirement": "3.1 图像生成结果",
+      "purpose": "验证多张结果可查看/放大",
+      "steps": "1) 生成两张图；2) 点第一张的查看",
+      "input": "提示词：两张",
+      "expected": "图集至少 1 张，点击查看后大图预览打开",
+      "priority": "P2",
+      "precondition": "1) 1.8.1 环境 BASE_URL 可访问；2) TOKEN 有效；3) 写操作需 ALLOW_WRITE=1",
+      "actual": "待本轮回归执行后填写",
+      "execution": "NOT_RUN",
+      "result": "NOT_RUN",
+      "defect": "无",
+      "note": "1.7 三页面回归；标签 @170",
+      "tags": [
+        "P2"
+      ]
+    },
+    {
+      "id": "AS-10b",
+      "module": "AI助手·1.7增量·图像生成",
+      "requirement": "3.1 图像生成结果",
+      "purpose": "验证历史生成记录可点击回填参数",
+      "steps": "1) 生成后查看右侧记录；2) 点一条记录",
+      "input": "已有生成记录",
+      "expected": "类型/参考图/风格/比例/尺寸/提示词被回填",
+      "priority": "P2",
+      "precondition": "1) 1.8.1 环境 BASE_URL 可访问；2) TOKEN 有效；3) 写操作需 ALLOW_WRITE=1",
+      "actual": "待本轮回归执行后填写",
+      "execution": "NOT_RUN",
+      "result": "NOT_RUN",
+      "defect": "无",
+      "note": "1.7 三页面回归；标签 @170",
+      "tags": [
+        "P2"
+      ]
+    },
+    {
+      "id": "AS-12a",
+      "module": "AI助手·1.7增量·成果查重",
+      "requirement": "3.1 查重操作指引",
+      "purpose": "验证点立即输入后输入框高亮",
+      "steps": "1) 进入查重；2) 点立即输入",
+      "input": "无",
+      "expected": "输入框出现 is-highlighted",
+      "priority": "P2",
+      "precondition": "1) 1.8.1 环境 BASE_URL 可访问；2) TOKEN 有效；3) 写操作需 ALLOW_WRITE=1",
+      "actual": "待本轮回归执行后填写",
+      "execution": "NOT_RUN",
+      "result": "NOT_RUN",
+      "defect": "无",
+      "note": "1.7 三页面回归；标签 @170",
+      "tags": [
+        "P2"
+      ]
+    },
+    {
+      "id": "AS-12b",
+      "module": "AI助手·1.7增量·成果查重",
+      "requirement": "3.1 查重操作指引",
+      "purpose": "验证点上传文件后附件按钮高亮",
+      "steps": "1) 进入查重；2) 点上传文件",
+      "input": "无",
+      "expected": "附件按钮出现 is-upload-highlighted",
+      "priority": "P2",
+      "precondition": "1) 1.8.1 环境 BASE_URL 可访问；2) TOKEN 有效；3) 写操作需 ALLOW_WRITE=1",
+      "actual": "待本轮回归执行后填写",
+      "execution": "NOT_RUN",
+      "result": "NOT_RUN",
+      "defect": "无",
+      "note": "1.7 三页面回归；标签 @170",
+      "tags": [
+        "P2"
+      ]
+    },
+    {
+      "id": "MS-01a",
+      "module": "成果集市·1.7增量·申报入口",
+      "requirement": "3.3 申报入口",
+      "purpose": "验证申报卡可关闭",
+      "steps": "1) 打开成果集市；2) 点卡片关闭",
+      "input": "无",
+      "expected": "卡片消失",
+      "priority": "P2",
+      "precondition": "1) 1.8.1 环境 BASE_URL 可访问；2) TOKEN 有效；3) 写操作需 ALLOW_WRITE=1",
+      "actual": "待本轮回归执行后填写",
+      "execution": "NOT_RUN",
+      "result": "NOT_RUN",
+      "defect": "无",
+      "note": "1.7 三页面回归；标签 @170",
+      "tags": [
+        "P2"
+      ]
+    },
+    {
+      "id": "MS-02a",
+      "module": "成果集市·1.7增量·申报入口",
+      "requirement": "3.3 申报跳转",
+      "purpose": "验证申报记录跳列表页",
+      "steps": "1) 点申报记录",
+      "input": "无",
+      "expected": "URL 命中 /autoOutcome",
+      "priority": "P1",
+      "precondition": "1) 1.8.1 环境 BASE_URL 可访问；2) TOKEN 有效；3) 写操作需 ALLOW_WRITE=1",
+      "actual": "待本轮回归执行后填写",
+      "execution": "NOT_RUN",
+      "result": "NOT_RUN",
+      "defect": "无",
+      "note": "1.7 三页面回归；标签 @170",
+      "tags": [
+        "P1"
+      ]
+    },
+    {
+      "id": "PS-02a",
+      "module": "成果推广·1.7增量·申报入口",
+      "requirement": "3.4 申报入口",
+      "purpose": "验证推广页申报卡默认打开且可关闭",
+      "steps": "1) 打开成果推广；2) 等卡片；3) 关闭",
+      "input": "无",
+      "expected": "默认可见，关闭后消失",
+      "priority": "P2",
+      "precondition": "1) 1.8.1 环境 BASE_URL 可访问；2) TOKEN 有效；3) 写操作需 ALLOW_WRITE=1",
+      "actual": "待本轮回归执行后填写",
+      "execution": "NOT_RUN",
+      "result": "NOT_RUN",
+      "defect": "无",
+      "note": "1.7 三页面回归；标签 @170",
+      "tags": [
+        "P2"
+      ]
+    },
+    {
+      "id": "PS-03a",
+      "module": "成果推广·1.7增量·申报入口",
+      "requirement": "3.4 申报跳转",
+      "purpose": "验证第二按钮跳列表页",
+      "steps": "1) 点申报记录/历史申报",
+      "input": "无",
+      "expected": "URL 命中 /autoOutcome",
+      "priority": "P1",
+      "precondition": "1) 1.8.1 环境 BASE_URL 可访问；2) TOKEN 有效；3) 写操作需 ALLOW_WRITE=1",
+      "actual": "待本轮回归执行后填写",
+      "execution": "NOT_RUN",
+      "result": "NOT_RUN",
+      "defect": "无",
+      "note": "1.7 三页面回归；标签 @170",
+      "tags": [
+        "P1"
+      ]
+    },
+    {
+      "id": "DS-01a",
+      "module": "活动详情·1.7增量·申报入口",
+      "requirement": "3.4.1 活动详情",
+      "purpose": "验证我要申报跳新建页",
+      "steps": "1) 打开活动详情；2) 点我要申报",
+      "input": "无",
+      "expected": "URL 命中 /addAutoOutcome",
+      "priority": "P1",
+      "precondition": "1) 1.8.1 环境 BASE_URL 可访问；2) TOKEN 有效；3) 写操作需 ALLOW_WRITE=1",
+      "actual": "待本轮回归执行后填写",
+      "execution": "NOT_RUN",
+      "result": "NOT_RUN",
+      "defect": "无",
+      "note": "1.7 三页面回归；标签 @170",
+      "tags": [
+        "P1"
+      ]
+    },
+    {
+      "id": "DS-01b",
+      "module": "活动详情·1.7增量·申报入口",
+      "requirement": "3.4.1 活动详情",
+      "purpose": "验证活动详情申报卡默认打开且可关闭",
+      "steps": "1) 打开活动详情；2) 等卡片；3) 关闭",
+      "input": "无",
+      "expected": "默认可见，关闭后消失",
+      "priority": "P2",
+      "precondition": "1) 1.8.1 环境 BASE_URL 可访问；2) TOKEN 有效；3) 写操作需 ALLOW_WRITE=1",
+      "actual": "待本轮回归执行后填写",
+      "execution": "NOT_RUN",
+      "result": "NOT_RUN",
+      "defect": "无",
+      "note": "1.7 三页面回归；标签 @170",
+      "tags": [
+        "P2"
+      ]
     }
   ],
   "archivedCases": [
@@ -3018,5 +3816,5 @@
       "replacedBy": "未实现（1.8.0 三页面重写未纳入）"
     }
   ],
-  "updatedAt": "2026-12-01"
+  "updatedAt": "2026-12-03"
 }

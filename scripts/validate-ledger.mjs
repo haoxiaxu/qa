@@ -28,11 +28,12 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { isValidCaseId, idOf } from './lib/case-id.mjs'
+import { VERSIONS as VERSION_PROFILES } from '../config/project.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const DOCS = path.join(ROOT, 'docs')
 
-const VERSIONS = ['1.8.0', '1.8.0-r', '1.8.1']
+const VERSIONS = [...new Set([...Object.keys(VERSION_PROFILES), '1.8.0'])]
 
 /**
  * 历史版本：台账已随 1.8.0 那一轮结束而退役（文件被清理），不再作为可校验对象。
@@ -287,8 +288,24 @@ function main() {
         // L4 category ↔ 代码语义
         if (entry.id) {
           const calls = skipCalls.get(entry.id)
+          /**
+           * 「实例认领条」：台账显式写了 instanceCount 的条目。
+           *
+           * 它存在的唯一理由是让门禁知道「AIA-A02 按 16 个指标码展开、编号同名」，
+           * 从而在结果归集时按实例额度认领，而不是把同名编号的全部失败一律放行。
+           * 它**不是**产品缺口声明，所以不要求 spec 里有 status.ts 调用、也不要求绑 gap：
+           * 产品缺口该登的条目仍然要按 L5/L6 正常登（AIA-A02 目前是绿的，不需要登）。
+           * 只要它一旦声称了 requirement-gap 缺口，仍按 L6 强制绑 gap。
+           */
+          const isInstanceClaim = Number(entry.instanceCount) > 0
           if (!calls || calls.size === 0) {
-            if (kind === 'skip' || kind === 'knownDefect') {
+            if (isInstanceClaim) {
+              // 认领条不绑定代码语义，只做一次提示，避免被当成"漏登"
+              warnings.push(
+                `${where} 是实例认领条（instanceCount=${entry.instanceCount}），不在 spec 里对应 status.ts 调用；` +
+                  `若该编号出现真实缺口，需另写一条带 gap 的缺陷条目`
+              )
+            } else if (kind === 'skip' || kind === 'knownDefect') {
               problems.push(
                 `${where} 台账登记了 ${cat}，但 specs 里找不到该编号对应的 status.ts 调用（台账与代码已脱钩）`
               )
@@ -343,7 +360,7 @@ function main() {
           } else if (!gaps.has(entry.gap)) {
             problems.push(`${where} 声明 gap=${entry.gap}，但 baseline/${version}.json 内没有该缺口编号`)
           }
-        } else if (kind === 'knownDefect' && entry.category === 'requirement-gap') {
+        } else if (kind === 'knownDefect' && entry.category === 'requirement-gap' && !(Number(entry.instanceCount) > 0)) {
           problems.push(`${where} category=requirement-gap 必须绑定 gap=<baseline 缺口编号>，否则无法追溯裁决状态`)
         }
       }

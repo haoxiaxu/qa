@@ -48,12 +48,15 @@ export class ActivityDetailPage extends BasePage {
   async clickRelatedCard(title: string): Promise<void> {
     const card = this.relatedCard(title)
     await card.scrollIntoViewIfNeeded()
+    const before = this.page.url()
     await this.page
       .locator('.prompt-item .card-container')
       .filter({ hasText: title })
       .first()
       .click({ force: true })
-    await this.page.waitForTimeout(1_000)
+    // 该卡片可能只是展示态（PRM-04 会记录是否跳转），因此这里等「URL 变化」而不是固定 1s；
+    // 未跳转时最多等 2s，跳转则立即返回。
+    await this.page.waitForURL((u) => u.href !== before, { timeout: 2_000 }).catch(() => {})
   }
 
   get path(): string {

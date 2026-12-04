@@ -1,6 +1,14 @@
 import crypto from 'node:crypto'
 import { MiniRedis } from '../clients/miniredis'
-import { autoLoginEnabled, baseURL, flagEnv, numberEnv, requiredEnv } from '../config/env'
+import {
+  autoLoginEnabled,
+  baseURL,
+  flagEnv,
+  numberEnv,
+  optionalEnv,
+  requiredEnv,
+  testAccount
+} from '../config/env'
 
 /**
  * 全自动登录：验证码(Redis 取明文) → SHA256 → /auth/login → token。
@@ -64,8 +72,9 @@ export function sha256Hex(text: string): string {
  */
 export async function autoLogin(options: AutoLoginOptions = {}): Promise<AutoLoginResult> {
   const base = baseUrl(options)
-  const account = options.account || process.env.TEST_ACCOUNT || 'admin'
-  const password = options.password || process.env.TEST_PASSWORD || ''
+  // 账号走 env.ts 的 testAccount()（与 identity.ts 同一来源），避免两处各自兜底 admin。
+  const account = options.account || testAccount()
+  const password = options.password || optionalEnv('TEST_PASSWORD')
 
   if (!password) {
     throw new Error(
@@ -170,9 +179,4 @@ export async function resolveAdminToken(): Promise<string> {
   const result = await autoLogin()
   cached = { token: result.token, account: result.account, at: Date.now() }
   return result.token
-}
-
-/** 仅供测试/调试：清空登录缓存 */
-export function resetAutoLoginCache() {
-  cached = null
 }

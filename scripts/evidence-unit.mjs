@@ -13,6 +13,7 @@
  * 本自测的职责是「证明这条规则对下列真实标题给出正确结果」，而不是复刻一份规则再自证。
  */
 import { caseIdOfTitle, isValidCaseId } from './lib/case-id.mjs'
+import { resolveEvidenceRoot } from './lib/evidence-path.mjs'
 
 const CASES = [
   { title: 'MKT-03 选「是 · 跨地市转化」→ 分公司自主成果转化模块 @P0 @write', expect: 'MKT-03' },
@@ -44,6 +45,24 @@ for (const c of CASES.filter((x) => x.expect)) {
   if (ok) pass++
   else fail++
   console.log(`${ok ? 'PASS' : 'FAIL'}  编号规则一致 ${c.expect}`)
+}
+
+// 证据目录归属：本地调试批次不能混进正式批次目录
+// 真实事故：shell 残留 PW_RUN_ID_OFFICIAL=1，PW_RUN_ID=local-<时间戳>，
+// 证据被写进 reports/runs/local-20261203-085313/，污染「最新批次」的挑选。
+const ROOT_CASES = [
+  { runId: '20261203-070055', official: '1', expect: 'reports/runs/20261203-070055/evidence' },
+  { runId: 'local-20261203-085313', official: '1', expect: 'reports/local/local-20261203-085313/evidence' },
+  { runId: '', official: '1', expect: 'reports/local/local-unattributed/evidence' },
+  { runId: '20261203-070055', official: '', expect: 'reports/local/20261203-070055/evidence' },
+  { runId: '../escape', official: '1', expect: 'reports/local/.._escape/evidence' }
+]
+for (const c of ROOT_CASES) {
+  const got = resolveEvidenceRoot(c.runId, c.official)
+  const ok = got === c.expect
+  if (ok) pass++
+  else fail++
+  console.log(`${ok ? 'PASS' : 'FAIL'}  证据目录 ${c.runId || '(空)'}/${c.official || '-'} → ${got}（期望 ${c.expect}）`)
 }
 
 console.log(`\n${fail === 0 ? '✓ 全部场景符合预期' : '✗ 存在不符合预期的场景'}（${pass} 通过 / ${fail} 失败）`)

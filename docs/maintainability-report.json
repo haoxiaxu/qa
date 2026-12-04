@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-01T11:45:40.990Z",
+  "generatedAt": "2026-12-04T01:11:04.236Z",
   "scope": "qa-automation 测试资产（确认口径：Tier 四层、ρ=20%、工时参数沿用估算）",
   "weights": {
     "M1": 0.12,
@@ -15,22 +15,22 @@
   "metrics": {
     "M1": {
       "uiSpecs": 6,
-      "pomSpecs": 6,
-      "pomCoverage": 1,
-      "bareLocators": 36,
-      "pomLocators": 65,
-      "bareShare": 0.35600000000000004,
+      "pomSpecs": 5,
+      "pomCoverage": 0.833,
+      "bareLocators": 1,
+      "pomLocators": 115,
+      "bareShare": 0.009000000000000001,
       "formula": "5 * (0.5 * POM覆盖率 + 0.5 * (1 - 裸定位占比))",
-      "score": 4.1
+      "score": 4.6
     },
     "M2": {
-      "sites": 87,
-      "strong": 6,
-      "medium": 60,
-      "weak": 21,
-      "weakShare": 0.24100000000000002,
+      "sites": 92,
+      "strong": 1,
+      "medium": 64,
+      "weak": 27,
+      "weakShare": 0.293,
       "formula": "(strong*5 + medium*3 + weak*1) / 交互点总数",
-      "score": 2.7,
+      "score": 2.4,
       "weakSamples": [
         {
           "file": "src/pages/activity-detail.page.ts",
@@ -88,73 +88,109 @@
         },
         {
           "file": "src/pages/ai-assistant.page.ts",
-          "line": 187,
+          "line": 193,
           "kind": "weak",
           "text": "return this.page.locator('[class*=\"suggest\"]')"
         },
         {
           "file": "src/pages/ai-assistant.page.ts",
-          "line": 192,
+          "line": 198,
           "kind": "weak",
           "text": "return this.page.locator('[class*=\"summary-drawer\"], [class*=\"conversation-summary\"]')"
         },
         {
-          "file": "src/pages/market.page.ts",
-          "line": 21,
+          "file": "src/pages/ai-assistant.page.ts",
+          "line": 296,
           "kind": "weak",
-          "text": "this.activeCardTitle = page.locator('.el-carousel__item.is-active .title1').first()"
+          "text": "return this.page.getByRole('dialog').filter({ hasText: '编辑对话名称' })"
+        },
+        {
+          "file": "src/pages/ai-assistant.page.ts",
+          "line": 300,
+          "kind": "weak",
+          "text": "return this.page.getByPlaceholder('请输入对话名称')"
+        },
+        {
+          "file": "src/pages/ai-assistant.page.ts",
+          "line": 312,
+          "kind": "weak",
+          "text": "return this.page.getByRole('dialog').filter({ hasText: '使用频次' })"
+        },
+        {
+          "file": "src/pages/ai-assistant.page.ts",
+          "line": 320,
+          "kind": "weak",
+          "text": "return this.page.getByPlaceholder('搜索对话名称...')"
+        },
+        {
+          "file": "src/pages/ai-assistant.page.ts",
+          "line": 415,
+          "kind": "weak",
+          "text": "return this.page.locator('.image-gallery__actions button').filter({ hasText: '查看' })"
+        },
+        {
+          "file": "src/pages/ai-assistant.page.ts",
+          "line": 423,
+          "kind": "weak",
+          "text": "return this.page.locator('.image-gallery__actions button').filter({ hasText: '下载' })"
         },
         {
           "file": "src/pages/market.page.ts",
           "line": 22,
           "kind": "weak",
-          "text": "this.fallbackCardTitle = page.locator('.contentitem .title1, .el-carousel__item .title1').first()"
+          "text": "this.activeCardTitle = page.locator('.el-carousel__item.is-active .title1').first()"
         },
         {
           "file": "src/pages/market.page.ts",
-          "line": 27,
+          "line": 23,
           "kind": "weak",
-          "text": "this.searchBox = page.locator('input[placeholder*=\"搜索\"], input[placeholder*=\"请输入成果\"]').first()"
+          "text": "this.fallbackCardTitle = page.locator('.contentitem .title1, .el-carousel__item .title1').first()"
         },
         {
           "file": "src/pages/market.page.ts",
           "line": 28,
           "kind": "weak",
+          "text": "this.searchBox = page.locator('input[placeholder*=\"搜索\"], input[placeholder*=\"请输入成果\"]').first()"
+        },
+        {
+          "file": "src/pages/market.page.ts",
+          "line": 29,
+          "kind": "weak",
           "text": "this.filterBar = page.locator('[class*=\"filter\"], [class*=\"Filter\"]').first()"
         },
         {
           "file": "src/pages/outcome-detail.page.ts",
-          "line": 23,
+          "line": 36,
           "kind": "weak",
           "text": "this.quoteButton = page.locator('.quote-btn', { hasText: '查看报价' }).first()"
         },
         {
           "file": "src/pages/outcome-detail.page.ts",
-          "line": 29,
+          "line": 42,
           "kind": "weak",
           "text": "this.contactEntry = page.getByText(/联系人|联系方式|查看联系人/).first()"
         },
         {
           "file": "src/pages/outcome-detail.page.ts",
-          "line": 30,
+          "line": 43,
           "kind": "weak",
           "text": "this.downloadEntry = page.getByText(/^下载|资料下载|附件下载/).first()"
         },
         {
           "file": "src/pages/outcome-detail.page.ts",
-          "line": 62,
+          "line": 139,
           "kind": "weak",
           "text": "return this.page.getByText(name, { exact: true }).first()"
         },
         {
           "file": "src/pages/promotion.page.ts",
-          "line": 14,
+          "line": 16,
           "kind": "weak",
           "text": "this.searchBox = page.getByPlaceholder('请输入标题等关键词进行检索')"
         },
         {
           "file": "src/pages/promotion.page.ts",
-          "line": 16,
+          "line": 18,
           "kind": "weak",
           "text": "this.resetButton = page.locator('button', { hasText: /重\\s*置/ }).first()"
         }
@@ -163,13 +199,13 @@
     "M3": {
       "encapsulatedCalls": 119,
       "hardcodedPaths": 7,
-      "directRequest": 4,
+      "directRequest": 2,
       "formula": "5 * 封装调用 / (封装调用 + 硬编码路径 + 2*直连请求)",
-      "score": 4.4
+      "score": 4.6
     },
     "M4": {
-      "localExpects": 303,
-      "sharedAssertionCalls": 134,
+      "localExpects": 178,
+      "sharedAssertionCalls": 272,
       "sharedAssertionFns": [
         "expectHttpOk",
         "expectApiOk",
@@ -185,6 +221,17 @@
         "expectFalsy",
         "expectSameValue",
         "expectNoDuplicate",
+        "expectEmpty",
+        "expectAtLeast",
+        "expectAtMost",
+        "expectMatch",
+        "expectIdLike",
+        "expectPresent",
+        "expectOneOf",
+        "expectUrlContains",
+        "expectUrlNotContains",
+        "expectTypeOf",
+        "expectNoPageErrors",
         "expectText",
         "expectContains",
         "expectNoPlaceholder",
@@ -201,12 +248,15 @@
         "expectBlockShape",
         "expectEffectiveParameters",
         "expectSummaryStatus",
-        "expectExcelExport"
+        "expectExcelExport",
+        "expectIntentDialog",
+        "expectNoCrossCityChoice",
+        "expectIntentDialogClosed"
       ],
-      "helperExpectsInSrc": 81,
-      "sharedShare": 0.307,
+      "helperExpectsInSrc": 118,
+      "sharedShare": 0.604,
       "formula": "5 * 共享断言调用 / (共享断言调用 + spec 内断言)",
-      "score": 1.5
+      "score": 3
     },
     "M5": {
       "checks": {
@@ -215,22 +265,21 @@
         "logicalDelete": true,
         "noPhysicalDelete": true
       },
-      "writeSpecsPresent": false,
+      "writeSpecsPresent": true,
+      "writeSpecs": 3,
       "formula": "四项机制各 1.25 分；写操作用例未落地时封顶 3.5（设计有、未验证）",
-      "score": 3.5
+      "score": 5
     },
     "M6": {
-      "cases": 159,
-      "withRequirement": 149,
-      "expectationField": 159,
-      "expectedTests": 102,
-      "coverage": 1.5590000000000002,
-      "requirementCoverage": 0.937,
-      "formula": "5 * min(1, 用例数/102) * 需求条款覆盖率",
-      "score": 4.7
+      "cases": 201,
+      "withRequirement": 191,
+      "expectationField": 200,
+      "requirementCoverage": 0.95,
+      "formula": "5 * 需求条款覆盖率（不再叠加过时的 102 条规模分母）",
+      "score": 4.8
     },
     "M7": {
-      "hardRules": 22,
+      "hardRules": 23,
       "gateSources": [
         "scripts/lib/gate-core.mjs",
         "scripts/release-gate.mjs"
@@ -242,25 +291,21 @@
         "docs/known-skips-1.8.1.json"
       ],
       "knownFailures": 10,
-      "knownDefects": 18,
+      "knownDefects": 19,
       "knownSkips": 21,
-      "knownWithExpiry": 29,
-      "expiryCoverage": 0.5920000000000001,
+      "knownWithExpiry": 30,
+      "expiryCoverage": 0.6,
       "formula": "min(5, 硬阻断规则数) * 0.6 + 5 * 到期覆盖率 * 0.4",
       "score": 4.2
     },
     "M8": {
-      "commits30d": 43,
-      "commitsTouchingSpecs": 19,
-      "avgSpecFilesPerCommit": 3.5799999999999996,
-      "maxSpecFilesPerCommit": 11,
-      "topCoupling": [
-        "analytics/ai-consistency.spec.ts + smoke/smoke.spec.ts ×6",
-        "analytics/detail-activity.spec.ts + analytics/market.spec.ts ×6",
-        "analytics/detail-activity.spec.ts + ui/fair-routing.spec.ts ×5"
-      ],
+      "commits30d": 0,
+      "commitsTouchingSpecs": 0,
+      "avgSpecFilesPerCommit": 0,
+      "maxSpecFilesPerCommit": 0,
+      "topCoupling": [],
       "formula": "平均触碰 spec 数 ≤1→5，≤2→3.5，≤3→2.5，>3→1.5",
-      "score": 1.5
+      "score": 2
     },
     "M9": {
       "checks": {
@@ -268,47 +313,47 @@
         "ci": true,
         "envTemplate": true,
         "oneCommand": true,
-        "handoffDoc": true
+        "handoffDoc": false
       },
       "formula": "五项机制各 1 分，满分 5",
-      "score": 4
+      "score": 3
     }
   },
   "weighted": [
     {
       "key": "M1",
       "weight": 0.12,
-      "score": 4.1,
-      "points": 0.5
+      "score": 4.6,
+      "points": 0.6
     },
     {
       "key": "M2",
       "weight": 0.18,
-      "score": 2.7,
-      "points": 0.5
+      "score": 2.4,
+      "points": 0.4
     },
     {
       "key": "M3",
       "weight": 0.1,
-      "score": 4.4,
-      "points": 0.4
+      "score": 4.6,
+      "points": 0.5
     },
     {
       "key": "M4",
       "weight": 0.12,
-      "score": 1.5,
-      "points": 0.2
+      "score": 3,
+      "points": 0.4
     },
     {
       "key": "M5",
       "weight": 0.08,
-      "score": 3.5,
-      "points": 0.3
+      "score": 5,
+      "points": 0.4
     },
     {
       "key": "M6",
       "weight": 0.12,
-      "score": 4.7,
+      "score": 4.8,
       "points": 0.6
     },
     {
@@ -320,54 +365,42 @@
     {
       "key": "M8",
       "weight": 0.1,
-      "score": 1.5,
+      "score": 2,
       "points": 0.2
     },
     {
       "key": "M9",
       "weight": 0.08,
-      "score": 4,
-      "points": 0.3
+      "score": 3,
+      "points": 0.2
     }
   ],
-  "total": 3.4,
+  "total": 3.7,
   "verdict": "可维持但需改造",
   "gapRank": [
     {
       "key": "M2",
       "weight": 0.18,
-      "score": 2.7,
-      "gap": 0.4
-    },
-    {
-      "key": "M4",
-      "weight": 0.12,
-      "score": 1.5,
-      "gap": 0.4
+      "score": 2.4,
+      "gap": 0.5
     },
     {
       "key": "M8",
       "weight": 0.1,
-      "score": 1.5,
-      "gap": 0.4
+      "score": 2,
+      "gap": 0.3
     },
     {
-      "key": "M1",
+      "key": "M4",
       "weight": 0.12,
-      "score": 4.1,
-      "gap": 0.1
+      "score": 3,
+      "gap": 0.2
     },
     {
-      "key": "M3",
-      "weight": 0.1,
-      "score": 4.4,
-      "gap": 0.1
-    },
-    {
-      "key": "M5",
+      "key": "M9",
       "weight": 0.08,
-      "score": 3.5,
-      "gap": 0.1
+      "score": 3,
+      "gap": 0.2
     },
     {
       "key": "M7",
@@ -376,21 +409,33 @@
       "gap": 0.1
     },
     {
-      "key": "M9",
+      "key": "M1",
+      "weight": 0.12,
+      "score": 4.6,
+      "gap": 0
+    },
+    {
+      "key": "M3",
+      "weight": 0.1,
+      "score": 4.6,
+      "gap": 0
+    },
+    {
+      "key": "M5",
       "weight": 0.08,
-      "score": 4,
-      "gap": 0.1
+      "score": 5,
+      "gap": 0
     },
     {
       "key": "M6",
       "weight": 0.12,
-      "score": 4.7,
+      "score": 4.8,
       "gap": 0
     }
   ],
   "codeSize": {
-    "specs": 2537,
-    "src": 2742,
-    "scripts": 5165
+    "specs": 3027,
+    "src": 3932,
+    "scripts": 5940
   }
 }

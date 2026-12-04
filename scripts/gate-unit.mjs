@@ -58,6 +58,9 @@ function base(entries, opts = {}) {
     attachments: opts.attachmentsInspected || { declaredPaths: [], realMissing: [], missing: 0, total: 0 },
     baselineGaps: opts.baselineGaps ?? null,
     allowBlocking: opts.allowBlocking || [],
+    scope: opts.scope || 'full',
+    idPrefixes: opts.idPrefixes || [],
+    instanceCount: opts.instanceCount || {},
     today: opts.today || '2026-12-01'
   }
 }
@@ -92,6 +95,12 @@ check('缺 1 条必测用例 → BLOCK 并点名', base(REQUIRED.slice(1)), 1, /
 
 // 4. 混入集合外编号 → 点名
 check('混入集合外编号 → BLOCK 并点名', base([...REQUIRED, 'ZZ-99']), 1, /ZZ-99/)
+
+// 4b. targeted：只跑必测集合中的 1 条且通过 → PASS（覆盖不足降级为提醒）
+check('targeted 单条通过 → PASS（覆盖不足不阻断）', base(['AA-01'], { scope: 'targeted' }), 0, /targeted|未做全量覆盖/)
+
+// 4c. targeted 不放松新增失败：点测里出现新红仍 BLOCK
+check('targeted 单条新增失败 → BLOCK', base([{ id: 'AA-01', outcome: 'fail' }], { scope: 'targeted' }), 1, /新增失败/)
 
 // 5. 全局错误 → BLOCK（全绿无意义）
 check('results.errors 非空 → BLOCK', base(REQUIRED, { errors: [{ message: 'global setup failed' }] }), 1, /全局错误/)
@@ -264,7 +273,79 @@ check(
   /无法解析编号/
 )
 
-console.log(`门禁纯函数单测｜${rows.length > 20 ? 20 : 20} 个场景`)
+// ---------- 参数化实例认领（AIA-A02 形态：一个编号、多个实例） ----------
+// 背景：AIA-A02 按 16 个指标码展开，运行期标题都是「AIA-A02 INDEXnn …」。
+// 若不加约束地把同名实例全部并入 knownDefects，某一条真红也会被当成已登记缺陷吞掉。
+// 下面三个场景锁住「额度内放行、超额度阻断、额度必须由台账显式声明」。
+
+/** 构造 n 个同编号实例，第 idx 个红掉（预期失败），其余通过 */
+function parametrized(n, idx, message = 'Error: 断言语义') {
+  const entries = REQUIRED.slice(1).map((id) => ({ id, outcome: 'pass' }))
+  for (let i = 0; i < n; i++) {
+    entries.push({ id: 'AA-01', outcome: i === idx ? 'expected-fail' : 'pass', message })
+  }
+  return entries
+}
+
+const instanceLedger = (count) => ({
+  knownFailures: {
+    knownDefects: [{ id: 'AA-01', instanceCount: count, checkpoint: 'c', errorType: 'assert', version: '1.8.1', signature: '断言' }],
+    failures: []
+  }
+})
+
+// 21. 额度内：声明 instanceCount=3，只有一个实例红 → PASS
+check(
+  '参数化实例在额度内以预期失败出现 → PASS',
+  (() => {
+    const inp = base(parametrized(3, 1), instanceLedger(3))
+    inp.idPrefixes = ['AA-01']
+    inp.instanceCount = { 'AA-01': 3 }
+    return inp
+  })(),
+  0
+)
+
+// 22. 超额度：声明 instanceCount=1，却红了 2 个实例 → 第二个按新增失败阻断
+check(
+  '参数化实例超出 instanceCount 额度 → BLOCK',
+  (() => {
+    const entries = [...parametrized(3, 0), { id: 'AA-01', outcome: 'expected-fail', message: 'Error: 断言语义' }]
+    const inp = base(entries, instanceLedger(1))
+    inp.idPrefixes = ['AA-01']
+    inp.instanceCount = { 'AA-01': 1 }
+    const n = entries.length
+    inp.manifest.discovered = n
+    inp.manifest.accounted = n
+    inp.manifest.stats = { expected: n - 2, unexpected: 1, skipped: 0, flaky: 0 }
+    return inp
+  })(),
+  1,
+  /新增失败|预期失败未登记/
+)
+
+// 23. 未声明额度（默认 1）：同名实例红了 2 个 → 只有 1 个被认领，另一个阻断
+check(
+  '未声明 instanceCount 时同名实例只认领 1 个 → BLOCK',
+  (() => {
+    const entries = [
+      ...REQUIRED.slice(1).map((id) => ({ id, outcome: 'pass' })),
+      { id: 'AA-01', outcome: 'expected-fail', message: 'Error: 断言' },
+      { id: 'AA-01', outcome: 'expected-fail', message: 'Error: 断言' }
+    ]
+    const n = entries.length
+    const inp = base(entries, {
+      knownFailures: { knownDefects: [{ id: 'AA-01', checkpoint: 'c', errorType: 'assert', version: '1.8.1', signature: '断言' }], failures: [] }
+    })
+    inp.manifest.discovered = n
+    inp.manifest.accounted = n
+    inp.manifest.stats = { expected: n - 2, unexpected: 1, skipped: 0, flaky: 0 }
+    return inp
+  })(),
+  1
+)
+
+console.log(`门禁纯函数单测｜${rows.filter((r) => !r.startsWith('      ')).length} 个场景`)
 console.log(rows.join('\n'))
 console.log(failed === 0 ? '✓ 全部场景符合预期' : `✗ ${failed} 个场景不符合预期`)
 process.exit(failed === 0 ? 0 : 1)

@@ -7,7 +7,8 @@ import {
   expectExcelExport,
   expectFixedMetricBlock,
   fixedMetricParameters,
-  queryTableBlock
+  queryTableBlock,
+  runFixedMetricRaw
 } from '../../src/capabilities'
 
 /**
@@ -19,7 +20,15 @@ import {
  *   - 本文件的每一条断言只引用 `科创成果转化集市研发项目1.8.docx` 3.1.1 的原文，
  *     需求没有写的不测，实现没做的一律按"需求缺口"登记（test.fail + GAP 编号）。
  *
- * 标签：@r180 = 重写版 1.8.0 用例集；@tier1 = 接口层。
+ * 标签：@r180 = 重写版 1.8.0 用例集；@tier1 = 接口层；@r180api = 本文件的必测集合标签。
+ *
+ * 为什么单独加一个 @r180api：门禁的必测集合必须是「编号唯一」的集合，而下面的
+ * AIA-A02 按 16 个指标码参数化，源码里出现 16 次同名编号（运行期标题带指标码才唯一）。
+ * 若直接把 @r180 整族塞进集合，required-set 的查重就会判「编号重复声明」。
+ * 因此本文件的 describe 打上 @r180api（16 条，编号唯一），VERSION_TAG['1.8.0-r']
+ * 登记为 '@r180ui @r180api' 两组并集——两者都写在一个标签里，VERSION_TAG 的
+ * 「一个版本一个标签字符串」契约不变，`--grep @r180api` 可单独复跑本文件。
+ * 对应用例即需求 3.1.1（AIA-A01..A16），此前长期在门禁之外、只能人工登记缺口。
  */
 
 const PERIOD_MONTH = { type: 'month' as const, year: 2026, month: 11 }
@@ -41,7 +50,7 @@ async function rankRun(api: any) {
   throw new Error(`两次提问均未返回 query_table（模型路由抖动）：${tried.join(' | ')}`)
 }
 
-test.describe('AIA 需求 3.1.1 接口层 @r180 @tier1', () => {
+test.describe('AIA 需求 3.1.1 接口层 @r180 @tier1 @r180api', () => {
   test('AIA-A01 指标清单覆盖需求点名的六类指标 @P1', async ({ api }) => {
     blocked.knownDefect('AIA-A01', 'GAP-R180-05 需求 L20 点名「拉通商机数」，指标清单 16 项里没有对应指标（最近的是「成果转化数」INDEX05）', '2027-01-31')
     const resp = await api.capabilities.list()
@@ -98,12 +107,30 @@ test.describe('AIA 需求 3.1.1 接口层 @r180 @tier1', () => {
   })
 
   test('AIA-A04 INDEX12 只接受全量周期 @P1', async ({ api }) => {
-    const run = await api.run('查询指标：INDEX12', {
+    // 先验合法路径：全量周期可用
+    const all = await api.run('查询指标：INDEX12', {
       taskKind: 'fixed_metric',
       parameters: fixedMetricParameters('INDEX12', { type: 'all' })
     })
-    const block = expectFixedMetricBlock(run)
-    expect(block.data.effectiveParameters?.type, 'INDEX12 周期被改写').toBe('all')
+    const block = expectFixedMetricBlock(all)
+    expect(block.data.effectiveParameters?.type, 'INDEX12 周期应为 all').toBe('all')
+
+    // 再验非法路径：绕过前端改写，直接发一个 INDEX12 + month。
+    // 原用例只发 all、然后断言「周期被改写」——这条断言恒真，测不到任何东西。
+    // fixedMetricParameters 会把 INDEX12 强行改写成 all，所以必须用 runFixedMetricRaw。
+    const illegal = await runFixedMetricRaw(api, { metricCode: 'INDEX12', param: { type: 'month', year: 2026, month: 11 } })
+    const rejected = ['FAILED', 'INVALID_PARAM', 'COMPLETED'].includes(String(illegal.status))
+      ? String(illegal.status)
+      : ''
+    expect(rejected, `未预期的 run 状态：${illegal.status}`).not.toBe('')
+    // 允许后端「静默降级为 all」，但必须留下痕迹：要么状态非 COMPLETED，要么回显的周期是 all 而不是 month
+    if (illegal.status === 'COMPLETED') {
+      const b = illegal.blocks.find((x) => x.kind === 'fixed_metric')
+      expect(
+        b?.data?.effectiveParameters?.type,
+        'INDEX12 收到 month 后既没拒绝、也没把周期回显为 all —— 非法周期被静默接受'
+      ).toBe('all')
+    }
   })
 
   test('AIA-A05 自由提问能识别查询指标（需求 L19） @P0', async ({ api }) => {

@@ -25,6 +25,27 @@ process.env.PW_RUN_ID_OFFICIAL = OFFICIAL_RUN_ID ? '1' : '0'
 const OUT_DIR = `test-results/${RUN_ID}`
 const REPORT_DIR = OFFICIAL_RUN_ID ? `reports/runs/${RUN_ID}` : `reports/local/${RUN_ID}`
 
+/**
+ * 运行档位：本地有头调试 / CI 无头 / 深度排查。
+ *
+ * 原来 ui 项目写死 `video:'on' + trace:'on' + slowMo:600`，等于每次全量都录视频、
+ * 留 trace、每个动作慢 600ms；按 40 条 UI 用例、每条 20 个动作粗估，仅 slowMo
+ * 就带来约 8 分钟纯等待，视频与 trace 再叠加磁盘和收尾时间。
+ *
+ * 现在按档位取值，判定口径不动（retries 仍为 0，flaky 语义不跟着改）：
+ *   - local（默认）：不录视频，保留 trace，slowMo 300（本地手点时仍看得清）
+ *   - ci：仅失败留视频与 trace，slowMo 0
+ *   - debug：全开，slowMo 800
+ *
+ * 用法：PW_PROFILE=ci npx playwright test ...；本机排查用 PW_PROFILE=debug。
+ */
+const PROFILE = (process.env.PW_PROFILE || 'local').trim().toLowerCase()
+const IS_CI = PROFILE === 'ci'
+const IS_DEBUG = PROFILE === 'debug'
+const MEDIA_VIDEO = (IS_CI ? 'retain-on-failure' : IS_DEBUG ? 'on' : 'off') as 'off' | 'on' | 'retain-on-failure'
+const MEDIA_TRACE = (IS_CI ? 'retain-on-failure' : 'on') as 'on' | 'retain-on-failure'
+const UI_SLOW_MO = IS_CI ? 0 : IS_DEBUG ? 800 : 300
+
 export default defineConfig({
   testDir: './specs',
   outputDir: OUT_DIR,
@@ -54,10 +75,10 @@ export default defineConfig({
       testMatch: /specs[\\/]ui[\\/].*\.spec\.ts/,
       use: {
         viewport: { width: 1600, height: 900 },
-        video: 'on',
-        trace: 'on',
+        video: MEDIA_VIDEO,
+        trace: MEDIA_TRACE,
         screenshot: 'only-on-failure',
-        launchOptions: { slowMo: 600 }
+        launchOptions: { slowMo: UI_SLOW_MO }
       }
     },
     {
@@ -65,7 +86,7 @@ export default defineConfig({
       testMatch: /specs[\\/]analytics[\\/].*\.spec\.ts/,
       use: {
         viewport: { width: 1440, height: 860 },
-        trace: 'on',
+        trace: MEDIA_TRACE,
         screenshot: 'only-on-failure'
       }
     },
@@ -74,8 +95,19 @@ export default defineConfig({
       testMatch: /specs[\\/]smoke[\\/].*\.spec\.ts/,
       use: {
         viewport: { width: 1440, height: 860 },
-        trace: 'on',
+        trace: MEDIA_TRACE,
         screenshot: 'only-on-failure'
+      }
+    },
+    {
+      // 验收基线截图：不参与功能回归计数，首轮拍完由人工签字入库
+      name: 'visual',
+      testMatch: /specs[\\/]visual[\\/].*\.spec\.ts/,
+      use: {
+        viewport: { width: 1440, height: 900 },
+        video: 'off',
+        trace: 'off',
+        screenshot: 'off'
       }
     }
   ]

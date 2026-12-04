@@ -35,6 +35,11 @@ export function walkSpecs(suites, onSpec) {
   }
 }
 
+/** 编号是否以给定前缀之一开头（`AIA-A02` 是 `AIA-A02` 的前缀；`AIA-A0` 也会命中 A01..A09） */
+function startsWithAny(id, prefixes) {
+  return prefixes.some((p) => id.startsWith(p))
+}
+
 export function lastStatus(spec) {
   const results = spec.tests?.[0]?.results || []
   return results.length ? results[results.length - 1].status : ''
@@ -76,14 +81,27 @@ export function failureDetail(spec) {
 /**
  * 从批次结果里抽取「按用例编号归集」的事实。
  * 返回的结构是判定所需的全部数据，不含任何策略。
+ *
+ * @param {object} results Playwright JSON 报告
+ * @param {{ idPrefixes?: string[] }} [options]
+ *   idPrefixes：只在「编号以这些前缀开头」的实例上做失败判定。
+ *   用途是参数化实例的重名问题——AIA-A02 按 16 个指标码展开，运行期标题都是
+ *   `AIA-A02 INDEXnn ...`，编号相同。若是静默地把它们全部并进 knownDefects 放行，
+ *   其中某一条真的红掉也会被当成「已登记缺陷」吞掉。因此按**编号前缀**人工认领
+ *   一批实例（对参数化用例，等价于声明 instanceCount），超出认领数量的重名实例
+ *   按「意外失败」计，照常阻断；数量不足则单独提示，争取往「覆盖倒退」方向收紧。
  */
-export function collectFacts(results) {
+export function collectFacts(results, options = {}) {
   const failures = []
   const skips = []
   const expectedFailures = []
   const noId = []
   const executedIds = new Set()
   let discovered = 0
+
+  const prefixes = Array.isArray(options.idPrefixes) ? options.idPrefixes.filter(Boolean) : []
+  /** 计入「预期失败」的剩余名额（仅对 idPrefixes 声明的编号生效） */
+  const defectBudget = new Map()
 
   walkSpecs(results.suites, (spec) => {
     discovered += (spec.tests || []).length
@@ -97,11 +115,53 @@ export function collectFacts(results) {
       return
     }
     if (spec.ok === false) {
-      failures.push({ id: id || spec.title, title: spec.title, kind: 'unexpected', ...failureDetail(spec) })
-    } else if (status === 'skipped') {
+      // "预期失败"只能由 Playwright 的 test.fail(…)/(expect…).toFail() 产生，
+      // 其结果状态是 'failed'。若 ok=false 但状态是 passed，说明调用的是 test.fail(…)
+      // 却没有真失败 —— 这正是"已知缺陷被哪个修好了/或断言是空转"的形态，按意外失败处理。
+      const declaredExpected = status === 'failed'
+      const ownsInstances = id && declaredExpected && startsWithAny(id, prefixes)
+      if (!ownsInstances) {
+        failures.push({ id: id || spec.title, title: spec.title, kind: 'unexpected', ...failureDetail(spec) })
+        return
+      }
+      const used = defectBudget.get(id) || 0
+      // 未声明额度时默认为 1：一个编号只认领一个「已登记缺陷」实例。
+      // 默认成 Infinity 会让同名编号的所有失败都被放行，「已知缺陷被网络超时冒名」
+      // 这类攻击面立刻打开（gate-unit 有专门场景守这条）。
+      const quota = options.instanceCount?.[id]
+      if (used < (Number.isFinite(Number(quota)) ? Number(quota) : 1)) {
+        defectBudget.set(id, used + 1)
+        expectedFailures.push({ id, title: spec.title, kind: 'expected', ...failureDetail(spec) })
+      } else {
+        failures.push({ id, title: spec.title, kind: 'unexpected', ...failureDetail(spec) })
+      }
+      return
+    }
+    if (status === 'skipped') {
       skips.push({ id: id || spec.title, title: spec.title })
     } else if (status === 'failed') {
-      expectedFailures.push({ id: id || spec.title, title: spec.title, kind: 'expected', ...failureDetail(spec) })
+      /**
+       * 预期失败（test.fail / expect().toFail()）：spec.ok === true 但结果状态是 failed。
+       *
+       * 注意：上面的 `spec.ok === false` 分支覆盖不到这里 —— ok=true 时它直接跳过，
+       * 于是预期失败永远不会进入 expectedFailures，台账指纹校验、新增失败判定、
+       * 「预期失败未登记为已知缺陷」三条全部失效（gate-unit 场景 7 就是靠这条守住的）。
+       */
+      if (id && startsWithAny(id, prefixes)) {
+        const used = defectBudget.get(id) || 0
+        // 未声明额度时默认为 1：一个编号只认领一个「已登记缺陷」实例。
+        // 默认成 Infinity 会让同名编号的所有失败都被放行，「已知缺陷被网络超时冒名」
+        // 这类攻击面立刻打开（gate-unit 有专门场景守这条）。
+        const quota = options.instanceCount?.[id]
+        if (used < (Number.isFinite(Number(quota)) ? Number(quota) : 1)) {
+          defectBudget.set(id, used + 1)
+          expectedFailures.push({ id, title: spec.title, kind: 'expected', ...failureDetail(spec) })
+        } else {
+          failures.push({ id, title: spec.title, kind: 'unexpected', ...failureDetail(spec) })
+        }
+      } else {
+        expectedFailures.push({ id: id || spec.title, title: spec.title, kind: 'expected', ...failureDetail(spec) })
+      }
     }
   })
 
@@ -134,10 +194,13 @@ export function evaluateGate(input) {
     attachments = { declaredPaths: [], realMissing: [], missing: 0, total: 0 },
     baselineGaps = null,
     allowBlocking = [],
+    idPrefixes = [],
+    instanceCount = {},
+    scope = 'full',
     today = new Date().toISOString().slice(0, 10)
   } = input
 
-  const facts = collectFacts(results)
+  const facts = collectFacts(results, { idPrefixes, instanceCount })
   const { failures, skips, expectedFailures, noId, executedIds, discovered } = facts
 
   const blocks = []
@@ -158,7 +221,22 @@ export function evaluateGate(input) {
   for (const w of required?.warnings || []) warn(w)
   for (const p of required?.problems || []) block(`必测集合配置错误：${p}`)
 
-  if (version && !required?.tag) {
+  /**
+   * full：发布口径，必须覆盖整个必测集合，集合外用例视为套件选错。
+   * targeted：一句话点测/回归口径，只对「执行到的那几条」负责。
+   *   覆盖不足与集合外用例降级为提醒，但不放宽新增失败、证据、口径、失败指纹——
+   *   否则「只跑一条通过」就能被当成发布证据。
+   */
+  const targeted = scope === 'targeted'
+  if (targeted) {
+    const outsideIds = [...executedIds].filter((id) => !required?.ids?.has(id)).sort(compareCaseId)
+    if (!executedIds.size) {
+      block('目标批次没有执行到任何用例，无法形成结论')
+    } else {
+      warn(`目标范围（targeted）执行 ${executedIds.size} 条，未做全量覆盖 ${expectedTests} 条；本结论不能作为发布依据`)
+    }
+    if (outsideIds.length) warn(`目标范围含必测集合外用例（targeted 允许）：${outsideIds.join('、')}`)
+  } else if (version && !required?.tag) {
     warn(`版本 ${version} 未登记标签，跳过集合核对`)
   } else if (expectedTests > 0) {
     const missingIds = [...required.ids].filter((id) => !executedIds.has(id)).sort(compareCaseId)
@@ -311,6 +389,7 @@ export function evaluateGate(input) {
     blocks,
     warns,
     stats: {
+      scope,
       discovered,
       accounted,
       executed: executedIds.size,

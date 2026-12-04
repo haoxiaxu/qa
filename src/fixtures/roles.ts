@@ -17,12 +17,6 @@ export const ROLE_TOKEN_ENV: Record<ApiRole, string> = {
   viewer: 'VIEWER_TOKEN'
 }
 
-export const ROLE_ACCOUNT_ENV: Record<ApiRole, string> = {
-  admin: 'TEST_ACCOUNT',
-  provider: 'PROVIDER_ACCOUNT',
-  viewer: 'VIEWER_ACCOUNT'
-}
-
 export function roleToken(role: ApiRole): string {
   return process.env[ROLE_TOKEN_ENV[role]] || ''
 }
@@ -41,13 +35,4 @@ export async function resolveRoleToken(role: ApiRole): Promise<string> {
 
 export function hasRole(role: ApiRole): boolean {
   return Boolean(roleToken(role))
-}
-
-/** hasRole 的异步版：管理员 token 可能来自自动登录 */
-export async function hasRoleAsync(role: ApiRole): Promise<boolean> {
-  return Boolean(await resolveRoleToken(role))
-}
-
-export function roleAccount(role: ApiRole): string {
-  return process.env[ROLE_ACCOUNT_ENV[role]] || ''
 }

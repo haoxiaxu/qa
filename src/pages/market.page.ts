@@ -1,5 +1,6 @@
 import { type Locator, type Page } from '@playwright/test'
 import { BasePage } from './base.page'
+import { firstHit } from './locator-utils'
 
 /**
  * 成果集市列表页。
@@ -43,22 +44,35 @@ export class MarketPage extends BasePage {
     return match ? Number(match[1]) : undefined
   }
 
+  /**
+   * 按筛选项文案点击（能力中台 / 安全 / AI 等）。
+   * 原实现由 spec 直接 `market.filterBar.getByText(...)`，把 filterBar 的内部结构暴露到用例层；
+   * 现在筛选项的 DOM 细节只留在本类，换组件库时改一处。
+   */
+  async selectFilterByTag(tag: string | RegExp): Promise<void> {
+    await this.filterBar.getByText(tag).first().click()
+  }
+
   async clickFirstCard(): Promise<boolean> {
-    await this.activeCardTitle.waitFor({ state: 'visible', timeout: 10_000 }).catch(() => {})
-    if (await this.activeCardTitle.isVisible().catch(() => false)) {
-      await this.activeCardTitle.scrollIntoViewIfNeeded()
-      await this.activeCardTitle.click({ timeout: 8_000 })
-      await this.page.waitForTimeout(300)
-      return true
+    // 首张卡片有两个历史形态：激活轮播项 / 普通内容项。候选表集中在 locator-utils，
+    // 命中备用项会写 reports/fallback-hits.jsonl，避免「改版后一直靠兜底」无人收敛。
+    let card: Locator
+    try {
+      card = await firstHit(
+        this.page,
+        '成果集市首张卡片',
+        [() => this.activeCardTitle, () => this.fallbackCardTitle],
+        10_000
+      )
+    } catch {
+      return false
     }
 
-    if (await this.fallbackCardTitle.isVisible().catch(() => false)) {
-      await this.fallbackCardTitle.scrollIntoViewIfNeeded()
-      await this.fallbackCardTitle.click({ timeout: 8_000 })
-      await this.page.waitForTimeout(300)
-      return true
-    }
-    return false
+    await card.scrollIntoViewIfNeeded()
+    await card.click({ timeout: 8_000 })
+    // 跳转后的断言由用例负责；这里只等跳转真的发生，替代固定 300ms
+    await this.page.waitForURL(/achievementfair\/detail/i, { timeout: 3_000 }).catch(() => {})
+    return true
   }
 
   /**
