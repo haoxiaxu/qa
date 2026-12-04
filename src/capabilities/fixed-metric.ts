@@ -1,5 +1,12 @@
 import { expect } from '@playwright/test'
 import type { KecApiClient, MessageBlock, RunResult } from '../clients/api-client'
+import type { MetricPeriod as BasePeriod } from '../data/period'
+import { METRIC_CODES as DATA_METRIC_CODES, FULL_ONLY_METRIC as DATA_FULL_ONLY } from '../data/endpoints'
+
+/** 编译期断言：本文件的周期形状必须覆盖数据层的每一种形态，多一种或少一种都在这里报错 */
+type _ShapeCheck = BasePeriod extends OrgPeriod ? true : never
+const _shapeCheck: _ShapeCheck = true
+void _shapeCheck
 
 // 归属说明：本文件原在 src/fixtures/ 下，与「测试夹具」混放，导致看起来只服务 r180-trimary.spec.ts。
 // 它其实是**领域协议层**（指标码、周期规则、结构契约、导出语义），与夹具生命周期无关，
@@ -9,27 +16,34 @@ import type { KecApiClient, MessageBlock, RunResult } from '../clients/api-clien
  * 1.8.0 固定指标（fixed_metric）口径封装。
  *
  * 为什么单独一层：fixed_metric 的请求体、周期规则、错误语义和 AI 自由提问完全不同，
- * 且 16 个指标要参数化跑（RG-13/14/16/17），断言必须只写一处——改口径改这里，不改 spec。
+ * 且 16 个指标要参数化跑，断言必须只写一处——改口径改这里，不改 spec。
  * 移植参考：fronted/src/views/aiassitant/hooks/useFixedMetricQuery.ts（buildFixedMetricParameters）
+ *
+ * 参数风格统一（本次重构）：
+ *   周期一律由 src/data/period.ts 构造（recentMonth / absoluteMonth …），本文件不再导出
+ *   第二套 MetricPeriod。历史上这里是 `{type, year?, quarter?, month?, organization?}` 的
+ *   全可选宽松对象，而检查脚本按「必填」校验，两边口径不一致，导致 `{}` 能通过编译却在运行期失败。
  */
 
-export const METRIC_CODES = [
-  'INDEX01', 'INDEX02', 'INDEX03', 'INDEX04',
-  'INDEX05', 'INDEX06', 'INDEX07', 'INDEX08',
-  'INDEX09', 'INDEX10', 'INDEX11', 'INDEX12',
-  'INDEX13', 'INDEX14', 'INDEX15', 'INDEX16'
-] as const
+/** 指标码清单与「只支持全周期」的指标统一在 src/data/endpoints.ts，这里只做再导出保持兼容 */
+export const METRIC_CODES = DATA_METRIC_CODES
+export const FULL_ONLY_METRIC = DATA_FULL_ONLY
 
-/** INDEX12 只支持全量；其余四个周期都支持 */
-export const FULL_ONLY_METRIC = 'INDEX12'
+/**
+ * 周期类型。数据层 MetricPeriod 的**超集**：多一个 organization 字段，
+ * 因为它只对固定指标有意义（放进 parameters 外层会得到 INVALID_RUN_REQUEST）。
+ *
+ * 用「数据层每个成员 + organization」展开成联合，而不是 `BasePeriod & {organization}`。
+ * 交叉类型会破坏可辨识联合：`{type:'month',year,month} & {organization?}` 的可辨识键
+ * 退化成具体字面量，`p.month` 在 `type==='month'` 分支里反而报「属性不存在」。
+ */
+export type MetricPeriod = OrgPeriod
 
-export type MetricPeriod = {
-  type: 'all' | 'year' | 'quarter' | 'month'
-  year?: number
-  quarter?: number
-  month?: number
-  organization?: 'provincial' | 'municipal'
-}
+type OrgPeriod =
+  | { type: 'month'; year: number; month: number; organization?: 'provincial' | 'municipal' }
+  | { type: 'quarter'; year: number; quarter: number; organization?: 'provincial' | 'municipal' }
+  | { type: 'year'; year: number; organization?: 'provincial' | 'municipal' }
+  | { type: 'all'; organization?: 'provincial' | 'municipal' }
 
 export type FixedMetricParameters = {
   metricCode: string
@@ -39,17 +53,30 @@ export type FixedMetricParameters = {
 /**
  * 构造参数：周期参数放进 param，organization 也在 param 内。
  * 放到 parameters 外层会得到 INVALID_RUN_REQUEST，这是实测过的坑（baseline.request.organizationPlacement）。
+ *
+ * 实现说明（本次重构）：原实现先 `const param = { type }` 再逐字段赋值，
+ * 在可辨识联合上无法通过类型检查——`param.month` 在 type 收窄前不存在。
+ * 现在按 type 分支**整体构造**，每个分支返回完整成员，编译期即可保证
+ * 「month 类型必带 month 字段、quarter 类型必带 quarter 字段」。
  */
 export function fixedMetricParameters(metricCode: string, period: MetricPeriod): FixedMetricParameters {
-  const type = metricCode === FULL_ONLY_METRIC ? 'all' : period.type
-  const param: MetricPeriod = { type }
-  if (type !== 'all') {
-    param.year = period.year
-    if (type === 'month') param.month = period.month
-    if (type === 'quarter') param.quarter = period.quarter
+  const org = period.organization ? { organization: period.organization } : {}
+
+  // INDEX12 只支持全量周期，无论调用方传什么都下发 all
+  if (metricCode === FULL_ONLY_METRIC) {
+    return { metricCode, param: { type: 'all', ...org } }
   }
-  if (period.organization) param.organization = period.organization
-  return { metricCode, param }
+
+  switch (period.type) {
+    case 'all':
+      return { metricCode, param: { type: 'all', ...org } }
+    case 'year':
+      return { metricCode, param: { type: 'year', year: period.year, ...org } }
+    case 'quarter':
+      return { metricCode, param: { type: 'quarter', year: period.year, quarter: period.quarter, ...org } }
+    case 'month':
+      return { metricCode, param: { type: 'month', year: period.year, month: period.month, ...org } }
+  }
 }
 
 /** 固定指标查询：返回 run，并在用例内按需取 block */
@@ -111,14 +138,17 @@ export function expectBlockShape(block: MessageBlock, requiredKeys: string[]) {
 export function expectEffectiveParameters(block: MessageBlock, expected: MetricPeriod) {
   const actual = block.data?.effectiveParameters || {}
   expect(actual.type, 'effectiveParameters.type 与入参不一致').toBe(expected.type)
-  if (expected.year !== undefined && expected.type !== 'all') {
-    expect(Number(actual.year), 'effectiveParameters.year 与入参不一致').toBe(expected.year)
+  // expected 是联合类型，直接取 expected.year 在 all 分支上不可访问。
+  // 这里的用途是「只要有 year 就比对」，用结构化视图取值，不改语义。
+  const exp = expected as { type: string; year?: number; month?: number; quarter?: number }
+  if (exp.year !== undefined && exp.type !== 'all') {
+    expect(Number(actual.year), 'effectiveParameters.year 与入参不一致').toBe(exp.year)
   }
-  if (expected.type === 'month') {
-    expect(Number(actual.month), 'effectiveParameters.month 与入参不一致').toBe(expected.month)
+  if (exp.type === 'month') {
+    expect(Number(actual.month), 'effectiveParameters.month 与入参不一致').toBe(exp.month)
   }
-  if (expected.type === 'quarter') {
-    expect(Number(actual.quarter), 'effectiveParameters.quarter 与入参不一致').toBe(expected.quarter)
+  if (exp.type === 'quarter') {
+    expect(Number(actual.quarter), 'effectiveParameters.quarter 与入参不一致').toBe(exp.quarter)
   }
   if (expected.organization) {
     expect(actual.organization, 'effectiveParameters.organization 与入参不一致').toBe(expected.organization)

@@ -1,24 +1,21 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""按「版本 → 模块」导出测试用例 Excel。
+"""用例清单 → 测试用例 Excel 表。
 
-设计目标（替换原来的 cases_part1.py / cases_part2.py 手抄副本）：
+单一事实源就是 `config/case-catalog.mjs`：本脚本不抄任何用例内容，
+通过 node 调 `scripts/lib/catalog.mjs` 的 expandCatalog() 拿到已编号的用例，
+再按「模块 → 需求章节」两级分组排版。
 
-  1. **单一数据源**：只读 docs/case-registry.json，不再维护 Python 字面量。
-     原实现把 102 条用例逐条抄进两个 .py 文件，登记表有 201 条时表格只有 102 条，
-     新增的 99 条（1.8.0 重写版 / 增量用例）从来没进过表，且无人能发现——
-     因为「表格条数」和「登记表条数」之间没有任何校验。
-  2. **版本从代码推导**：版本归属由 specs/ 里的 describe 标签决定（@170 / @181 /
-     @r180ui / @r180api …），与门禁的 required-set.mjs 使用同一套规则，不手工标注。
-  3. **每个版本一个文件**：docs/测试用例表-<版本>-<日期>.xlsx。
-     文件名里的条数不再是常量，由实际数据决定。
-  4. **版本内按模块分组**：同一模块的用例连续排列并带分组标题，
-     统计页也按模块汇总。
+  1. 编号、标题、需求出处、端层、优先级全部来自清单，不在这里二次加工；
+  2. 需求正文从 `docs/requirements/index.json` 查，表里直接给出需求原文摘要，
+     评审时不用再翻需求文档；
+  3. 只导出一个版本（1.8.1），版本号由 `config/project.mjs` 的 DEFAULT_VERSION 决定；
+  4. 执行结果列一律留空 —— 表是给人执行和记录用的，脚本不臆造结果。
 
 用法：
-    python scripts/case-table/build_xlsx.py            # 导出全部版本
-    python scripts/case-table/build_xlsx.py --version 1.8.1
-    python scripts/case-table/build_xlsx.py --list     # 只看版本与条数，不生成文件
+    python scripts/case-table/build_xlsx.py            # 生成表
+    python scripts/case-table/build_xlsx.py --list     # 只看条数分布，不生成文件
+    python scripts/case-table/build_xlsx.py --out xxx.xlsx
 """
 from __future__ import annotations
 
@@ -26,6 +23,7 @@ import argparse
 import datetime as _dt
 import json
 import os
+import subprocess
 import sys
 from collections import Counter, OrderedDict
 
@@ -34,137 +32,107 @@ from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-REGISTRY = os.path.join(ROOT, "docs", "case-registry.json")
-SPECS = os.path.join(ROOT, "specs")
+REQ_INDEX = os.path.join(ROOT, "docs", "requirements", "index.json")
+WAIVERS = os.path.join(ROOT, "docs", "requirement-waivers.json")
 OUT_DIR = os.path.join(ROOT, "docs")
 
-# 版本 → 展示名。新增版本在这里登记一行即可（与 required-set.mjs 的 VERSION_TAG 对齐）。
-VERSION_TITLE = OrderedDict([
-    ("1.7", "1.7 三页面回归"),
-    ("1.8.0-r", "1.8.0 三页面（重写版）"),
-    ("1.8.1", "1.8.1 三页面与既有能力"),
-])
-# 版本标签 → 版本号。值可含多个标签（空格分隔），表示并集。
-VERSION_TAG = {
-    "1.7": ["@170"],
-    "1.8.0-r": ["@r180ui", "@r180api"],
-    "1.8.1": ["@181"],
-}
+# 参数化列名：一条用例展开成 N 个同名实例，实例之间只有「参数组 / 输入数据」不同。
+# 不加这一列，表里就会出现 N 行看起来一模一样的用例，执行人无法判断差异在哪。
+PARAM_COL = "参数组"
 
 HEADERS = [
-    "序号", "用例编号", "功能模块", "需求出处", "测试目的", "前置条件",
-    "测试步骤", "输入数据", "预期结果", "实际结果", "优先级",
+    "序号", "用例编号", "所属模块", "需求出处", "需求摘要", "用例标题",
+    "端层", "优先级", PARAM_COL, "前置条件", "测试步骤", "输入数据", "预期结果",
     "执行状态", "执行结果", "缺陷编号", "备注",
 ]
-WIDTHS = [6, 11, 19, 22, 28, 32, 42, 40, 40, 34, 7, 13, 10, 12, 42]
+WIDTHS = [6, 12, 12, 26, 46, 42, 8, 8, 18, 30, 40, 34, 46, 11, 10, 11, 30]
+# 需要居中且不换行的列（编号/模块/端层/优先级/参数组/执行状态/执行结果/缺陷编号）
+CENTER_COLS = (1, 2, 3, 7, 8, 9, 14, 15, 16)
 
 RESULT_STYLE = {
     "PASS": ("C6EFCE", "006100"),
     "FAIL": ("FFC7CE", "9C0006"),
     "SKIP": ("FFEB9C", "9C5700"),
     "挂起": ("FFEB9C", "9C5700"),
-    "N/A": ("EDEDED", "595959"),
-    "NOT_RUN": ("FFFFFF", "808080"),
+    "未执行": ("EDEDED", "595959"),
 }
 
 THIN = Side(style="thin", color="BFBFBF")
 BORDER = Border(left=THIN, right=THIN, top=THIN, bottom=THIN)
 HEAD_FILL = PatternFill("solid", fgColor="1F4E79")
-GROUP_FILL = PatternFill("solid", fgColor="DDEBF7")
+MODULE_FILL = PatternFill("solid", fgColor="1F4E79")
+SECTION_FILL = PatternFill("solid", fgColor="DDEBF7")
 TOTAL_FILL = PatternFill("solid", fgColor="DDEBF7")
+
+STATUS_TEXT = {
+    "api": "接口",
+    "ui": "界面",
+    "track": "埋点",
+    "visual": "视觉",
+}
 
 
 # ---------------------------------------------------------------- 数据来源
 
-def load_registry():
-    if not os.path.exists(REGISTRY):
-        raise SystemExit("登记表不存在：%s（先跑 npm run registry:sync）" % REGISTRY)
-    with open(REGISTRY, "r", encoding="utf-8") as f:
-        data = json.load(f)
-    cases = data.get("cases") or []
-    if not cases:
-        raise SystemExit("登记表没有任何用例：%s" % REGISTRY)
-    return data, cases
+def _node_json(script: str):
+    """跑一段 node，把 process.stdout 当 JSON 读回来。
 
-
-def _spec_files():
-    for dirpath, _dirnames, filenames in os.walk(SPECS):
-        for name in filenames:
-            if name.endswith(".spec.ts"):
-                yield os.path.join(dirpath, name)
-
-
-def scan_version_tags():
-    """照抄 required-set.mjs 的规则：编号归属到它前面最近的 describe 的标签。
-
-    只做文本层判定，够用来确定「这条用例属于哪个版本」。
-    返回 {caseId: set(tags)}。
+    这样编号 / 分组 / 需求正文的规则只有 JS 一份实现，Python 只负责排版。
     """
-    import re
-
-    desc_re = re.compile(r"test\.describe\(\s*(['\"`])([\s\S]*?)\1")
-    test_re = re.compile(r"test(?:\.(?:only|fail|skip|fixme))?\(\s*(['\"`])([\s\S]*?)\1")
-    id_re = re.compile(r"^([A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*-[A-Z]?\d{2}[a-z]?)\b")
-    tag_re = re.compile(r"@[A-Za-z0-9_]+")
-    # 数据驱动用例：编号写在 id: 'CAP-01' 里
-    data_id_re = re.compile(r"\bid:\s*(['\"`])([A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*-[A-Z]?\d{2}[a-z]?)\1")
-
-    result = {}
-    for path in _spec_files():
-        with open(path, "r", encoding="utf-8") as f:
-            src = f.read()
-
-        describes = [(m.start(), tag_re.findall(m.group(2))) for m in desc_re.finditer(src)]
-
-        def tags_at(pos):
-            tags = []
-            for at, ts in describes:
-                if at < pos:
-                    tags = ts
-            return tags
-
-        for m in test_re.finditer(src):
-            title = m.group(2)
-            im = id_re.match(title)
-            if not im:
-                continue
-            tags = set(tags_at(m.start())) | set(tag_re.findall(title))
-            result.setdefault(im.group(1), set()).update(tags)
-
-        for m in data_id_re.finditer(src):
-            # 数据驱动：数组常定义在 describe 之前，没有 describe 时按「该文件唯一 describe」兜底
-            tags = tags_at(m.start())
-            if not tags and len(describes) == 1:
-                tags = describes[0][1]
-            result.setdefault(m.group(2), set()).update(tags)
-
-    return result
+    proc = subprocess.run(
+        ["node", "--input-type=module", "-e", script],
+        cwd=ROOT, capture_output=True, text=True, encoding="utf-8",
+    )
+    if proc.returncode != 0:
+        raise SystemExit("调用 node 失败：%s" % (proc.stderr.strip()[:600]))
+    return json.loads(proc.stdout)
 
 
-def assign_versions(cases):
-    """给每条用例标注版本；返回 {version: [case, ...]} 与无法归属的编号。"""
-    spec_tags = scan_version_tags()
-    buckets = OrderedDict((v, []) for v in VERSION_TITLE)
-    orphans = []
+def load_recipes():
+    """取每条用例（及参数组）的「步骤 / 输入数据 / 预期结果」。
 
-    for c in cases:
-        tags = spec_tags.get(c["id"], set())
-        hit = None
-        for version, wanted in VERSION_TAG.items():
-            if any(t in tags for t in wanted):
-                hit = version
-                break
-        if hit:
-            row = dict(c)
-            row["_version"] = hit
-            buckets.setdefault(hit, []).append(row)
-        else:
-            orphans.append((c["id"], sorted(tags)))
-
-    return buckets, orphans
+    规则只有一份实现：scripts/lib/case-steps.mjs。Python 拿现成结果排版，
+    不在这里重写一遍推导逻辑，避免表和规则对不上。
+    """
+    proc = subprocess.run(
+        ["node", os.path.join(ROOT, "scripts", "gen-steps.mjs")],
+        cwd=ROOT, capture_output=True, text=True, encoding="utf-8",
+    )
+    if proc.returncode != 0:
+        raise SystemExit("生成测试步骤失败：%s" % (proc.stderr.strip()[:600]))
+    return json.loads(proc.stdout)
 
 
-# ---------------------------------------------------------------- 排版
+def load_context():
+    """取版本号 + 已编号用例 + 需求正文。"""
+    script = """
+import('./scripts/lib/catalog.mjs').then(async (cat) => {
+  const { DEFAULT_VERSION } = await import('./config/project.mjs')
+  process.stdout.write(JSON.stringify({
+    version: DEFAULT_VERSION,
+    cases: cat.expandCatalog()
+  }))
+})
+"""
+    ctx = _node_json(script)
+
+    if not os.path.exists(REQ_INDEX):
+        raise SystemExit("需求索引不存在：%s（先跑 npm run req:index）" % REQ_INDEX)
+    with open(REQ_INDEX, "r", encoding="utf-8") as f:
+        index = json.load(f)
+    reqs = {r["id"]: r for r in index.get("requirements") or []}
+    sections = {s["section"]: s for s in index.get("sections") or []}
+
+    waivers = {}
+    if os.path.exists(WAIVERS):
+        with open(WAIVERS, "r", encoding="utf-8") as f:
+            for wid, reason in (json.load(f).get("waivers") or {}).items():
+                waivers[wid] = reason
+
+    return ctx["version"], ctx["cases"], reqs, sections, waivers
+
+
+# ---------------------------------------------------------------- 排版工具
 
 def style_header(ws, ncol, height=30):
     for c in range(1, ncol + 1):
@@ -176,205 +144,362 @@ def style_header(ws, ncol, height=30):
     ws.row_dimensions[1].height = height
 
 
-def norm_priority(p):
-    """优先级字段历史上混用中英文（高/中/低 与 P1/P2），统一成中文档位。"""
-    s = str(p or "").strip().upper()
-    return {"P0": "高", "P1": "中", "P2": "低", "高": "高", "中": "中", "低": "低"}.get(s, s or "—")
+def group_row(ws, text, fill, row_height=22):
+    ws.append([text] + [""] * (len(HEADERS) - 1))
+    r = ws.max_row
+    ws.merge_cells(start_row=r, start_column=1, end_row=r, end_column=len(HEADERS))
+    cell = ws.cell(row=r, column=1)
+    cell.font = Font(size=10.5, bold=True, color="FFFFFF" if fill is MODULE_FILL else "1F4E79")
+    cell.fill = fill
+    cell.alignment = Alignment(horizontal="left", vertical="center")
+    for c in range(1, len(HEADERS) + 1):
+        ws.cell(row=r, column=c).border = BORDER
+    ws.row_dimensions[r].height = row_height
+    return r
 
 
-def res_label(r):
-    return {
-        "PASS": "PASS",
-        "FAIL": "FAIL",
-        "SKIP": "挂起",
-        "N/A": "未执行",
-        "NOT_RUN": "未执行",
-    }.get(str(r or ""), str(r or "未执行"))
+def req_summary(reqs_field, reqs, waivers):
+    """把一条用例覆盖的需求编号展开成「编号 章节 摘要」。"""
+    parts = []
+    for rid in reqs_field:
+        rec = reqs.get(rid)
+        if rec:
+            text = (rec.get("text") or "").strip()
+            if len(text) > 110:
+                text = text[:110] + "…"
+            parts.append("%s %s：%s" % (rid, rec.get("section", ""), text))
+        elif rid in waivers:
+            parts.append("%s（已登记豁免：%s）" % (rid, waivers[rid][:80]))
+        else:
+            parts.append(rid)
+    return "\n".join(parts)
 
 
-def module_group(module):
-    """模块分组名：把「AI助手·接口·指标清单」这类层级名归到第一层，
-    这样同一功能域在表里连续，而不是被 20 多个同级名字打散。"""
-    s = str(module or "未分类").strip()
-    for sep in ("·", "-"):
-        if sep in s:
-            return s.split(sep)[0].strip()
-    return s
+def precondition(case):
+    """前置条件：能从清单字段直接推出来的就写死，推导不出的留给执行人补充。"""
+    bits = []
+    if case["tier"] == "api":
+        bits.append("已配置 BASE_URL_181，具备可用的登录态/令牌")
+    elif case["tier"] in ("ui", "visual"):
+        bits.append("已配置 BASE_URL_181，具备对应角色账号")
+    else:
+        bits.append("已接入埋点上报通道，可抓取上报报文")
+    if case.get("data"):
+        bits.append("测试数据：%s" % case["data"])
+    if case.get("blocked"):
+        bits.append("【挂起】%s" % case["blocked"])
+    return "\n".join(bits)
 
 
-def build_main(ws, rows):
+def case_instances(c, recipes=None):
+    """把一条用例展开成表格行（每个参数组一行）。
+
+    - 非参数化用例：1 行，参数组列留空；
+    - 参数化用例：N 行，参数组列写 `<key>（<label>）`，输入数据列写展开后的参数，
+      标题带上 `｜<label>`，与 spec 里的实例标题一致，便于用标题反查源码。
+
+    编号**不**加后缀：一条用例 = 一个编号 = 一条需求，实例只是同一条用例的多次执行。
+    """
+    params = c.get("params") or []
+    rec = (recipes or {}).get(c["id"]) or []
+    by_key = {r.get("key", ""): r.get("recipe") or {} for r in rec}
+    single = by_key.get("") or {}
+
+    def fill(recipe, input_fallback):
+        steps = "\n".join("%d. %s" % (i + 1, s) for i, s in enumerate(recipe.get("steps") or []))
+        inputs = "\n".join("- %s" % s for s in (recipe.get("inputs") or []))
+        expected = "\n".join("- %s" % s for s in (recipe.get("expected") or []))
+        return {
+            "steps": steps,
+            "input": inputs or input_fallback,
+            "expected": expected,
+        }
+
+    if not params:
+        filled = fill(single, c.get("data", ""))
+        return [{
+            "title": c["title"],
+            "param_cell": "",
+            "steps": filled["steps"],
+            "input": filled["input"],
+            "expected": filled["expected"],
+            "key": "",
+            "label": "",
+        }]
+
+    out = []
+    for p in params:
+        key = p.get("key") or ""
+        label = p.get("label") or key
+        args = p.get("args") or {}
+        data = c.get("data")
+        input_text = json.dumps(args, ensure_ascii=False)
+        if data:
+            input_text = "%s\n测试数据：%s" % (input_text, data)
+        filled = fill(by_key.get(key) or {}, input_text)
+        out.append({
+            "title": "%s｜%s" % (c["title"], label),
+            "param_cell": "%s（%s）" % (key, label),
+            "steps": filled["steps"],
+            "input": filled["input"] or input_text,
+            "expected": filled["expected"],
+            "key": key,
+            "label": label,
+        })
+    return out
+
+
+def instance_note(c, inst):
+    """参数化用例在备注里写清「共几组、当前是第几组」，执行人据此判断是否需要全跑。"""
+    params = c.get("params") or []
+    if not params:
+        return ""
+    idx = [p.get("key") for p in params].index(inst["key"]) + 1
+    return "参数化：共 %d 组，当前第 %d 组" % (len(params), idx)
+
+
+def build_main(ws, cases, reqs, sections, waivers, recipes=None):
     ws.append(HEADERS)
 
-    # 按模块分组，组内保持登记表原序
-    groups = OrderedDict()
-    for r in rows:
-        groups.setdefault(module_group(r.get("module")), []).append(r)
+    grouped = OrderedDict()
+    for c in cases:
+        grouped.setdefault(c["module"], []).append(c)
 
     seq = 0
-    for group_name, items in groups.items():
-        # 分组标题行
-        ws.append(["", "【%s】%d 条" % (group_name, len(items))] + [""] * (len(HEADERS) - 2))
-        gr = ws.max_row
-        ws.merge_cells(start_row=gr, start_column=1, end_row=gr, end_column=len(HEADERS))
-        cell = ws.cell(row=gr, column=1)
-        cell.font = Font(size=10.5, bold=True, color="1F4E79")
-        cell.fill = GROUP_FILL
-        cell.alignment = Alignment(horizontal="left", vertical="center")
-        for c in range(1, len(HEADERS) + 1):
-            ws.cell(row=gr, column=c).border = BORDER
+    for module, items in grouped.items():
+        tiers = Counter(STATUS_TEXT.get(i["tier"], i["tier"]) for i in items)
+        tier_desc = "/".join("%s %d" % (k, v) for k, v in tiers.items())
+        group_row(ws, "【%s】%d 条（%s）" % (module, len(items), tier_desc), MODULE_FILL)
 
-        for r in items:
-            seq += 1
-            ws.append([
-                seq,
-                r.get("id", ""),
-                r.get("module", ""),
-                r.get("requirement", ""),
-                r.get("purpose", ""),
-                r.get("precondition", ""),
-                r.get("steps", ""),
-                r.get("input", ""),
-                r.get("expected", ""),
-                r.get("actual", ""),
-                norm_priority(r.get("priority")),
-                r.get("execution", ""),
-                res_label(r.get("result")),
-                r.get("defect", ""),
-                r.get("note", ""),
-            ])
-            row_i = ws.max_row
-            for c in range(1, len(HEADERS) + 1):
-                cell = ws.cell(row=row_i, column=c)
-                cell.border = BORDER
-                cell.font = Font(size=10)
-                if c in (1, 2, 11, 12, 13, 14):
-                    cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
-                else:
-                    cell.alignment = Alignment(horizontal="left", vertical="top", wrap_text=True)
-            res = ws.cell(row=row_i, column=13).value
-            if res in RESULT_STYLE:
-                bg, fg = RESULT_STYLE[res]
-                cell = ws.cell(row=row_i, column=13)
-                cell.fill = PatternFill("solid", fgColor=bg)
-                cell.font = Font(size=10, bold=True, color=fg)
+        # 组内再按需求章节聚合，需求与用例的对应关系一眼可见
+        by_section = OrderedDict()
+        for c in items:
+            by_section.setdefault(reqs.get(c["reqs"][0], {}).get("section", "—"), []).append(c)
+
+        for section, sub in by_section.items():
+            if len(by_section) > 1:
+                title = reqs.get(sub[0]["reqs"][0], {}).get("sectionTitle", "")
+                group_row(ws, "  %s %s（%d 条）" % (section, title, len(sub)), SECTION_FILL, row_height=18)
+
+            for c in sub:
+                # 参数化用例：一条用例 = 一个编号 = 一组需求，但执行时按数据组跑 N 遍。
+                # 表里按实例出行（行数 = 实际执行条数），编号重复属于预期，用「参数组」列区分。
+                for inst in case_instances(c, recipes):
+                    seq += 1
+                    note = []
+                    if c.get("why"):
+                        note.append(c["why"])
+                    if c.get("blocked"):
+                        note.append("挂起：%s" % c["blocked"])
+                    inst_note = instance_note(c, inst)
+                    if inst_note:
+                        note.append(inst_note)
+                    ws.append([
+                        seq,
+                        c["id"],
+                        module,
+                        "、".join(c["reqs"]),
+                        req_summary(c["reqs"], reqs, waivers),
+                        inst["title"],
+                        STATUS_TEXT.get(c["tier"], c["tier"]),
+                        c["prio"],
+                        inst["param_cell"],
+                        precondition(c),
+                        inst["steps"],
+                        inst["input"],
+                        inst["expected"],
+                        "未执行",
+                        "",
+                        "",
+                        "\n".join(note),
+                    ])
+                    r = ws.max_row
+                    for col in range(1, len(HEADERS) + 1):
+                        cell = ws.cell(row=r, column=col)
+                        cell.border = BORDER
+                        cell.font = Font(size=10)
+                        if col in CENTER_COLS:
+                            cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+                        else:
+                            cell.alignment = Alignment(horizontal="left", vertical="top", wrap_text=True)
+                    cell = ws.cell(row=r, column=14)
+                    bg, fg = RESULT_STYLE["未执行"]
+                    cell.fill = PatternFill("solid", fgColor=bg)
+                    cell.font = Font(size=10, bold=True, color=fg)
 
     for c, w in enumerate(WIDTHS, 1):
         ws.column_dimensions[get_column_letter(c)].width = w
 
     style_header(ws, len(HEADERS))
     ws.freeze_panes = "C2"
-    ws.auto_filter.ref = "A1:O%d" % ws.max_row
+    ws.auto_filter.ref = "A1:%s%d" % (get_column_letter(len(HEADERS)), ws.max_row)
     ws.print_title_rows = "1:1"
     ws.sheet_view.zoomScale = 85
 
 
-def build_coverage(ws, rows):
-    ws.append(["章节", "覆盖条数", "用例编号"])
-    style_header(ws, 3, 26)
+def build_coverage(ws, cases, reqs, waivers):
+    """需求覆盖对照：每条需求单元被哪些用例覆盖；没有用例的必须出现在豁免清单里。"""
+    ws.append(["需求编号", "章节", "章节标题", "需求摘要", "覆盖用例", "覆盖条数", "覆盖状态"])
+    style_header(ws, 7, 26)
 
-    groups = OrderedDict()
-    for r in rows:
-        req = str(r.get("requirement") or "（未标注）").strip()
-        groups.setdefault(req, []).append(r["id"])
+    covered = OrderedDict()
+    for c in cases:
+        for rid in c["reqs"]:
+            covered.setdefault(rid, []).append(c["id"])
 
-    for req, ids in groups.items():
-        ws.append([req, len(ids), "、".join(ids)])
+    rows = list(reqs.values())
+    for rec in rows:
+        rid = rec["id"]
+        ids = covered.get(rid, [])
+        if ids:
+            state = "已覆盖"
+        elif rid in waivers:
+            state = "已豁免"
+        else:
+            state = "缺口"
+        text = (rec.get("text") or "").strip()
+        if len(text) > 150:
+            text = text[:150] + "…"
+        ws.append([
+            rid, rec.get("section", ""), rec.get("sectionTitle", ""), text,
+            "、".join(ids) or ("—" if rid not in waivers else waivers[rid][:60]),
+            len(ids), state,
+        ])
 
-    ws.append(["合计", len(rows), "—"])
-    last = ws.max_row
-    for c in range(1, 4):
-        ws.cell(row=last, column=c).font = Font(size=10, bold=True)
-        ws.cell(row=last, column=c).fill = TOTAL_FILL
+    ws.append([])
+    total = ws.max_row + 1
+    ws.append(["合计", "", "", "", "", len(cases), "—"])
+    for c in range(1, 8):
+        cell = ws.cell(row=total, column=c)
+        cell.font = Font(size=10, bold=True)
+        cell.fill = TOTAL_FILL
 
-    for c, w in enumerate([40, 10, 100], 1):
+    # 参数化用例在总表里占 N 行，覆盖对照表按编号计 1 条 —— 两个数不等是正常的，
+    # 这里把两个口径都写出来，避免「合计 168 但总表 176 行」被当成错误。
+    expanded = sum(len(case_instances(c)) for c in cases)
+    if expanded != len(cases):
+        ws.append(["其中参数化展开后的执行行数", "", "", "", "", expanded,
+                   "同一编号多行 = 一条用例多组数据"])
+
+    for c, w in enumerate([14, 9, 18, 60, 34, 9, 10], 1):
         ws.column_dimensions[get_column_letter(c)].width = w
     for r in range(2, ws.max_row + 1):
-        is_total = ws.cell(row=r, column=1).value == "合计"
-        for c in range(1, 4):
+        for c in range(1, 8):
             cell = ws.cell(row=r, column=c)
             cell.border = BORDER
-            cell.font = Font(size=10, bold=is_total)
+            cell.font = Font(size=10, bold=cell.font.bold if cell.font else False)
             cell.alignment = Alignment(
-                horizontal="center" if c in (1, 2) else "left", vertical="center", wrap_text=True)
+                horizontal="center" if c in (1, 2, 6, 7) else "left",
+                vertical="center", wrap_text=True)
+            if c == 7 and cell.value == "缺口":
+                cell.fill = PatternFill("solid", fgColor="FFC7CE")
+                cell.font = Font(size=10, bold=True, color="9C0006")
     ws.freeze_panes = "A2"
+    ws.auto_filter.ref = "A1:G%d" % (total - 2)
 
 
-def build_stats(ws, rows, version):
-    ws.append(["模块", "PASS", "FAIL", "挂起", "未执行", "合计"])
-    style_header(ws, 6, 26)
+def build_stats(ws, cases, reqs, waivers, version):
+    ws.append(["模块", "接口", "界面", "埋点", "视觉", "合计", "P0", "P1", "P2"])
+    style_header(ws, 9, 26)
 
-    groups = OrderedDict()
-    for r in rows:
-        groups.setdefault(module_group(r.get("module")), []).append(r)
+    grouped = OrderedDict()
+    for c in cases:
+        grouped.setdefault(c["module"], []).append(c)
 
-    total = Counter()
-    for mod, items in groups.items():
-        cnt = Counter(res_label(x.get("result")) for x in items)
-        ws.append([mod, cnt.get("PASS", 0), cnt.get("FAIL", 0), cnt.get("挂起", 0),
-                   cnt.get("未执行", 0), len(items)])
-        total.update(cnt)
+    for module, items in grouped.items():
+        t = Counter(x["tier"] for x in items)
+        p = Counter(x["prio"] for x in items)
+        ws.append([
+            module,
+            t.get("api", 0), t.get("ui", 0), t.get("track", 0), t.get("visual", 0),
+            len(items), p.get("P0", 0), p.get("P1", 0), p.get("P2", 0),
+        ])
 
-    ws.append(["合计", total.get("PASS", 0), total.get("FAIL", 0), total.get("挂起", 0),
-               total.get("未执行", 0), len(rows)])
-    last = ws.max_row
-    for c in range(1, 7):
-        ws.cell(row=last, column=c).font = Font(size=10, bold=True)
-        ws.cell(row=last, column=c).fill = TOTAL_FILL
+    t_all = Counter(x["tier"] for x in cases)
+    p_all = Counter(x["prio"] for x in cases)
+    ws.append([
+        "合计",
+        t_all.get("api", 0), t_all.get("ui", 0), t_all.get("track", 0), t_all.get("visual", 0),
+        len(cases), p_all.get("P0", 0), p_all.get("P1", 0), p_all.get("P2", 0),
+    ])
+    total_row = ws.max_row
+    for c in range(1, 10):
+        ws.cell(row=total_row, column=c).font = Font(size=10, bold=True)
+        ws.cell(row=total_row, column=c).fill = TOTAL_FILL
+
+    covered = {rid for c in cases for rid in c["reqs"]}
+    gap = [r["id"] for r in reqs.values() if r["id"] not in covered and r["id"] not in waivers]
+
+    parametrized = [c for c in cases if c.get("params")]
+    instances = sum(len(case_instances(c)) for c in cases)
 
     ws.append([])
-    prio = Counter(norm_priority(r.get("priority")) for r in rows)
-    ws.append(["优先级", "条数", "", "", "", ""])
-    for k in ("高", "中", "低"):
-        ws.append([k, prio.get(k, 0), "", "", "", ""])
+    ws.append(["需求覆盖", "", "", "", "", "", "", "", ""])
+    head = ws.max_row
+    ws.cell(row=head, column=1).font = Font(size=10, bold=True, color="1F4E79")
+    ws.append(["需求单元总数", len(reqs), "", "", "", "", "", "", ""])
+    ws.append(["已被用例覆盖", len(covered), "", "", "", "", "", "", ""])
+    ws.append(["已登记豁免", len([r for r in reqs.values() if r["id"] in waivers]), "", "", "", "", "", "", ""])
+    ws.append(["未覆盖缺口", len(gap), "", "", "", "", "", "", ""])
+    ws.append(["用例条数（编号数）", len(cases), "", "", "", "", "", "", ""])
+    ws.append(["其中参数化用例", len(parametrized), "", "", "", "", "", "", ""])
+    ws.append(["展开后实际执行条数", instances, "", "", "", "", "", "", ""])
 
     ws.append([])
-    ws.append(["口径", "", "", "", "", ""])
-    ws.append([
-        "数据源：docs/case-registry.json（唯一真源）；版本归属由 specs 的 describe 标签推导，"
-        "与门禁 required-set.mjs 同规则。", "", "", "", "", ""])
-    ws.append([
-        "本表共 %d 条 = PASS %d / FAIL %d / 挂起 %d / 未执行 %d。"
-        % (len(rows), total.get("PASS", 0), total.get("FAIL", 0),
-           total.get("挂起", 0), total.get("未执行", 0)), "", "", "", "", ""])
-    ws.append([
-        "「挂起」= 需求未实现或前置不足，代码里以 test.fixme / test.skip 表达；"
-        "「未执行」= 尚未跑过或写操作未授权。两者都不等于通过。", "", "", "", "", ""])
-    ws.append([
-        "版本 %s 的必测集合与台账见 docs/known-failures-%s.json / known-skips-%s.json。"
-        % (version, version, version), "", "", "", "", ""])
+    ws.append(["口径", "", "", "", "", "", "", "", ""])
+    ws.cell(row=ws.max_row, column=1).font = Font(size=10, bold=True, color="1F4E79")
+    for line in [
+        "数据源：config/case-catalog.mjs（唯一真源）。编号、标题、需求出处、端层、优先级均由清单派生，"
+        "经 scripts/lib/catalog.mjs 展开，本表不二次加工。",
+        "版本：%s。端层 %s 与版本号正交，编号前缀即模块（%s）。"
+        % (version, "/".join(STATUS_TEXT.values()),
+           "、".join(m for m in grouped)),
+        "需求出处形如 REQ-311-02 / PUB-01 / EVT-07，对应 docs/requirements/index.json 的机器索引，"
+        "由 npm run req:index 从需求文档生成。",
+        "「执行状态」列由执行人在真机跑完后填写；脚本不预设结果，空白 = 未执行。",
+        "测试步骤/输入数据/预期结果由 scripts/lib/case-steps.mjs 按「端层 + 需求正文 + 参数组」生成，"
+        "规则与 spec 同源（node scripts/gen-steps.mjs --id <编号> 可单看一条）；确需人工改写的会在格子里标【人工补充】。",
+        "参数化用例：一条用例 = 一个编号 = 一条需求，按数据组展开成 N 个实例（总表 N 行，"
+        "标题带 ｜<参数组>，编号不变）。需求覆盖按编号计 1 条，执行条数按实例计，两个口径分别列在上面。",
+        "台账见 docs/known-failures-%s.json / docs/known-skips-%s.json。" % (version, version),
+    ]:
+        ws.append([line, "", "", "", "", "", "", "", ""])
+        r = ws.max_row
+        ws.merge_cells(start_row=r, start_column=1, end_row=r, end_column=9)
+        ws.cell(row=r, column=1).alignment = Alignment(horizontal="left", vertical="center", wrap_text=True)
+        ws.row_dimensions[r].height = 30
 
-    for c, w in enumerate([24, 9, 9, 9, 9, 9], 1):
+    for c, w in enumerate([22, 8, 8, 8, 8, 8, 8, 8, 8], 1):
         ws.column_dimensions[get_column_letter(c)].width = w
-    ws.column_dimensions["A"].width = 24
-    for r in range(2, ws.max_row + 1):
-        for c in range(1, 7):
+    for r in range(2, total_row + 1):
+        for c in range(1, 10):
             cell = ws.cell(row=r, column=c)
-            cell.font = Font(size=10, bold=(c == 1 and cell.value in ("合计", "口径", "优先级")))
-            cell.alignment = Alignment(
-                horizontal="center" if c <= 5 else "left", vertical="center", wrap_text=True)
             cell.border = BORDER
-    ws.merge_cells(start_row=last + 2, start_column=1, end_row=last + 2, end_column=6)
+            cell.alignment = Alignment(
+                horizontal="left" if c == 1 else "center", vertical="center", wrap_text=True)
     ws.freeze_panes = "A2"
 
 
 # ---------------------------------------------------------------- 主流程
 
-def output_path(version):
+def output_path(version, out=None):
+    if out:
+        return out if os.path.isabs(out) else os.path.join(ROOT, out)
     stamp = _dt.date.today().strftime("%Y%m%d")
     return os.path.join(OUT_DIR, "测试用例表-%s-%s.xlsx" % (version, stamp))
 
 
-def build_one(version, rows):
+def build_one(version, cases, reqs, sections, waivers, recipes=None, out=None):
     wb = Workbook()
     ws1 = wb.active
     ws1.title = "用例总表"
-    build_main(ws1, rows)
+    build_main(ws1, cases, reqs, sections, waivers, recipes)
 
     ws2 = wb.create_sheet("需求覆盖对照")
-    build_coverage(ws2, rows)
+    build_coverage(ws2, cases, reqs, waivers)
 
-    ws3 = wb.create_sheet("执行统计")
-    build_stats(ws3, rows, version)
+    ws3 = wb.create_sheet("统计")
+    build_stats(ws3, cases, reqs, waivers, version)
 
     for ws in wb.worksheets:
         ws.sheet_properties.pageSetUpPr.fitToPage = True
@@ -382,52 +507,47 @@ def build_one(version, rows):
         ws.page_setup.fitToWidth = 1
         ws.page_setup.fitToHeight = 0
 
-    path = output_path(version)
-    os.makedirs(os.path.dirname(path), exist_ok=True)
+    path = output_path(version, out)
+    os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
     wb.save(path)
     return path
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description="按版本导出测试用例表")
-    ap.add_argument("--version", help="只导出指定版本（1.7 / 1.8.0-r / 1.8.1）")
-    ap.add_argument("--list", action="store_true", help="只列出各版本条数，不生成文件")
+    ap = argparse.ArgumentParser(description="把用例清单导出成测试用例表")
+    ap.add_argument("--out", help="输出路径（默认 docs/测试用例表-<版本>-<日期>.xlsx）")
+    ap.add_argument("--list", action="store_true", help="只打印条数分布，不生成文件")
     args = ap.parse_args(argv)
 
-    _data, cases = load_registry()
-    buckets, orphans = assign_versions(cases)
+    version, cases, reqs, sections, waivers = load_context()
+    recipes = load_recipes()
+    if not cases:
+        raise SystemExit("用例清单是空的：config/case-catalog.mjs")
+
+    grouped = OrderedDict()
+    for c in cases:
+        grouped.setdefault(c["module"], []).append(c)
+    covered = {rid for c in cases for rid in c["reqs"]}
+    gap = [r["id"] for r in reqs.values() if r["id"] not in covered and r["id"] not in waivers]
 
     if args.list:
-        print("登记表共 %d 条，按版本归属：" % len(cases))
-        for v, rows in buckets.items():
-            mods = len({module_group(r.get("module")) for r in rows})
-            print("  %-10s %4d 条  %2d 个模块  %s" % (v, len(rows), mods, VERSION_TITLE.get(v, "")))
-        if orphans:
-            print("\n未能归属版本的编号 %d 条（spec 里没有版本标签）：" % len(orphans))
-            for cid, tags in orphans:
-                print("  %-12s tags=%s" % (cid, ",".join(tags) or "(无)"))
+        print("版本 %s，用例 %d 条，模块 %d 个：" % (version, len(cases), len(grouped)))
+        for module, items in grouped.items():
+            t = Counter(x["tier"] for x in items)
+            print("  %-12s %4d 条  api %d / ui %d / track %d"
+                  % (module, len(items), t.get("api", 0), t.get("ui", 0), t.get("track", 0)))
+        print("需求单元 %d 条，已覆盖 %d，豁免 %d，缺口 %d"
+              % (len(reqs), len(covered),
+                 len([r for r in reqs.values() if r["id"] in waivers]), len(gap)))
+        if gap:
+            print("  缺口：" + "、".join(gap[:20]))
         return 0
 
-    versions = [args.version] if args.version else list(buckets.keys())
-    unknown = [v for v in versions if v not in buckets]
-    if unknown:
-        raise SystemExit("未登记的版本：%s（可选：%s）" % (unknown, " / ".join(buckets)))
-
-    total = 0
-    for v in versions:
-        rows = buckets[v]
-        if not rows:
-            print("跳过 %s：没有用例" % v)
-            continue
-        path = build_one(v, rows)
-        mods = len({module_group(r.get("module")) for r in rows})
-        print("%-10s %4d 条 / %2d 个模块 -> %s" % (v, len(rows), mods, os.path.relpath(path, ROOT)))
-        total += len(rows)
-
-    print("\n合计导出 %d 条" % total)
-    if orphans:
-        print("注意：%d 条用例未能归属版本，未导出：%s"
-              % (len(orphans), "、".join(c for c, _ in orphans[:10])))
+    path = build_one(version, cases, reqs, sections, waivers, recipes, args.out)
+    print("%-10s %4d 条 / %2d 个模块 -> %s"
+          % (version, len(cases), len(grouped), os.path.relpath(path, ROOT)))
+    if gap:
+        print("注意：%d 条需求单元没有任何用例覆盖：%s" % (len(gap), "、".join(gap[:10])))
     return 0
 
 

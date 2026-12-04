@@ -46,6 +46,29 @@ const MEDIA_VIDEO = (IS_CI ? 'retain-on-failure' : IS_DEBUG ? 'on' : 'off') as '
 const MEDIA_TRACE = (IS_CI ? 'retain-on-failure' : 'on') as 'on' | 'retain-on-failure'
 const UI_SLOW_MO = IS_CI ? 0 : IS_DEBUG ? 800 : 300
 
+/**
+ * 「这条用例要不要浏览器」——用**标签**判定，不用文件名。
+ *
+ * 历史：第一版按「文件里是否 import ui 夹具 / 是否出现 page.」静态扫源码，
+ * 再把结果翻译成 testMatch 正则。在「一个文件只装一种端层」的老布局下没问题，
+ * 但 1.8.1 重建后 spec 改按**模块**分目录，同一个 3.1.1 文件里既有接口用例
+ * （AI-001/AI-004…）又有界面用例（AI-002/AI-003…）。文件级 testMatch 只能整文件
+ * 二选一，实测 91 条 @api 里只有 39 条进了 api 项目——**52 条接口用例被塞进
+ * 浏览器项目**，在没装浏览器的机器上直接跑不了。
+ *
+ * 现在改成 grep 标签：编号与端层标签一一对应（`@api` / `@ui` / `@track`），
+ * 由 `config/case-catalog.mjs` 的 tier 生成，不会漂移。
+ *
+ * 注意 Playwright 的两处坑：
+ *   1. `grepInvert: /@api/` 会把标题里含 "@api" 的**任何**用例排掉，
+ *      因此 browser 项目要同时反向排除 `@api`，api 项目只需正向匹配；
+ *   2. `--grep` 在命令行传入时**会覆盖**这里的配置，所以运行脚本时必须
+ *      显式带上端层标签，否则项目划分就失效了（run-batch / qa-run 已处理）。
+ */
+const API_TAG = /@api\b/
+/** 需要浏览器的端层：界面、埋点。visual 另立项目。 */
+const BROWSER_TAG = /@(ui|track|visual)\b/
+
 export default defineConfig({
   testDir: './specs',
   outputDir: OUT_DIR,
@@ -65,14 +88,25 @@ export default defineConfig({
     actionTimeout: 20_000,
     navigationTimeout: 40_000
   },
+  /**
+   * 项目划分（2026-12-04 第二次调整）：按**端层标签**切，不再按文件。
+   *
+   * spec 目录已改为 specs/<模块>/，同一模块的接口/界面/埋点平铺在一个文件里——
+   * 这是有意的：改一个页面时，它的三层用例就在眼前，不用跨三个目录跳。
+   * 代价是文件级 testMatch 不再能表达端层，改为 grep 标签：
+   *
+   *   api      纯 HTTP，不启动浏览器（@api）
+   *   browser  需要浏览器：界面与埋点（@ui / @track），埋点靠真实点击产生事件
+   *   visual   截图基线（@visual 或 baseline-*.spec.ts），不参与功能回归计数
+   */
   projects: [
     {
       name: 'api',
-      testMatch: /specs[\\/]api[\\/].*\.spec\.ts/
+      grep: API_TAG
     },
     {
-      name: 'ui',
-      testMatch: /specs[\\/]ui[\\/].*\.spec\.ts/,
+      name: 'browser',
+      grep: BROWSER_TAG,
       use: {
         viewport: { width: 1600, height: 900 },
         video: MEDIA_VIDEO,
@@ -82,27 +116,9 @@ export default defineConfig({
       }
     },
     {
-      name: 'analytics',
-      testMatch: /specs[\\/]analytics[\\/].*\.spec\.ts/,
-      use: {
-        viewport: { width: 1440, height: 860 },
-        trace: MEDIA_TRACE,
-        screenshot: 'only-on-failure'
-      }
-    },
-    {
-      name: 'smoke',
-      testMatch: /specs[\\/]smoke[\\/].*\.spec\.ts/,
-      use: {
-        viewport: { width: 1440, height: 860 },
-        trace: MEDIA_TRACE,
-        screenshot: 'only-on-failure'
-      }
-    },
-    {
       // 验收基线截图：不参与功能回归计数，首轮拍完由人工签字入库
       name: 'visual',
-      testMatch: /specs[\\/]visual[\\/].*\.spec\.ts/,
+      testMatch: /baseline-\d+\.spec\.ts$/,
       use: {
         viewport: { width: 1440, height: 900 },
         video: 'off',

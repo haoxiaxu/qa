@@ -1,149 +1,47 @@
 {
+  "$comment": "1.8.1 已知失败台账。条目结构：{ \"id\": \"<用例编号>\", \"category\": \"...\", \"checkpoint\": \"断言卡点\", \"errorType\": \"PRODUCT|ASSERTION|ENV\", \"signature\": \"失败指纹\", \"reason\": \"...\", \"defectId\": \"对外缺陷号\", \"evidence\": \"复现批次目录\", \"owner\": \"角色码\", \"since\": \"YYYY-MM-DD\", \"expires\": \"YYYY-MM-DD\" }。放在 failures 里 = 已确认的老失败，不算回归；放在 knownDefects 里 = 需求缺陷，预期失败才能被认领。用例修好后必须删掉，否则门禁认为它还在坏。",
   "version": "1.8.1",
-  "updatedAt": "2026-12-01",
-  "baselineRunId": "20261130-102320",
-  "caseCount": 113,
-  "policy": "1.8.1 既有面基线。按需求方口径：R2 老用例失败先按「回归缺陷」归属，R5 复核逐条定性（改需求/下期修/不修）。category=test/harness 不得登账；定位器漂移单独用 locator-drift 记在 known-skips 且属阻断项。每条例外必须绑定 checkpoint（失败检查点）、errorType（失败类型）、version（适用版本）、signature（错误指纹），门禁按指纹放行，不按编号放行。",
+  "updatedAt": "2026-12-04",
   "failures": [
     {
-      "id": "PC-04b",
-      "category": "regression",
-      "requirement": "3.1.2 价值画像",
-      "checkpoint": "无数据维度的降级措辞",
-      "errorType": "assert",
-      "version": "1.8.1",
-      "signature": "无数据维度应使用标准降级措辞",
-      "expires": "2027-01-31",
-      "reason": "无数据维度未用标准降级措辞，实际输出「用户评价可持续积累」"
-    },
-    {
-      "id": "EC-01",
-      "category": "regression",
-      "requirement": "3.1.3 经济效益",
-      "checkpoint": "效益块 ROI/回收期字段存在性",
-      "errorType": "assert",
-      "version": "1.8.1",
-      "signature": "经济效益|ROI|回收期",
-      "expires": "2027-01-31",
-      "reason": "效益块无 ROI/投入产出比与回收期字段，只给类型-金额-笔数表"
-    },
-    {
-      "id": "EC-02",
-      "category": "regression",
-      "requirement": "3.1.3 经济效益",
-      "checkpoint": "节约成本/节约人工分项",
-      "errorType": "assert",
-      "version": "1.8.1",
-      "signature": "节约成本|成本节约|节省成本",
-      "expires": "2027-01-31",
-      "reason": "未分项列明节约成本与节约人工（仅「降本增效 节约人月」）"
-    },
-    {
-      "id": "EC-04",
-      "category": "regression",
-      "requirement": "3.1.3 经济效益",
-      "checkpoint": "ROI 数值可解析",
-      "errorType": "assert",
-      "version": "1.8.1",
-      "signature": "ROI 应可解析为数字",
-      "expires": "2027-01-31",
-      "reason": "无 ROI 数值可解析"
-    },
-    {
-      "id": "PO-03",
-      "category": "regression",
-      "requirement": "3.1.5 潜力挖掘",
-      "checkpoint": "预测内容「参考建议」标注",
-      "errorType": "assert",
-      "version": "1.8.1",
-      "signature": "缺少参考建议标注",
-      "expires": "2027-01-31",
-      "reason": "预测类内容未标注「参考建议」"
-    },
-    {
-      "id": "PR-01",
-      "category": "regression",
-      "requirement": "3.1.7 推广复盘",
-      "checkpoint": "曝光/点击指标命名",
-      "errorType": "assert",
-      "version": "1.8.1",
-      "signature": "推广渠道复盘",
-      "expires": "2027-01-31",
-      "reason": "指标改为「触达/访问/互动」，无「曝光/点击」字样"
-    },
-    {
-      "id": "PR-03",
-      "category": "regression",
-      "requirement": "3.1.7 推广复盘",
-      "checkpoint": "零成本渠道口径标注",
-      "errorType": "assert",
-      "version": "1.8.1",
-      "signature": "缺数据渠道应标注",
-      "expires": "2027-01-31",
-      "reason": "零值渠道用「—」占位，未标注「无成本/不参与 ROI」"
-    },
-    {
-      "id": "SE-01",
-      "category": "regression",
-      "requirement": "3.1.8 情感洞察",
-      "checkpoint": "好评/差评关键词输出",
-      "errorType": "assert",
-      "version": "1.8.1",
-      "signature": "口碑情感",
-      "expires": "2027-01-31",
-      "reason": "无关键词/高频词输出，仅三档占比 + AI 总结"
-    },
-    {
-      "id": "RB-01",
-      "category": "regression",
-      "requirement": "3.1.9 报告工作台",
-      "checkpoint": "下载格式 pdf 存在性",
-      "errorType": "assert",
-      "version": "1.8.1",
-      "signature": "历史分析记录",
-      "expires": "2027-01-31",
-      "reason": "downloads 只有 docx/xlsx，缺 pdf"
-    },
-    {
-      "id": "RB-03",
-      "category": "regression",
-      "requirement": "3.1.9 报告工作台",
-      "checkpoint": "图表选型路由命中 capability",
-      "errorType": "assert",
-      "version": "1.8.1",
-      "signature": "我没有看到之前的分析内容",
-      "expires": "2027-01-31",
-      "reason": "图表选型请求未被识别，落普通对话（capability 缺失）"
-    }
-  ],
-  "knownDefects": [
-    {
-      "id": "AC-04",
-      "category": "requirement-gap",
-      "defect": "DEF-002",
-      "gap": "DEF-002",
-      "requirement": "3.7.1 activity_refresh_click",
-      "checkpoint": "换一批 activity_refresh_click 上报",
-      "errorType": "assert",
-      "version": "1.8.1",
-      "signature": "未捕获到埋点事件 activity_refresh_click",
-      "expires": "2027-01-31",
-      "reason": "点击「换一批」不上报 activity_refresh_click（用例内 knownDefect 标记）。expires 原为 2026-12-15，已于 2026-12-01 与需求方确认顺延至 2027-01-31：该缺陷需前端版本排期，本季度无法修复"
-    },
-    {
-      "id": "MKT-09",
+      "id": "AI-006",
       "category": "defect",
-      "defect": "DEF-003",
-      "requirement": "3.3 成果集市热门成果",
-      "checkpoint": "GET /api/sys/market/top 业务码",
-      "errorType": "assert",
-      "version": "1.8.1",
-      "signature": "没有校验预期失败",
-      "expires": "2027-01-31",
-      "reason": "/api/sys/market/top 返回 code=-1「系统内部异常，请联系管理员」，热门成果数据无法获取。移植自 kec-e2e 集市-02（其原处理仅为打印日志）。需后端排查该接口"
+      "checkpoint": "首屏推荐卡片条数",
+      "errorType": "ASSERTION",
+      "signature": "AI-006:first-screen-count-3-expected-4",
+      "reason": "需求 REQ-311-04 要求首屏展示前 4 条，实测恒为 3 条（PAGE_UNIT=3）。未用 test.fail 掩盖，保持真断言。",
+      "defectId": "DEF-AI-PAGE-01",
+      "evidence": "reports/runs/20261204-080555",
+      "owner": "产品/前端",
+      "since": "2026-12-04",
+      "expires": "2027-01-15"
+    },
+    {
+      "id": "AI-033",
+      "category": "defect",
+      "checkpoint": "漏斗分析 run 终态与结果块",
+      "errorType": "PRODUCT",
+      "signature": "AI-033:QUERY_VALIDATION_FAILED",
+      "reason": "同一问句多轮实测：4 次单跑 1 次 COMPLETED / 3 次 PARTIAL + QUERY_VALIDATION_FAILED；3 取 2 判定下只剩 1 次健康（<2），仍判红。模型拼出视图不存在的查询字段，结果位被 error 块取代。",
+      "defectId": "DEF-AI-QRY-01",
+      "evidence": "reports/runs/20261204-094840（3 取 2：1/3 健康）、20261204-084209",
+      "owner": "AI 后端",
+      "since": "2026-12-04",
+      "expires": "2027-01-15"
+    },
+    {
+      "id": "AI-045",
+      "category": "defect",
+      "checkpoint": "好评/中评/差评三档占比",
+      "errorType": "PRODUCT",
+      "signature": "AI-045:no-sentiment-share",
+      "reason": "三次实测都没给三档占比：一次自述「引用了成果主视图中不存在的字段」，一次反问「要按哪些角度分析」，最后一次明确回答「当前成果数据中没有评论文本或情感标签字段，无法做好评/中评/差评分类」，只能用评价均分替代。属能力缺失，不是文案问题。",
+      "defectId": "DEF-AI-FIELD-02",
+      "evidence": "reports/runs/20261204-094840（3 取 2）、20261204-084209",
+      "owner": "AI 后端",
+      "since": "2026-12-04",
+      "expires": "2027-01-15"
     }
   ],
-  "unimplemented": {
-    "items": []
-  }
+  "knownDefects": []
 }

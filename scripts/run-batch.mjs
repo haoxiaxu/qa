@@ -4,10 +4,11 @@
  * 用法：
  *   node scripts/run-batch.mjs                    # 全量执行并归档
  *   node scripts/run-batch.mjs --project=smoke    # 透传 Playwright 参数
- *   node scripts/run-batch.mjs --grep @180        # 只跑 1.8.0 回归集（标签已可用）
+ *   node scripts/run-batch.mjs --grep @181        # 只跑 1.8.1 全集
+ *   node scripts/run-batch.mjs --grep "@181 and @P0"   # 只跑 1.8.1 的 P0
  *   node scripts/run-batch.mjs --version 1.8.1 --grep @181
  *                                                 # 只把版本写进 manifest；门禁不在这里跑
- *   node scripts/run-batch.mjs --registry-sync    # 显式回填登记表；默认不回填
+ *   node scripts/run-batch.mjs --registry-sync    # 显式回填结果文件；默认不回填
  *
  * 边界：run-batch 只负责「执行 + 落产物」。门禁、审批、归档由 release-gate / qa-run 负责，
  * 避免一次跑批同时决定执行、判定和发布结论。
@@ -149,6 +150,25 @@ if (allowBlocking) {
 }
 
 const args = ['playwright', 'test', ...playwrightArgs]
+
+/**
+ * 过程可见性：默认叠加「边走边打」的进度报告器。
+ *
+ * 默认的 `list` reporter 是**批量**输出，要等一批跑完才一起打印，中途终端完全不动，
+ * 看不出是在跑、还是卡住了、还是环境挂了。这里用 `--add-reporter`（叠加而非替换）
+ * 挂上 scripts/lib/reporter-progress.mjs，配置里的 list/html/json 三个 reporter 全都保留。
+ *
+ *   PW_QUIET=1        关掉过程输出，只留原始 reporter
+ *   --reporter=xxx    用户显式指定 reporter 时不叠加，尊重用户的显式选择
+ *
+ * --list / --collect-only 这类只列表模式也不叠加：它们不执行用例，没有过程可看。
+ */
+const LIST_ONLY = playwrightArgs.some((a) => a === '--list' || a === '--collect-only')
+const userPickedReporter = playwrightArgs.some((a) => a === '--reporter' || a.startsWith('--reporter='))
+if (!LIST_ONLY && !userPickedReporter && !process.env.PW_QUIET) {
+  args.push('--add-reporter', path.join(ROOT, 'scripts', 'lib', 'reporter-progress.mjs'))
+}
+
 /**
  * 跨平台启动 Playwright：**不走 shell**。
  *
@@ -198,6 +218,9 @@ const finishedAt = new Date().toISOString()
  * 一个「什么都没跑」的批次在归档层看起来完全正常，这比直接报错危险得多。
  */
 function assertRanTests(evidence) {
+  // 只列表模式本来就一条都不会跑：它自己已经在 stderr 提示过「不应归档」，
+  // 不该再因为「跑出 0 条」判定失败——那会把一次成功的 --list 变成红色退出码。
+  if (LIST_ONLY) return null
   const executed = Number(evidence.stats.expected || 0) + Number(evidence.stats.unexpected || 0)
   if (executed > 0) return null
   const allSkipped = Number(evidence.stats.skipped || 0) > 0
@@ -205,6 +228,12 @@ function assertRanTests(evidence) {
     ? '本批次没有任何用例实际执行（全部为 skipped）。若是 --list/--dry-run 等只列表模式，本不应归档为批次。'
     : '本批次没有产生任何用例结果，无法作为发布依据。'
 }
+
+/**
+ * 只列表模式（--list / --collect-only）：Playwright 不产出 results.json，
+ * 因此整段归档逻辑都要跳过，只把 Playwright 自己的退出码透传出去。
+ */
+if (LIST_ONLY) process.exit(child.status === null ? 1 : child.status)
 
 let evidence = null
 if (fs.existsSync(RESULTS)) {

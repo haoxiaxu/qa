@@ -2,12 +2,7 @@
  * 用例入口与分层检查：
  *   1) 所有 spec 必须经由 src/fixtures 导出的 test，不得直连 @playwright/test（否则丢失失败自动取证）；
  *   2) spec 内不得直接写页面定位器（`.locator(...)` / `getByRole(...)` 等），必须收进 src/pages 的 Page Object。
- *
- * 为什么加第 2 条（审计 2026-12-03）：
- *   当时 36 处裸定位器分布在 4 个 spec（r180-market 19、fair-routing 15、
- *   market 1、r180-ai 1），导致「改一次 DOM 要回 spec 改」、POM 利用率 M1 只有 4.1。
- *   只靠注释和评审约束不住，改为提交级检查：新增用例直接写定位器会让 qa:check 失败。
- *
+ 
  * 判定规则：
  *   - 只扫 specs/**\/*.spec.ts，且先剥离注释（历史注释里提到 page.locator 不算违规）；
  *   - 允许 spec 使用 Page Object 暴露的属性/方法（如 detail.applyButton、market.selectFilterByTag()），

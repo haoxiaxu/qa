@@ -7,6 +7,8 @@
  *
  * 现在的分层（由下往上，上层只依赖下层）：
  *
+ *   src/data/                        数据层：周期、样本、路径、指标码（只有事实，没有行为）
+ *          ↓
  *   src/clients/api-client.ts        传输层：HTTP、轮询、token
  *          ↓
  *   src/capabilities/block.ts        返回块结构：归一化、取 section、计数
@@ -14,13 +16,15 @@
  *   src/capabilities/duplication.ts  领域协议：查重块、taskCode、三格式真实下载
  *   src/capabilities/material.ts     领域前置：素材上传（查重 / 知识库共用）
  *          ↓
+ *   src/capabilities/assert-strength.ts  断言强度分级（must* / should* / sanity*）
  *   src/capabilities/assertions.ts       通用断言（不依赖业务结构）
  *   src/capabilities/block-assertions.ts 内容级断言（需要 block 上下文）
  *          ↓
  *   specs/*.spec.ts                  只表达业务意图
  *
- * 用法：`import { allText, expectText, runFixedMetric } from '../../src/capabilities'`
+ * 用法：`import { shouldEqual, runFixedMetric } from '../../src/capabilities'`
  */
+export * from './assert-strength'
 export * from './block'
 export * from './fixed-metric'
 export * from './duplication'

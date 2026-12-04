@@ -18,23 +18,23 @@ import os from 'node:os'
 import path from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
+import { DEFAULT_VERSION } from '../config/project.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 /**
- * 自测默认跟随「当前在用版本」。1.8.0 的三件套已归档到 archive/1.8.0-old，
- * 硬编码 1.8.0 会让自测因为读不到台账直接崩，而不是去验证门禁逻辑。
- * 需要核旧版时：SELFTEST_VERSION=1.8.0，并先把台账放回 docs/。
+ * 自测跟着「当前在用版本」走，不再硬编码已归档的版本号。
+ * 只有一个版本时，原先「借另一个版本的台账条目做阻断类反例」的做法行不通了，
+ * 改为在临时目录里**伪造一份台账**（见 fakeLedger），自测因此不再依赖仓库里
+ * 恰好存在什么条目 —— 台账清空后自检照样能跑。
  */
-const VERSION = process.env.SELFTEST_VERSION || '1.8.0-r'
-/** 阻断类反例要借 1.8.1 台账里的 locator-drift 条目 */
-const SECOND_VERSION = process.env.SELFTEST_VERSION_2 || '1.8.1'
+const VERSION = process.env.SELFTEST_VERSION || DEFAULT_VERSION
 
 /** 从 spec 推导必测集合，避免在这里再抄一份编号清单 */
-async function requiredIds(version = VERSION) {
+async function requiredIds(version = VERSION, overrides = {}) {
   const { requiredSet } = await import('./lib/required-set.mjs')
   const read = (p) => JSON.parse(fs.readFileSync(path.join(ROOT, p), 'utf8'))
-  const kf = read(`docs/known-failures-${version}.json`)
-  const ks = read(`docs/known-skips-${version}.json`)
+  const kf = overrides.kf || read(`docs/known-failures-${version}.json`)
+  const ks = overrides.ks || read(`docs/known-skips-${version}.json`)
   const set = requiredSet(ROOT, version, kf, ks)
   if (set.problems.length) {
     throw new Error(`必测集合本身配置有误，自检无法进行：${set.problems.join('；')}`)
@@ -105,8 +105,7 @@ function runGate(resultsPath, gateArgs = []) {
     process.execPath,
     ['scripts/release-gate.mjs', ...gateArgs, '--results', resultsPath],
     { cwd: ROOT, encoding: 'utf8' }
-  )
-  // spawn 本身失败时 r.status 为 null 且 r.stdout 为 undefined。若不显式区分，
+  ) // spawn 本身失败时 r.status 为 null 且 r.stdout 为 undefined。若不显式区分，
   // 会退化成「退出码 1 + 空输出」——恰好和「门禁正确拦截」长得一样：
   // 期望拦截的场景全部假 PASS，期望放行的场景才报 FAIL，看起来像逻辑坏了。
   // 因此把「没跑起来」和「跑了但结论不符」分开报。
@@ -130,14 +129,38 @@ const rows = []
 let failed = 0
 
 try {
-  const { ids: required, tag, kf } = await requiredIds()
-  const { ids: required2 } = await requiredIds(SECOND_VERSION)
+  const { ids: required, tag } = await requiredIds()
 
   const allPass = (ids) => ids.map((id) => ({ id, outcome: 'pass' }))
-  /** 借一个已登记的预期失败做「冒名顶替」反例 */
-  const knownDefectId = (kf.knownDefects || [])[0]?.id
 
-  /** @type {{name: string, entries: any[], expect: number, mustMatch?: RegExp, opts?: any, gateArgs?: string[], version?: string}[]} */
+  /**
+   * 自测用的假台账：不依赖仓库里当前登记了什么。
+   * 取前两条必测编号，分别造成「已登记缺陷」和「阻断类跳过」，
+   * 用来验证门禁是否真的按台账条目放行/拦截——台账一清空，这两个反例就无从构造。
+   */
+  const [fakeDefectId, fakeBlockingId] = required
+  const fakeKf = {
+    failures: [],
+    knownDefects: [
+      { id: fakeDefectId, category: 'assertion', reason: '门禁自检占位：已登记缺陷', owner: 'selftest' }
+    ]
+  }
+  const fakeKs = {
+    skips: [
+      { id: fakeBlockingId, category: 'locator-drift', reason: '门禁自检占位：定位器漂移', owner: 'selftest' }
+    ]
+  }
+  const fakeLedgeDir = path.join(tmp, 'fake-ledger')
+  fs.mkdirSync(fakeLedgeDir, { recursive: true })
+  const fakeFailures = path.join(fakeLedgeDir, 'kf.json')
+  const fakeSkips = path.join(fakeLedgeDir, 'ks.json')
+  fs.writeFileSync(fakeFailures, JSON.stringify(fakeKf), 'utf8')
+  fs.writeFileSync(fakeSkips, JSON.stringify(fakeKs), 'utf8')
+  // 用假台账核一遍必测集合：集合本身应仍然成立
+  await requiredIds(VERSION, { kf: fakeKf, ks: fakeKs })
+  const ledgerArgs = ['--failures', fakeFailures, '--skips', fakeSkips]
+
+  /** @type {{name: string, entries: any[], expect: number, mustMatch?: RegExp, opts?: any, gateArgs?: string[]}[]} */
   const scenarios = [
     {
       name: '全部必测用例执行且通过 → 放行',
@@ -182,14 +205,15 @@ try {
     {
       name: '已知预期失败被网络超时冒名 → 拦截',
       entries: [
-        ...allPass(required.filter((id) => id !== knownDefectId)),
+        ...allPass(required.filter((id) => id !== fakeDefectId)),
         {
-          id: knownDefectId,
+          id: fakeDefectId,
           outcome: 'expected-fail',
           message: 'Error: net::ERR_CONNECTION_REFUSED http://192.168.100.153:8861/api/sys/aichat/ask'
         }
       ],
       expect: 1,
+      gateArgs: ledgerArgs,
       mustMatch: /失败类型=network|失败类型漂移/
     },
     {
@@ -209,33 +233,40 @@ try {
       name: 'manifest 标记另一版本 → 拦截',
       entries: allPass(required),
       expect: 1,
-      opts: { version: '1.8.0' },
+      opts: { version: '1.7' },
       mustMatch: /批次版本与清单版本不一致/
     },
     {
-      name: `定位器故障以 locator-drift 跳过（${SECOND_VERSION}）→ 拦截`,
-      entries: [...allPass(required2.filter((id) => id !== 'AC-02')), { id: 'AC-02', outcome: 'skip' }],
+      name: '定位器故障以 locator-drift 跳过 → 拦截',
+      entries: [...allPass(required.filter((id) => id !== fakeBlockingId)), { id: fakeBlockingId, outcome: 'skip' }],
       expect: 1,
-      version: SECOND_VERSION,
+      gateArgs: ledgerArgs,
       mustMatch: /阻断类跳过未消除/
     },
     {
-      name: `定位器故障显式豁免（--allow-blocking）→ 放行`,
-      entries: [...allPass(required2.filter((id) => id !== 'AC-02')), { id: 'AC-02', outcome: 'skip' }],
+      name: '定位器故障显式豁免（--allow-blocking）→ 放行',
+      entries: [...allPass(required.filter((id) => id !== fakeBlockingId)), { id: fakeBlockingId, outcome: 'skip' }],
       expect: 0,
-      version: SECOND_VERSION,
-      gateArgs: ['--allow-blocking', 'AC-02'],
+      gateArgs: [...ledgerArgs, '--allow-blocking', fakeBlockingId],
       mustMatch: /显式豁免阻断项/
+    },
+    {
+      name: '未登记台账的跳过（发了 skip 却不承认）→ 拦截',
+      entries: [...allPass(required.slice(1)), { id: required[0], outcome: 'skip' }],
+      expect: 1,
+      mustMatch: /跳过|skip/i
     }
   ]
 
   let spawnBroken = ''
   for (const s of scenarios) {
-    const version = s.version || VERSION
+    const version = VERSION
     // 顺序要紧：s.opts 里的 version（构造「批次标了别的版本」）必须保留，不能被场景版本覆盖
     const opts = { ...(s.opts || {}), errors: s.errors || [], version: s.opts?.version ?? version }
     const p = writeRun(tmp, `s${rows.length + 1}`, s.entries, opts)
-    const gateArgs = ['--version', version, ...(s.gateArgs || [])]
+    // 含 --failures/--skips 的场景用假台账；其余用仓库里的真实台账
+    const ledger = s.gateArgs ? [] : ledgerArgs
+    const gateArgs = ['--version', version, ...ledger, ...(s.gateArgs || [])]
     const r = runGate(p, gateArgs)
     if (r.spawnError) {
       // 环境不可用：立刻中止，不再把同一份环境问题重复报成 N 个「逻辑不符」
@@ -258,7 +289,7 @@ try {
     process.exit(2)
   }
 
-  console.log(`门禁自检 · 版本 ${VERSION} / ${SECOND_VERSION}｜必测集合 ${tag} 共 ${required.length} 条`)
+  console.log(`门禁自检 · 版本 ${VERSION}｜必测集合 ${tag} 共 ${required.length} 条`)
   console.log(rows.join('\n'))
   console.log(failed === 0 ? `✓ ${rows.length} 个场景全部符合预期` : `✗ ${failed}/${rows.length} 个场景不符合预期`)
 } finally {

@@ -1,39 +1,41 @@
 /**
- * 登记表回填：把一次批次的真实结果写进 docs/case-registry.json。
+ * 批次结果回填：把一次批次的真实结果写进用例清单的「执行结果」旁路文件。
  *
- * 为什么需要它（M-02）：
- *   `case-registry.json` 原先每条用例都带 `actual` / `result` / `execution` 三个字段，
- *   由人手工填写。实测登记表记 74 PASS，而批次实际已通过 96 条，另有 51 条仍标
- *   「已实现待执行」——手工快照与批次结果必然漂移，且漂移方向无人知道。
- *   现在这三个字段的唯一写入者是本脚本，`result` 只允许四个值：
- *     PASS / FAIL / SKIP / NOT_RUN
- *   人改 spec、跑批次、脚本回填，形成单向链路。
+ * ## 为什么不写回 case-catalog.mjs
+ * 清单 `config/case-catalog.mjs` 是**人写的意图**（这条要测什么、覆盖哪条需求），
+ * 执行结果是**机器的观测**。把观测写回意图文件，会出现「清单里既有断言又有一周前的
+ * PASS」，两个东西一起过时且没人知道哪个还准——历史事故就是这么来的：
+ * 登记表记 74 PASS，同批次实际通过 96 条，另外 51 条还写着「已实现待执行」。
+ *
+ * 因此结果落在 `docs/results-<版本>.json`，清单永远只有意图，本脚本是结果文件
+ * 的**唯一写入者**，result 只允许 PASS / FAIL / SKIP / NOT_RUN。
+ *
+ * ## 回填范围
+ * 只更新**本批次出现过的编号**。没跑的用例保持原值——一个只跑了 @P1 的批次
+ * 不应该把 @P0 的结果改成 NOT_RUN，那等于用不完整的批次抹掉已有结论。
  *
  * 用法：
- *   node scripts/sync-registry.mjs                    # 取 reports/runs 下最新批次，回填
+ *   node scripts/sync-registry.mjs                    # 取 reports/runs 下最新批次
  *   node scripts/sync-registry.mjs --run 20261201-101500
  *   node scripts/sync-registry.mjs --file reports/local/x/results.json
- *   node scripts/sync-registry.mjs --dry-run           # 只打印将发生的变更，不写文件
- *   node scripts/sync-registry.mjs --check             # 只校验 result 取值是否合法（给 qa:check 用）
- *
- * 回填范围：
- *   只更新**本次批次里出现过的编号**。没跑的用例保持原值——一个只跑了 @P1 的批次
- *   不应该把 @P0 的结果改成 NOT_RUN，那等于用不完整的批次抹掉已有结论。
+ *   node scripts/sync-registry.mjs --dry-run          # 只打印将发生的变更
+ *   node scripts/sync-registry.mjs --check            # 只校验取值域（给 qa:check 用）
  */
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { caseIdOfTitle } from './lib/case-id.mjs'
+import { expandCatalog } from './lib/catalog.mjs'
+import { DEFAULT_VERSION, versionProfile } from '../config/project.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const REGISTRY_PATH = path.join(ROOT, 'docs', 'case-registry.json')
 const RUNS_DIR = path.join(ROOT, 'reports', 'runs')
 
-/** 登记表 result 字段的唯一取值域 */
-const RESULT_DOMAIN = new Set(['PASS', 'FAIL', 'SKIP', 'NOT_RUN', 'N/A'])
+/** 结果字段的唯一取值域 */
+const RESULT_DOMAIN = new Set(['PASS', 'FAIL', 'SKIP', 'NOT_RUN'])
 
 function parseArgs(argv) {
-  const out = { dryRun: false, check: false, run: '', file: '' }
+  const out = { dryRun: false, check: false, run: '', file: '', version: '' }
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]
     if (a === '--dry-run') out.dryRun = true
@@ -42,11 +44,33 @@ function parseArgs(argv) {
     else if (a.startsWith('--run=')) out.run = a.slice(6)
     else if (a === '--file') out.file = argv[++i]
     else if (a.startsWith('--file=')) out.file = a.slice(7)
+    else if (a === '--version') out.version = argv[++i]
+    else if (a.startsWith('--version=')) out.version = a.slice('--version='.length)
   }
   return out
 }
 
-/** 最新一次正式批次（批次号形如 20261201-101500 为 run-batch 产出） */
+function resultsPathOf(version) {
+  return path.join(ROOT, 'docs', `results-${version}.json`)
+}
+
+/** 读结果文件；不存在时按清单生成一份全 NOT_RUN 的空壳（不写盘） */
+function loadResults(version, cases) {
+  const file = resultsPathOf(version)
+  if (fs.existsSync(file)) {
+    const doc = JSON.parse(fs.readFileSync(file, 'utf8'))
+    doc.cases = doc.cases || {}
+    return doc
+  }
+  return {
+    version,
+    updatedAt: '',
+    $comment: '批次执行结果。唯一写入者是 scripts/sync-registry.mjs，不要手改 result。',
+    cases: Object.fromEntries(cases.map((c) => [c.id, { result: 'NOT_RUN' }]))
+  }
+}
+
+/** 最新一次正式批次（批次号形如 20261201-101500，由 run-batch 产出） */
 function latestRun() {
   if (!fs.existsSync(RUNS_DIR)) return ''
   const ids = fs
@@ -98,28 +122,48 @@ function collectResults(report) {
   return byId
 }
 
+/** 变更按 目标状态 汇总计数 */
+function* byStatusSummary(changes) {
+  const counts = new Map()
+  for (const c of changes) counts.set(c.to, (counts.get(c.to) || 0) + 1)
+  yield* [...counts.entries()].sort((a, b) => a[0].localeCompare(b[0]))
+}
+
 function main() {
   const args = parseArgs(process.argv.slice(2))
-  const registry = JSON.parse(fs.readFileSync(REGISTRY_PATH, 'utf8'))
-  const cases = registry.cases || []
+  const version = args.version || DEFAULT_VERSION
+  const profile = versionProfile(version)
+  if (!profile) {
+    console.error(`版本 ${version} 未在 config/project.mjs 登记`)
+    return 1
+  }
 
+  const cases = expandCatalog()
+  const doc = loadResults(version, cases)
+
+  // ---- 只校验取值域 ----
   if (args.check) {
-    const bad = cases.filter((c) => !RESULT_DOMAIN.has(String(c.result || '').trim()))
+    const bad = Object.entries(doc.cases)
+      .filter(([, v]) => !RESULT_DOMAIN.has(String((v && v.result) || '').trim()))
+      .map(([id, v]) => `${id}=${v && v.result}`)
+    const unknown = Object.keys(doc.cases).filter((id) => !cases.some((c) => c.id === id))
+    let bad0 = false
     if (bad.length) {
+      bad0 = true
       console.error(
-        `✗ 登记表 result 存在非法取值（只允许 ${[...RESULT_DOMAIN].join(' / ')}），` +
-          `这些条目需由 npm run registry:sync 回填：\n  ${bad
-            .slice(0, 10)
-            .map((c) => `${c.id}=${c.result}`)
-            .join('\n  ')}` +
-          (bad.length > 10 ? `\n  …共 ${bad.length} 条` : '')
+        `✗ 结果文件 result 存在非法取值（只允许 ${[...RESULT_DOMAIN].join(' / ')}）：\n  ${bad.slice(0, 10).join('\n  ')}`
       )
-      return 1
     }
-    console.log(`✓ 登记表 result 取值全部合法（${cases.length} 条）`)
+    if (unknown.length) {
+      bad0 = true
+      console.error(`✗ 结果文件里有清单中不存在的编号（幽灵编号）：${unknown.slice(0, 10).join('、')}`)
+    }
+    if (bad0) return 1
+    console.log(`✓ 结果文件取值全部合法（${Object.keys(doc.cases).length} 条，版本 ${version}）`)
     return 0
   }
 
+  // ---- 回填 ----
   const resultsPath = resolveResultsPath(args)
   if (!resultsPath || !fs.existsSync(resultsPath)) {
     console.error(`找不到批次结果文件：${resultsPath || '(未指定且 reports/runs 为空)'}`)
@@ -128,31 +172,34 @@ function main() {
   const runId = path.basename(path.dirname(resultsPath))
   const collected = collectResults(JSON.parse(fs.readFileSync(resultsPath, 'utf8')))
 
-  const indexById = new Map(cases.map((c, i) => [c.id, i]))
+  const known = new Set(cases.map((c) => c.id))
   const changes = []
-  let untouched = 0
+  const outside = []
 
   for (const [id, r] of collected) {
-    const idx = indexById.get(id)
-    if (idx === undefined) {
-      untouched++
+    if (!known.has(id)) {
+      outside.push(id)
       continue
     }
-    const c = cases[idx]
-    if (c.result === r.status && c.execution === runId) continue
-    changes.push({ id, from: c.result, to: r.status, execution: runId })
-    c.result = r.status
-    c.actual = `${r.status}｜批次 ${runId}｜${r.instances} 个实例`
-    c.execution = runId
+    const prev = doc.cases[id] || { result: 'NOT_RUN' }
+    if (prev.result === r.status && prev.runId === runId) continue
+    changes.push({ id, from: prev.result, to: r.status })
+    doc.cases[id] = {
+      result: r.status,
+      runId,
+      instances: r.instances,
+      at: new Date().toISOString()
+    }
   }
 
-  const summary = [...byIdSummary(changes)]
-  console.log(`批次 ${runId}：命中登记表 ${collected.size - untouched} 条，登记表外 ${untouched} 条`)
+  console.log(`批次 ${runId}（版本 ${version}）：命中清单 ${collected.size - outside.length} 条，清单外 ${outside.length} 条`)
+  if (outside.length) console.log(`  清单外编号（多半是遗留数据，请核对）：${outside.slice(0, 10).join('、')}`)
+
   if (!changes.length) {
-    console.log('✓ 登记表已是最新，无需回填')
+    console.log('✓ 结果文件已是最新，无需回填')
     return 0
   }
-  for (const [k, v] of summary) console.log(`  ${k}: ${v} 条`)
+  for (const [k, v] of byStatusSummary(changes)) console.log(`  ${k}: ${v} 条`)
   for (const c of changes.slice(0, 8)) console.log(`  ${c.id}  ${c.from || '(空)'} → ${c.to}`)
   if (changes.length > 8) console.log(`  …共 ${changes.length} 条变更`)
 
@@ -160,16 +207,11 @@ function main() {
     console.log('（--dry-run：未写入文件）')
     return 0
   }
-  fs.writeFileSync(REGISTRY_PATH, JSON.stringify(registry, null, 2) + '\n', 'utf8')
-  console.log(`✓ 已写入 ${path.relative(ROOT, REGISTRY_PATH)}`)
-  return 0
-}
 
-/** 变更按 目标状态 汇总计数 */
-function* byIdSummary(changes) {
-  const counts = new Map()
-  for (const c of changes) counts.set(c.to, (counts.get(c.to) || 0) + 1)
-  yield* [...counts.entries()].sort((a, b) => a[0].localeCompare(b[0]))
+  doc.updatedAt = new Date().toISOString()
+  fs.writeFileSync(resultsPathOf(version), JSON.stringify(doc, null, 2) + '\n', 'utf8')
+  console.log(`✓ 已写入 ${path.relative(ROOT, resultsPathOf(version))}`)
+  return 0
 }
 
 process.exit(main())

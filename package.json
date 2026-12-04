@@ -9,11 +9,9 @@
   },
   "scripts": {
     "setup": "playwright install --with-deps chromium",
-
     "qa:check": "node scripts/qa-check.mjs --contract",
     "qa:check:full": "node scripts/qa-check.mjs --full",
     "qa:check:advisory": "node scripts/qa-check.mjs --advisory",
-
     "qa:run": "node scripts/qa-run.mjs",
     "qa:plan": "node scripts/qa-run.mjs plan",
     "qa:approve": "node scripts/qa-run.mjs approve",
@@ -21,20 +19,17 @@
     "qa:resume": "node scripts/qa-run.mjs resume",
     "qa:status": "node scripts/qa-run.mjs status",
     "qa:list": "node scripts/qa-run.mjs list",
-
     "release": "node scripts/qa-run.mjs start --version 1.8.1 --grep \"@181\" --mode read --scope full --workers 1",
-    "release:r180": "node scripts/qa-run.mjs start --version 1.8.0-r --grep \"(?:@r180ui|@r180api)\" --mode read --scope full --workers 1",
-
     "test": "playwright test",
     "test:api": "playwright test --project=api",
-    "test:ui": "playwright test --project=ui",
-    "test:smoke": "playwright test --grep @smoke",
+    "test:ui": "playwright test --project=browser",
+    "test:watch:ui": "playwright test --ui --project=browser",
+    "test:smoke": "playwright test --grep @P0",
     "test:p0": "playwright test --grep @P0",
     "test:p1": "playwright test --grep @P1",
     "test:list": "playwright test --list",
-
     "check:ledger": "node scripts/validate-ledger.mjs",
-    "check:evidence": "node scripts/check-evidence.mjs",
+    "check:evidence": "node scripts/qa-check.mjs --only evidence-unit",
     "check:traceability": "node scripts/check-traceability.mjs",
     "check:entry": "node scripts/check-spec-entry.mjs",
     "check:types": "tsc --noEmit -p tsconfig.json",
@@ -43,15 +38,24 @@
     "registry:check": "node scripts/sync-registry.mjs --check",
     "audit:maintainability": "node scripts/audit-maintainability.mjs",
     "report": "playwright show-report",
-
     "test:batch": "node scripts/qa-run.mjs start",
     "test:full": "node scripts/qa-run.mjs start --version 1.8.1 --scope full --workers 1",
     "test:release": "node scripts/qa-run.mjs start --version 1.8.1 --grep \"@181\" --mode read --scope full --workers 1",
-    "test:release:r180": "node scripts/qa-run.mjs start --version 1.8.0-r --grep \"(?:@r180ui|@r180api)\" --mode read --scope full --workers 1",
-    "test:write": "node scripts/test-write.mjs",
     "gate:release": "node scripts/release-gate.mjs",
-    "check:unit": "node scripts/gate-unit.mjs && node scripts/evidence-unit.mjs",
-    "selftest:gate": "node scripts/selftest-gate.mjs"
+    "check:unit": "node scripts/gate-unit.mjs && node scripts/evidence-unit.mjs && node scripts/flow-unit.mjs",
+    "selftest:gate": "node scripts/selftest-gate.mjs",
+    "req:index": "node scripts/req-index.mjs",
+    "catalog:check": "node scripts/check-catalog.mjs",
+    "specs:gen": "node scripts/gen-specs.mjs",
+    "specs:check": "node scripts/check-spec-sync.mjs",
+    "table:build": "node scripts/py-run.mjs scripts/case-table/build_xlsx.py",
+    "table:backfill": "node scripts/py-run.mjs scripts/case-table/backfill_xlsx.py",
+    "table:steps": "node scripts/gen-steps.mjs --id",
+    "table:steps:audit": "node scripts/gen-steps.mjs --audit",
+    "table:check": "node scripts/py-run.mjs scripts/case-table/check_xlsx.py",
+    "qa:pipeline": "node scripts/req-index.mjs && node scripts/check-catalog.mjs && node scripts/check-traceability.mjs",
+    "req:tables": "node scripts/py-run.mjs scripts/requirements/extract_tables.py",
+    "test:watch": "node scripts/run-batch.mjs --headed"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",

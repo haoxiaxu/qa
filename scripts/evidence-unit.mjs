@@ -2,7 +2,7 @@
  * gate-unit 风格的自测：证据自动采集的**纯函数**部分。
  *
  * 为什么要单独测 caseIdOf：证据目录名直接决定「评审会上能不能按用例编号找到现场」。
- * 编号解析一旦漂移（把 MKT-03 解析成 MKT、或把带后缀的 PC-04b 截断成 PC-04），
+ * 编号解析一旦漂移（把 MK-03 解析成 MK、或把三位序号的 AI-100 截断成 AI-10），
  * 截图会落到错误目录，附件看起来齐全、其实挂错了用例——比没有证据更糟。
  *
  * 运行：node scripts/evidence-unit.mjs
@@ -16,16 +16,27 @@ import { caseIdOfTitle, isValidCaseId } from './lib/case-id.mjs'
 import { resolveEvidenceRoot } from './lib/evidence-path.mjs'
 
 const CASES = [
-  { title: 'MKT-03 选「是 · 跨地市转化」→ 分公司自主成果转化模块 @P0 @write', expect: 'MKT-03' },
-  { title: 'AIA-A02 ${code} 可查询并返回 fixed_metric 结构 @P0', expect: 'AIA-A02' },
-  { title: 'AIA-A02 拉通商机数 可查询并返回 fixed_metric 结构 @P0', expect: 'AIA-A02' },
-  { title: 'PC-04b 价值画像降级措辞 @P1', expect: 'PC-04b' },
-  { title: 'SM-10 三页面加载无 4xx 与无控制台错误 @P0', expect: 'SM-10' },
-  { title: 'AIQ-01 发起提问上报 ai_ask_click @P0 @write', expect: 'AIQ-01' },
-  { title: 'DELTA-05 事实表写入链路在用且关键字段非空 @P1', expect: 'DELTA-05' },
-  // 负例：不能把描述里的普通词（如 INDEX05、L20）误认为用例编号
+  // 当前编号体系：模块前缀（可读英文词）+ 固定三位序号
+  { title: 'MARKET-004 选「是 · 跨地市转化」→ 分公司自主成果转化模块 @P0 @write', expect: 'MARKET-004' },
+  // 参数化：源码里是模板串，运行期已插值，编号在行首
+  { title: 'AI-028 INDEX05 可查询并返回 fixed_metric 结构 @P0', expect: 'AI-028' },
+  { title: 'AI-028 拉通商机数 可查询并返回 fixed_metric 结构 @P0', expect: 'AI-028' },
+  // 序号跨到 100 以后：三位序号不能被截断
+  { title: 'OUTCOME-100 价值画像降级措辞 @P1', expect: 'OUTCOME-100' },
+  { title: 'ACTIVITY-015 三页面加载无 4xx 与无控制台错误 @P0', expect: 'ACTIVITY-015' },
+  { title: 'TRACK-017 AI 对话发起提问上报 ai_ask_click @P0 @write', expect: 'TRACK-017' },
+  { title: 'GOVERN-001 事实表写入链路在用且关键字段非空 @P1', expect: 'GOVERN-001' },
+  // 负例：不能把描述里的普通词（如 INDEX05、L22）误认为用例编号
   { title: '数字卡含同比/环比（需求 L22） @P0', expect: '' },
-  { title: '没有编号的用例标题', expect: '' }
+  { title: '没有编号的用例标题', expect: '' },
+  // 负例：旧体系的编号必须不再被识别（避免迁移后旧标题仍能挂证据到错误目录）
+  { title: 'AIA-A02 旧编号不应被识别', expect: '' },
+  { title: 'PC-04b 旧的后缀编号不应被识别', expect: '' },
+  // 负例：两位序号是旧写法，现在只认三位
+  { title: 'AI-28 两位序号不应被识别', expect: '' },
+  // 负例：自造两字母缩写不是注册前缀
+  { title: 'MK-019 未注册前缀', expect: '' },
+  { title: 'ZZ-001 未注册前缀', expect: '' }
 ]
 
 let pass = 0

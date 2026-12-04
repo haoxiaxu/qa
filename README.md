@@ -1,9 +1,24 @@
 # KEC QA 自动化测试工程
 
-Playwright + TypeScript。覆盖 AI 助手 / 成果集市 / 成果推广 三页面，含接口层、界面层与埋点校验。
+Playwright + TypeScript。当前只维护 **1.8.1** 一个版本，覆盖 AI 助手 / 数据治理 / 成果集市 /
+成果管理 / 活动管理 / 系统管理 / 运营埋点 共 7 个模块，含接口层、界面层与埋点校验。
 
-> **只有一个入口**：`npm run qa:run`。
-> 下面「日常使用」一节够用；其余脚本都是它的下层零件，正常情况下不需要直接调用。
+> **只有一个入口**：`npm run qa:run`（执行）、`npm run qa:check`（静态自检）。
+> 编号规则、需求溯源与日常改法见 **[`docs/测试流程说明.md`](docs/测试流程说明.md)**。
+
+---
+
+## 0. 用例从哪来（先读这段，否则会改错文件）
+
+```
+需求文档 → (npm run req:index) → docs/requirements/index.json
+         → config/case-catalog.mjs（唯一人工维护源）
+         → (npm run specs:gen) → specs/*.spec.ts（骨架）
+         → (npm run table:build) → docs/测试用例表-1.8.1-<日期>.xlsx
+```
+
+**编号 `<模块前缀>-<三位序号>`（如 `AI-007`）由清单顺序自动分配**，spec 和 xlsx 都是派生物。
+要加/改用例只改 `config/case-catalog.mjs`，不要手改 spec 的编号与标题。
 
 ---
 
@@ -36,7 +51,7 @@ npm run qa:check
 | 变量 | 说明 |
 |---|---|
 | `BASE_URL` | 默认环境地址（必填） |
-| `BASE_URL_180` / `BASE_URL_181` | 按版本区分环境时使用 |
+| `BASE_URL_181` | 1.8.1 专用环境地址（不填则回退 `BASE_URL`） |
 | `TOKEN` | 接口鉴权 token |
 | `TEST_ACCOUNT` / `TEST_PASSWORD` | 登录账号（写用例与界面用例需要） |
 | `ALLOW_WRITE` | 置 `1` 才允许执行 `@write` 用例（默认禁止） |
@@ -49,14 +64,14 @@ npm run qa:check
 ## 2. 日常使用
 
 ```bash
-# 跑一次发版验证（1.8.1 既有面回归，全量，只读）
+# 跑一次发版验证（1.8.1 全量，只读）
 npm run qa:run -- start --version 1.8.1 --grep "@181" --scope full
 
-# 1.8.0 重写版需求验证（界面层 + 接口层，共 46 条）
-npm run qa:run -- start --version 1.8.0-r --grep "(?:@r180ui|@r180api)" --scope full
+# 只验证某几条用例（按编号前缀）
+npm run qa:run -- start --version 1.8.1 --grep "MARKET-00[12]"
 
-# 只验证某几条用例
-npm run qa:run -- start --version 1.8.1 --grep "MKT-0[12]"
+# 只验证某个模块
+npm run qa:run -- start --version 1.8.1 --grep "TRACK-"
 
 # 先看计划、不执行
 npm run qa:plan -- --version 1.8.1 --grep "@181"
@@ -99,11 +114,17 @@ reports/runs/<RUN_ID>/
 
 | 我想… | 命令 |
 |---|---|
-| 快速看用例清单 | `npm run test:list` |
-| 只跑冒烟 | `npm run test:smoke` |
+| 快速看用例清单（不执行） | `npm run test:list` |
 | 只跑 P0 | `npm run test:p0` |
 | 代码健康自检 | `npm run qa:check` |
 | 完整自检（含维护性） | `npm run qa:check:full` |
+| 需求索引重建 | `npm run req:tables && npm run req:index` |
+| 校验用例清单 | `npm run catalog:check` |
+| 需求 ⇄ 用例溯源 | `npm run check:traceability` |
+| 重新生成 spec 骨架 | `npm run specs:gen` |
+| 重新导出用例表 | `npm run table:build` |
+| 校验用例表与清单一致 | `npm run table:check` |
+| 一键跑通需求链路 | `npm run qa:pipeline` |
 | 看 HTML 报告 | `npm run report` |
 | 维护性评分 | `npm run audit:maintainability` |
 
@@ -111,31 +132,33 @@ reports/runs/<RUN_ID>/
 
 ## 4. 新增需求的正确做法
 
-1. **先登记编号**，再写用例。编号规则 `<前缀>-<两位数字>[小写后缀]`，唯一解析实现是 `scripts/lib/case-id.mjs`。
-2. **用例只能从 `src/fixtures/*` 导入 `test`/`expect`**，不能直接 `import from '@playwright/test'`——否则会丢掉失败自动取证。`qa:check` 会拦住这种情况。
-3. **断言复用 `src/capabilities/`**，不要在 spec 里重写一套领域断言。
-4. **已知缺口用 `blocked.knownDefect(id, 原因, 复查期限)` 表达**，同时登进 `docs/known-failures-<version>.json`。只写代码不登台账，门禁会判「预期失败未登记」。
-5. 跑 `npm run qa:check`，必须通过。
-6. **重新导出用例表**：`python scripts/case-table/build_xlsx.py`（已导出过某个版本时加 `--version 1.8.1`）。
+**完整步骤见 [`docs/测试流程说明.md`](docs/测试流程说明.md) 第四节。** 要点：
 
-新增版本时，需要在 `scripts/lib/required-set.mjs` 的 `VERSION_TAG` 登记一行，并在 `config/project.mjs` 登记版本档案。
+1. 需求文档更新后先跑 `npm run req:index`，新的条款会被分配 `REQ-*` 编号。
+2. 在 `config/case-catalog.mjs` 对应模块末尾**追加**一行，声明它覆盖哪些需求编号。
+3. `npm run catalog:check` → `npm run specs:gen` → `npm run table:build`，三步走完。
+4. **用例只能从 `src/fixtures/*` 导入 `test`/`expect`**，不能直接 `import from '@playwright/test'`——否则会丢掉失败自动取证。`qa:check` 会拦住这种情况。
+5. **断言复用 `src/capabilities/`**，不要在 spec 里重写一套领域断言。
+6. **已知缺口用 `blocked.knownDefect(id, 原因, 复查期限)` 表达**，同时登进 `docs/known-failures-1.8.1.json`。只写代码不登台账，门禁会判「预期失败未登记」。
+7. 确实不测的需求，登进 `docs/requirement-waivers.json` 并写明原因（≥8 字），否则溯源检查直接红。
+8. 跑 `npm run qa:check`，必须通过。
 
 ### 用例表怎么来的
 
-`docs/case-registry.json` 是唯一数据源，表是**派生产物**——`python scripts/case-table/build_xlsx.py` 生成，不要手改 xlsx：
+`config/case-catalog.mjs` 是唯一数据源，表是**派生产物**——`npm run table:build` 生成，不要手改 xlsx：
 
-- **一个版本一个文件**：`docs/测试用例表-<版本>-<YYYYMMDD>.xlsx`。
-- 文件内**按模块分组**，每组前有一行合并的分组标题，组内用例按编号排序。
-- 版本由 spec 的 `describe` 标签（`@170` / `@r180api` / `@181` …）推导，不靠手写。加版本只需在 `VERSION_TAG` 加一行，表自动多一个版本。
-- `--list` 只看各版本条数，不写文件。
-- `qa:check` 的 `case-table` 步会核对「表 ↔ 登记表」逐条一致；新增用例后忘了导出，这一步直接红。
+- 文件名：`docs/测试用例表-1.8.1-<YYYYMMDD>.xlsx`（版本号取自 `config/project.mjs` 的 `DEFAULT_VERSION`）。
+- 三个工作表：`用例总表`（按模块 → 需求章节两级分组）、`需求覆盖对照`（逐条需求看谁覆盖）、`统计`。
+- `用例总表` 里每一行都带**需求摘要原文**，评审时不用翻需求文档。
+- 「执行状态」列由执行人跑完后填写，脚本不预设结果；空白 = 未执行。
+- `qa:check` 的 `case-table` 步会核对「表 ↔ 清单」逐条一致（含顺序与覆盖缺口）；新增用例后忘了导出，这一步直接红。
 
 ---
 
 ## 5. 目录结构
 
 ```
-specs/            用例（api / ui / analytics / smoke / visual）
+specs/            用例骨架（按模块分目录：ai/ market/ govern/ outcome/ activity/ org/ track/）
 src/
   config/         环境与配置的唯一入口
   fixtures/       测试夹具（session / status / samples / evidence …）
@@ -143,9 +166,16 @@ src/
   clients/        接口客户端
   pages/          页面对象
 scripts/          质量检查、门禁、批次编排
-  lib/            纯函数核心（门禁判定、用例集合、编号解析）
-docs/             台账、基线、审计报告、运维手册
-config/           版本档案（版本 → 台账/必测集合/环境）
+  lib/            纯函数核心（门禁判定、用例编号、清单展开、需求溯源）
+  case-table/     用例表生成与校验（Python + openpyxl）
+config/
+  project.mjs     版本档案（版本 → 标签/台账/基线/环境键）
+  modules.mjs     模块注册表（编号前缀 → 中文名 + 承接的需求章节）
+  case-catalog.mjs  用例清单（唯一人工维护源）
+docs/
+  requirements/   需求原文与机器索引
+  测试流程说明.md   编号规则与整条链路（最新）
+  known-*-1.8.1.json  台账；baseline/1.8.1.json 基线
 reports/runs/     批次产物（不入库）
 ```
 
@@ -158,8 +188,11 @@ reports/runs/     批次产物（不入库）
 | preflight 失败 | `reports/runs/<RUN_ID>/preflight.json`，它写明是哪一项没过 |
 | 用例红了一片 | 是否 `ECONNREFUSED`——多半是环境不通，不是产品缺陷 |
 | 门禁 BLOCK 说「必测用例未执行」 | `--grep` 与版本标签不匹配，用 `npm run test:list` 核对 |
-| 门禁 BLOCK 说「新增失败」 | 真回归；确认后在 `docs/known-failures-*.json` 登记并给出复查期限 |
-| 换了环境后什么都失败 | 检查 `.env` 的 `BASE_URL` / `TOKEN`；**不要**拿旧台账 + `--gate` 跑第一批 |
+| 门禁 BLOCK 说「新增失败」 | 真回归；确认后在 `docs/known-failures-1.8.1.json` 登记并给出复查期限 |
+| 溯源检查报「需求单元没有用例覆盖」 | 补用例，或在 `docs/requirement-waivers.json` 登记豁免原因 |
+| `specs:gen` 之后编号全变了 | 清单中间插了行；同模块后续编号会整体后移，正常做法是追加 |
+| `case-table` 步红 | 改了清单没重新导出表，`npm run table:build` |
+| 换了环境后什么都失败 | 检查 `.env` 的 `BASE_URL` / `BASE_URL_181` / `TOKEN`；**不要**拿旧台账 + `--gate` 跑第一批 |
 
 ---
 

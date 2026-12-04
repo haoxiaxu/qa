@@ -12,6 +12,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
+import { expandCatalog } from './lib/catalog.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const VERBOSE = process.argv.includes('--verbose')
@@ -90,7 +91,7 @@ const M2 = {
   weakShare: pct(kinds.weak, locatorSites.length),
   formula: '(strong*5 + medium*3 + weak*1) / 交互点总数',
   score: r1(clamp((kinds.strong * 5 + kinds.medium * 3 + kinds.weak * 1) / (locatorSites.length || 1))),
-  // 全量输出，便于逐条整改复核（原先只留 5 条样本，整改时看不到清单）
+  // 全量输出，便于逐条整改复核
   weakSamples: locatorSites.filter((s) => s.kind === 'weak')
 }
 
@@ -105,13 +106,14 @@ const M3 = {
   formula: '5 * 封装调用 / (封装调用 + 硬编码路径 + 2*直连请求)',
   score: r1(clamp((5 * encCalls) / (encCalls + rawPaths + rawRequest * 2 || 1)))
 }
+// 0 分不是缺陷，是「分母为 0」：spec 目前是从清单派生的待实现骨架，还没有真实调用。
+// 用例体写起来之后这个分数会自己恢复，审计不因此报错。
+if (encCalls + rawPaths + rawRequest === 0) M3.note = 'spec 尚未实现真实调用，契约集中度暂不可测'
 
 // ---------- M4 断言复用率 ----------
-// 原实现用 5 个函数名白名单统计共享调用，新增共享断言包后统计恒为 0（M4 卡死在 0.5）。
 // 改为按共享断言目录的导出名自动识别：spec 内调用这些函数即算共享断言，新增函数无需改脚本。
 // 2026-12-01：断言包从 src/assertions/content.ts 拆到 src/capabilities/{assertions,block-assertions}.ts
-// （原路径每个函数都强制要求能力 block，接口层用例用不了，只能手写 expect）。
-// 扫描范围因此改为 src/capabilities，同时保留 src/assertions 以兼容后续可能重新引入的目录。
+// 扫描范围改为 src/capabilities，同时保留 src/assertions 以兼容后续可能重新引入的目录。
 const ASSERTION_DIRS = ['src/capabilities', 'src/assertions'].filter((d) => exists(d))
 const localExpects = count(themes.specs, /expect(?:\.soft)?\s*\(/g)
 const assertionFns = [
@@ -134,12 +136,12 @@ const M4 = {
   formula: '5 * 共享断言调用 / (共享断言调用 + spec 内断言)',
   score: r1(clamp((5 * sharedCalls) / (sharedCalls + localExpects || 1)))
 }
+if (sharedCalls + localExpects === 0) M4.note = 'spec 尚未写断言，断言复用率暂不可测'
 
 // ---------- M5 数据隔离 ----------
 const allCode = themes.specs + themes.src + themes.scripts
 // 写用例是否落地：以 @write 标签为准（通用）。
 // 历史：原来只认 `@news-write|news.publish|/news/addNews`，是 1.8.0 资讯发布场景的专用判断；
-// 1.8.1 的写用例已变成集市申报/商机/评论（4 条 @write），于是被误判成「未落地」、封顶 3.5。
 const writeSpecs = specOnly.filter((f) => /@write\b/.test(specText[f]))
 const hasNewsWrite = specOnly.some((f) => /@news-write|news\.publish|\/news\/addNews/.test(specText[f]))
 const checks = {
@@ -158,30 +160,35 @@ const M5 = {
 }
 
 // ---------- M6 追溯完备度 ----------
-// 历史：score 里有一项 `min(1, 用例数/102)`，102 是 1.8.0「三页面 102 条」的旧基线。
-// 现在登记表 201 条、实测 224 个用例实例，该分母既过时又让 coverage 出现 1.97 这种无意义值，
-// 且「规模」本就不该混进「追溯完备度」。现在只按需求条款覆盖率打分，规模另行报告。
-let registry = { cases: [] }
-try {
-  registry = JSON.parse(read('docs/case-registry.json'))
-} catch {
-  /* 缺注册表 */
-}
-const cases = registry.cases || []
-const withReq = cases.filter((c) => c.requirement && /[0-9]+\.[0-9]+/.test(c.requirement))
-const M6 = {
-  cases: cases.length,
-  withRequirement: withReq.length,
-  expectationField: cases.filter((c) => c.expected && c.expected.length > 4).length,
-  requirementCoverage: pct(withReq.length, cases.length),
-  formula: '5 * 需求条款覆盖率（不再叠加过时的 102 条规模分母）',
-  score: r1(clamp(5 * (withReq.length / (cases.length || 1))))
-}
+// 现在直接读**唯一真源**：config/case-catalog.mjs 展开后的用例 + 需求索引，
+// 复用 check-traceability 的判定口径，避免审计和门禁各算一套。
+const M6 = (() => {
+  try {
+    const index = JSON.parse(read('docs/requirements/index.json'))
+    const waiversDoc = exists('docs/requirement-waivers.json')
+      ? JSON.parse(read('docs/requirement-waivers.json'))
+      : { waivers: {} }
+    const cases = expandCatalog()
+    const waivers = waiversDoc.waivers || {}
+    const covered = new Set(cases.flatMap((c) => c.reqs))
+    const units = (index.requirements || []).map((r) => r.id)
+    const gap = units.filter((id) => !covered.has(id) && !(id in waivers))
+    return {
+      cases: cases.length,
+      requirementUnits: units.length,
+      coveredUnits: units.filter((id) => covered.has(id)).length,
+      waivedUnits: units.filter((id) => id in waivers && !covered.has(id)).length,
+      uncoveredUnits: gap.length,
+      coverage: pct(units.length - gap.length, units.length),
+      formula: '5 * 需求单元覆盖率（覆盖 + 已登记豁免）/ 需求单元总数',
+      score: r1(clamp(5 * ((units.length - gap.length) / (units.length || 1))))
+    }
+  } catch (err) {
+    return { error: String(err && err.message), formula: '读取用例清单/需求索引失败', score: 0 }
+  }
+})()
 
 // ---------- M7 门禁自动化率 ----------
-// 判定实现自 S1 起拆到 scripts/lib/gate-core.mjs，release-gate.mjs 只剩薄壳。
-// 只扫 release-gate.mjs 会把「硬阻断规则数」统计成 0（M7 曾因此从 4.4 掉到 0.9），
-// 故两处一起扫，按文案前缀去重。
 const GATE_SOURCES = ['scripts/lib/gate-core.mjs', 'scripts/release-gate.mjs']
 const failMessages = []
 for (const f of GATE_SOURCES) {
@@ -190,7 +197,6 @@ for (const f of GATE_SOURCES) {
 }
 const hardRules = new Set(failMessages.map((s) => s.slice(0, 24))).size
 // 台账按「未退役的版本文件」合并读取。无后缀的 known-failures.json / known-skips.json
-// 是 1.8.0 遗留，历史上让到期覆盖率用旧数据算（1.8.1 的 11/1/17 被读成 13/1/18）。
 const RETIRED_LEDGER_VERSIONS = new Set(['1.8.0'])
 const ledgerFiles = walk('docs', /^known-(failures|skips)-\d+\.\d+\.\d+(?:-[a-z0-9]+)?\.json$/).filter((f) => {
   const m = f.match(/known-(?:failures|skips)-(\d+\.\d+\.\d+(?:-[a-z0-9]+)?)\.json/)
@@ -226,8 +232,6 @@ const M7 = {
 }
 
 // ---------- M8 变更成本 ----------
-// git 路径不再硬编码 D:\Git\cmd\git.exe（与 MYSQL_BIN 同类问题：换机器静默返回空串，
-// M8 会静默退化为「无历史提交」）。优先 GIT_BIN，其次 PATH 上的 git。
 const gitBins = [process.env.GIT_BIN, 'git'].filter(Boolean)
 const git = (args) => {
   for (const bin of gitBins) {

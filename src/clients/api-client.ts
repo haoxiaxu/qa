@@ -307,6 +307,46 @@ export class KecApiClient {
     return value
   }
 
+  /**
+   * 偶发口径：同一问句连跑多次，按「多数」判定（默认 3 取 2）。
+   *
+   * 为什么不能直接连调 run()：run() 按 (role, taskKind, message, parameters) 缓存，
+   * 第二次起会拿回第一次的结果，连跑 3 次在代码层面等于跑 1 次，抖动根本测不出来。
+   * 所以这里走 runOnce，绕开缓存，每次都真实提交。
+   *
+   * 「健康」的定义只包含链路正常：run 进入 COMPLETED 且没有被 error 块替换结果位。
+   * 内容层面的断言仍由 spec 用 should* 写在健康那次的结果上，这里不替断言下结论。
+   */
+  async runMajority(
+    message: string,
+    options: { times?: number; need?: number; timeoutMs?: number; pollMs?: number } = {}
+  ): Promise<{ healthy: number; total: number; need: number; ok: boolean; last?: RunResult; runs: RunResult[] }> {
+    const { times = 3, need = 2, timeoutMs = 120_000, pollMs = 1500 } = options
+    const runs: RunResult[] = []
+    for (let i = 0; i < times; i++) {
+      runs.push(
+        await this.runOnce({
+          taskKind: 'chat',
+          message,
+          parameters: {},
+          conversationId: null,
+          inputArtifactIds: [],
+          timeoutMs,
+          pollMs
+        })
+      )
+    }
+    const healthyRuns = runs.filter((r) => r.status === 'COMPLETED' && !r.blocks.some((b) => b.kind === 'error'))
+    return {
+      healthy: healthyRuns.length,
+      total: runs.length,
+      need,
+      ok: healthyRuns.length >= need,
+      last: healthyRuns[0] || runs[runs.length - 1],
+      runs
+    }
+  }
+
   /** 单次提交 + 轮询到终态，不做任何重试 */
   private async runOnce(input: {
     taskKind: string

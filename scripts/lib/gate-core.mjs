@@ -35,9 +35,14 @@ export function walkSpecs(suites, onSpec) {
   }
 }
 
-/** 编号是否以给定前缀之一开头（`AIA-A02` 是 `AIA-A02` 的前缀；`AIA-A0` 也会命中 A01..A09） */
-function startsWithAny(id, prefixes) {
-  return prefixes.some((p) => id.startsWith(p))
+/**
+ * 实例认领查询：这个编号被台账认领了几个「预期失败」名额。
+ * 现在改成**编号精确相等**：台账里写哪个编号，就只管那个编号。
+ */
+function claimedInstances(id, instanceCount) {
+  if (!id || !instanceCount) return 0
+  const n = Number(instanceCount[id])
+  return Number.isFinite(n) && n > 0 ? n : 0
 }
 
 export function lastStatus(spec) {
@@ -83,13 +88,8 @@ export function failureDetail(spec) {
  * 返回的结构是判定所需的全部数据，不含任何策略。
  *
  * @param {object} results Playwright JSON 报告
- * @param {{ idPrefixes?: string[] }} [options]
- *   idPrefixes：只在「编号以这些前缀开头」的实例上做失败判定。
- *   用途是参数化实例的重名问题——AIA-A02 按 16 个指标码展开，运行期标题都是
- *   `AIA-A02 INDEXnn ...`，编号相同。若是静默地把它们全部并进 knownDefects 放行，
- *   其中某一条真的红掉也会被当成「已登记缺陷」吞掉。因此按**编号前缀**人工认领
- *   一批实例（对参数化用例，等价于声明 instanceCount），超出认领数量的重名实例
- *   按「意外失败」计，照常阻断；数量不足则单独提示，争取往「覆盖倒退」方向收紧。
+ * @param {{ instanceCount?: Record<string, number> }} [options]
+ *   instanceCount：台账里声明的「该编号允许有几个实例计入预期失败」。
  */
 export function collectFacts(results, options = {}) {
   const failures = []
@@ -99,8 +99,7 @@ export function collectFacts(results, options = {}) {
   const executedIds = new Set()
   let discovered = 0
 
-  const prefixes = Array.isArray(options.idPrefixes) ? options.idPrefixes.filter(Boolean) : []
-  /** 计入「预期失败」的剩余名额（仅对 idPrefixes 声明的编号生效） */
+  /** 计入「预期失败」的已用名额 */
   const defectBudget = new Map()
 
   walkSpecs(results.suites, (spec) => {
@@ -119,17 +118,13 @@ export function collectFacts(results, options = {}) {
       // 其结果状态是 'failed'。若 ok=false 但状态是 passed，说明调用的是 test.fail(…)
       // 却没有真失败 —— 这正是"已知缺陷被哪个修好了/或断言是空转"的形态，按意外失败处理。
       const declaredExpected = status === 'failed'
-      const ownsInstances = id && declaredExpected && startsWithAny(id, prefixes)
-      if (!ownsInstances) {
+      const claimed = claimedInstances(id, options.instanceCount)
+      if (!declaredExpected || !claimed) {
         failures.push({ id: id || spec.title, title: spec.title, kind: 'unexpected', ...failureDetail(spec) })
         return
       }
       const used = defectBudget.get(id) || 0
-      // 未声明额度时默认为 1：一个编号只认领一个「已登记缺陷」实例。
-      // 默认成 Infinity 会让同名编号的所有失败都被放行，「已知缺陷被网络超时冒名」
-      // 这类攻击面立刻打开（gate-unit 有专门场景守这条）。
-      const quota = options.instanceCount?.[id]
-      if (used < (Number.isFinite(Number(quota)) ? Number(quota) : 1)) {
+      if (used < claimed) {
         defectBudget.set(id, used + 1)
         expectedFailures.push({ id, title: spec.title, kind: 'expected', ...failureDetail(spec) })
       } else {
@@ -147,13 +142,10 @@ export function collectFacts(results, options = {}) {
        * 于是预期失败永远不会进入 expectedFailures，台账指纹校验、新增失败判定、
        * 「预期失败未登记为已知缺陷」三条全部失效（gate-unit 场景 7 就是靠这条守住的）。
        */
-      if (id && startsWithAny(id, prefixes)) {
+      const claimed = claimedInstances(id, options.instanceCount)
+      if (claimed) {
         const used = defectBudget.get(id) || 0
-        // 未声明额度时默认为 1：一个编号只认领一个「已登记缺陷」实例。
-        // 默认成 Infinity 会让同名编号的所有失败都被放行，「已知缺陷被网络超时冒名」
-        // 这类攻击面立刻打开（gate-unit 有专门场景守这条）。
-        const quota = options.instanceCount?.[id]
-        if (used < (Number.isFinite(Number(quota)) ? Number(quota) : 1)) {
+        if (used < claimed) {
           defectBudget.set(id, used + 1)
           expectedFailures.push({ id, title: spec.title, kind: 'expected', ...failureDetail(spec) })
         } else {
@@ -194,13 +186,12 @@ export function evaluateGate(input) {
     attachments = { declaredPaths: [], realMissing: [], missing: 0, total: 0 },
     baselineGaps = null,
     allowBlocking = [],
-    idPrefixes = [],
     instanceCount = {},
     scope = 'full',
     today = new Date().toISOString().slice(0, 10)
   } = input
 
-  const facts = collectFacts(results, { idPrefixes, instanceCount })
+  const facts = collectFacts(results, { instanceCount })
   const { failures, skips, expectedFailures, noId, executedIds, discovered } = facts
 
   const blocks = []

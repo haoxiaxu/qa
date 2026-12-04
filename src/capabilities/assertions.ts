@@ -1,24 +1,9 @@
 /**
  * 共享断言包里与「能力返回块」无关的那部分：HTTP 契约、集合包含、区间。
  *
- * 为什么拆成两个文件（2026-12-01 重构）：
- *   原实现把全部共享断言放在 src/assertions/content.ts，且每个函数的签名都强制要求
- *   一个「能力 block」（用于错误信息里拼渲染结构）。于是接口契约类用例——endpoints-delta、
- *   r181-delta、smoke——根本用不上：它们手里只有 `{ status, body }`，没有 block。
- *   结果就是 90 次共享调用之外还散着 300 多处手写 expect，而其中大量是同一句式
- *   （`expect(r.status).toBe(200)` + `expect(r.body.code).toBe(0)`）。
- *
- * 现在的分工：
  *   - assertions.ts（本文件）：不依赖任何业务结构，任何 spec 都能直接用；
  *   - block-assertions.ts：「读能力返回块 + 判内容」，需要 CapabilityBlock 上下文。
  *
- * 约定（与本文件的历史保持一致的只有一条，其余是新增）：
- *   1) 默认 expect.soft：内容级/契约级失败不该中断同一用例的后续检查，一次跑完拿完整缺口清单。
- *      **首条「链路是否通」的硬断言仍留在用例里**（如 api.expectCapability），不要用本文件代替它。
- *   2) 函数名统一以 expect 开头：scripts/audit-maintainability.mjs 的 M4 按 src/assertions
- *      与 src/capabilities 的导出名自动识别共享调用，新增函数无需改体检脚本。
- *   3) 第三个参数是「失败时看得到什么」的上下文串/块，不传则用通用描述——**不要**为了凑
- *      参数去猜一个 block。
  */
 import { expect } from '@playwright/test'
 import { describe } from './block'
@@ -32,13 +17,7 @@ const ctxOf = (block: Block | undefined, hint?: string) => {
 
 /**
  * 业务码必须是 0，同时把 HTTP 状态码与 msg 一起带进失败信息。
- *
  * 为什么合成一个函数：本项目所有接口都遵循「HTTP 200 + body.code」的双层错误约定，
- * 只看哪一层都会漏——HTTP 500 时 body 不是 JSON，code=0 时 HTTP 可能是 200 的错误体。
- *
- * 这是**唯一**的接口断言入口（21 处调用）。历史上还有单独拆出的
- * expectHttpOk(status) 与 expectApiResponseOk(resp) 两个变体，长期零调用，
- * 形同两套并行 API，会让新用例不知道该用哪个——已删除，需要断言整体响应时用本函数。
  */
 export function expectApiOk(resp: { status?: number; body?: any }, hint?: string) {
   const status = resp?.status

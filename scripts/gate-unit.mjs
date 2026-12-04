@@ -11,7 +11,7 @@
  */
 import { evaluateGate } from './lib/gate-core.mjs'
 
-const REQUIRED = ['AA-01', 'AA-02', 'AA-03', 'AA-04']
+const REQUIRED = ['AI-001', 'AI-002', 'AI-003', 'AI-004']
 const required = () => ({ ids: new Set(REQUIRED), problems: [], warnings: [], tag: '@t' })
 
 /** 构造一条 spec。outcome: pass | fail | skip | expected-fail */
@@ -59,7 +59,7 @@ function base(entries, opts = {}) {
     baselineGaps: opts.baselineGaps ?? null,
     allowBlocking: opts.allowBlocking || [],
     scope: opts.scope || 'full',
-    idPrefixes: opts.idPrefixes || [],
+
     instanceCount: opts.instanceCount || {},
     today: opts.today || '2026-12-01'
   }
@@ -82,25 +82,25 @@ function check(name, input, expect, mustMatch) {
 // 1. 基线：全部通过 → PASS
 check('全部必测用例通过 → PASS', base(REQUIRED), 0)
 
-// 2. 无关用例凑数 → BLOCK（历史事故：ZZ-01..21 数量凑够即放行）
+// 2. 无关用例凑数 → BLOCK（历史事故：MK-91..21 数量凑够即放行）
 check(
-  '无关用例凑数（ZZ-01..21）→ BLOCK',
-  base(['ZZ-01', 'ZZ-02', 'ZZ-03', 'ZZ-04', 'ZZ-05']),
+  '无关用例凑数（MK-91..21）→ BLOCK',
+  base(['MK-91', 'MK-92', 'MK-93', 'MK-94', 'MK-95']),
   1,
   /必测用例未执行|必测集合之外/
 )
 
 // 3. 缺 1 条必测用例 → 点名
-check('缺 1 条必测用例 → BLOCK 并点名', base(REQUIRED.slice(1)), 1, /AA-01/)
+check('缺 1 条必测用例 → BLOCK 并点名', base(REQUIRED.slice(1)), 1, /AI-001/)
 
 // 4. 混入集合外编号 → 点名
-check('混入集合外编号 → BLOCK 并点名', base([...REQUIRED, 'ZZ-99']), 1, /ZZ-99/)
+check('混入集合外编号 → BLOCK 并点名', base([...REQUIRED, 'MARKET-999']), 1, /MARKET-999/)
 
 // 4b. targeted：只跑必测集合中的 1 条且通过 → PASS（覆盖不足降级为提醒）
-check('targeted 单条通过 → PASS（覆盖不足不阻断）', base(['AA-01'], { scope: 'targeted' }), 0, /targeted|未做全量覆盖/)
+check('targeted 单条通过 → PASS（覆盖不足不阻断）', base(['AI-001'], { scope: 'targeted' }), 0, /targeted|未做全量覆盖/)
 
 // 4c. targeted 不放松新增失败：点测里出现新红仍 BLOCK
-check('targeted 单条新增失败 → BLOCK', base([{ id: 'AA-01', outcome: 'fail' }], { scope: 'targeted' }), 1, /新增失败/)
+check('targeted 单条新增失败 → BLOCK', base([{ id: 'AI-001', outcome: 'fail' }], { scope: 'targeted' }), 1, /新增失败/)
 
 // 5. 全局错误 → BLOCK（全绿无意义）
 check('results.errors 非空 → BLOCK', base(REQUIRED, { errors: [{ message: 'global setup failed' }] }), 1, /全局错误/)
@@ -112,10 +112,10 @@ check('manifest 缺 baseUrl → BLOCK', base(REQUIRED, { omitBaseUrl: true }), 1
 check(
   '已知缺陷被网络超时冒名 → BLOCK',
   base(
-    [...REQUIRED.slice(1), { id: 'AA-01', outcome: 'expected-fail', message: 'Error: net::ERR_CONNECTION_REFUSED' }],
+    [...REQUIRED.slice(1), { id: 'AI-001', outcome: 'expected-fail', message: 'Error: net::ERR_CONNECTION_REFUSED' }],
     {
       knownFailures: {
-        knownDefects: [{ id: 'AA-01', checkpoint: '某检查点', errorType: 'assert', version: '1.8.1', signature: '断言' }],
+        knownDefects: [{ id: 'AI-001', checkpoint: '某检查点', errorType: 'assert', version: '1.8.1', signature: '断言' }],
         failures: []
       }
     }
@@ -127,9 +127,9 @@ check(
 // 8. 已知缺陷指纹命中 → PASS（这是 knownDefect 的预期形态）
 check(
   '已知缺陷指纹命中 → PASS',
-  base([...REQUIRED.slice(1), { id: 'AA-01', outcome: 'expected-fail', message: 'Error: 断言失败 expected 1 to be 2' }], {
+  base([...REQUIRED.slice(1), { id: 'AI-001', outcome: 'expected-fail', message: 'Error: 断言失败 expected 1 to be 2' }], {
     knownFailures: {
-      knownDefects: [{ id: 'AA-01', checkpoint: '某检查点', errorType: 'assert', version: '1.8.1', signature: '断言失败' }],
+      knownDefects: [{ id: 'AI-001', checkpoint: '某检查点', errorType: 'assert', version: '1.8.1', signature: '断言失败' }],
       failures: []
     }
   }),
@@ -153,8 +153,8 @@ check('批次版本与清单版本不一致 → BLOCK', base(REQUIRED, { version
 // 11. 未知跳过（未登记）→ BLOCK
 check(
   '新增跳过未登记 → BLOCK',
-  base([...REQUIRED.slice(1), { id: 'AA-01', outcome: 'skip' }], {
-    knownSkips: { skips: [{ id: 'AA-02', category: 'env' }] }
+  base([...REQUIRED.slice(1), { id: 'AI-001', outcome: 'skip' }], {
+    knownSkips: { skips: [{ id: 'AI-002', category: 'env' }] }
   }),
   1,
   /新增跳过/
@@ -163,8 +163,8 @@ check(
 // 12. 登记为 write-guard 的跳过 → PASS（合法跳过）
 check(
   '已登记合法跳过 → PASS',
-  base([...REQUIRED.slice(1), { id: 'AA-01', outcome: 'skip' }], {
-    knownSkips: { skips: [{ id: 'AA-01', category: 'write-guard' }] }
+  base([...REQUIRED.slice(1), { id: 'AI-001', outcome: 'skip' }], {
+    knownSkips: { skips: [{ id: 'AI-001', category: 'write-guard' }] }
   }),
   0
 )
@@ -172,8 +172,8 @@ check(
 // 13. locator-drift 跳过未豁免 → BLOCK
 check(
   'locator-drift 跳过未豁免 → BLOCK',
-  base([...REQUIRED.slice(1), { id: 'AA-01', outcome: 'skip' }], {
-    knownSkips: { skips: [{ id: 'AA-01', category: 'locator-drift' }] }
+  base([...REQUIRED.slice(1), { id: 'AI-001', outcome: 'skip' }], {
+    knownSkips: { skips: [{ id: 'AI-001', category: 'locator-drift' }] }
   }),
   1,
   /阻断类跳过未消除/
@@ -182,9 +182,9 @@ check(
 // 14. locator-drift 显式豁免 → PASS
 check(
   'locator-drift 显式豁免 → PASS',
-  base([...REQUIRED.slice(1), { id: 'AA-01', outcome: 'skip' }], {
-    knownSkips: { skips: [{ id: 'AA-01', category: 'locator-drift' }] },
-    allowBlocking: ['AA-01']
+  base([...REQUIRED.slice(1), { id: 'AI-001', outcome: 'skip' }], {
+    knownSkips: { skips: [{ id: 'AI-001', category: 'locator-drift' }] },
+    allowBlocking: ['AI-001']
   }),
   0,
   /显式豁免阻断项/
@@ -193,7 +193,7 @@ check(
 // 15. 清单出现 category=test/harness → BLOCK（不许洗白）
 check(
   '清单出现 category=test → BLOCK',
-  base(REQUIRED, { knownFailures: { failures: [{ id: 'AA-09', category: 'test' }], knownDefects: [] } }),
+  base(REQUIRED, { knownFailures: { failures: [{ id: 'ORG-999', category: 'test' }], knownDefects: [] } }),
   1,
   /test\/harness/
 )
@@ -201,10 +201,10 @@ check(
 // 16. 清单过期 → BLOCK
 check(
   '已知问题清单过期 → BLOCK',
-  base([...REQUIRED.slice(1), { id: 'AA-01', outcome: 'expected-fail', message: 'Error: 断言失败' }], {
+  base([...REQUIRED.slice(1), { id: 'AI-001', outcome: 'expected-fail', message: 'Error: 断言失败' }], {
     knownFailures: {
       knownDefects: [
-        { id: 'AA-01', checkpoint: 'c', errorType: 'assert', version: '1.8.1', signature: '断言', expires: '2026-01-01' }
+        { id: 'AI-001', checkpoint: 'c', errorType: 'assert', version: '1.8.1', signature: '断言', expires: '2026-01-01' }
       ],
       failures: []
     }
@@ -217,7 +217,7 @@ check(
 check(
   'gap 引用 baseline 中不存在的编号 → BLOCK',
   base(REQUIRED, {
-    knownFailures: { failures: [], knownDefects: [{ id: 'AA-08', gap: 'GAP-XX-99', checkpoint: 'c', errorType: 'assert' }] },
+    knownFailures: { failures: [], knownDefects: [{ id: 'AC-97', gap: 'GAP-XX-99', checkpoint: 'c', errorType: 'assert' }] },
     baselineGaps: new Set(['GAP-XX-01'])
   }),
   1,
@@ -282,14 +282,14 @@ check(
 function parametrized(n, idx, message = 'Error: 断言语义') {
   const entries = REQUIRED.slice(1).map((id) => ({ id, outcome: 'pass' }))
   for (let i = 0; i < n; i++) {
-    entries.push({ id: 'AA-01', outcome: i === idx ? 'expected-fail' : 'pass', message })
+    entries.push({ id: 'AI-001', outcome: i === idx ? 'expected-fail' : 'pass', message })
   }
   return entries
 }
 
 const instanceLedger = (count) => ({
   knownFailures: {
-    knownDefects: [{ id: 'AA-01', instanceCount: count, checkpoint: 'c', errorType: 'assert', version: '1.8.1', signature: '断言' }],
+    knownDefects: [{ id: 'AI-001', instanceCount: count, checkpoint: 'c', errorType: 'assert', version: '1.8.1', signature: '断言' }],
     failures: []
   }
 })
@@ -299,8 +299,8 @@ check(
   '参数化实例在额度内以预期失败出现 → PASS',
   (() => {
     const inp = base(parametrized(3, 1), instanceLedger(3))
-    inp.idPrefixes = ['AA-01']
-    inp.instanceCount = { 'AA-01': 3 }
+
+    inp.instanceCount = { 'AI-001': 3 }
     return inp
   })(),
   0
@@ -310,10 +310,10 @@ check(
 check(
   '参数化实例超出 instanceCount 额度 → BLOCK',
   (() => {
-    const entries = [...parametrized(3, 0), { id: 'AA-01', outcome: 'expected-fail', message: 'Error: 断言语义' }]
+    const entries = [...parametrized(3, 0), { id: 'AI-001', outcome: 'expected-fail', message: 'Error: 断言语义' }]
     const inp = base(entries, instanceLedger(1))
-    inp.idPrefixes = ['AA-01']
-    inp.instanceCount = { 'AA-01': 1 }
+
+    inp.instanceCount = { 'AI-001': 1 }
     const n = entries.length
     inp.manifest.discovered = n
     inp.manifest.accounted = n
@@ -330,12 +330,12 @@ check(
   (() => {
     const entries = [
       ...REQUIRED.slice(1).map((id) => ({ id, outcome: 'pass' })),
-      { id: 'AA-01', outcome: 'expected-fail', message: 'Error: 断言' },
-      { id: 'AA-01', outcome: 'expected-fail', message: 'Error: 断言' }
+      { id: 'AI-001', outcome: 'expected-fail', message: 'Error: 断言' },
+      { id: 'AI-001', outcome: 'expected-fail', message: 'Error: 断言' }
     ]
     const n = entries.length
     const inp = base(entries, {
-      knownFailures: { knownDefects: [{ id: 'AA-01', checkpoint: 'c', errorType: 'assert', version: '1.8.1', signature: '断言' }], failures: [] }
+      knownFailures: { knownDefects: [{ id: 'AI-001', checkpoint: 'c', errorType: 'assert', version: '1.8.1', signature: '断言' }], failures: [] }
     })
     inp.manifest.discovered = n
     inp.manifest.accounted = n
@@ -343,6 +343,31 @@ check(
     return inp
   })(),
   1
+)
+
+// 24. 前缀碰撞：认领 CO-1 不应连带认领 AI-010..AI-019。
+// 旧实现用 startsWithAny(id, prefixes) 做字符串前缀匹配，认领 CO-1 会把
+// AI-010..AI-019 整段都放行——在新编号体系（模块-两位序号）里这几乎必然被踩到：
+// 认领 AI-2 等于顺手认领 AI-20..AI-29。现在改为编号精确相等。
+check(
+  '认领 AI-001 不会连带认领 AI-010（前缀碰撞）→ BLOCK',
+  (() => {
+    const entries = [
+      ...REQUIRED.slice(1).map((id) => ({ id, outcome: 'pass' })),
+      { id: 'AI-001', outcome: 'pass' },
+      // AI-010 红了，但台账只认领了 AI-001
+      { id: 'AI-010', outcome: 'expected-fail', message: 'Error: 断言' }
+    ]
+    const n = entries.length
+    const inp = base(entries, instanceLedger(1))
+    inp.instanceCount = { 'AI-001': 1 }
+    inp.manifest.discovered = n
+    inp.manifest.accounted = n
+    inp.manifest.stats = { expected: n - 1, unexpected: 1, skipped: 0, flaky: 0 }
+    return inp
+  })(),
+  1,
+  /新增失败|预期失败未登记/
 )
 
 console.log(`门禁纯函数单测｜${rows.filter((r) => !r.startsWith('      ')).length} 个场景`)

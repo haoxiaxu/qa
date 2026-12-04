@@ -15,6 +15,7 @@ import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { resolvePython } from './lib/python.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -24,6 +25,8 @@ function parseArgs(argv) {
     if (argv[i] === '--contract') out.contract = true
     else if (argv[i] === '--full') out.full = true
     else if (argv[i] === '--advisory') out.advisory = true
+    // --release：发布前自检，把默认只提示的执行覆盖率升级成阻断项
+    else if (argv[i] === '--release') out.release = true
     else if (argv[i] === '--only') out.only = argv[++i].split(',').map((s) => s.trim())
     else if (argv[i].startsWith('--only=')) out.only = argv[i].slice(7).split(',').map((s) => s.trim())
   }
@@ -101,7 +104,7 @@ function cmdStep(name, cmd, args = []) {
 }
 
 /**
- * 用例表一致性：docs/测试用例表-<版本>-*.xlsx 必须与 docs/case-registry.json 逐条对齐。
+ * 用例表一致性：docs/测试用例表-<版本>-*.xlsx 必须与 config/case-catalog.mjs 逐条对齐。
  * 新增用例后忘了重新导出表格，这条会红——这正是它存在的理由。
  * 仓库里还没导出过表格时（首次 clone、只跑契约）不算失败。
  */
@@ -115,8 +118,12 @@ function caseTableStep() {
         console.error('  ! docs/ 下没有用例表，跳过（python scripts/case-table/build_xlsx.py 可生成）')
         return 0
       }
-      const python = process.env.PYTHON_BIN || (process.platform === 'win32' ? 'python' : 'python3')
-      return cmdStep('case-table', python, ['scripts/case-table/check_xlsx.py']).run()
+      const python = resolvePython()
+      if (!python) {
+        console.error('  ! 找不到带 openpyxl 的 Python（设置 PYTHON_BIN 或 pip install openpyxl），跳过用例表校验')
+        return 0
+      }
+      return cmdStep('case-table', python.cmd, [...python.pre, 'scripts/case-table/check_xlsx.py']).run()
     }
   }
 }
@@ -137,15 +144,36 @@ function main() {
   }
 
   const contractSteps = [
+    // 清单本身：模块注册表、编号规则、需求引用、豁免登记是否自洽
+    { name: 'catalog', ...nodeStep('catalog', 'scripts/check-catalog.mjs') },
+    // 清单 ⇄ spec 一一对应：gen 不再覆盖已实现文件，必须有人检查「清单加了、spec 没加」
+    { name: 'spec-sync', ...nodeStep('spec-sync', 'scripts/check-spec-sync.mjs') },
     { name: 'ledger', ...nodeStep('ledger', 'scripts/validate-ledger.mjs') },
-    // 登记表的 result/execution 只允许由 sync-registry 回填，手工写入的中文状态会让
-    // 登记表与批次结果漂移（M-02）。这里做「取值域」这一件事，不涉及内容判断。
-    { name: 'registry-domain', ...nodeStep('registry-domain', 'scripts/sync-registry.mjs', ['--check']) },
+    // 结果文件的 result 只允许由 sync-registry 回填，手工写入的中文状态会让
+    // 结果与批次漂移（M-02）。这里做「取值域 + 幽灵编号」这一件事，不涉及内容判断。
+    { name: 'result-domain', ...nodeStep('result-domain', 'scripts/sync-registry.mjs', ['--check']) },
+    // 执行覆盖率：前 10 步全绿也无法说明「用例真的跑过、跑过的是绿的」——
+    // 168 条全 fixme 一样能过静态检查。这里只卡已实现用例（未跑 / PASS 率 / 新红未登账），
+    // 挂起率只打印不设限：需求缺口是否阻塞发布是产品裁决，不由脚本代判。
+    //
+    // 默认 advisory、只有 --release 才阻断：PASS 率是**发布裁决**用的，
+    // 不是每次本地自检的红线。已实现样本目前只有 12 条，一条缺陷就摆动 8 个百分点，
+    // 把它做成每次都拦，会让其余 13 步永远跑不到，反而掩盖静态问题。
+    // 发布前用 `npm run qa:check -- --release` 才把它当门。
+    {
+      name: 'coverage',
+      advisory: !args.release,
+      ...nodeStep('coverage', 'scripts/check-execution-coverage.mjs')
+    },
     { name: 'traceability', ...nodeStep('traceability', 'scripts/check-traceability.mjs') },
     // 用例入口：spec 直连 @playwright/test 会静默丢失失败自动取证（99-failure.*）。
     // 这条护栏此前只写在 src/fixtures/api.ts 的注释里，没有任何检查真正执行它，
     // 导致 7 个 spec（占 58/174 条用例）长期无结构化证据。
     { name: 'spec-entry', ...nodeStep('spec-entry', 'scripts/check-spec-entry.mjs') },
+    // 断言强度：must*/should*/sanity* 分层、不给裸 expect 放行；数据耦合：不写死 ID/时间/环境值。
+    // 这两条以前写好却没接进任何链路，等于不存在——护栏不执行就等于没有。
+    { name: 'assertion', ...nodeStep('assertion', 'scripts/check-assertion-strength.mjs') },
+    { name: 'data-coupling', ...nodeStep('data-coupling', 'scripts/check-data-coupling.mjs') },
     // 用例表是交付物，但它由登记表生成。不把这一步串进来，新增用例后就有「登记表有、表格没有」的窗口。
     caseTableStep(),
     { name: 'gate-unit', ...nodeStep('gate-unit', 'scripts/gate-unit.mjs') },

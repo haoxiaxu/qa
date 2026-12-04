@@ -26,6 +26,12 @@ export interface IntentDialogParts {
 }
 
 const normalMessage = [/成果引入申请/, /储备商机/]
+/**
+ * 跨地市分支正文：产品实际文案是「…的引入申请，请先确认本商机是否为跨地市转化…」，
+ * 没有「成果引入申请」与「储备商机」两个词。原先两分支共用 normalMessage，
+ * 会把「弹窗正确弹出」判成失败——这是断言口径错误，不是产品缺陷。
+ */
+const crossCityMessage = [/引入申请/, /跨地市转化/]
 
 /**
  * 意向确认弹窗的内容契约。
@@ -38,7 +44,7 @@ export async function expectIntentDialog(
 ): Promise<void> {
   await expect.soft(parts.root, `${hint}未弹出`).toBeVisible()
   await expect.soft(parts.title, `${hint}标题`).toHaveText('提 示')
-  for (const pattern of normalMessage) {
+  for (const pattern of kind === 'crossCity' ? crossCityMessage : normalMessage) {
     await expect.soft(parts.message, `${hint}正文应命中 ${pattern}`).toContainText(pattern)
   }
   await expect.soft(parts.cancel, `${hint}缺取消按钮`).toBeVisible()

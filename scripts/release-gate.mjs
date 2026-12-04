@@ -1,5 +1,5 @@
 /**
- * 发布门禁：只允许 docs/known-failures.json 与 docs/known-skips.json 清单内的已知问题。
+ * 发布门禁：只允许该版本台账（docs/known-failures-<版本>.json / known-skips-<版本>.json）内的已知问题。
  *
  * 本文件只负责 **I/O 与进程控制**：定位批次、读清单、实检附件、读 baseline，
  * 然后把数据交给 scripts/lib/gate-core.mjs 的纯函数 evaluateGate() 判定。
@@ -8,7 +8,7 @@
  * 用法：
  *   node scripts/release-gate.mjs                          # 检查最新批次（默认 1.8.1 清单）
  *   node scripts/release-gate.mjs --run 20261127-084217    # 检查指定批次
- *   node scripts/release-gate.mjs --version 1.8.0-r        # 用 docs/known-*-1.8.0-r.json
+ *   node scripts/release-gate.mjs --version 1.8.1          # 用 docs/known-*-1.8.1.json（默认即此）
  *   node scripts/release-gate.mjs --results reports/runs/<id>/results.json
  *
  * 阻断条件（实现见 gate-core.mjs；具体条数以 `npm run audit:maintainability` 的 M7 统计为准，
@@ -90,7 +90,7 @@ function inspectAttachments(manifest) {
 }
 
 function loadBaselineGaps(version, warn) {
-  const file = path.join(ROOT, 'docs', 'baseline', version ? `${version}.json` : '1.8.0.json')
+  const file = path.join(ROOT, 'docs', 'baseline', `${version}.json`)
   if (!fs.existsSync(file)) return null
   try {
     const baseline = JSON.parse(fs.readFileSync(file, 'utf8'))
@@ -147,11 +147,11 @@ function main() {
     baselineGaps: loadBaselineGaps(version),
     allowBlocking: String(args.allowBlocking || '').split(','),
     scope: args.scope || 'full',
-    // 参数化实例认领：AIA-A02 按 16 个指标码展开、编号相同。只在台账显式声明
+    // 参数化实例认领：`AI-28` 按 16 个指标码展开、编号相同。只在台账显式声明
     // instanceCount 的编号上生效，超出数量的重名失败仍按「新增失败」阻断。
     // 声明来源是台账本身（known-failures-<v>.json 的 knownDefects[].instanceCount），
     // 不在脚本里另写一份，避免两处漂移。
-    idPrefixes: (knownFailures.knownDefects || []).filter((x) => x.instanceCount).map((x) => x.id),
+    // 匹配按编号精确相等（不再用字符串前缀，否则 AI-2 会顺带认领 AI-20..AI-29）。
     instanceCount: Object.fromEntries(
       (knownFailures.knownDefects || [])
         .filter((x) => x.instanceCount)

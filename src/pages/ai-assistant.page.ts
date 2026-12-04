@@ -98,6 +98,21 @@ export class AiAssistantPage extends BasePage {
       .toBeGreaterThan(0)
   }
 
+  /**
+   * 推荐型提问等「成果卡片流」，而不是等 `.query-result`。
+   *
+   * `.query-result` 是数据分析结果区的容器；推荐型提问只下发 outcome_cards，
+   * 用 askAndWait 会白等到 90s 超时，把「卡片已经出来了」误判成「AI 没返回」。
+   */
+  async askAndWaitCards(text: string, timeoutMs = 120_000): Promise<void> {
+    if (!/aiassitant/i.test(this.page.url())) await this.goto()
+    await this.page.locator('textarea').first().fill(text)
+    await this.sendButton.click()
+    await expect(this.outcomeCards.first(), `提问「${text}」后 ${timeoutMs / 1000}s 内未渲染成果卡片`).toBeVisible({
+      timeout: timeoutMs
+    })
+  }
+
   /** 结果区标题栏的能力标签（第一个 / 最后一个） */
   sourceLabel(index: 'first' | 'last' = 'first'): Locator {
     const labels = this.page.locator('.capability-source__label')

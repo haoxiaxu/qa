@@ -1,26 +1,6 @@
 {
+  "$comment": "1.8.1 已知跳过台账。条目结构：{ \"id\": \"<用例编号>\", \"category\": \"env|write-guard|not-implemented|locator-drift\", \"reason\": \"...\", \"owner\": \"角色码\", \"since\": \"YYYY-MM-DD\", \"until\": \"可选，解除条件\" }。门禁只豁免登记过的跳过；locator-drift 属于阻断类，必须修掉或显式 --allow-blocking。",
   "version": "1.8.1",
-  "updatedAt": "2026-12-01",
-  "policy": "跳过项必须逐条登记，category 不得为 test/harness。category 必须与 src/fixtures/status.ts 的调用语义一致（由 scripts/validate-ledger.mjs 校验）：write-guard→requireWritePermission / env→envBlocked / sample→missingSample / out-of-scope→outOfScope / requirement-gap→notImplemented（fixme）/ locator-drift→locatorBroken（fixme，阻断项）。locator-drift 属待办而非放行，校准后必须移除本条并重跑。",
-  "skips": [
-    { "id": "AIQ-01", "category": "write-guard", "requirement": "3.7.1 ai_ask_click", "reason": "发起提问会写会话，ALLOW_WRITE=1 才执行（R3）" },
-    { "id": "AC-05", "category": "write-guard", "requirement": "3.7.1 comment_submit_click", "reason": "发表评论为写操作，ALLOW_WRITE=1 才执行（R3）" },
-    { "id": "KB-02", "category": "env", "requirement": "3.1.10", "reason": "缺 VIEWER_TOKEN（无第二角色账号），角色用例无法执行" },
-    { "id": "FR-03", "category": "sample", "requirement": "3.2", "reason": "缺 crossCityChoice=true 的自主软件成果样本，且选「是」会真实创建商机；同场景已由 MKT-03 在 @r180ui 写批次覆盖" },
-    { "id": "FR-04", "category": "sample", "requirement": "3.2", "reason": "「否」分支需 POST 创建商机，同场景已由 MKT-04 在 @r180ui 写批次覆盖" },
-    { "id": "AIQ-02", "category": "sample", "requirement": "3.7.1 ai_rec_click", "reason": "提问后未出现可点击推荐卡，样本或模型输出不稳定，需固定样本后重跑" },
-    { "id": "DT-05", "category": "requirement-gap", "requirement": "3.7.1 view_contact", "reason": "详情页联系人入口未实现" },
-    { "id": "DT-06", "category": "requirement-gap", "requirement": "3.7.1 outcome_download", "reason": "详情页资料下载入口未实现" },
-    { "id": "AC-02", "category": "locator-drift", "requirement": "3.7.1 activity_like_click", "reason": "活动页点赞入口未命中（可能为纯图标按钮），需按 1.8.1 DOM 校准" },
-    { "id": "AC-03", "category": "locator-drift", "requirement": "3.7.1 activity_dislike_click", "reason": "活动页点踩入口未命中（可能为纯图标按钮），需按 1.8.1 DOM 校准" },
-    { "id": "AC-06", "category": "requirement-gap", "requirement": "3.7.1 comment_interact", "reason": "活动页评论展开入口未实现" },
-    { "id": "AC-07", "category": "requirement-gap", "requirement": "3.7.1 apply_entry_click", "reason": "活动页申报入口未实现（仅有「我要回复」）" },
-    { "id": "AC-08", "category": "requirement-gap", "requirement": "3.7.1 activity_feedback", "reason": "活动页评价入口未实现" },
-    { "id": "AC-09", "category": "requirement-gap", "requirement": "3.7.1 side_entry_click", "reason": "活动页无侧边入口，定义待产品确认" },
-    { "id": "MK-04", "category": "requirement-gap", "requirement": "3.7.1 market_sort", "reason": "列表页无排序入口" },
-    { "id": "MK-05", "category": "requirement-gap", "requirement": "3.7.1 market_search", "reason": "列表页无搜索框" },
-    { "id": "MK-06", "category": "requirement-gap", "requirement": "3.7.1 market_filter", "reason": "列表页无筛选区" },
-    { "id": "PO-01", "category": "requirement-gap", "requirement": "3.1.5 潜力挖掘", "expires": "2027-03-31", "reason": "未产出「可拓展场景」清单（实测 0 条），仅有评级与建议文本；2026-12-01 与需求方定级 notImplemented，3.1.5 补齐清单结构后移除 fixme" }
-  ],
-  "unimplementedSkips": { "items": [] }
+  "updatedAt": "2026-12-04",
+  "skips": []
 }

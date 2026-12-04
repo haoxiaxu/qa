@@ -68,12 +68,8 @@ export function isValidRunId(id) {
 
 /**
  * 审批人只允许写「角色码」，不允许写个人姓名。
- *
- * 背景：`--by` 原来直接接受任意字符串，一次自检就把真实姓名写进了 19 个批次产物
- * （approvals/review/run/events），并且会随报告一起流转。
  * 这里把规则收敛成「角色前缀 + 分隔符 + 标识」：
  *   QA-值班 / QA-duty / REL-manager / DEV-oncall / OPS-2 / PM-lead
- * 个人姓名（如「张三」「欧阳娜娜」）不匹配任何已登记前缀，直接被拒绝。
  */
 export const APPROVER_ROLE_PREFIXES = ['QA', 'REL', 'DEV', 'OPS', 'PM']
 
@@ -197,8 +193,6 @@ export function appendEvent(runDir, event) {
 
 /**
  * 环境档位：版本 → 默认环境，环境 → `.env` 里的地址键。
- *
- * 1.7 的台账明确允许在 1.8.1 环境上跑，所以 1.7 默认也走 181，不硬绑成「版本=环境」。
  * 显式 `--env` 优先；对应键缺失时回退 BASE_URL，但记录 fallback，审查页会标出来。
  */
 export function resolveTarget(version, envFlag, env = process.env) {

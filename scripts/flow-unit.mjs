@@ -25,7 +25,7 @@ function basePlan(over = {}) {
     workers: 1,
     profile: 'local',
     playwrightArgs: ['--workers', '1', '--grep', '@181', '--grep-invert', '@write'],
-    writeCases: ['MKT-03', 'MKT-04'],
+    writeCases: ['MARKET-003', 'MARKET-004'],
     intent: '一句话原文',
     createdAt: '2026-12-03T00:00:00.000Z',
     runId: '20261203-000000',
@@ -80,8 +80,8 @@ test('计划哈希与字段顺序无关、与 runId/createdAt/intent 无关', ()
 test('计划哈希对执行要素敏感', () => {
   const base = planHash(basePlan())
   for (const [key, value] of [
-    ['version', '1.8.0-r'],
-    ['env', '180'],
+    ['version', '1.8.2'],
+    ['env', 'default'],
     ['baseUrl', 'http://example.test:8863'],
     ['mode', 'write'],
     ['scope', 'targeted'],
@@ -91,11 +91,11 @@ test('计划哈希对执行要素敏感', () => {
   ]) {
     assert.notEqual(planHash(basePlan({ [key]: value })), base, key)
   }
-  assert.notEqual(planHash(basePlan({ writeCases: ['MKT-04'] })), base, 'writeCases')
+  assert.notEqual(planHash(basePlan({ writeCases: ['MARKET-004'] })), base, 'writeCases')
 })
 
 test('计划哈希对 writeCases 顺序不敏感', () => {
-  assert.equal(planHash(basePlan({ writeCases: ['MKT-03', 'MKT-04'] })), planHash(basePlan({ writeCases: ['MKT-04', 'MKT-03'] })))
+  assert.equal(planHash(basePlan({ writeCases: ['MARKET-003', 'MARKET-004'] })), planHash(basePlan({ writeCases: ['MARKET-004', 'MARKET-003'] })))
 })
 
 test('审批：计划变了就失效', () => {
@@ -134,10 +134,13 @@ test('审批：有效 release 审批通过', () => {
 })
 
 test('环境档位：默认映射与显式覆盖', () => {
-  const env = { BASE_URL: 'http://base:8861', BASE_URL_180: 'http://a:8863', BASE_URL_181: 'http://b:8861' }
+  const env = { BASE_URL: 'http://base:8861', BASE_URL_181: 'http://b:8861' }
+  // 1.8.1 默认走自己的档位
   assert.deepEqual(resolveTarget('1.8.1', '', env), { env: '181', baseUrl: 'http://b:8861', source: 'BASE_URL_181', fallback: false })
-  assert.deepEqual(resolveTarget('1.8.0-r', '', env), { env: '180', baseUrl: 'http://a:8863', source: 'BASE_URL_180', fallback: false })
-  assert.deepEqual(resolveTarget('1.8.1', '180', env), { env: '180', baseUrl: 'http://a:8863', source: 'BASE_URL_180', fallback: false })
+  // 显式 --env default 覆盖到兜底键
+  assert.deepEqual(resolveTarget('1.8.1', 'default', env), { env: 'default', baseUrl: 'http://base:8861', source: 'BASE_URL', fallback: false })
+  // 未登记的版本必须直接报错，而不是悄悄回退到默认版本
+  assert.throws(() => resolveTarget('1.8.0-r', '', env), /未知版本：1\.8\.0-r/)
 })
 
 test('环境档位：缺键回退 BASE_URL 并标记 fallback', () => {

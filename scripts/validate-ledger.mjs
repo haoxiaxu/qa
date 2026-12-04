@@ -33,14 +33,14 @@ import { VERSIONS as VERSION_PROFILES } from '../config/project.mjs'
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const DOCS = path.join(ROOT, 'docs')
 
-const VERSIONS = [...new Set([...Object.keys(VERSION_PROFILES), '1.8.0'])]
-
 /**
- * 历史版本：台账已随 1.8.0 那一轮结束而退役（文件被清理），不再作为可校验对象。
- * 显式列出而不是「文件不存在就跳过」，是为了让「这个版本的门禁还有效吗」这个问题
- * 在代码里有一个明确答案，而不是靠 fs.existsSync 隐式决定。
+ * 要校验的台账版本 = config/project.mjs 里登记的全部版本。
+ *
+ * 这里刻意**不再硬编码已退役版本**：1.6/1.7/1.8.0 的台账已随各自那一轮发布清理掉，
+ * 再在代码里留一份「跳过 1.8.0」的名单，等于给一个已经不存在的对象维护状态。
+ * 新增版本时只改 config/project.mjs 一处。
  */
-const RETIRED_VERSIONS = new Set(['1.8.0'])
+const VERSIONS = Object.keys(VERSION_PROFILES)
 
 /**
  * 分类表：category → 允许的 status.ts 调用方法。
@@ -205,16 +205,6 @@ function main() {
     const failuresFile = path.join(DOCS, `known-failures-${version}.json`)
     const skipsDoc = readJson(skipsFile)
     const failDoc = readJson(failuresFile)
-
-    if (RETIRED_VERSIONS.has(version)) {
-      if (skipsDoc || failDoc) {
-        warnings.push(`[${version}] 已标记为退役版本，但仍存在台账文件：门禁是否还在用需要确认`)
-        checkedLedgers++
-      } else {
-        if (!args.quiet) console.log(`  - 跳过退役版本 ${version}（台账已随该轮发布退役）`)
-      }
-      continue
-    }
 
     if (!skipsDoc) problems.push(`[${version}] 缺少跳过台账 known-skips-${version}.json`)
     if (!failDoc) problems.push(`[${version}] 缺少失败台账 known-failures-${version}.json`)

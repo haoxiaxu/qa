@@ -1,29 +1,24 @@
 /**
  * 用例编号的唯一解析实现。
  *
- * 规则：`<模块前缀>-<两位序号>`，例如 AI-07、MK-03、AN-12。
- * 模块前缀由 config/modules.mjs 的 MODULES 注册，全局唯一、2-6 个大写字母。
- *
- * 与旧规则（`<前缀>-<两位数字>[小写后缀]`，前缀按页面/端层切）的区别：
- *   1) **不再有段字母**。旧体系用 `AIA-A01` / `AIA-B01` 区分接口层与界面层，
- *      副作用是「同一特性的两层」被编号强行隔开，新增第三层（如埋点层 C）就没编号可用了。
- *      现在层次由标签 @api / @ui / @track 表达，编号只表达「哪个模块的第几条」。
- *   2) **不再有多个页面缩写**。旧体系里 11 个分析类输出各占一个前缀（EC/PC/PO/FU/SE/UR/IB/RB/DU/KB），
- *      本质是同一个「输出分析」模块被切碎。现在合并为 AN。
- *   3) 序号仍是两位，超过 99 条时用三位（`AI-100`），**不靠小写后缀续命**——
- *      小写后缀（PC-04b）是旧体系里「事后插入一条」的补丁，排序与查重都容易出错。
- *
- * 为什么单独成文件：编号正则在 release-gate、check-traceability、注册表导出等多处各写一份，
- * 上一轮已经因此漂移——`PC-04b` / `RG-18c` 带小写后缀，旧正则 `-\d{2}` 匹配成空串，
- * 门禁把它们塞进 noId、追溯脚本把它们误并成 `PC-04` / `RG-18` 并报「编号重复」。
+ * 规则：`<模块前缀>-<三位序号>`，例如 `AI-007`、`MARKET-003`、`TRACK-012`。
+ * 模块前缀由 config/modules.mjs 的 MODULES 注册，全局唯一、2-10 个大写字母。
+ * 前缀长度上限放宽到 10，是因为前缀用**能读懂的英文词**（MARKET/GOVERN/OUTCOME/
+
  */
 import { MODULE_PREFIXES } from '../../config/modules.mjs'
 
 /** 模块前缀的替代表达式片段（从注册表生成，新增模块不用改正则） */
 const PREFIX_ALT = MODULE_PREFIXES.join('|')
 
-/** 编号本体：`AI-07`、`MK-03`、`AN-100`（两位或三位序号） */
-const BODY = `(?:${PREFIX_ALT})-\\d{2,3}`
+/** 编号本体：`AI-007`、`MARKET-003`、`TRACK-012`（固定三位序号） */
+const BODY = `(?:${PREFIX_ALT})-\\d{3}`
+
+/**
+ * 编号本体的正则片段，供其它模块拼正则用。
+ * 导出的意义：**编号规则只在这里定义一次**。
+ */
+export const CASE_ID_BODY = BODY
 
 /** 整条用例标题的行首编号（标题必须以编号开头） */
 export const CASE_ID_AT_START = new RegExp(`^(${BODY})(?![A-Za-z0-9])`)
@@ -66,7 +61,7 @@ export function caseIdOfTitle(title) {
 export function isValidCaseId(id) {
   const s = String(id || '')
   if (!s) return false
-  return new RegExp(`^(?:${PREFIX_ALT})-\\d{2,3}$`).test(s)
+  return new RegExp(`^(?:${PREFIX_ALT})-\\d{3}$`).test(s)
 }
 
 /** 从 spec 源码取所有声明的编号（保留重复，便于查重）。传**整份源码**；纯标题请用 idOf */

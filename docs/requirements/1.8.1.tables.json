@@ -1,0 +1,225 @@
+{
+  "attributes": [
+    {
+      "name": "用户标识",
+      "field": "user_id",
+      "note": "登录用户唯一账号；"
+    },
+    {
+      "name": "组织归属",
+      "field": "org_code / org_name / dept",
+      "note": "用户所属组织代码、名称与部门，与组织管理同步数据一致。"
+    },
+    {
+      "name": "角色类型",
+      "field": "user_role",
+      "note": "普通用户 / 创作者 / 管理员等，区分 C 端行为与管理操作。"
+    },
+    {
+      "name": "会话",
+      "field": "session_id / event_time",
+      "note": "会话标识与事件发生时间（精确到毫秒），用于会话路径还原。"
+    },
+    {
+      "name": "页面与来源",
+      "field": "page_path / referrer",
+      "note": "当前页面路径与上一入口（列表/搜索/推荐/活动/分享），用于渠道归因。"
+    },
+    {
+      "name": "设备环境",
+      "field": "ua / browser / os / net_type",
+      "note": "浏览器、操作系统、网络类型；手机号、邮箱等个人信息按隐私规则脱敏后上报。"
+    }
+  ],
+  "events": [
+    {
+      "module": "首页",
+      "page": "首页",
+      "trigger": "进入首页 ；；点击快速入口；；点击任务管理；；点击信息帮助；；点击系统公告",
+      "attrs": "是否点击、首屏停留时长",
+      "usage": "识别用户习惯"
+    },
+    {
+      "module": "成果集市-列表",
+      "page": "成果列表页",
+      "trigger": "列表浏览 market_view；排序 market_sort；翻页 market_page",
+      "attrs": "结果总数、排序方式（相关度/最新/收藏数）、页码、翻页深度、停留时长",
+      "usage": "判断浏览广度与关注度，评估列表对偏好的覆盖程度。"
+    },
+    {
+      "module": "成果集市-搜索",
+      "page": "成果搜索框",
+      "trigger": "关键词搜索 market_search（提交搜索时）",
+      "attrs": "搜索关键词、结果条数、是否零结果、点击的成果ID",
+      "usage": "提炼真实需求词入需求池，反哺成果标签与“成果找人”匹配。"
+    },
+    {
+      "module": "成果集市-筛选",
+      "page": "列表筛选区",
+      "trigger": "条件筛选 market_filter（应用筛选时）",
+      "attrs": "筛选维度（技术领域/成果标签/阶段/交付形态/地区/成果来源）及选中值组合",
+      "usage": "构建用户多维度兴趣权重，形成偏好画像。"
+    },
+    {
+      "module": "成果集市-卡片",
+      "page": "列表/推荐卡片",
+      "trigger": "卡片曝光 card_show、点击 card_click",
+      "attrs": "成果 ID、所在位置（AI专属推荐/新鲜速递/人气精选/口碑甄选/成果筛选/专区）、列表上下文（搜索词/筛选条件）",
+      "usage": "位置与条件联合建模偏好，识别真实感兴趣成果。"
+    },
+    {
+      "module": "成果详情",
+      "page": "成果详情页",
+      "trigger": "进入详情 outcome_detail_view",
+      "attrs": "成果 ID、来源入口（成果集市/专区/AI助手/成果推广）、停留时长、滚动深度、是否完整浏览",
+      "usage": "核心正样本，归因渠道，沉淀兴趣成果集合。"
+    },
+    {
+      "module": "成果详情",
+      "page": "详情各 Tab",
+      "trigger": "子模块查看 detail_tab_view（切换 Tab 时）",
+      "attrs": "Tab 名称（简介/技术参数/产出/应用案例/联系人）、停留时长",
+      "usage": "判断用户关注技术、案例还是合作，细化匹配侧重。"
+    },
+    {
+      "module": "成果详情",
+      "page": "收藏按钮",
+      "trigger": "收藏 / 取消收藏 outcome_favorite",
+      "attrs": "成果 ID、动作（收藏/取消）、时间",
+      "usage": "强意向信号，推荐加权并纳入个性化收藏集。"
+    },
+    {
+      "module": "成果详情",
+      "page": "资料下载 / 分享",
+      "trigger": "资料下载 outcome_download；分享 outcome_share",
+      "attrs": "成果 ID、资料 ID、分享渠道",
+      "usage": "兴趣强度与传播力信号，辅助意向分层。"
+    },
+    {
+      "module": "成果详情-对接",
+      "page": "查看联系人 / 咨询入口",
+      "trigger": "查看联系人 view_contact；发起咨询 consult_start",
+      "attrs": "成果 ID、是否留资、咨询留言、联系方式（脱敏）",
+      "usage": "高意向信号，触发人工/智能对接匹配。"
+    },
+    {
+      "module": "成果转化",
+      "page": "我要引入",
+      "trigger": "点击我要引入 demand_submit；查看报价 deal_request",
+      "attrs": "项目名称、需求、预算、联系人、成果 ID",
+      "usage": "需求入库，反向匹配在库成果，实现供需双向匹配。"
+    },
+    {
+      "module": "成果转化",
+      "page": "沟通与成交",
+      "trigger": "互动沟通 communicate；成交签约 deal_close",
+      "attrs": "成果 ID、需求 ID、沟通次数、成交金额、周期、结果状态",
+      "usage": "转化闭环，校准推荐转化率与对接成功率。"
+    },
+    {
+      "module": "我的成果（供给侧）",
+      "page": "我的成果列表/编辑",
+      "trigger": "新增成果 outcome_create；上架/下架 outcome_onoff；合规审查 review_submit",
+      "attrs": "成果领域、类型、交付形态、状态、审查规则与通过数、耗时",
+      "usage": "刻画供给侧分布与质量，供匹配端可用成果池建设。"
+    },
+    {
+      "module": "资讯专区",
+      "page": "资讯列表/详情",
+      "trigger": "资讯浏览 news_view；点赞/评论/收藏 news_interact",
+      "attrs": "资讯 ID、分类、停留时长、互动类型",
+      "usage": "补充用户领域兴趣，丰富画像标签。"
+    },
+    {
+      "module": "AI 助手",
+      "page": "对话窗口",
+      "trigger": "发起提问 ai_ask；推荐卡片点击 ai_rec_click；回答反馈 ai_feedback",
+      "attrs": "调用智能体、问题文本、是否带附件、推荐成果 ID、有用/无用评分",
+      "usage": "识别需求意图，评估推荐命中率，校准置信度与回答质量。"
+    },
+    {
+      "module": "数据治理看板",
+      "page": "大屏/统计页（管理侧）",
+      "trigger": "看板查看 board_view；导出 board_export",
+      "attrs": "看板名称、筛选条件、导出范围",
+      "usage": "管理使用分析，不进入 C 端推荐画像。"
+    },
+    {
+      "module": "快捷导航",
+      "page": "成果申报",
+      "trigger": "点击分公司自主成果申报",
+      "attrs": "申报成果 ID、申报状态、提交结果",
+      "usage": "供给侧平台活动接收信号，统计分公司自主成果的报名转化漏斗。"
+    },
+    {
+      "module": "活动详情-曝光",
+      "page": "活动详情页首屏加载",
+      "trigger": "进入活动详情 activity_detail_view（页面加载完成时）",
+      "attrs": "活动 ID、活动标题、期次、发布部门、发布时间、来源入口（活动列表/OA待办/MOA）、停留时长、滚动深度",
+      "usage": "公域曝光主入口，归因触达渠道，统计活动覆盖面与停留质量。"
+    },
+    {
+      "module": "活动详情-互动",
+      "page": "活动详情",
+      "trigger": "点赞 activity_like；点踩 activity_dislike（点击时）",
+      "attrs": "活动 ID、动作（赞/踩）、是否重复操作、时间",
+      "usage": "活动内容认可度信号，辅助活动效果评分。"
+    },
+    {
+      "module": "活动详情-互动",
+      "page": "查看成果",
+      "trigger": "点击成果专题海报",
+      "attrs": "成果 ID、活动 ID",
+      "usage": "采集活动场景下的成果偏好，反哺活动内推荐与跨场景成果匹配。"
+    },
+    {
+      "module": "活动详情-推荐",
+      "page": "活动内推荐成果卡片流",
+      "trigger": "卡片曝光 act_rec_show；卡片点击 act_rec_click（点击卡片进成果详情时）",
+      "attrs": "成果 ID、成果评分、兴趣领域/成果标签、列表上下文活动 ID",
+      "usage": "采集活动场景下的成果偏好，反哺活动内推荐与跨场景成果匹配。"
+    },
+    {
+      "module": "活动详情-推荐",
+      "page": "“换一批”按钮",
+      "trigger": "换一批 activity_refresh（点击换批时）",
+      "attrs": "换批次数、上一批已曝光成果 ID、本次返回成果 ID 集合",
+      "usage": "衡量当前推荐满足度，优化推荐多样性与去重。"
+    },
+    {
+      "module": "活动详情-评论",
+      "page": "评论输入框 / 发表评论",
+      "trigger": "发表评论 comment_post（成功提交时）；使用 AI 辅助 ai_assist_used",
+      "attrs": "活动 ID、评论字数、是否匿名、是否带附件、是否使用 AI 辅助、评论内容长度",
+      "usage": "收集受众反馈与合作意向，识别潜在对接方，丰富参与画像。"
+    },
+    {
+      "module": "活动详情-评论",
+      "page": "评论列表 / 回复 / 翻页",
+      "trigger": "评论互动 comment_interact（展开更多、回复、评论点赞、翻页时）",
+      "attrs": "活动 ID、互动类型、目标评论、所在页码、查看深度",
+      "usage": "评估讨论热度与参与深度，判断活动氛围。"
+    },
+    {
+      "module": "活动详情-申报",
+      "page": "成果申报入口 / 我要申报 / 申报记录",
+      "trigger": "申报入口点击 apply_entry_click；提交申报 apply_submit；查看申报记录 apply_record_view",
+      "attrs": "活动 ID、申报成果 ID、申报状态、提交结果",
+      "usage": "供给侧平台活动接收信号，统计分公司自主成果的报名转化漏斗。"
+    },
+    {
+      "module": "活动详情-导流",
+      "page": "投稿 / 反馈 / AI助手 / 运维等侧边入口",
+      "trigger": "侧边入口点击 side_entry_click",
+      "attrs": "活动 ID、入口名称（投稿/反馈/AI助手/运维）、跳转去向",
+      "usage": "识别活动页导流路径，优化入口布局。"
+    },
+    {
+      "module": "活动详情-评价",
+      "page": "评价按钮",
+      "trigger": "活动评价",
+      "attrs": "活动 ID、评价结果",
+      "usage": "评估活动内容质量满意度。"
+    }
+  ]
+}
