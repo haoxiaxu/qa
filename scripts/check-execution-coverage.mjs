@@ -21,8 +21,8 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { idOf } from './lib/case-id.mjs'
 import { expandCatalog } from './lib/catalog.mjs'
+import { describe, scanSpecs, summarize } from './lib/implemented.mjs'
 import { VERSIONS } from '../config/project.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -37,64 +37,6 @@ function parseArgs(argv) {
     else if (argv[i] === '--today') out.today = argv[++i]
   }
   return out
-}
-
-/**
- * 用例标题行：与 validate-ledger 保持同一表达式，避免两处规则分叉。
- *
- * 必须连 `apiTest(` / 任何 `*Test(` 一起认。只认 `test(` 时，参数化用例的
- * `for (const p of PARAMS) { test(...) }` 会被并进上一条用例的 body，
- * 于是上一条明明实现了却被判成挂起（AI-003/AI-008 曾因此从名单里消失），
- * 覆盖率数字凭空少 3 条——这类漏判比报错更难发现。
- */
-const TEST_START = /^\s*(?:test|[A-Za-z_$][\w$]*Test)(?:\.describe)?\(\s*[`'"]([^`'"]*)[`'"]/gm
-
-/**
- * 扫描 specs：把每个用例编号判定成「已实现」或「未实现」。
- *
- * 判定依据只有一条：用例体内有没有真断言。
- * 挂起（blocked.* / test.fixme）与空骨架都算未实现——它们的共同点是「跑了也判不出对错」，
- * 区别只在台账语义，那是 validate-ledger 的事，不是覆盖率的事。
- */
-function scanImplementations() {
-  /** @type {Map<string, {implemented: boolean, file: string}>} */
-  const byId = new Map()
-  const files = []
-  const walk = (dir) => {
-    if (!fs.existsSync(dir)) return
-    for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
-      const p = path.join(dir, ent.name)
-      if (ent.isDirectory()) walk(p)
-      else if (/\.spec\.ts$/.test(ent.name)) files.push(p)
-    }
-  }
-  walk(SPECS)
-
-  for (const file of files) {
-    const src = fs.readFileSync(file, 'utf8')
-    const starts = [...src.matchAll(TEST_START)].map((m) => ({ index: m.index, title: m[1] }))
-    for (let i = 0; i < starts.length; i++) {
-      const from = starts[i].index
-      const to = i + 1 < starts.length ? starts[i + 1].index : src.length
-      const body = src.slice(from, to)
-      const id = idOf(starts[i].title)
-      if (!id) continue
-      // 挂了就是没实现，无论后面还写了什么（防止「先 blocked 再补一句断言」两头讨好）
-      const suspended = /\bblocked\.\w+\s*\(|\btest\.(fixme|skip)\s*\(/.test(body)
-      // 断言识别：should*/must*/sanity* 三族；Playwright 的 await expect（含 expect.poll 换行）；
-      // 以及 await expectXxx(...) 这类封装断言（如 market 的 expectIntentDialog：
-      // 不认它就会把「用封装写断言」误判成没断言，MARKET-003 曾因此被算成未实现）。
-      const hasAssertion =
-        /\b(should|must|sanity)[A-Z]\w*\s*\(/.test(body) ||
-        /\bawait\s+expect\b/.test(body) ||
-        /\bawait\s+expect[A-Z]\w*\s*\(/.test(body)
-      const implemented = !suspended && hasAssertion
-      const prev = byId.get(id)
-      // 同一编号多实例：任一实例实现即视为该编号已实现（参数化实例同进同退）
-      byId.set(id, { implemented: implemented || Boolean(prev?.implemented), file })
-    }
-  }
-  return byId
 }
 
 function readJson(file) {
@@ -123,21 +65,28 @@ function main() {
     ...(ledger.knownDefects || []).map((e) => e.id)
   ])
 
-  const impl = scanImplementations()
+  const scan = scanSpecs(SPECS)
+  const impl = summarize(scan)
   const total = expandCatalog().length
-  const implementedIds = [...impl.entries()].filter(([, v]) => v.implemented).map(([k]) => k)
+  const implementedIds = impl.implementedIds
   const problems = []
 
   // --list：把「哪些编号被算成已实现」原样打出来。门禁报数对不上时，
   // 第一步要看的就是这份名单，而不是回头猜扫描规则。
   if (process.argv.includes('--list')) {
-    for (const id of implementedIds.sort()) console.log(`${id}  ${path.relative(ROOT, impl.get(id).file)}`)
-    console.log(`合计 ${implementedIds.length} 条已实现`)
+    for (const id of implementedIds) console.log(`${id}  ${path.relative(ROOT, scan.cases.get(id).file)}`)
+    console.log(`合计 ${implementedIds.length} 条已实现｜${describe(impl)}`)
     return 0
   }
 
   if (implementedIds.length === 0) {
     problems.push('已实现用例为 0：全部是骨架或挂起，静态检查再绿也不代表测过任何东西')
+  }
+
+  // 分母自检：specs 扫出来的编号数必须等于清单编号数。不等说明有人改了一边没改另一边，
+  // 这时无论报「92.9% 挂起」还是「12 条已实现」都不可信，先修口径再谈通过率。
+  if (impl.total !== total) {
+    problems.push(`用例分母不一致：清单 ${total} 条 / specs 扫描 ${impl.total} 条（先跑 npm run specs:check 对齐）`)
   }
 
   let pass = 0
@@ -161,10 +110,16 @@ function main() {
 
   const ran = pass + fail
   const passRate = ran ? Math.round((pass / ran) * 1000) / 10 : 0
-  const suspended = total - implementedIds.length
+  const suspendedTotal = total - implementedIds.length
+  const k = impl.byKind
   console.log(
-    `执行覆盖率｜版本 ${version}｜用例 ${total} 条｜已实现 ${implementedIds.length}｜挂起/骨架 ${suspended}` +
-      `（${Math.round((suspended / Math.max(total, 1)) * 1000) / 10}%）`
+    `执行覆盖率｜版本 ${version}｜用例 ${total} 条｜已实现 ${implementedIds.length}` +
+      `｜挂起/骨架 ${suspendedTotal}（${Math.round((suspendedTotal / Math.max(total, 1)) * 1000) / 10}%）`
+  )
+  console.log(
+    `  挂起构成：需求缺口 ${k.notImplemented} / 样本缺失 ${k.missingSample} / 已知缺陷 ${k.knownDefect}` +
+      ` / 定位漂移 ${k.locatorDrift} / 空骨架 ${k.skeleton}` +
+      (impl.duplicates.length ? `｜多实例编号 ${impl.duplicates.length} 条` : '')
   )
   console.log(`  实跑 ${ran} 条：PASS ${pass} / FAIL ${fail}｜PASS 率 ${passRate}%（阈值 ${minPass}%）`)
 

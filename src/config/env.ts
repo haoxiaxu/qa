@@ -32,7 +32,7 @@ export class EnvError extends Error {
   }
 }
 
-/** 已收集的告警：每个进程只打印一次，避免 174 条用例刷屏 */
+/** 已收集的告警：每个进程只打印一次，避免 176 条用例实例刷屏 */
 const WARNED = new Set<string>()
 
 function raw(name: string): string {
