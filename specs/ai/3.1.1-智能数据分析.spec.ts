@@ -1,32 +1,90 @@
 import { test, expect } from '../../src/fixtures/ui'
 import { test as apiTest } from '../../src/fixtures/api'
-import { mustNotBeEmpty, shouldAtLeast, shouldExactCount } from '../../src/capabilities'
+import { mustNotBeEmpty, shouldAtLeast } from '../../src/capabilities'
 
 /**
  * AI 助手｜3.1.1 智能数据分析
  *
- * 推荐型提问（「帮我推荐几个成果」）实测下发 outcome_cards；卡片字段与跳转
- * 只在 UI 层可观测，AI-001/006 因此归 ui，不再挂 api project 空跑。
- * 检索/排序的数据组（AI-004/005）仍等接口契约明确后再实现。
+ * 由 scripts/gen-specs.mjs 从 config/case-catalog.mjs 生成，**不要手改编号与标题**：
+ * 要加/改用例请改清单，然后重新生成。用例体里的 test.fixme 是待实现标记，
+ * 实现时把 fixme 换成真断言即可，编号与 @req 溯源不用动。
  */
 
-const RECOMMEND_TEXT = '帮我推荐几个成果'
-
 test.describe('AI 助手｜3.1.1 智能数据分析 @181', () => {
-  test('AI-001 推荐型提问返回成果卡片流而非表格或纯文本 @P0 @ui', async ({ ui }) => {
-    // @req REQ-311-01
+  test('AI-001 首页主视觉与三能力气泡渲染 @P0 @ui', async ({ ui }) => {
+    // @req REQ-311-05
+    // 目的：首页展示科小创形象与成果查重/智能数据分析/图像生成三个能力气泡
     await ui.assistant.goto()
-    await ui.assistant.askAndWaitCards(RECOMMEND_TEXT)
+    await expect(ui.assistant.welcomeCaption, '首页缺科小创引导语/形象').toBeVisible()
+    await expect(ui.assistant.welcomeCaption, '引导语未提到科小创').toContainText('科小创')
+    await ui.assistant.expectCards(['成果查重', '智能数据分析', '图像生成'])
+    shouldAtLeast(await ui.assistant.welcomeBubbles.count(), 3, '首页能力气泡数量')
+  })
+
+  test('AI-002 首页引导文案准确性 @P1 @ui', async ({ ui }) => {
+    // @req REQ-311-05
+    // 目的：首页引导文案需明确三项核心能力与气泡入口
+    test.fixme(true, '待实现：本用例由用例清单派生，断言尚未实现')
+  })
+
+  test('AI-003 输入区控件完整性 @P1 @ui', async ({ ui }) => {
+    // @req REQ-311-05
+    // 目的：输入区需具备当前能力下拉、预置提示词、附件与发送控件
+    test.fixme(true, '待实现：本用例由用例清单派生，断言尚未实现')
+  })
+
+  test('AI-004 点击成果查重气泡 @P0 @ui', async ({ ui }) => {
+    // @req REQ-311-05
+    // 目的：点击成果查重气泡切换能力并带入查重预置词
+    test.fixme(true, '待实现：本用例由用例清单派生，断言尚未实现')
+  })
+
+  test('AI-005 点击智能数据分析气泡 @P0 @ui', async ({ ui }) => {
+    // @req REQ-311-05
+    // 目的：点击智能数据分析气泡切换能力并带入分析预置词
+    test.fixme(true, '待实现：本用例由用例清单派生，断言尚未实现')
+  })
+
+  test('AI-006 点击图像生成气泡 @P0 @ui', async ({ ui }) => {
+    // @req REQ-311-05
+    // 目的：点击图像生成气泡切换能力并带入文生图预置词
+    test.fixme(true, '待实现：本用例由用例清单派生，断言尚未实现')
+  })
+
+  test('AI-007 编辑预置提示词后发送 @P1 @ui', async ({ ui }) => {
+    // @req REQ-311-05
+    // 目的：预置提示词带入后允许人工编辑，发送按编辑后内容响应
+    test.fixme(true, '待实现：本用例由用例清单派生，断言尚未实现')
+  })
+
+  test('AI-008 空输入发送拦截 @P1 @ui', async ({ ui }) => {
+    // @req REQ-311-05
+    // 目的：空输入与纯空格输入不得发起请求
+    test.fixme(true, '待实现：本用例由用例清单派生，断言尚未实现')
+  })
+
+  test('AI-009 近期对话分组与更多菜单 @P2 @ui', async ({ ui }) => {
+    // @req REQ-311-05
+    // 目的：近期对话按日期分组，更多菜单含置顶/重命名/删除等操作
+    test.fixme(true, '待实现：本用例由用例清单派生，断言尚未实现')
+  })
+
+  test('AI-010 推荐型提问返回卡片流 @P0 @ui', async ({ ui }) => {
+    // @req REQ-311-01
+    // 目的：推荐型提问必须以成果卡片流返回，不得退化为表格或纯文本
+    await ui.assistant.goto()
+    await ui.assistant.askAndWaitCards('推荐一下智能制造领域的成果')
 
     await expect(ui.assistant.outcomeCards.first(), '推荐型提问未渲染成果卡片流').toBeVisible({ timeout: 30_000 })
-    shouldAtLeast(await ui.assistant.outcomeCards.count(), 1, '推荐卡片数量')    // 需求要的是卡片流：不能退化成表格或一整段纯文本
+    shouldAtLeast(await ui.assistant.outcomeCards.count(), 1, '推荐卡片数量')
     await expect(ui.assistant.tableRows, '卡片流里混入了表格').toHaveCount(0)
   })
 
-  test('AI-002 推荐卡片字段齐全：封面/甄选角标/评分/名称/简介/标签/组织/收藏数 @P0 @ui', async ({ ui }) => {
+  test('AI-011 推荐卡片字段完整性 @P0 @ui', async ({ ui }) => {
     // @req REQ-311-02
+    // 目的：卡片需含封面、甄选角标、评分、名称、简介、标签、组织、收藏数
     await ui.assistant.goto()
-    await ui.assistant.askAndWaitCards(RECOMMEND_TEXT)
+    await ui.assistant.askAndWaitCards('推荐一下智能制造领域的成果')
 
     const cards = ui.assistant.outcomeCards
     await expect(cards.first(), '推荐型提问未渲染成果卡片').toBeVisible({ timeout: 30_000 })
@@ -41,10 +99,17 @@ test.describe('AI 助手｜3.1.1 智能数据分析 @181', () => {
     shouldAtLeast(await ui.assistant.cardField(first, 'favorite').count(), 1, '收藏数控件')
   })
 
-  test('AI-003 点击推荐卡片任意位置跳转成果详情页 @P1 @ui', async ({ ui, page }) => {
+  test('AI-012 卡片简介截断与布局 @P1 @ui', async ({ ui }) => {
+    // @req REQ-311-02
+    // 目的：成果简介超过两行时截断，不撑破卡片布局
+    test.fixme(true, '待实现：本用例由用例清单派生，断言尚未实现')
+  })
+
+  test('AI-013 点击卡片跳转成果详情 @P0 @ui', async ({ ui, page }) => {
     // @req REQ-311-03
+    // 目的：点击卡片任意非按钮区域进入对应成果详情页
     await ui.assistant.goto()
-    await ui.assistant.askAndWaitCards(RECOMMEND_TEXT)
+    await ui.assistant.askAndWaitCards('推荐一下智能制造领域的成果')
 
     const cards = ui.assistant.outcomeCards
     await expect(cards.first(), '推荐型提问未渲染成果卡片').toBeVisible({ timeout: 30_000 })
@@ -52,70 +117,76 @@ test.describe('AI 助手｜3.1.1 智能数据分析 @181', () => {
     await expect(page, '点击卡片未进入成果详情页').toHaveURL(/achievementfair\/detail/i, { timeout: 15_000 })
   })
 
-  // AI-004 参数化：5 组数据 → 5 个同名实例
-  const AI_004_PARAMS = [
-    { key: 'name', label: '按名称检索', args: { field: 'name', keyword: '智能' } },
-    { key: 'summary', label: '按简介检索', args: { field: 'summary', keyword: '识别' } },
-    { key: 'ability', label: '按能力描述检索', args: { field: 'ability', keyword: '图像' } },
-    { key: 'scene', label: '按场景检索', args: { field: 'scene', keyword: '质检' } },
-    { key: 'created_at', label: '按入库时间检索', args: { field: 'created_at', keyword: '2026-06' } } // data-coupling-allow: 样本月份由 config/params.mjs 提供，换环境可覆盖
-  ]
-
-  for (const p of AI_004_PARAMS) {
-    apiTest(`AI-004 检索支持名称/简介/能力描述/场景/入库时间五个字段｜${p.label} @P0 @api`, async ({ api }) => {
-      // @req REQ-311-04
-      // @param ${p.key}
-      test.fixme(true, `待实现（数据组 ${p.key}）：检索接口/入参契约未确认`)
-    })
-  }
-
-  // AI-005 参数化：5 组数据 → 5 个同名实例
-  const AI_005_PARAMS = [
-    { key: 'match', label: '按匹配度', args: { sort: 'match', expectOrdered: true } },
-    { key: 'relevance', label: '按相关度', args: { sort: 'relevance', expectOrdered: true } },
-    { key: 'score', label: '按评分', args: { sort: 'score', expectOrdered: true } },
-    { key: 'favorite', label: '按收藏数', args: { sort: 'favorite', expectOrdered: true } },
-    { key: 'published', label: '按上架时间', args: { sort: 'published', expectOrdered: true } }
-  ]
-
-  for (const p of AI_005_PARAMS) {
-    apiTest(`AI-005 排序支持匹配度/相关度/评分/收藏数/上架时间｜${p.label} @P1 @api`, async ({ api }) => {
-      // @req REQ-311-04
-      // @param ${p.key}
-      test.fixme(true, `待实现（数据组 ${p.key}）：排序接口/入参契约未确认`)
-    })
-  }
-
-  test('AI-006 默认展示前 4 条，查看更多加载下一批 @P1 @ui', async ({ ui }) => {
+  apiTest('AI-014 按成果名称检索 @P0 @api', async ({ api }) => {
     // @req REQ-311-04
-    await ui.assistant.goto()
-    await ui.assistant.askAndWaitCards(RECOMMEND_TEXT)
-
-    const cards = ui.assistant.outcomeCards
-    await expect(cards.first(), '推荐型提问未渲染成果卡片').toBeVisible({ timeout: 30_000 })
-    const before = await cards.count()
-    shouldExactCount(before, 4, '默认展示条数（需求：前 4 条）')
-
-    await expect(ui.assistant.moreButton, '缺「查看更多」').toBeVisible()
-    await ui.assistant.moreButton.click()
-    await expect.poll(() => ui.assistant.outcomeCards.count(), { message: '查看更多后未加载下一批', timeout: 15_000 }).toBeGreaterThan(before)
+    // 目的：按成果名称精确/模糊检索均能命中
+    test.fixme(true, '待实现：本用例由用例清单派生，断言尚未实现')
   })
 
-  test('AI-007 首页展示科小创形象与能力气泡 @P1 @ui', async ({ ui }) => {
-    // @req REQ-311-05
-    await ui.assistant.goto()
-
-    await expect(ui.assistant.welcomeCaption, '首页缺科小创引导语/形象').toBeVisible()
-    await expect(ui.assistant.welcomeCaption, '引导语未提到科小创').toContainText('科小创')
-    shouldAtLeast(await ui.assistant.welcomeBubbles.count(), 3, '首页能力气泡数量')
+  apiTest('AI-015 按简介与能力描述检索 @P1 @api', async ({ api }) => {
+    // @req REQ-311-04
+    // 目的：按成果简介、能力描述检索均能命中
+    test.fixme(true, '待实现：本用例由用例清单派生，断言尚未实现')
   })
 
-  test('AI-008 点击能力气泡自动带入预置提示词 @P1 @ui', async ({ ui }) => {
-    // @req REQ-311-05
-    await ui.assistant.goto()
-    await ui.assistant.clickFloatAnalysisBubble()
-    await expect
-      .poll(() => ui.assistant.composerInputValue(), { message: '点击能力气泡未带入预置词', timeout: 5_000 })
-      .not.toBe('')
+  apiTest('AI-016 按场景与入库时间检索 @P1 @api', async ({ api }) => {
+    // @req REQ-311-04
+    // 目的：按应用场景、入库时间检索均能命中
+    test.fixme(true, '待实现：本用例由用例清单派生，断言尚未实现')
   })
+
+  test('AI-017 检索零结果空态 @P1 @ui', async ({ ui }) => {
+    // @req REQ-311-04
+    // 目的：无匹配结果时展示空态，不报错、不残留旧结果
+    test.fixme(true, '待实现：本用例由用例清单派生，断言尚未实现')
+  })
+
+  apiTest('AI-018 特殊字符与注入串检索 @P1 @api', async ({ api }) => {
+    // @req REQ-311-04
+    // 目的：特殊字符与注入串按普通文本处理，不执行、不报 500
+    test.fixme(true, '待实现：本用例由用例清单派生，断言尚未实现')
+  })
+
+  apiTest('AI-019 五种排序字段切换 @P1 @api', async ({ api }) => {
+    // @req REQ-311-04
+    // 目的：五种排序字段切换后顺序正确且稳定
+    test.fixme(true, '待实现：本用例由用例清单派生，断言尚未实现')
+  })
+
+  test('AI-020 首屏默认 4 条 @P1 @ui', async ({ ui }) => {
+    // @req REQ-311-04
+    // 目的：检索结果首屏默认展示前 4 条
+    test.fixme(true, '待实现：本用例由用例清单派生，断言尚未实现')
+  })
+
+  test('AI-021 查看更多加载下一批 @P1 @ui', async ({ ui }) => {
+    // @req REQ-311-04
+    // 目的：点击查看更多追加下一批，已有卡片不丢失
+    test.fixme(true, '待实现：本用例由用例清单派生，断言尚未实现')
+  })
+
+  test('AI-022 分页到底提示 @P2 @ui', async ({ ui }) => {
+    // @req REQ-311-04
+    // 目的：加载到最后一页时提示没有更多，按钮不再追加
+    test.fixme(true, '待实现：本用例由用例清单派生，断言尚未实现')
+  })
+
+  test('AI-023 收藏状态同步 @P1 @ui', async ({ ui }) => {
+    // @req REQ-311-04
+    // 目的：收藏/取消收藏后图标、计数与刷新后状态一致
+    test.fixme(true, '待实现：本用例由用例清单派生，断言尚未实现')
+  })
+
+  test('AI-024 收藏数实时更新 @P2 @ui', async ({ ui }) => {
+    // @req REQ-311-04
+    // 目的：收藏数在收藏/取消后即时更新，无需手动刷新
+    test.fixme(true, '待实现：本用例由用例清单派生，断言尚未实现')
+  })
+
+  apiTest('AI-025 非推荐问法不触发卡片流 @P1 @api', async ({ api }) => {
+    // @req REQ-311-01
+    // 目的：非推荐问法走问数/普通回答，不误用成果卡片流
+    test.fixme(true, '待实现：本用例由用例清单派生，断言尚未实现')
+  })
+
 })

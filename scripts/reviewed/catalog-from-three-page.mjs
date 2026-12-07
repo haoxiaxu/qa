@@ -1,0 +1,130 @@
+#!/usr/bin/env node
+/**
+ * 把审核后的三页面用例（config/three-page-cases）重建成旧编号规则的 case-catalog。
+ *
+ * 旧规则：<模块前缀>-<三位序号>，例如 AI-001 / MARKET-001 / PROMOTION-001。
+ * 新表的 AI-SEARCH-01 这类多段编号只用于人工阅读，不再进入自动化编号体系；
+ * 映射写入 config/reviewed-id-map.json，方便回溯审核表。
+ *
+ * 用法：
+ *   node scripts/reviewed/catalog-from-three-page.mjs
+ */
+import fs from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { THREE_PAGE_CASES } from '../../config/three-page-cases/index.mjs'
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
+const OUT_CATALOG = path.join(ROOT, 'config', 'case-catalog.mjs')
+const OUT_MAP = path.join(ROOT, 'config', 'reviewed-id-map.json')
+
+const PREFIX_BY_SOURCE = [
+  { test: (id) => id.startsWith('AI-'), prefix: 'AI' },
+  { test: (id) => id.startsWith('MK-'), prefix: 'MARKET' },
+  { test: (id) => id.startsWith('PR-'), prefix: 'PROMOTION' }
+]
+
+const REQ_MAP = {
+  '1.7-3.4': ['REQ-1734-01'],
+  '1.7-3.4.1': ['REQ-1734-02']
+}
+
+function prefixOf(id) {
+  const hit = PREFIX_BY_SOURCE.find((x) => x.test(id))
+  if (!hit) throw new Error(`无法识别用例模块：${id}`)
+  return hit.prefix
+}
+
+function reqsOf(c) {
+  if (REQ_MAP[c.req]) return REQ_MAP[c.req]
+  return String(c.req || '')
+    .split(/[,，\s]+/)
+    .map((s) => s.trim())
+    .filter(Boolean)
+}
+
+function tierOf(c) {
+  if (c.tier === '接口') return 'api'
+  if (c.tier === '界面') return 'ui'
+  throw new Error(`${c.id}: 未知端层 ${c.tier}`)
+}
+
+const groups = new Map()
+for (const c of THREE_PAGE_CASES) {
+  const prefix = prefixOf(c.id)
+  if (!groups.has(prefix)) groups.set(prefix, [])
+  groups.get(prefix).push(c)
+}
+
+// 用例表按「模块 → 需求章节」分组；编号必须跟表格行序一致，否则 table:check 会报
+// “编号顺序与清单不一致”。推广页的 3.4 与 3.4.1 在源数据里交错，这里按章节稳定排序。
+const SECTION_ORDER = new Map([
+  ['3.1.1', 1], ['3.1.2', 2], ['3.1.3', 3], ['3.1.4', 4], ['3.1.5', 5],
+  ['3.1.6', 6], ['3.1.7', 7], ['3.1.8', 8], ['3.1.9', 9], ['3.1.10', 10],
+  ['3.1.11', 11], ['3.1.12', 12], ['3.1.13', 13], ['3.1.14', 14],
+  ['3.3.1', 20], ['1.7-3.4', 30], ['1.7-3.4.1', 31]
+])
+for (const [, cases] of groups) {
+  cases.sort((a, b) => (SECTION_ORDER.get(a.section) ?? 99) - (SECTION_ORDER.get(b.section) ?? 99))
+}
+
+const idMap = {}
+const lines = []
+lines.push('/**')
+lines.push(' * 用例清单 —— 由 scripts/reviewed/catalog-from-three-page.mjs 从审核表生成。')
+lines.push(' *')
+lines.push(' * 编号恢复旧规则：<模块前缀>-<三位序号>。')
+lines.push(' * 不要手改编号；要改内容改 config/three-page-cases，再重新生成本文件。')
+lines.push(' */')
+lines.push('')
+lines.push('const c = (id, title, reqs, opts = {}) => ({')
+lines.push('  id,')
+lines.push('  title,')
+lines.push('  reqs: [].concat(reqs),')
+lines.push('  tier: opts.tier || "ui",')
+lines.push('  prio: opts.prio || "P1",')
+lines.push('  ...(opts.table ? { table: opts.table } : {}),')
+lines.push('  ...(opts.why ? { why: opts.why } : {}),')
+lines.push('  ...(opts.data ? { data: opts.data } : {})')
+lines.push('})')
+lines.push('')
+lines.push('export const CATALOG = {')
+
+for (const [prefix, cases] of groups) {
+  lines.push(`  ${prefix}: [`)
+  cases.forEach((c, i) => {
+    const id = `${prefix}-${String(i + 1).padStart(3, '0')}`
+    idMap[c.id] = id
+    const table = {
+      steps: c.steps,
+      inputs: c.inputs,
+      expected: c.expected
+    }
+    lines.push(
+      `    c(${JSON.stringify(id)}, ${JSON.stringify(c.title)}, ${JSON.stringify(reqsOf(c))}, ` +
+        `{ tier: ${JSON.stringify(tierOf(c))}, prio: ${JSON.stringify(c.prio)}, ` +
+        `table: ${JSON.stringify(table)}, why: ${JSON.stringify(c.reqSummary)} }),`
+    )
+  })
+  lines.push('  ],')
+}
+lines.push('}')
+lines.push('')
+
+fs.writeFileSync(OUT_CATALOG, lines.join('\n'), 'utf8')
+fs.writeFileSync(
+  OUT_MAP,
+  JSON.stringify(
+    {
+      $comment: '审核表编号 → 自动化编号。审核表继续用于人工阅读，自动化只认右侧编号。',
+      map: idMap
+    },
+    null,
+    2
+  ) + '\n',
+  'utf8'
+)
+
+console.log(`catalog: ${THREE_PAGE_CASES.length} 条 -> ${path.relative(ROOT, OUT_CATALOG)}`)
+for (const [prefix, cases] of groups) console.log(`  ${prefix}: ${cases.length}`)
+console.log(`id map: ${path.relative(ROOT, OUT_MAP)}`)

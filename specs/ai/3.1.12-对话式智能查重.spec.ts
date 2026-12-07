@@ -1,6 +1,5 @@
 import { test } from '../../src/fixtures/ui'
 import { test as apiTest } from '../../src/fixtures/api'
-import { blocked } from '../../src/fixtures/status'
 
 /**
  * AI 助手｜3.1.12 对话式智能查重
@@ -11,34 +10,52 @@ import { blocked } from '../../src/fixtures/status'
  */
 
 test.describe('AI 助手｜3.1.12 对话式智能查重 @181', () => {
-  apiTest('AI-068 查重支持中英文分词与停用词过滤并预览分词结果 @P1 @api', async ({ api }) => {
+  test('AI-082 文本查重主流程 @P0 @ui', async ({ ui }) => {
+    // @req REQ-3112-01 REQ-3112-02
+    // 目的：上传文本类文档可自动分词分片、全文比对并返回相似片段
+    test.fixme(true, '待实现：本用例由用例清单派生，断言尚未实现')
+  })
+
+  test('AI-083 分词与停用词预览 @P1 @ui', async ({ ui }) => {
     // @req REQ-3112-01
-    blocked.notImplemented("capabilities 已登记 duplication，但对话内不自动执行查重、需用户粘贴正文；分词预览/分片/相似片段标注未实现", 'REQ-3112-01')
+    // 目的：中英文分词、关键词提取、停用词过滤结果可预览
+    test.fixme(true, '待实现：本用例由用例清单派生，断言尚未实现')
   })
 
-  apiTest('AI-069 支持按字数/段落/章节/自定义长度分片并逐片查看 @P1 @api', async ({ api }) => {
+  test('AI-084 分片方式与逐片查看 @P1 @ui', async ({ ui }) => {
     // @req REQ-3112-02
-    blocked.notImplemented("capabilities 已登记 duplication，但对话内不自动执行查重、需用户粘贴正文；分词预览/分片/相似片段标注未实现", 'REQ-3112-02')
+    // 目的：支持按字数、段落、章节、自定义长度分片并逐片查看
+    test.fixme(true, '待实现：本用例由用例清单派生，断言尚未实现')
   })
 
-  apiTest('AI-070 全文检索支持精确/模糊/多词组合/排除关键词 @P1 @api', async ({ api }) => {
+  test('AI-085 非文本素材提示 @P2 @ui', async ({ ui }) => {
+    // @req REQ-3112-01
+    // 目的：上传纯图片等非文本素材时提示仅文本类参与比对，不静默失败
+    test.fixme(true, '待实现：本用例由用例清单派生，断言尚未实现')
+  })
+
+  apiTest('AI-086 四种检索方式 @P1 @api', async ({ api }) => {
     // @req REQ-3112-03
-    blocked.notImplemented("capabilities 已登记 duplication，但对话内不自动执行查重、需用户粘贴正文；分词预览/分片/相似片段标注未实现", 'REQ-3112-03')
+    // 目的：全文检索支持精确、模糊、多词组合、排除关键词
+    test.fixme(true, '待实现：本用例由用例清单派生，断言尚未实现')
   })
 
-  apiTest('AI-071 查重结果支持按匹配度或入库时间排序 @P1 @api', async ({ api }) => {
+  apiTest('AI-087 查重检索排序 @P2 @api', async ({ api }) => {
     // @req REQ-3112-04
-    blocked.notImplemented("capabilities 已登记 duplication，但对话内不自动执行查重、需用户粘贴正文；分词预览/分片/相似片段标注未实现", 'REQ-3112-04')
+    // 目的：检索结果可按匹配度或入库时间排序
+    test.fixme(true, '待实现：本用例由用例清单派生，断言尚未实现')
   })
 
-  test('AI-072 查重报告标注相似片段及来源并支持自定义备注 @P0 @ui', async ({ ui }) => {
+  test('AI-088 相似片段、来源与备注 @P0 @ui', async ({ ui }) => {
     // @req REQ-3112-05
-    blocked.notImplemented("capabilities 已登记 duplication，但对话内不自动执行查重、需用户粘贴正文；分词预览/分片/相似片段标注未实现", 'REQ-3112-05')
+    // 目的：查重报告标注相似片段与来源，可套模板并追加备注
+    test.fixme(true, '待实现：本用例由用例清单派生，断言尚未实现')
   })
 
-  apiTest('AI-073 查重报告可按 docx/xlsx/pdf 三种格式导出 @P1 @api', async ({ api }) => {
+  apiTest('AI-089 查重报告三格式与批量导出 @P1 @api', async ({ api }) => {
     // @req REQ-3112-06
-    blocked.notImplemented("capabilities 已登记 duplication，但对话内不自动执行查重、需用户粘贴正文；分词预览/分片/相似片段标注未实现", 'REQ-3112-06')
+    // 目的：查重报告支持 Word/Excel/PDF 三格式导出及批量导出
+    test.fixme(true, '待实现：本用例由用例清单派生，断言尚未实现')
   })
 
 })

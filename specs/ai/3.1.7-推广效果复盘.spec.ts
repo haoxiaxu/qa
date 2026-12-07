@@ -1,5 +1,4 @@
 import { test } from '../../src/fixtures/api'
-import { blocked } from '../../src/fixtures/status'
 
 /**
  * AI 助手｜3.1.7 推广效果复盘
@@ -10,24 +9,28 @@ import { blocked } from '../../src/fixtures/status'
  */
 
 test.describe('AI 助手｜3.1.7 推广效果复盘 @181', () => {
-  test('AI-041 复盘输出曝光→点击→咨询→对接→成交转化漏斗 @P1 @api', async ({ api }) => {
+  test('AI-059 推广复盘五阶段漏斗 @P1 @api', async ({ api }) => {
     // @req REQ-317-01
-    blocked.notImplemented("推广复盘返回自由文本 + query_table，无曝光→点击→咨询→对接→成交五级转化与渠道 ROI 字段", 'REQ-317-01')
+    // 目的：汇总曝光、点击、咨询、对接、成交五阶段漏斗
+    test.fixme(true, '待实现：本用例由用例清单派生，断言尚未实现')
   })
 
-  test('AI-042 分渠道对比曝光/点击/对接及转化成本与 ROI @P1 @api', async ({ api }) => {
+  test('AI-060 分渠道效果对比 @P1 @api', async ({ api }) => {
     // @req REQ-317-02
-    blocked.notImplemented("推广复盘返回自由文本 + query_table，无曝光→点击→咨询→对接→成交五级转化与渠道 ROI 字段", 'REQ-317-02')
+    // 目的：分渠道对比曝光、点击、对接、成本与 ROI
+    test.fixme(true, '待实现：本用例由用例清单派生，断言尚未实现')
   })
 
-  test('AI-043 统计单个活动触达与转化的成果数量 @P1 @api', async ({ api }) => {
-    // @req REQ-317-03
-    blocked.notImplemented("推广复盘返回自由文本 + query_table，无曝光→点击→咨询→对接→成交五级转化与渠道 ROI 字段", 'REQ-317-03')
+  test('AI-061 单活动成效与预算建议 @P1 @api', async ({ api }) => {
+    // @req REQ-317-03 REQ-317-04
+    // 目的：单活动统计触达与转化成果数，并给出预算建议
+    test.fixme(true, '待实现：本用例由用例清单派生，断言尚未实现')
   })
 
-  test('AI-044 基于渠道 ROI 给出预算分配建议 @P1 @api', async ({ api }) => {
-    // @req REQ-317-04
-    blocked.notImplemented("推广复盘返回自由文本 + query_table，无曝光→点击→咨询→对接→成交五级转化与渠道 ROI 字段", 'REQ-317-04')
+  test('AI-062 缺失渠道与非复盘问法 @P2 @api', async ({ api }) => {
+    // @req REQ-317-02
+    // 目的：缺失渠道/非复盘问法不返回错误排名
+    test.fixme(true, '待实现：本用例由用例清单派生，断言尚未实现')
   })
 
 })

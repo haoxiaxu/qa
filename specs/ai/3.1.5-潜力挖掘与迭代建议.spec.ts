@@ -1,5 +1,5 @@
-import { test } from '../../src/fixtures/api'
-import { blocked } from '../../src/fixtures/status'
+import { test } from '../../src/fixtures/ui'
+import { test as apiTest } from '../../src/fixtures/api'
 
 /**
  * AI 助手｜3.1.5 潜力挖掘与迭代建议
@@ -10,19 +10,28 @@ import { blocked } from '../../src/fixtures/status'
  */
 
 test.describe('AI 助手｜3.1.5 潜力挖掘与迭代建议 @181', () => {
-  test('AI-030 列出可拓展的新场景/新行业并逐条说明适配理由 @P1 @api', async ({ api }) => {
+  apiTest('AI-048 潜在应用场景与适配理由 @P1 @api', async ({ api }) => {
     // @req REQ-315-01
-    blocked.notImplemented("提问不带成果上下文时只反问澄清不执行分析，无潜力评级/预测依据/迭代建议结构", 'REQ-315-01')
+    // 目的：列出可拓展的新场景/新行业，并逐条说明适配理由
+    test.fixme(true, '待实现：本用例由用例清单派生，断言尚未实现')
   })
 
-  test('AI-031 给出潜力评级及预测依据并标注为参考性预测 @P1 @api', async ({ api }) => {
+  apiTest('AI-049 潜力评级与参考性标注 @P1 @api', async ({ api }) => {
     // @req REQ-315-02
-    blocked.notImplemented("提问不带成果上下文时只反问澄清不执行分析，无潜力评级/预测依据/迭代建议结构", 'REQ-315-02')
+    // 目的：潜力评级仅取高/中/低，并标注参考性预测
+    test.fixme(true, '待实现：本用例由用例清单派生，断言尚未实现')
   })
 
-  test('AI-032 给出可执行的迭代方向建议 @P1 @api', async ({ api }) => {
+  apiTest('AI-050 迭代方向建议 @P1 @api', async ({ api }) => {
     // @req REQ-315-03
-    blocked.notImplemented("提问不带成果上下文时只反问澄清不执行分析，无潜力评级/预测依据/迭代建议结构", 'REQ-315-03')
+    // 目的：迭代建议结合短板与同类差距，每条可执行并附依据
+    test.fixme(true, '待实现：本用例由用例清单派生，断言尚未实现')
+  })
+
+  test('AI-051 无依据/非潜力问法拦截 @P2 @ui', async ({ ui }) => {
+    // @req REQ-315-02
+    // 目的：无依据断言与非潜力问法不得返回潜力结论
+    test.fixme(true, '待实现：本用例由用例清单派生，断言尚未实现')
   })
 
 })

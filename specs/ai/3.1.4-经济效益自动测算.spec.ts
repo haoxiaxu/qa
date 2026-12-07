@@ -1,6 +1,4 @@
-import { test } from '../../src/fixtures/ui'
-import { test as apiTest } from '../../src/fixtures/api'
-import { blocked } from '../../src/fixtures/status'
+import { test } from '../../src/fixtures/api'
 
 /**
  * AI 助手｜3.1.4 经济效益自动测算
@@ -11,29 +9,34 @@ import { blocked } from '../../src/fixtures/status'
  */
 
 test.describe('AI 助手｜3.1.4 经济效益自动测算 @181', () => {
-  apiTest('AI-025 测算 ROI 与投资回收期 @P0 @api', async ({ api }) => {
+  test('AI-043 ROI 与投资回收期 @P0 @api', async ({ api }) => {
     // @req REQ-314-01
-    blocked.notImplemented("ROI 测算以自由文本 + query_table 返回，无节约成本口径、计算公式、回收期结构化字段", 'REQ-314-01')
+    // 目的：基于累计投入与累计收益计算 ROI 与投资回收期
+    test.fixme(true, '待实现：本用例由用例清单派生，断言尚未实现')
   })
 
-  apiTest('AI-026 节约成本逐项列明口径与数据来源 @P1 @api', async ({ api }) => {
-    // @req REQ-314-02
-    blocked.notImplemented("ROI 测算以自由文本 + query_table 返回，无节约成本口径、计算公式、回收期结构化字段", 'REQ-314-02')
+  test('AI-044 ROI 公式复算 @P0 @api', async ({ api }) => {
+    // @req REQ-314-01
+    // 目的：ROI 公式可复算，结果与台账口径一致
+    test.fixme(true, '待实现：本用例由用例清单派生，断言尚未实现')
   })
 
-  apiTest('AI-027 节约人工按替代工时×人力成本折算并给出公式 @P1 @api', async ({ api }) => {
-    // @req REQ-314-03
-    blocked.notImplemented("ROI 测算以自由文本 + query_table 返回，无节约成本口径、计算公式、回收期结构化字段", 'REQ-314-03')
+  test('AI-045 成本与人工节约明细 @P1 @api', async ({ api }) => {
+    // @req REQ-314-02 REQ-314-03
+    // 目的：成本节约分项列明口径与来源，人工节约给出折算公式
+    test.fixme(true, '待实现：本用例由用例清单派生，断言尚未实现')
   })
 
-  apiTest('AI-028 多成果并排对比 ROI/节约成本/节约人工/对外创收 @P1 @api', async ({ api }) => {
-    // @req REQ-314-04
-    blocked.notImplemented("ROI 测算以自由文本 + query_table 返回，无节约成本口径、计算公式、回收期结构化字段", 'REQ-314-04')
+  test('AI-046 多成果对比与趋势 @P1 @api', async ({ api }) => {
+    // @req REQ-314-04 REQ-314-05
+    // 目的：支持 2–N 个成果并排对比，并按季/年切换趋势
+    test.fixme(true, '待实现：本用例由用例清单派生，断言尚未实现')
   })
 
-  test('AI-029 效益趋势支持按季/年切换 @P1 @ui', async ({ ui }) => {
-    // @req REQ-314-05
-    blocked.notImplemented("ROI 测算以自由文本 + query_table 返回，无节约成本口径、计算公式、回收期结构化字段", 'REQ-314-05')
+  test('AI-047 无台账数据不足 @P1 @api', async ({ api }) => {
+    // @req REQ-314-01
+    // 目的：无台账成果提示数据不足，不编造 ROI
+    test.fixme(true, '待实现：本用例由用例清单派生，断言尚未实现')
   })
 
 })

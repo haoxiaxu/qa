@@ -1,5 +1,5 @@
-import { test } from '../../src/fixtures/api'
-import { blocked } from '../../src/fixtures/status'
+import { test } from '../../src/fixtures/ui'
+import { test as apiTest } from '../../src/fixtures/api'
 
 /**
  * AI 助手｜3.1.3 成果价值画像卡
@@ -10,39 +10,46 @@ import { blocked } from '../../src/fixtures/status'
  */
 
 test.describe('AI 助手｜3.1.3 成果价值画像卡 @181', () => {
-  test('AI-018 价值画像输出成熟度等级与判定依据 @P0 @api', async ({ api }) => {
+  test('AI-036 价值画像卡调起与四部分 @P0 @ui', async ({ ui }) => {
+    // @req REQ-313-01 REQ-313-02 REQ-313-03 REQ-313-04
+    // 目的：价值画像卡需含成熟度、需求热度、竞争力、综合评分四部分
+    test.fixme(true, '待实现：本用例由用例清单派生，断言尚未实现')
+  })
+
+  apiTest('AI-037 技术成熟度等级与依据 @P1 @api', async ({ api }) => {
     // @req REQ-313-01
-    blocked.notImplemented("价值画像以自由文本 + outcome_cards 返回，无成熟度等级/需求热度/竞争力位阶/四维评分字段", 'REQ-313-01')
+    // 目的：成熟度等级需结合类别、阶段、交付形态、专利软著给出依据
+    test.fixme(true, '待实现：本用例由用例清单派生，断言尚未实现')
   })
 
-  test('AI-019 价值画像输出需求热度等级 @P1 @api', async ({ api }) => {
-    // @req REQ-313-02
-    blocked.notImplemented("价值画像以自由文本 + outcome_cards 返回，无成熟度等级/需求热度/竞争力位阶/四维评分字段", 'REQ-313-02')
+  apiTest('AI-038 需求热度与市场竞争力 @P1 @api', async ({ api }) => {
+    // @req REQ-313-02 REQ-313-03
+    // 目的：需求热度给等级与商机/评分依据，竞争力给位阶与优劣势
+    test.fixme(true, '待实现：本用例由用例清单派生，断言尚未实现')
   })
 
-  test('AI-020 价值画像输出市场竞争力位阶与优劣势 @P1 @api', async ({ api }) => {
-    // @req REQ-313-03
-    blocked.notImplemented("价值画像以自由文本 + outcome_cards 返回，无成熟度等级/需求热度/竞争力位阶/四维评分字段", 'REQ-313-03')
-  })
-
-  test('AI-021 综合评分按四维权重加权，含综合分与各分项分 @P0 @api', async ({ api }) => {
+  apiTest('AI-039 四维加权综合评分 @P0 @api', async ({ api }) => {
     // @req REQ-313-04
-    blocked.notImplemented("价值画像以自由文本 + outcome_cards 返回，无成熟度等级/需求热度/竞争力位阶/四维评分字段", 'REQ-313-04')
+    // 目的：综合评分为 0–100，分项分齐全且可复算
+    test.fixme(true, '待实现：本用例由用例清单派生，断言尚未实现')
   })
 
-  test('AI-022 调整维度权重后评分按新权重重算 @P1 @api', async ({ api }) => {
+  apiTest('AI-040 权重调整重算 @P1 @api', async ({ api }) => {
     // @req REQ-313-05
-    blocked.notImplemented("价值画像以自由文本 + outcome_cards 返回，无成熟度等级/需求热度/竞争力位阶/四维评分字段", 'REQ-313-05')
+    // 目的：权重调整后综合分自动重算，分项分不变
+    test.fixme(true, '待实现：本用例由用例清单派生，断言尚未实现')
   })
 
-  test('AI-023 价值画像列出适配应用场景与目标单位类型 @P1 @api', async ({ api }) => {
-    // @req REQ-313-06
-    blocked.notImplemented("价值画像以自由文本 + outcome_cards 返回，无成熟度等级/需求热度/竞争力位阶/四维评分字段", 'REQ-313-06')
+  apiTest('AI-041 数据不足标注 @P1 @api', async ({ api }) => {
+    // @req REQ-313-01
+    // 目的：数据不足维度标注“数据不足”，不以 0 分或默认分冒充
+    test.fixme(true, '待实现：本用例由用例清单派生，断言尚未实现')
   })
 
-  test('AI-024 外部数据缺失的维度标注数据不足而非臆造得分 @P1 @api', async ({ api }) => {
-    // @req REQ-313-01 REQ-313-04
-    blocked.notImplemented("价值画像以自由文本 + outcome_cards 返回，无成熟度等级/需求热度/竞争力位阶/四维评分字段", 'REQ-313-01')
+  test('AI-042 非画像问法不触发 @P1 @ui', async ({ ui }) => {
+    // @req REQ-313-01
+    // 目的：非画像问法不返回价值画像卡
+    test.fixme(true, '待实现：本用例由用例清单派生，断言尚未实现')
   })
 
 })

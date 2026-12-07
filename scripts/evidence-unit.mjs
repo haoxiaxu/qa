@@ -22,10 +22,10 @@ const CASES = [
   { title: 'AI-028 INDEX05 可查询并返回 fixed_metric 结构 @P0', expect: 'AI-028' },
   { title: 'AI-028 拉通商机数 可查询并返回 fixed_metric 结构 @P0', expect: 'AI-028' },
   // 序号跨到 100 以后：三位序号不能被截断
-  { title: 'OUTCOME-100 价值画像降级措辞 @P1', expect: 'OUTCOME-100' },
-  { title: 'ACTIVITY-015 三页面加载无 4xx 与无控制台错误 @P0', expect: 'ACTIVITY-015' },
-  { title: 'TRACK-017 AI 对话发起提问上报 ai_ask_click @P0 @write', expect: 'TRACK-017' },
-  { title: 'GOVERN-001 事实表写入链路在用且关键字段非空 @P1', expect: 'GOVERN-001' },
+  { title: 'AI-100 价值画像降级措辞 @P1', expect: 'AI-100' },
+  { title: 'MARKET-015 三页面加载无 4xx 与无控制台错误 @P0', expect: 'MARKET-015' },
+  { title: 'PROMOTION-017 AI 对话发起提问上报 ai_ask_click @P0 @write', expect: 'PROMOTION-017' },
+  { title: 'AI-017 事实表写入链路在用且关键字段非空 @P1', expect: 'AI-017' },
   // 负例：不能把描述里的普通词（如 INDEX05、L22）误认为用例编号
   { title: '数字卡含同比/环比（需求 L22） @P0', expect: '' },
   { title: '没有编号的用例标题', expect: '' },

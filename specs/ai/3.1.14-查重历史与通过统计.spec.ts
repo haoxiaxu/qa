@@ -1,6 +1,5 @@
 import { test } from '../../src/fixtures/ui'
 import { test as apiTest } from '../../src/fixtures/api'
-import { blocked } from '../../src/fixtures/status'
 
 /**
  * AI 助手｜3.1.14 查重历史与通过统计
@@ -11,34 +10,46 @@ import { blocked } from '../../src/fixtures/status'
  */
 
 test.describe('AI 助手｜3.1.14 查重历史与通过统计 @181', () => {
-  apiTest('AI-081 查重历史支持全部/近7天/近30天与状态筛选 @P0 @api', async ({ api }) => {
+  apiTest('AI-096 普通用户查重记录范围 @P0 @api', async ({ api }) => {
     // @req REQ-3114-01
-    blocked.notImplemented("模型明确回复「查重历史与通过率统计暂不支持」", 'REQ-3114-01')
+    // 目的：普通用户仅能查询本人或权限内查重记录
+    test.fixme(true, '待实现：本用例由用例清单派生，断言尚未实现')
   })
 
-  apiTest('AI-082 超管可按年/季/月/日查询全平台查重记录 @P1 @api', async ({ api }) => {
+  test('AI-097 查重历史筛选 @P1 @ui', async ({ ui }) => {
     // @req REQ-3114-01
-    blocked.notImplemented("模型明确回复「查重历史与通过率统计暂不支持」", 'REQ-3114-01')
+    // 目的：支持全部/近7天/近30天及状态、文档名模糊查询
+    test.fixme(true, '待实现：本用例由用例清单派生，断言尚未实现')
   })
 
-  apiTest('AI-083 查重记录支持单条下载与批量导出 @P1 @api', async ({ api }) => {
+  apiTest('AI-098 超管全平台查询 @P0 @api', async ({ api }) => {
     // @req REQ-3114-01
-    blocked.notImplemented("模型明确回复「查重历史与通过率统计暂不支持」", 'REQ-3114-01')
+    // 目的：超管/运营管理员可按年/季/月/日查询全平台记录
+    test.fixme(true, '待实现：本用例由用例清单派生，断言尚未实现')
   })
 
-  test('AI-084 单条与批量删除查重记录均需二次确认 @P1 @ui', async ({ ui }) => {
-    // @req REQ-3114-02
-    blocked.notImplemented("模型明确回复「查重历史与通过率统计暂不支持」", 'REQ-3114-02')
+  test('AI-099 查重历史列表字段与操作 @P1 @ui', async ({ ui }) => {
+    // @req REQ-3114-01
+    // 目的：列表字段含成果名称、发起人、时间、结果，操作含下载/删除
+    test.fixme(true, '待实现：本用例由用例清单派生，断言尚未实现')
   })
 
-  apiTest('AI-085 通过率按日/月/季/年及文档类型统计 @P1 @api', async ({ api }) => {
-    // @req REQ-3114-03
-    blocked.notImplemented("模型明确回复「查重历史与通过率统计暂不支持」", 'REQ-3114-03')
+  apiTest('AI-100 下载与批量导出 @P1 @api', async ({ api }) => {
+    // @req REQ-3114-01
+    // 目的：单条下载与批量导出查重报告内容完整
+    test.fixme(true, '待实现：本用例由用例清单派生，断言尚未实现')
   })
 
-  apiTest('AI-086 查重操作日志记录创建/编辑/删除/提交/导出 @P1 @api', async ({ api }) => {
+  test('AI-101 删除与通过率统计 @P1 @ui', async ({ ui }) => {
+    // @req REQ-3114-02 REQ-3114-03
+    // 目的：单条/批量删除需二次确认；通过率按周期与文档类型统计
+    test.fixme(true, '待实现：本用例由用例清单派生，断言尚未实现')
+  })
+
+  apiTest('AI-102 操作日志与越权下载 @P1 @api', async ({ api }) => {
     // @req REQ-3114-04
-    blocked.notImplemented("模型明确回复「查重历史与通过率统计暂不支持」", 'REQ-3114-04')
+    // 目的：创建、编辑、删除、提交、导出均记录操作日志；普通用户不可越权下载
+    test.fixme(true, '待实现：本用例由用例清单派生，断言尚未实现')
   })
 
 })

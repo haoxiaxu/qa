@@ -1,385 +1,202 @@
 {
   "version": "1.8.1",
-  "updatedAt": "2026-12-07T02:15:32.800Z",
+  "updatedAt": "2026-12-07T03:04:33.521Z",
   "$comment": "批次执行结果。唯一写入者是 scripts/sync-registry.mjs，不要手改 result。",
   "cases": {
     "AI-001": {
       "result": "PASS",
-      "runId": "20261207-021421",
+      "runId": "20261207-030417",
       "instances": 1,
-      "at": "2026-12-07T02:15:32.798Z"
+      "at": "2026-12-07T03:04:33.519Z"
     },
     "AI-002": {
-      "result": "PASS",
-      "runId": "20261204-080555",
-      "instances": 1,
-      "at": "2026-12-04T08:09:02.858Z"
+      "result": "NOT_RUN"
     },
     "AI-003": {
-      "result": "PASS",
-      "runId": "20261204-074500",
-      "instances": 1,
-      "at": "2026-12-04T07:51:05.504Z"
+      "result": "NOT_RUN"
     },
     "AI-004": {
-      "result": "SKIP",
-      "runId": "20261204-084652",
-      "instances": 1,
-      "at": "2026-12-04T08:49:09.365Z"
+      "result": "NOT_RUN"
     },
     "AI-005": {
-      "result": "SKIP",
-      "runId": "20261204-084652",
-      "instances": 1,
-      "at": "2026-12-04T08:49:09.365Z"
+      "result": "NOT_RUN"
     },
     "AI-006": {
-      "result": "FAIL",
-      "runId": "20261204-080555",
-      "instances": 1,
-      "at": "2026-12-04T08:09:02.858Z"
+      "result": "NOT_RUN"
     },
     "AI-007": {
-      "result": "PASS",
-      "runId": "20261204-074500",
-      "instances": 1,
-      "at": "2026-12-04T07:51:05.504Z"
+      "result": "NOT_RUN"
     },
     "AI-008": {
-      "result": "PASS",
-      "runId": "20261204-074500",
-      "instances": 1,
-      "at": "2026-12-04T07:51:05.504Z"
+      "result": "NOT_RUN"
     },
     "AI-009": {
-      "result": "SKIP",
-      "runId": "20261204-084652",
-      "instances": 1,
-      "at": "2026-12-04T08:49:09.365Z"
+      "result": "NOT_RUN"
     },
     "AI-010": {
-      "result": "SKIP",
-      "runId": "20261204-084652",
-      "instances": 1,
-      "at": "2026-12-04T08:49:09.365Z"
+      "result": "NOT_RUN"
     },
     "AI-011": {
-      "result": "SKIP",
-      "runId": "20261204-084652",
-      "instances": 1,
-      "at": "2026-12-04T08:49:09.365Z"
+      "result": "NOT_RUN"
     },
     "AI-012": {
-      "result": "SKIP",
-      "runId": "20261204-084652",
-      "instances": 1,
-      "at": "2026-12-04T08:49:09.365Z"
+      "result": "NOT_RUN"
     },
     "AI-013": {
       "result": "NOT_RUN"
     },
     "AI-014": {
-      "result": "SKIP",
-      "runId": "20261204-084652",
-      "instances": 1,
-      "at": "2026-12-04T08:49:09.365Z"
+      "result": "NOT_RUN"
     },
     "AI-015": {
-      "result": "SKIP",
-      "runId": "20261204-084652",
-      "instances": 1,
-      "at": "2026-12-04T08:49:09.365Z"
+      "result": "NOT_RUN"
     },
     "AI-016": {
-      "result": "SKIP",
-      "runId": "20261204-084652",
-      "instances": 1,
-      "at": "2026-12-04T08:49:09.365Z"
+      "result": "NOT_RUN"
     },
     "AI-017": {
-      "result": "SKIP",
-      "runId": "20261204-084652",
-      "instances": 1,
-      "at": "2026-12-04T08:49:09.365Z"
+      "result": "NOT_RUN"
     },
     "AI-018": {
-      "result": "SKIP",
-      "runId": "20261204-084652",
-      "instances": 1,
-      "at": "2026-12-04T08:49:09.365Z"
+      "result": "NOT_RUN"
     },
     "AI-019": {
-      "result": "SKIP",
-      "runId": "20261204-084652",
-      "instances": 1,
-      "at": "2026-12-04T08:49:09.365Z"
+      "result": "NOT_RUN"
     },
     "AI-020": {
-      "result": "SKIP",
-      "runId": "20261204-084652",
-      "instances": 1,
-      "at": "2026-12-04T08:49:09.365Z"
+      "result": "NOT_RUN"
     },
     "AI-021": {
-      "result": "SKIP",
-      "runId": "20261204-084652",
-      "instances": 1,
-      "at": "2026-12-04T08:49:09.365Z"
+      "result": "NOT_RUN"
     },
     "AI-022": {
-      "result": "SKIP",
-      "runId": "20261204-084652",
-      "instances": 1,
-      "at": "2026-12-04T08:49:09.365Z"
+      "result": "NOT_RUN"
     },
     "AI-023": {
-      "result": "SKIP",
-      "runId": "20261204-084652",
-      "instances": 1,
-      "at": "2026-12-04T08:49:09.365Z"
+      "result": "NOT_RUN"
     },
     "AI-024": {
-      "result": "SKIP",
-      "runId": "20261204-084652",
-      "instances": 1,
-      "at": "2026-12-04T08:49:09.365Z"
+      "result": "NOT_RUN"
     },
     "AI-025": {
-      "result": "SKIP",
-      "runId": "20261204-084652",
-      "instances": 1,
-      "at": "2026-12-04T08:49:09.365Z"
+      "result": "NOT_RUN"
     },
     "AI-026": {
-      "result": "SKIP",
-      "runId": "20261204-084652",
-      "instances": 1,
-      "at": "2026-12-04T08:49:09.365Z"
+      "result": "NOT_RUN"
     },
     "AI-027": {
-      "result": "SKIP",
-      "runId": "20261204-084652",
-      "instances": 1,
-      "at": "2026-12-04T08:49:09.365Z"
+      "result": "NOT_RUN"
     },
     "AI-028": {
-      "result": "SKIP",
-      "runId": "20261204-084652",
-      "instances": 1,
-      "at": "2026-12-04T08:49:09.365Z"
+      "result": "NOT_RUN"
     },
     "AI-029": {
       "result": "NOT_RUN"
     },
     "AI-030": {
-      "result": "SKIP",
-      "runId": "20261204-084652",
-      "instances": 1,
-      "at": "2026-12-04T08:49:09.365Z"
+      "result": "NOT_RUN"
     },
     "AI-031": {
-      "result": "SKIP",
-      "runId": "20261204-084652",
-      "instances": 1,
-      "at": "2026-12-04T08:49:09.365Z"
+      "result": "NOT_RUN"
     },
     "AI-032": {
-      "result": "SKIP",
-      "runId": "20261204-084652",
-      "instances": 1,
-      "at": "2026-12-04T08:49:09.365Z"
+      "result": "NOT_RUN"
     },
     "AI-033": {
-      "result": "FAIL",
-      "runId": "20261204-094840",
-      "instances": 1,
-      "at": "2026-12-04T09:53:51.331Z"
+      "result": "NOT_RUN"
     },
     "AI-034": {
-      "result": "SKIP",
-      "runId": "20261204-094840",
-      "instances": 1,
-      "at": "2026-12-04T09:53:51.331Z"
+      "result": "NOT_RUN"
     },
     "AI-035": {
-      "result": "SKIP",
-      "runId": "20261204-094840",
-      "instances": 1,
-      "at": "2026-12-04T09:53:51.331Z"
+      "result": "NOT_RUN"
     },
     "AI-036": {
-      "result": "SKIP",
-      "runId": "20261204-094840",
-      "instances": 1,
-      "at": "2026-12-04T09:53:51.331Z"
+      "result": "NOT_RUN"
     },
     "AI-037": {
-      "result": "SKIP",
-      "runId": "20261204-094840",
-      "instances": 1,
-      "at": "2026-12-04T09:53:51.331Z"
+      "result": "NOT_RUN"
     },
     "AI-038": {
-      "result": "SKIP",
-      "runId": "20261204-094840",
-      "instances": 1,
-      "at": "2026-12-04T09:53:51.331Z"
+      "result": "NOT_RUN"
     },
     "AI-039": {
-      "result": "SKIP",
-      "runId": "20261204-094840",
-      "instances": 1,
-      "at": "2026-12-04T09:53:51.331Z"
+      "result": "NOT_RUN"
     },
     "AI-040": {
-      "result": "SKIP",
-      "runId": "20261204-094840",
-      "instances": 1,
-      "at": "2026-12-04T09:53:51.331Z"
+      "result": "NOT_RUN"
     },
     "AI-041": {
-      "result": "SKIP",
-      "runId": "20261204-084652",
-      "instances": 1,
-      "at": "2026-12-04T08:49:09.365Z"
+      "result": "NOT_RUN"
     },
     "AI-042": {
-      "result": "SKIP",
-      "runId": "20261204-084652",
-      "instances": 1,
-      "at": "2026-12-04T08:49:09.365Z"
+      "result": "NOT_RUN"
     },
     "AI-043": {
-      "result": "SKIP",
-      "runId": "20261204-084652",
-      "instances": 1,
-      "at": "2026-12-04T08:49:09.365Z"
+      "result": "NOT_RUN"
     },
     "AI-044": {
-      "result": "SKIP",
-      "runId": "20261204-084652",
-      "instances": 1,
-      "at": "2026-12-04T08:49:09.365Z"
+      "result": "NOT_RUN"
     },
     "AI-045": {
-      "result": "FAIL",
-      "runId": "20261204-094840",
-      "instances": 1,
-      "at": "2026-12-04T09:53:51.331Z"
+      "result": "NOT_RUN"
     },
     "AI-046": {
-      "result": "SKIP",
-      "runId": "20261204-094840",
-      "instances": 1,
-      "at": "2026-12-04T09:53:51.331Z"
+      "result": "NOT_RUN"
     },
     "AI-047": {
-      "result": "SKIP",
-      "runId": "20261204-094840",
-      "instances": 1,
-      "at": "2026-12-04T09:53:51.331Z"
+      "result": "NOT_RUN"
     },
     "AI-048": {
-      "result": "SKIP",
-      "runId": "20261204-084652",
-      "instances": 1,
-      "at": "2026-12-04T08:49:09.365Z"
+      "result": "NOT_RUN"
     },
     "AI-049": {
-      "result": "SKIP",
-      "runId": "20261204-084652",
-      "instances": 1,
-      "at": "2026-12-04T08:49:09.365Z"
+      "result": "NOT_RUN"
     },
     "AI-050": {
-      "result": "SKIP",
-      "runId": "20261204-084652",
-      "instances": 1,
-      "at": "2026-12-04T08:49:09.365Z"
+      "result": "NOT_RUN"
     },
     "AI-051": {
-      "result": "SKIP",
-      "runId": "20261204-084652",
-      "instances": 1,
-      "at": "2026-12-04T08:49:09.365Z"
+      "result": "NOT_RUN"
     },
     "AI-052": {
-      "result": "SKIP",
-      "runId": "20261204-084652",
-      "instances": 1,
-      "at": "2026-12-04T08:49:09.365Z"
+      "result": "NOT_RUN"
     },
     "AI-053": {
-      "result": "SKIP",
-      "runId": "20261204-084652",
-      "instances": 1,
-      "at": "2026-12-04T08:49:09.365Z"
+      "result": "NOT_RUN"
     },
     "AI-054": {
-      "result": "SKIP",
-      "runId": "20261204-084652",
-      "instances": 1,
-      "at": "2026-12-04T08:49:09.365Z"
+      "result": "NOT_RUN"
     },
     "AI-055": {
-      "result": "SKIP",
-      "runId": "20261204-084652",
-      "instances": 1,
-      "at": "2026-12-04T08:49:09.365Z"
+      "result": "NOT_RUN"
     },
     "AI-056": {
-      "result": "PASS",
-      "runId": "20261204-094840",
-      "instances": 1,
-      "at": "2026-12-04T09:53:51.331Z"
+      "result": "NOT_RUN"
     },
     "AI-057": {
-      "result": "SKIP",
-      "runId": "20261204-094840",
-      "instances": 1,
-      "at": "2026-12-04T09:53:51.331Z"
+      "result": "NOT_RUN"
     },
     "AI-058": {
-      "result": "SKIP",
-      "runId": "20261204-094840",
-      "instances": 1,
-      "at": "2026-12-04T09:53:51.331Z"
+      "result": "NOT_RUN"
     },
     "AI-059": {
-      "result": "SKIP",
-      "runId": "20261204-094840",
-      "instances": 1,
-      "at": "2026-12-04T09:53:51.331Z"
+      "result": "NOT_RUN"
     },
     "AI-060": {
-      "result": "SKIP",
-      "runId": "20261204-084652",
-      "instances": 1,
-      "at": "2026-12-04T08:49:09.365Z"
+      "result": "NOT_RUN"
     },
     "AI-061": {
-      "result": "SKIP",
-      "runId": "20261204-084652",
-      "instances": 1,
-      "at": "2026-12-04T08:49:09.365Z"
+      "result": "NOT_RUN"
     },
     "AI-062": {
-      "result": "SKIP",
-      "runId": "20261204-084652",
-      "instances": 1,
-      "at": "2026-12-04T08:49:09.365Z"
+      "result": "NOT_RUN"
     },
     "AI-063": {
-      "result": "SKIP",
-      "runId": "20261204-084652",
-      "instances": 1,
-      "at": "2026-12-04T08:49:09.365Z"
+      "result": "NOT_RUN"
     },
     "AI-064": {
-      "result": "SKIP",
-      "runId": "20261204-084652",
-      "instances": 1,
-      "at": "2026-12-04T08:49:09.365Z"
+      "result": "NOT_RUN"
     },
     "AI-065": {
       "result": "NOT_RUN"
@@ -391,369 +208,195 @@
       "result": "NOT_RUN"
     },
     "AI-068": {
-      "result": "SKIP",
-      "runId": "20261204-084652",
-      "instances": 1,
-      "at": "2026-12-04T08:49:09.365Z"
+      "result": "NOT_RUN"
     },
     "AI-069": {
-      "result": "SKIP",
-      "runId": "20261204-084652",
-      "instances": 1,
-      "at": "2026-12-04T08:49:09.365Z"
+      "result": "NOT_RUN"
     },
     "AI-070": {
-      "result": "SKIP",
-      "runId": "20261204-084652",
-      "instances": 1,
-      "at": "2026-12-04T08:49:09.365Z"
+      "result": "NOT_RUN"
     },
     "AI-071": {
-      "result": "SKIP",
-      "runId": "20261204-084652",
-      "instances": 1,
-      "at": "2026-12-04T08:49:09.365Z"
+      "result": "NOT_RUN"
     },
     "AI-072": {
       "result": "NOT_RUN"
     },
     "AI-073": {
-      "result": "SKIP",
-      "runId": "20261204-084652",
-      "instances": 1,
-      "at": "2026-12-04T08:49:09.365Z"
+      "result": "NOT_RUN"
     },
     "AI-074": {
-      "result": "SKIP",
-      "runId": "20261204-084652",
-      "instances": 1,
-      "at": "2026-12-04T08:49:09.365Z"
+      "result": "NOT_RUN"
     },
     "AI-075": {
-      "result": "SKIP",
-      "runId": "20261204-084652",
-      "instances": 1,
-      "at": "2026-12-04T08:49:09.365Z"
+      "result": "NOT_RUN"
     },
     "AI-076": {
       "result": "NOT_RUN"
     },
     "AI-077": {
-      "result": "SKIP",
-      "runId": "20261204-084652",
-      "instances": 1,
-      "at": "2026-12-04T08:49:09.365Z"
+      "result": "NOT_RUN"
     },
     "AI-078": {
-      "result": "SKIP",
-      "runId": "20261204-084652",
-      "instances": 1,
-      "at": "2026-12-04T08:49:09.365Z"
+      "result": "NOT_RUN"
     },
     "AI-079": {
-      "result": "SKIP",
-      "runId": "20261204-084652",
-      "instances": 1,
-      "at": "2026-12-04T08:49:09.365Z"
+      "result": "NOT_RUN"
     },
     "AI-080": {
-      "result": "SKIP",
-      "runId": "20261204-084652",
-      "instances": 1,
-      "at": "2026-12-04T08:49:09.365Z"
+      "result": "NOT_RUN"
     },
     "AI-081": {
-      "result": "SKIP",
-      "runId": "20261204-084652",
-      "instances": 1,
-      "at": "2026-12-04T08:49:09.365Z"
+      "result": "NOT_RUN"
     },
     "AI-082": {
-      "result": "SKIP",
-      "runId": "20261204-084652",
-      "instances": 1,
-      "at": "2026-12-04T08:49:09.365Z"
+      "result": "NOT_RUN"
     },
     "AI-083": {
-      "result": "SKIP",
-      "runId": "20261204-084652",
-      "instances": 1,
-      "at": "2026-12-04T08:49:09.365Z"
+      "result": "NOT_RUN"
     },
     "AI-084": {
       "result": "NOT_RUN"
     },
     "AI-085": {
-      "result": "SKIP",
-      "runId": "20261204-084652",
-      "instances": 1,
-      "at": "2026-12-04T08:49:09.365Z"
+      "result": "NOT_RUN"
     },
     "AI-086": {
-      "result": "SKIP",
-      "runId": "20261204-084652",
-      "instances": 1,
-      "at": "2026-12-04T08:49:09.365Z"
+      "result": "NOT_RUN"
+    },
+    "AI-087": {
+      "result": "NOT_RUN"
+    },
+    "AI-088": {
+      "result": "NOT_RUN"
+    },
+    "AI-089": {
+      "result": "NOT_RUN"
+    },
+    "AI-090": {
+      "result": "NOT_RUN"
+    },
+    "AI-091": {
+      "result": "NOT_RUN"
+    },
+    "AI-092": {
+      "result": "NOT_RUN"
+    },
+    "AI-093": {
+      "result": "NOT_RUN"
+    },
+    "AI-094": {
+      "result": "NOT_RUN"
+    },
+    "AI-095": {
+      "result": "NOT_RUN"
+    },
+    "AI-096": {
+      "result": "NOT_RUN"
+    },
+    "AI-097": {
+      "result": "NOT_RUN"
+    },
+    "AI-098": {
+      "result": "NOT_RUN"
+    },
+    "AI-099": {
+      "result": "NOT_RUN"
+    },
+    "AI-100": {
+      "result": "NOT_RUN"
+    },
+    "AI-101": {
+      "result": "NOT_RUN"
+    },
+    "AI-102": {
+      "result": "NOT_RUN"
     },
     "MARKET-001": {
-      "result": "PASS",
-      "runId": "20261207-015053",
-      "instances": 1,
-      "at": "2026-12-07T01:51:14.155Z"
+      "result": "NOT_RUN"
     },
     "MARKET-002": {
-      "result": "PASS",
-      "runId": "20261204-074213",
-      "instances": 1,
-      "at": "2026-12-04T07:43:04.793Z"
+      "result": "NOT_RUN"
     },
     "MARKET-003": {
-      "result": "PASS",
-      "runId": "20261204-074213",
-      "instances": 1,
-      "at": "2026-12-04T07:43:04.793Z"
+      "result": "NOT_RUN"
     },
     "MARKET-004": {
-      "result": "SKIP",
-      "runId": "20261204-074213",
-      "instances": 1,
-      "at": "2026-12-04T07:43:04.792Z"
-    },
-    "GOVERN-001": {
-      "result": "NOT_RUN"
-    },
-    "GOVERN-002": {
-      "result": "NOT_RUN"
-    },
-    "GOVERN-003": {
-      "result": "NOT_RUN"
-    },
-    "GOVERN-004": {
-      "result": "NOT_RUN"
-    },
-    "GOVERN-005": {
-      "result": "NOT_RUN"
-    },
-    "OUTCOME-001": {
-      "result": "NOT_RUN"
-    },
-    "OUTCOME-002": {
-      "result": "NOT_RUN"
-    },
-    "OUTCOME-003": {
-      "result": "NOT_RUN"
-    },
-    "OUTCOME-004": {
-      "result": "NOT_RUN"
-    },
-    "OUTCOME-005": {
-      "result": "NOT_RUN"
-    },
-    "OUTCOME-006": {
-      "result": "NOT_RUN"
-    },
-    "OUTCOME-007": {
-      "result": "NOT_RUN"
-    },
-    "OUTCOME-008": {
-      "result": "NOT_RUN"
-    },
-    "OUTCOME-009": {
-      "result": "NOT_RUN"
-    },
-    "OUTCOME-010": {
-      "result": "NOT_RUN"
-    },
-    "OUTCOME-011": {
-      "result": "NOT_RUN"
-    },
-    "OUTCOME-012": {
-      "result": "NOT_RUN"
-    },
-    "OUTCOME-013": {
-      "result": "NOT_RUN"
-    },
-    "OUTCOME-014": {
-      "result": "NOT_RUN"
-    },
-    "OUTCOME-015": {
-      "result": "NOT_RUN"
-    },
-    "ACTIVITY-001": {
-      "result": "NOT_RUN"
-    },
-    "ACTIVITY-002": {
-      "result": "NOT_RUN"
-    },
-    "ACTIVITY-003": {
-      "result": "NOT_RUN"
-    },
-    "ACTIVITY-004": {
-      "result": "NOT_RUN"
-    },
-    "ACTIVITY-005": {
-      "result": "NOT_RUN"
-    },
-    "ACTIVITY-006": {
-      "result": "NOT_RUN"
-    },
-    "ACTIVITY-007": {
-      "result": "NOT_RUN"
-    },
-    "ACTIVITY-008": {
-      "result": "NOT_RUN"
-    },
-    "ACTIVITY-009": {
-      "result": "NOT_RUN"
-    },
-    "ACTIVITY-010": {
-      "result": "NOT_RUN"
-    },
-    "ACTIVITY-011": {
-      "result": "NOT_RUN"
-    },
-    "ACTIVITY-012": {
-      "result": "NOT_RUN"
-    },
-    "ACTIVITY-013": {
-      "result": "NOT_RUN"
-    },
-    "ORG-001": {
-      "result": "NOT_RUN"
-    },
-    "ORG-002": {
-      "result": "NOT_RUN"
-    },
-    "ORG-003": {
-      "result": "NOT_RUN"
-    },
-    "ORG-004": {
-      "result": "NOT_RUN"
-    },
-    "ORG-005": {
-      "result": "NOT_RUN"
-    },
-    "ORG-006": {
-      "result": "NOT_RUN"
-    },
-    "ORG-007": {
-      "result": "NOT_RUN"
-    },
-    "ORG-008": {
-      "result": "NOT_RUN"
-    },
-    "ORG-009": {
-      "result": "NOT_RUN"
-    },
-    "ORG-010": {
-      "result": "NOT_RUN"
-    },
-    "ORG-011": {
-      "result": "NOT_RUN"
-    },
-    "ORG-012": {
-      "result": "NOT_RUN"
-    },
-    "ORG-013": {
-      "result": "NOT_RUN"
-    },
-    "ORG-014": {
-      "result": "NOT_RUN"
-    },
-    "ORG-015": {
-      "result": "NOT_RUN"
-    },
-    "ORG-016": {
-      "result": "NOT_RUN"
-    },
-    "TRACK-001": {
-      "result": "NOT_RUN"
-    },
-    "TRACK-002": {
-      "result": "NOT_RUN"
-    },
-    "TRACK-003": {
-      "result": "NOT_RUN"
-    },
-    "TRACK-004": {
-      "result": "NOT_RUN"
-    },
-    "TRACK-005": {
-      "result": "NOT_RUN"
-    },
-    "TRACK-006": {
-      "result": "NOT_RUN"
-    },
-    "TRACK-007": {
-      "result": "NOT_RUN"
-    },
-    "TRACK-008": {
-      "result": "NOT_RUN"
-    },
-    "TRACK-009": {
-      "result": "NOT_RUN"
-    },
-    "TRACK-010": {
-      "result": "NOT_RUN"
-    },
-    "TRACK-011": {
-      "result": "NOT_RUN"
-    },
-    "TRACK-012": {
-      "result": "NOT_RUN"
-    },
-    "TRACK-013": {
-      "result": "NOT_RUN"
-    },
-    "TRACK-014": {
-      "result": "NOT_RUN"
-    },
-    "TRACK-015": {
-      "result": "NOT_RUN"
-    },
-    "TRACK-016": {
-      "result": "NOT_RUN"
-    },
-    "TRACK-017": {
-      "result": "NOT_RUN"
-    },
-    "TRACK-018": {
-      "result": "NOT_RUN"
-    },
-    "TRACK-019": {
-      "result": "NOT_RUN"
-    },
-    "TRACK-020": {
-      "result": "NOT_RUN"
-    },
-    "TRACK-021": {
-      "result": "NOT_RUN"
-    },
-    "TRACK-022": {
-      "result": "NOT_RUN"
-    },
-    "TRACK-023": {
-      "result": "NOT_RUN"
-    },
-    "TRACK-024": {
-      "result": "NOT_RUN"
-    },
-    "TRACK-025": {
-      "result": "NOT_RUN"
-    },
-    "TRACK-026": {
-      "result": "NOT_RUN"
-    },
-    "TRACK-027": {
-      "result": "NOT_RUN"
-    },
-    "TRACK-028": {
-      "result": "NOT_RUN"
-    },
-    "TRACK-029": {
       "result": "NOT_RUN"
     },
     "MARKET-005": {
+      "result": "NOT_RUN"
+    },
+    "MARKET-006": {
+      "result": "NOT_RUN"
+    },
+    "MARKET-007": {
+      "result": "NOT_RUN"
+    },
+    "MARKET-008": {
+      "result": "NOT_RUN"
+    },
+    "MARKET-009": {
+      "result": "NOT_RUN"
+    },
+    "MARKET-010": {
+      "result": "NOT_RUN"
+    },
+    "MARKET-011": {
+      "result": "NOT_RUN"
+    },
+    "MARKET-012": {
+      "result": "NOT_RUN"
+    },
+    "PROMOTION-001": {
+      "result": "NOT_RUN"
+    },
+    "PROMOTION-002": {
+      "result": "NOT_RUN"
+    },
+    "PROMOTION-003": {
+      "result": "NOT_RUN"
+    },
+    "PROMOTION-004": {
+      "result": "NOT_RUN"
+    },
+    "PROMOTION-005": {
+      "result": "NOT_RUN"
+    },
+    "PROMOTION-006": {
+      "result": "NOT_RUN"
+    },
+    "PROMOTION-007": {
+      "result": "NOT_RUN"
+    },
+    "PROMOTION-008": {
+      "result": "NOT_RUN"
+    },
+    "PROMOTION-009": {
+      "result": "NOT_RUN"
+    },
+    "PROMOTION-010": {
+      "result": "NOT_RUN"
+    },
+    "PROMOTION-011": {
+      "result": "NOT_RUN"
+    },
+    "PROMOTION-012": {
+      "result": "NOT_RUN"
+    },
+    "PROMOTION-013": {
+      "result": "NOT_RUN"
+    },
+    "PROMOTION-014": {
+      "result": "NOT_RUN"
+    },
+    "PROMOTION-015": {
+      "result": "NOT_RUN"
+    },
+    "PROMOTION-016": {
+      "result": "NOT_RUN"
+    },
+    "PROMOTION-017": {
       "result": "NOT_RUN"
     }
   }

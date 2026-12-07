@@ -1,6 +1,5 @@
 import { test } from '../../src/fixtures/ui'
 import { test as apiTest } from '../../src/fixtures/api'
-import { blocked } from '../../src/fixtures/status'
 
 /**
  * AI 助手｜3.1.2 可信知识底座与置信度提示
@@ -11,49 +10,64 @@ import { blocked } from '../../src/fixtures/status'
  */
 
 test.describe('AI 助手｜3.1.2 可信知识底座与置信度提示 @181', () => {
-  apiTest('AI-009 多源知识库统一检索入口可用且多数据源均能命中 @P0 @api', async ({ api }) => {
-    // @req REQ-312-01
-    blocked.notImplemented("TRUSTED_KNOWLEDGE 能力可命中，但回答为自由文本，无引用四要素/时效标注/置信度权重字段", 'REQ-312-01')
+  apiTest('AI-026 公文关键词检索 @P0 @api', async ({ api }) => {
+    // @req REQ-312-05
+    // 目的：公文库支持关键词精确/模糊检索并返回命中清单
+    test.fixme(true, '待实现：本用例由用例清单派生，断言尚未实现')
   })
 
-  apiTest('AI-010 知识库回答列出引用来源四要素：名称/类型/更新时间/相关度 @P0 @api', async ({ api }) => {
+  test('AI-027 系统公告检索与要点总结 @P1 @ui', async ({ ui }) => {
+    // @req REQ-312-05
+    // 目的：系统公告支持检索并总结要点，可跳转原文
+    test.fixme(true, '待实现：本用例由用例清单派生，断言尚未实现')
+  })
+
+  test('AI-028 非知识问法不触发知识检索 @P1 @ui', async ({ ui }) => {
+    // @req REQ-312-05
+    // 目的：非知识检索问法不得触发知识库来源与置信度样式
+    test.fixme(true, '待实现：本用例由用例清单派生，断言尚未实现')
+  })
+
+  test('AI-029 来源四要素与跳转 @P0 @ui', async ({ ui }) => {
     // @req REQ-312-02
-    blocked.notImplemented("TRUSTED_KNOWLEDGE 能力可命中，但回答为自由文本，无引用四要素/时效标注/置信度权重字段", 'REQ-312-02')
+    // 目的：每条知识回答列出名称、类型、更新时间、相关度，来源可跳转
+    test.fixme(true, '待实现：本用例由用例清单派生，断言尚未实现')
   })
 
-  apiTest('AI-011 无来源支撑的结论不得标注引用 @P1 @api', async ({ api }) => {
+  apiTest('AI-030 无来源结论不标注引用 @P1 @api', async ({ api }) => {
     // @req REQ-312-02
-    blocked.notImplemented("TRUSTED_KNOWLEDGE 能力可命中，但回答为自由文本，无引用四要素/时效标注/置信度权重字段", 'REQ-312-02')
+    // 目的：无来源支撑的结论不得标注引用，不得伪造文档名
+    test.fixme(true, '待实现：本用例由用例清单派生，断言尚未实现')
   })
 
-  apiTest('AI-012 时效性感知：优先返回最新内容并标注更新于 X @P1 @api', async ({ api }) => {
+  test('AI-031 非最新资料时效提示 @P1 @ui', async ({ ui }) => {
     // @req REQ-312-03
-    blocked.notImplemented("TRUSTED_KNOWLEDGE 能力可命中，但回答为自由文本，无引用四要素/时效标注/置信度权重字段", 'REQ-312-03')
+    // 目的：非最新资料需标注更新时间，并提示时效
+    test.fixme(true, '待实现：本用例由用例清单派生，断言尚未实现')
   })
 
-  test('AI-013 每条回答提供有帮助/无帮助反馈入口 @P0 @ui', async ({ ui }) => {
+  apiTest('AI-032 同等相关度新资料优先 @P1 @api', async ({ api }) => {
+    // @req REQ-312-03
+    // 目的：同等相关度下较新资料排在前面
+    test.fixme(true, '待实现：本用例由用例清单派生，断言尚未实现')
+  })
+
+  test('AI-033 置信度徽章等级与分数 @P1 @ui', async ({ ui }) => {
+    // @req REQ-312-02
+    // 目的：事实型问答展示置信度等级与分数
+    test.fixme(true, '待实现：本用例由用例清单派生，断言尚未实现')
+  })
+
+  test('AI-034 回答反馈与落库 @P0 @ui', async ({ ui }) => {
     // @req REQ-312-04
-    blocked.notImplemented("TRUSTED_KNOWLEDGE 能力可命中，但回答为自由文本，无引用四要素/时效标注/置信度权重字段", 'REQ-312-04')
+    // 目的：有帮助/无帮助反馈可点击、状态互斥并落库
+    test.fixme(true, '待实现：本用例由用例清单派生，断言尚未实现')
   })
 
-  apiTest('AI-014 反馈结果落库并可回查 @P1 @api', async ({ api }) => {
-    // @req REQ-312-04
-    blocked.notImplemented("TRUSTED_KNOWLEDGE 能力可命中，但回答为自由文本，无引用四要素/时效标注/置信度权重字段", 'REQ-312-04')
-  })
-
-  apiTest('AI-015 公文库按关键词精确/模糊检索返回命中公文清单 @P0 @api', async ({ api }) => {
-    // @req REQ-312-05
-    blocked.notImplemented("TRUSTED_KNOWLEDGE 能力可命中，但回答为自由文本，无引用四要素/时效标注/置信度权重字段", 'REQ-312-05')
-  })
-
-  apiTest('AI-016 公告检索做要点总结且每条附原文入口 @P1 @api', async ({ api }) => {
-    // @req REQ-312-05
-    blocked.notImplemented("TRUSTED_KNOWLEDGE 能力可命中，但回答为自由文本，无引用四要素/时效标注/置信度权重字段", 'REQ-312-05')
-  })
-
-  apiTest('AI-017 置信度徽章按 0.5/0.3/0.2 权重计算且主观内容不计高置信分 @P1 @api', async ({ api }) => {
-    // @req REQ-312-02 REQ-312-01
-    blocked.notImplemented("TRUSTED_KNOWLEDGE 能力可命中，但回答为自由文本，无引用四要素/时效标注/置信度权重字段", 'REQ-312-02')
+  apiTest('AI-035 知识库权限隔离 @P0 @api', async ({ api }) => {
+    // @req REQ-312-01
+    // 目的：无知识库权限账号不得返回越权原文
+    test.fixme(true, '待实现：本用例由用例清单派生，断言尚未实现')
   })
 
 })

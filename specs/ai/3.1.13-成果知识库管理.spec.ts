@@ -1,6 +1,5 @@
 import { test } from '../../src/fixtures/ui'
 import { test as apiTest } from '../../src/fixtures/api'
-import { blocked } from '../../src/fixtures/status'
 
 /**
  * AI 助手｜3.1.13 成果知识库管理
@@ -11,39 +10,40 @@ import { blocked } from '../../src/fixtures/status'
  */
 
 test.describe('AI 助手｜3.1.13 成果知识库管理 @181', () => {
-  apiTest('AI-074 上传素材后解析生成草稿成果并回显可跳转的成果名 @P0 @api', async ({ api }) => {
+  apiTest('AI-090 文本素材生成草稿 @P0 @api', async ({ api }) => {
     // @req REQ-3113-01
-    blocked.notImplemented("知识库实为 109 条已上架成果资料，非需求所述公文/政策/公告多源库，口径缺口待产品确认", 'REQ-3113-01')
+    // 目的：文本素材可解析并生成草稿成果
+    test.fixme(true, '待实现：本用例由用例清单派生，断言尚未实现')
   })
 
-  apiTest('AI-075 知识录入支持文本/图片/文档/视频四类素材 @P1 @api', async ({ api }) => {
+  apiTest('AI-091 图片/文档/视频生成草稿 @P0 @api', async ({ api }) => {
     // @req REQ-3113-01
-    blocked.notImplemented("知识库实为 109 条已上架成果资料，非需求所述公文/政策/公告多源库，口径缺口待产品确认", 'REQ-3113-01')
+    // 目的：图片、文档、视频三类素材均可解析并生成草稿
+    test.fixme(true, '待实现：本用例由用例清单派生，断言尚未实现')
   })
 
-  test('AI-076 录入内容可在线预览 @P1 @ui', async ({ ui }) => {
+  apiTest('AI-092 非成果提供方拦截 @P0 @api', async ({ api }) => {
+    // @req REQ-3113-01
+    // 目的：非成果提供方调用解析能力时提示不支持，不创建草稿
+    test.fixme(true, '待实现：本用例由用例清单派生，断言尚未实现')
+  })
+
+  test('AI-093 草稿内容在线预览 @P1 @ui', async ({ ui }) => {
     // @req REQ-3113-02
-    blocked.notImplemented("知识库实为 109 条已上架成果资料，非需求所述公文/政策/公告多源库，口径缺口待产品确认", 'REQ-3113-02')
+    // 目的：草稿中的文本、图片、文档、视频可在线预览
+    test.fixme(true, '待实现：本用例由用例清单派生，断言尚未实现')
   })
 
-  apiTest('AI-077 知识草稿可保存/查询/编辑/删除且受数据权限约束 @P1 @api', async ({ api }) => {
+  test('AI-094 草稿权限与编辑删除 @P1 @ui', async ({ ui }) => {
     // @req REQ-3113-03
-    blocked.notImplemented("知识库实为 109 条已上架成果资料，非需求所述公文/政策/公告多源库，口径缺口待产品确认", 'REQ-3113-03')
+    // 目的：草稿列表按数据权限展示，支持编辑、删除
+    test.fixme(true, '待实现：本用例由用例清单派生，断言尚未实现')
   })
 
-  apiTest('AI-078 知识条目支持单条与批量提交审核 @P1 @api', async ({ api }) => {
-    // @req REQ-3113-04
-    blocked.notImplemented("知识库实为 109 条已上架成果资料，非需求所述公文/政策/公告多源库，口径缺口待产品确认", 'REQ-3113-04')
-  })
-
-  apiTest('AI-079 按关键词与技术领域/成果类型/入库时间分类查询 @P1 @api', async ({ api }) => {
-    // @req REQ-3113-05
-    blocked.notImplemented("知识库实为 109 条已上架成果资料，非需求所述公文/政策/公告多源库，口径缺口待产品确认", 'REQ-3113-05')
-  })
-
-  apiTest('AI-080 知识条目收藏/取消收藏与个人收藏列表 @P1 @api', async ({ api }) => {
-    // @req REQ-3113-06
-    blocked.notImplemented("知识库实为 109 条已上架成果资料，非需求所述公文/政策/公告多源库，口径缺口待产品确认", 'REQ-3113-06')
+  apiTest('AI-095 提交审核、分类查询与收藏 @P1 @api', async ({ api }) => {
+    // @req REQ-3113-04 REQ-3113-05 REQ-3113-06
+    // 目的：草稿可单条/批量提交审核，可按分类查询并收藏
+    test.fixme(true, '待实现：本用例由用例清单派生，断言尚未实现')
   })
 
 })

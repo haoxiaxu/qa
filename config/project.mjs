@@ -61,11 +61,7 @@ export const ROUTES = {
     grep: 'AI-'
   },
   MARKET: { aliases: ['成果集市', '我要应用', '意向确认', '成果详情'], grep: 'MARKET-' },
-  GOVERN: { aliases: ['数据治理', '溯源', '大屏'], grep: 'GOVERN-' },
-  OUTCOME: { aliases: ['我的成果', '成果管理', '分公司自主成果', '合规审查'], grep: 'OUTCOME-' },
-  ACTIVITY: { aliases: ['活动管理', '活动补推', '批量导入', '5G消息'], grep: 'ACTIVITY-' },
-  ORG: { aliases: ['组织管理', '系统管理', 'IHR', '同步'], grep: 'ORG-' },
-  TRACK: { aliases: ['埋点', '运营埋点', '事件字典'], grep: 'TRACK-' }
+  PROMOTION: { aliases: ['成果推广', '活动详情', '我要申报', '推广统计'], grep: 'PROMOTION-' }
 }
 
 export function versionProfile(version) {
