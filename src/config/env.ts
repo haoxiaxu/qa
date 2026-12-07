@@ -112,6 +112,12 @@ export function warnOnce(key: string, message: string): void {
  * 函数式读取保证「谁用谁取」，且错误抛出点就在使用处，栈信息更短。
  */
 export function baseURL(): string {
+  // 静态检查专用：CI 只做 `playwright test --list` 与类型检查，不发起任何请求。
+  // 给一个占位地址，避免「有没有 .env」决定静态门禁能否通过；运行时不会设置该变量，
+  // 缺 BASE_URL 仍然在启动时立即报错。
+  if (flagEnv('PW_STATIC')) {
+    return 'http://127.0.0.1:8861'
+  }
   const url = requiredEnv('BASE_URL', '被测系统地址；UI/API 全部请求都打到这里')
   if (!/^https?:\/\//i.test(url)) {
     throw new EnvError(`[环境配置非法] BASE_URL=${url} 必须以 http:// 或 https:// 开头`)

@@ -165,6 +165,18 @@ function main() {
 
   // ---- 回填 ----
   const resultsPath = resolveResultsPath(args)
+
+  // 新增用例补登 NOT_RUN：结果文件里没有编号时，用例表会显示「结果缺失」，
+  // 与「本轮未跑」不是一回事，容易被读成回填失败。只补缺失，不改已有结论。
+  let seeded = 0
+  for (const c of cases) {
+    if (!doc.cases[c.id]) {
+      doc.cases[c.id] = { result: 'NOT_RUN' }
+      seeded += 1
+    }
+  }
+  if (seeded) console.log(`新增编号补登 NOT_RUN：${seeded} 条`)
+
   if (!resultsPath || !fs.existsSync(resultsPath)) {
     console.error(`找不到批次结果文件：${resultsPath || '(未指定且 reports/runs 为空)'}`)
     return 1
@@ -195,7 +207,7 @@ function main() {
   console.log(`批次 ${runId}（版本 ${version}）：命中清单 ${collected.size - outside.length} 条，清单外 ${outside.length} 条`)
   if (outside.length) console.log(`  清单外编号（多半是遗留数据，请核对）：${outside.slice(0, 10).join('、')}`)
 
-  if (!changes.length) {
+  if (!changes.length && !seeded) {
     console.log('✓ 结果文件已是最新，无需回填')
     return 0
   }

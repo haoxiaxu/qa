@@ -41,5 +41,8 @@ jobs:
 
       # 只收集不执行：能拦住 import 路径错误、fixture 签名漂移、spec 语法问题这类
       # 「本地跑一条才暴露」的低级故障，且不需要浏览器与被测环境。
-      - name: 用例可收集性
+      # PW_STATIC=1 只影响 BASE_URL 的取值（占位地址），不会让真实运行绕过必填校验。
+      - name: 用例可收集性（静态）
+        env:
+          PW_STATIC: '1'
         run: npx playwright test --list

@@ -51,6 +51,9 @@ test('状态主链路全部合法', () => {
     ['PREFLIGHT', 'RUNNING'],
     ['PREFLIGHT', 'AWAITING_APPROVAL'],
     ['RUNNING', 'EVIDENCE'],
+    ['EVIDENCE', 'SYNCED'],
+    ['SYNCED', 'GATE'],
+    ['SYNCED', 'ARCHIVED'],
     ['EVIDENCE', 'GATE'],
     ['GATE', 'AWAITING_APPROVAL'],
     ['AWAITING_APPROVAL', 'RESUMED'],
@@ -64,6 +67,9 @@ test('非法迁移被拒绝', () => {
   const bad = [
     ['PLANNED', 'RUNNING'],
     ['RUNNING', 'GATE'],
+    ['EVIDENCE', 'ARCHIVED'],
+    ['SYNCED', 'RUNNING'],
+    ['ARCHIVED', 'SYNCED'],
     ['ARCHIVED', 'RESUMED'],
     ['REJECTED', 'RUNNING'],
     ['GATE', 'RUNNING']

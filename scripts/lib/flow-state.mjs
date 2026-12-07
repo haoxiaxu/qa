@@ -8,10 +8,18 @@
  *   3. 纯函数不碰子进程，便于 `flow-unit.mjs` 直接单测。
  *
  * 状态主链路：
- *   PLANNED → PREFLIGHT → RUNNING → EVIDENCE → GATE
- *           → AWAITING_APPROVAL → RESUMED → ARCHIVED
- * 分支：PREFLIGHT 后可因写操作先停在 AWAITING_APPROVAL（pendingGate=write）；
- *       GATE 后停在 AWAITING_APPROVAL（pendingGate=release）；任一步失败可进 BLOCKED。
+ *   PLANNED → PREFLIGHT → RUNNING → EVIDENCE → SYNCED
+ *           → GATE → AWAITING_APPROVAL → RESUMED → ARCHIVED
+ * 分支：EVIDENCE 后先回写结果（SYNCED），日常批次直接 ARCHIVED；
+ *       发布批次继续 GATE，停 AWAITING_APPROVAL（pendingGate=release）；
+ *       PREFLIGHT 后可因写操作先停在 AWAITING_APPROVAL（pendingGate=write）；
+ *       任一步失败可进 BLOCKED。
+ *
+ * 为什么 SYNCED 必须单独存在：
+ *   「跑完」和「结果落盘」是两件事。改造前只有 ARCHIVED 会写 results.json，
+ *   而 ARCHIVED 又要求 release 审批，于是普通点测跑完、结果仍是旧的。
+ *   把回写提成显式状态后，日常批次不审批也能留下真实结果，发布批次则在
+ *   同一份结果上做门禁与审批，两者不会各写一份。
  */
 import crypto from 'node:crypto'
 import fs from 'node:fs'
@@ -25,6 +33,7 @@ export const STATES = {
   PREFLIGHT: 'PREFLIGHT',
   RUNNING: 'RUNNING',
   EVIDENCE: 'EVIDENCE',
+  SYNCED: 'SYNCED',
   GATE: 'GATE',
   AWAITING_APPROVAL: 'AWAITING_APPROVAL',
   RESUMED: 'RESUMED',
@@ -37,7 +46,10 @@ const TRANSITIONS = {
   PLANNED: ['PREFLIGHT', 'BLOCKED'],
   PREFLIGHT: ['RUNNING', 'AWAITING_APPROVAL', 'BLOCKED'],
   RUNNING: ['EVIDENCE', 'BLOCKED'],
-  EVIDENCE: ['GATE', 'BLOCKED'],
+  // EVIDENCE→GATE 保留：历史批次停在 EVIDENCE 时，resume 仍走旧链路
+  EVIDENCE: ['SYNCED', 'GATE', 'BLOCKED'],
+  // SYNCED→ARCHIVED：日常批次；SYNCED→GATE：发布批次
+  SYNCED: ['GATE', 'ARCHIVED', 'BLOCKED'],
   GATE: ['AWAITING_APPROVAL', 'BLOCKED'],
   AWAITING_APPROVAL: ['RESUMED', 'REJECTED'],
   RESUMED: ['RUNNING', 'ARCHIVED', 'BLOCKED'],

@@ -1,17 +1,22 @@
 /**
  * qa:run —— 端到端测试链路的唯一入口。
  *
- * 一句话（或等价参数）→ plan.json → PREFLIGHT → RUNNING → EVIDENCE → GATE
- * → AWAITING_APPROVAL → RESUMED → ARCHIVED
+ * 一句话（或等价参数）→ plan.json → PREFLIGHT → RUNNING → EVIDENCE → SYNCED
+ * →（发布批次）GATE → AWAITING_APPROVAL → RESUMED → ARCHIVED
+ * →（日常批次）直接 ARCHIVED
  *
- * 它不是替代 run-batch，而是把 run-batch / release-gate / sync-registry 串起来，
- * 并在「写操作执行前」「发布结论归档前」两个位置停下来等人。
+ * 它不是替代 run-batch，而是把 run-batch / release-gate / sync-registry / 用例表回填
+ * 串起来。两个停人位置只在真正需要时出现：
+ *   - 写操作执行前（write 审批，任何批次都一样）；
+ *   - 发布结论归档前（release 审批，仅 --release / qa:release）。
+ * 普通点测跑到 SYNCED 就回写结果并归档，不再等发布审批。
  *
  * 用法：
  *   node scripts/qa-run.mjs plan  "测一下 1.8.1 成果集市的 MKT-01，只读"        # 只出 plan.json，不执行
  *   node scripts/qa-run.mjs start --text "跑全量回归 1.8.1"
  *   node scripts/qa-run.mjs start --version 1.8.1 --grep "@181" --mode read --workers 1
  *   node scripts/qa-run.mjs start --version 1.8.1 --grep "@181" --mode write        # 停在写审批
+ *   node scripts/qa-run.mjs start --release --version 1.8.1 --grep "@181"           # 发布验证，停 release 审批
  *   node scripts/qa-run.mjs approve <RUN_ID> --gate write --role QA-值班 --note "只跑 MKT-03/04"
  *   node scripts/qa-run.mjs approve <RUN_ID> --gate release --role QA-值班 --note "接受 1 条已知缺陷"
  *   node scripts/qa-run.mjs reject  <RUN_ID> --gate write --role QA-值班 --note "样本未就绪"
@@ -52,6 +57,7 @@ import {
 import { versionProfile } from '../config/project.mjs'
 import { TEST_DECL, idOf } from './lib/case-id.mjs'
 import { parseIntent } from './lib/intent-plan.mjs'
+import { persistResults } from './lib/persist-results.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 dotenv.config({ path: path.join(ROOT, '.env') })
@@ -99,7 +105,16 @@ function parseArgs(argv) {
   ])
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]
-    if (a === '--plan-only' || a === '--no-registry' || a === '--force-rerun' || a === '--help' || a === '-h') {
+    if (
+      a === '--plan-only' ||
+      a === '--no-registry' ||
+      a === '--no-table' ||
+      a === '--release' ||
+      a === '--strict' ||
+      a === '--force-rerun' ||
+      a === '--help' ||
+      a === '-h'
+    ) {
       out.booleans.add(a)
     } else if (a.startsWith('--') && a.includes('=')) {
       const [key, ...rest] = a.split('=')
@@ -263,6 +278,10 @@ function buildPlan(opts, intentFromPositional = '') {
   const grepInvert = mode === 'read' ? '@write' : ''
   const writeCases = mode === 'write' ? discoverWriteCases(grep) : []
 
+  // 流程档位：日常（quick）只回写与归档；发布（release）再加门禁与审批。
+  // 只影响「跑完之后走多远」，不改变执行内容，因此不进 planHash。
+  const flow = opts.booleans.has('--release') || opts.booleans.has('--strict') ? 'release' : 'quick'
+
   const playwrightArgs = ['--workers', String(workers)]
   if (project) playwrightArgs.push('--project', project)
   // 写模式必须只执行审批清单里的 @write 用例：
@@ -291,6 +310,7 @@ function buildPlan(opts, intentFromPositional = '') {
     envSource: target.source,
     envFallback: target.fallback,
     baseUrl: target.baseUrl,
+    flow,
     mode,
     scope,
     grep,
@@ -318,6 +338,7 @@ function printPlan(plan, dir) {
   console.log(`  批次：${plan.runId}`)
   console.log(`  版本：${plan.version}｜环境：${plan.env}（${plan.envSource}${plan.envFallback ? '，回退 BASE_URL' : ''}）`)
   console.log(`  地址：${plan.baseUrl}`)
+  console.log(`  流程：${plan.flow === 'release' ? '发布验证（门禁 + release 审批）' : '日常（回写后直接归档，不等审批）'}`)
   console.log(`  模式：${plan.mode}｜范围：${plan.scope}${plan.mode === 'write' ? `｜写用例 ${plan.writeCases.length} 条：${plan.writeCases.join('、') || '(未发现)'}` : '（排除 @write）'}`)
   console.log(`  范围：${plan.grep || '(全量)'}${plan.grepInvert ? `，排除 ${plan.grepInvert}` : ''}｜workers=${plan.workers}｜profile=${plan.profile}`)
   if (plan.intent) console.log(`  原话：${plan.intent}`)
@@ -537,7 +558,28 @@ function evidenceStage(dir, run, plan, opts) {
     fail('EVIDENCE 未通过：证据缺失或统计口径不一致，不能进入门禁。')
   }
   updateFlow(dir, run, null, {}, 'evidence:pass')
-  return gateStage(dir, run, plan, opts)
+
+  // 结果先落盘，再决定是否继续：日常批次到此结束，发布批次在同一份结果上做门禁。
+  // 这样「跑完」与「结果可读」不再隔着一次发布审批。
+  const sync = persistResults({
+    runId: run.runId,
+    version: plan.version,
+    backfill: !opts.booleans.has('--no-table')
+  })
+  run.resultsSync = sync
+  if (sync.results !== 'ok') {
+    // 留在 EVIDENCE 而不是 BLOCKED：BLOCKED 是终态，会把「sync 脚本路径/权限」这类
+    // 可修问题变成必须整批重跑。停在原地，修好后 resume 会重试回写。
+    updateFlow(dir, run, null, { resultsSync: sync, blockedReason: sync.detail }, 'results:failed')
+    fail(`EVIDENCE 已通过，但结果回写失败：${sync.detail}。修好后 npm run qa:resume -- ${run.runId}`)
+  }
+  updateFlow(dir, run, STATES.SYNCED, { resultsSync: sync }, `results:synced${sync.changed ? '(changed)' : ''}`)
+  console.log(`\n[results] ${sync.detail}；用例表：${sync.table}（${sync.tableDetail || '-'}）`)
+  if (sync.xlsx) console.log(`  用例表：${sync.xlsx}`)
+
+  if ((plan.flow || 'release') === 'release') return gateStage(dir, run, plan, opts)
+  console.log('[flow] 日常批次：结果已回写，直接归档；发布验证请用 npm run qa:release。')
+  return archive(dir, run, plan, opts)
 }
 
 function gateStage(dir, run, plan, opts) {
@@ -686,6 +728,10 @@ function resume(opts) {
     return runStage(dir, run, plan, opts)
   }
   if (run.state === STATES.EVIDENCE) return evidenceStage(dir, run, plan, opts)
+  if (run.state === STATES.SYNCED) {
+    if ((plan.flow || 'release') === 'release') return gateStage(dir, run, plan, opts)
+    return archive(dir, run, plan, opts)
+  }
   if (run.state === STATES.GATE) return gateStage(dir, run, plan, opts)
   if (run.state === STATES.RESUMED) {
     if (run.approvals?.write && !run.stages?.run) return runStage(dir, run, plan, opts)
@@ -710,6 +756,7 @@ function writeReview(dir, run, plan, opts) {
   const preflight = readJson(path.join(dir, 'preflight.json')) || {}
   const evidence = readJson(path.join(dir, 'evidence.json')) || {}
   const release = run.approvals?.release || null
+  const flow = plan.flow || 'release'
   const scope = plan.scope || gate.scope || 'full'
   const decision = release
     ? gate.blocked
@@ -717,17 +764,21 @@ function writeReview(dir, run, plan, opts) {
       : scope === 'targeted'
         ? 'TARGETED_PASS_ACKNOWLEDGED'
         : 'PASS_APPROVED'
-    : 'UNAPPROVED'
+    : flow === 'quick' && run.resultsSync?.results === 'ok'
+      ? 'RESULT_RECORDED'
+      : 'UNAPPROVED'
   const review = {
     flowVersion: FLOW_VERSION,
     runId: run.runId,
     state: run.state,
     decision,
+    archiveBasis: flow,
     plan,
     preflight,
     evidence,
     gate,
     approvals: run.approvals || {},
+    resultsSync: run.resultsSync || null,
     stats: manifest.stats || {},
     artifacts: {
       html: path.join('html', 'index.html').split(path.sep).join('/'),
@@ -760,10 +811,13 @@ table{border-collapse:collapse;width:100%}td,th{border:1px solid #e5e7eb;padding
 th{background:#f6f8fa}.bad{color:#b42318;font-weight:600}.ok{color:#067647;font-weight:600}.muted{color:#6b7280}
 </style></head><body>
 <h1>批次 ${esc(run.runId)} · 审核摘要</h1>
-<div class="muted">状态 ${esc(run.state)}｜版本 ${esc(plan.version)}｜环境 ${esc(plan.env)}（${esc(plan.envSource)}）｜模式 ${esc(plan.mode)}｜范围 ${esc(scope)}</div>
+<div class="muted">状态 ${esc(run.state)}｜版本 ${esc(plan.version)}｜环境 ${esc(plan.env)}（${esc(plan.envSource)}）｜流程 ${esc(flow)}｜模式 ${esc(plan.mode)}｜范围 ${esc(scope)}</div>
 <p>结论：<span class="${gate.blocked ? 'bad' : 'ok'}">${gate.blocked ? '门禁 BLOCK' : '门禁 PASS'}</span>
-　审批：<span class="${release ? 'ok' : 'bad'}">${release ? `已审批（${esc(release.by)}，${esc(release.at)}）` : '未审批'}</span>
+　审批：<span class="${release ? 'ok' : flow === 'quick' ? 'ok' : 'bad'}">${release ? `已审批（${esc(release.by)}，${esc(release.at)}）` : flow === 'quick' ? '不适用（日常批次）' : '未审批'}</span>
 　决策：<b>${esc(decision)}</b></p>
+<h2>结果回写</h2>
+<table><tr><th>结果文件</th><td>${run.resultsSync?.results === 'ok' ? '已写入' : '未写入'}</td><th>用例表</th><td>${esc(run.resultsSync?.table || '未回填')}</td></tr>
+<tr><th>说明</th><td colspan="3">${esc(run.resultsSync?.detail || '无')}${run.resultsSync?.tableDetail ? `；${esc(run.resultsSync.tableDetail)}` : ''}</td></tr></table>
 <h2>计划</h2>
 <table><tr><th>版本</th><td>${esc(plan.version)}</td><th>环境</th><td>${esc(plan.env)}（${esc(plan.envSource)}${plan.envFallback ? '，回退 BASE_URL' : ''}）</td></tr>
 <tr><th>范围</th><td>${esc(plan.grep || '全量')}${plan.grepInvert ? `，排除 ${esc(plan.grepInvert)}` : ''}</td><th>scope / workers</th><td>${esc(scope)} / ${esc(plan.workers)}</td></tr></table>
@@ -786,25 +840,44 @@ th{background:#f6f8fa}.bad{color:#b42318;font-weight:600}.ok{color:#067647;font-
 }
 
 function archive(dir, run, plan, opts) {
-  if (!run.approvals?.release) fail('ARCHIVED 前必须有 release 审批记录。')
-  console.log('\n[archive] 生成审核摘要并归档...')
-  let registrySync = 'skipped'
-  if (!opts.booleans.has('--no-registry') && fs.existsSync(path.join(dir, 'results.json'))) {
-    const sync = spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'sync-registry.mjs'), '--run', run.runId], {
-      cwd: ROOT,
-      stdio: 'inherit',
-      windowsHide: true
-    })
-    registrySync = sync.status === 0 ? 'ok' : `failed(${sync.status})`
-    if (sync.status !== 0) console.warn('[archive] 登记表回填失败；归档继续，review.json 会记录该状态。')
+  const flow = plan.flow || 'release'
+  if (flow === 'release' && !run.approvals?.release) fail('发布批次 ARCHIVED 前必须有 release 审批记录。')
+  if (flow === 'quick' && run.resultsSync?.results !== 'ok') {
+    fail('日常批次归档前必须有成功的结果回写记录：先 npm run qa:resume -- <批次号>，或检查 resultsSync。')
   }
-  updateFlow(dir, run, STATES.ARCHIVED, { archivedAt: new Date().toISOString(), registrySync }, 'archive')
+
+  console.log('\n[archive] 生成审核摘要并归档...')
+  let registrySync = run.resultsSync?.results === 'ok' ? 'ok' : 'skipped'
+  let resultsSync = run.resultsSync || null
+
+  // 兼容历史批次：停在 RESUMED 且从未回写过结果时，这里补一次；
+  // 新链路在 EVIDENCE 之后已经写过，不会重复改动文件。
+  if (registrySync !== 'ok' && !opts.booleans.has('--no-registry') && fs.existsSync(path.join(dir, 'results.json'))) {
+    const sync = persistResults({
+      runId: run.runId,
+      version: plan.version,
+      backfill: !opts.booleans.has('--no-table')
+    })
+    resultsSync = sync
+    registrySync = sync.results === 'ok' ? 'ok' : 'failed'
+    if (registrySync !== 'ok') console.warn('[archive] 结果回写失败；归档继续，review.json 会记录该状态。')
+  }
+
+  updateFlow(
+    dir,
+    run,
+    STATES.ARCHIVED,
+    { archivedAt: new Date().toISOString(), registrySync, resultsSync, archiveBasis: flow },
+    'archive'
+  )
   const review = writeReview(dir, run, plan, opts)
   review.registrySync = registrySync
+  review.resultsSync = resultsSync
   writeJson(path.join(dir, 'review.json'), review)
   console.log(`[flow] 已归档：${path.relative(ROOT, path.join(dir, 'review.html'))}`)
   console.log(`  摘要：${path.relative(ROOT, path.join(dir, 'review.json'))}`)
-  if (registrySync !== 'ok' && registrySync !== 'skipped') console.log('  ! 登记表未回填成功，需人工处理')
+  console.log(`  依据：${flow === 'release' ? 'release 审批' : '日常批次（结果已回写）'}`)
+  if (registrySync === 'failed') console.log('  ! 结果回写未成功，需人工处理')
   return 0
 }
 
@@ -816,6 +889,11 @@ function status(opts) {
   console.log(`\n批次 ${runId}`)
   console.log(`  状态：${run.state}${run.pendingGate ? `（等待 ${run.pendingGate} 审批）` : ''}`)
   console.log(`  计划：${plan.version || '-'} / 环境 ${plan.env || '-'} / ${plan.mode || '-'} / ${plan.scope || 'full'} / ${plan.grep || '全量'}`)
+  console.log(`  流程：${plan.flow === 'release' ? '发布验证（门禁 + release 审批）' : plan.flow === 'quick' ? '日常（回写后归档）' : '未标记（按旧发布链路处理）'}`)
+  if (run.resultsSync) {
+    console.log(`  结果回写：${run.resultsSync.results} / 用例表 ${run.resultsSync.table}（${run.resultsSync.at}）`)
+    if (run.resultsSync.tableDetail) console.log(`  用例表说明：${run.resultsSync.tableDetail}`)
+  }
   for (const w of plan.warnings || []) console.log(`  提醒：${w}`)
   if (gate.stats) console.log(`  门禁：${gate.blocked ? 'BLOCK' : 'PASS'}（${gate.blocks?.length || 0} 条阻断）`)
   for (const [gateName, record] of Object.entries(run.approvals || {})) {
@@ -848,10 +926,11 @@ function main() {
   if (opts.booleans.has('--help') || opts.booleans.has('-h') || !argv.length) {
     console.log('用法：qa-run <start|plan|approve|reject|resume|status|list> [options]')
     console.log('  plan    "一句话" [--version <v>] [--grep <re>] [--mode read|write] [--scope full|targeted]  # 只生成 plan.json，不执行')
-    console.log('  start   [--text "一句话" | --version <v>] [--env 180|181|default] [--grep <re>] [--mode read|write] [--scope full|targeted] [--workers N] [--profile local|ci|debug] [--plan-only]')
+    console.log('  start   [--text "一句话" | --version <v>] [--env 180|181|default] [--grep <re>] [--mode read|write] [--scope full|targeted] [--workers N] [--profile local|ci|debug] [--release] [--no-table] [--plan-only]')
+    console.log('          --release：跑完继续门禁与 release 审批（发布验证）；缺省为日常批次，回写结果后直接归档')
     console.log('  approve <RUN_ID> --gate write|release [--role QA-值班] [--note <text>]')
     console.log('  reject  <RUN_ID> --gate write|release [--role QA-值班] [--note <text>]')
-    console.log('  resume  <RUN_ID> [--force-rerun] [--no-registry]')
+    console.log('  resume  <RUN_ID> [--force-rerun] [--no-registry] [--no-table]')
     console.log('  status  <RUN_ID>')
     console.log('  list')
     return 0

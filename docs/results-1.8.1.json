@@ -1,6 +1,6 @@
 {
   "version": "1.8.1",
-  "updatedAt": "2026-12-04T09:53:51.339Z",
+  "updatedAt": "2026-12-07T01:51:14.157Z",
   "$comment": "批次执行结果。唯一写入者是 scripts/sync-registry.mjs，不要手改 result。",
   "cases": {
     "AI-001": {
@@ -497,9 +497,9 @@
     },
     "MARKET-001": {
       "result": "PASS",
-      "runId": "20261204-074213",
+      "runId": "20261207-015053",
       "instances": 1,
-      "at": "2026-12-04T07:43:04.793Z"
+      "at": "2026-12-07T01:51:14.155Z"
     },
     "MARKET-002": {
       "result": "PASS",
@@ -751,6 +751,9 @@
       "result": "NOT_RUN"
     },
     "TRACK-029": {
+      "result": "NOT_RUN"
+    },
+    "MARKET-005": {
       "result": "NOT_RUN"
     }
   }
