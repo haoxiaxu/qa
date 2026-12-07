@@ -1,15 +1,14 @@
 /**
  * 用例清单的展开与校验 —— 把 config/case-catalog.mjs 变成带编号的用例列表。
  *
- * 编号规则：`<模块前缀>-<三位序号>`，序号按清单里**出现顺序**从 001 开始分配，
- * 每个模块独立计数。于是：
- *   - 加用例 = 在清单对应章节末尾追加一行，编号自动分配，不用重排；
- *   - 想在中间插入，插进去之后同模块后续编号会整体后移 —— 这是有意的，
- *     清单是唯一事实源，编号跟着清单走，而不是清单迁就编号。
+ * 编号规则：`<模块前缀>-<三位序号>`。稳定编号由 `config/case-ids.json` 侧车固定
+ * （见 scripts/lib/case-ids.mjs）：同一「前缀 + 标题」永远拿同一个号，中间插入不再后移。
+ * 侧车不存在时退回旧的「按清单出现顺序编号」，保证首次 clone 可生成。
  */
 import { CATALOG } from '../../config/case-catalog.mjs'
 import { MODULES, MODULE_PREFIXES } from '../../config/modules.mjs'
 import { isValidCaseId } from './case-id.mjs'
+import { keyOf, loadIdDoc, nextSeqFactory } from './case-ids.mjs'
 
 /** 端层白名单，与 config/modules.mjs 的 TIERS 保持一致 */
 export const CATALOG_TIERS = ['api', 'ui', 'track', 'visual']
@@ -25,14 +24,24 @@ const PRIOS = ['P0', 'P1', 'P2']
  */
 export function expandCatalog() {
   const out = []
+  const idDoc = loadIdDoc()
+  const frozen = Object.keys(idDoc.ids).length > 0
+  const used = new Set(Object.values(idDoc.ids))
+  for (const prefix of MODULE_PREFIXES) {
+    for (const e of CATALOG[prefix] || []) if (e.id) used.add(e.id)
+  }
+  const nextId = nextSeqFactory(used)
+
   for (const prefix of MODULE_PREFIXES) {
     const entries = CATALOG[prefix]
     if (!entries) continue
     entries.forEach((e, i) => {
       const seq = i + 1
+      const legacy = `${prefix}-${String(seq).padStart(3, '0')}`
+      // 显式 id > 侧车映射 > 模块最大号 +1（未冻结时退回出现顺序）
+      const id = e.id || (frozen ? idDoc.ids[keyOf(prefix, e.title)] || nextId(prefix) : legacy)
       out.push({
-        // 显式 id 优先：中间插入用例时，已有编号不会整体后移
-        id: e.id || `${prefix}-${String(seq).padStart(3, '0')}`,
+        id,
         module: MODULES[prefix].name,
         prefix,
         seq,

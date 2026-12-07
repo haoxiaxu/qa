@@ -146,6 +146,8 @@ function main() {
   const contractSteps = [
     // 清单本身：模块注册表、编号规则、需求引用、豁免登记是否自洽
     { name: 'catalog', ...nodeStep('catalog', 'scripts/check-catalog.mjs') },
+    // 编号稳定性：侧车映射与清单标题必须对齐，否则新标题会被分到新号、历史结果对不上
+    { name: 'ids', ...nodeStep('ids', 'scripts/case-ids.mjs', ['--check']) },
     // 清单 ⇄ spec 一一对应：gen 不再覆盖已实现文件，必须有人检查「清单加了、spec 没加」
     { name: 'spec-sync', ...nodeStep('spec-sync', 'scripts/check-spec-sync.mjs') },
     { name: 'ledger', ...nodeStep('ledger', 'scripts/validate-ledger.mjs') },
@@ -173,6 +175,13 @@ function main() {
     // 断言强度：must*/should*/sanity* 分层、不给裸 expect 放行；数据耦合：不写死 ID/时间/环境值。
     // 这两条以前写好却没接进任何链路，等于不存在——护栏不执行就等于没有。
     { name: 'assertion', ...nodeStep('assertion', 'scripts/check-assertion-strength.mjs') },
+    // 标题承诺 ⇄ 断言类型：advisory 起步，先把「标题说跳转、只断言弹窗」这类错位暴露出来，
+    // 待存量清零后再决定是否升为阻断。豁免写 `// @scope-ok: 原因`。
+    {
+      name: 'assertion-scope',
+      advisory: true,
+      ...nodeStep('assertion-scope', 'scripts/check-assertion-scope.mjs')
+    },
     { name: 'data-coupling', ...nodeStep('data-coupling', 'scripts/check-data-coupling.mjs') },
     // 用例表是交付物，但它由登记表生成。不把这一步串进来，新增用例后就有「登记表有、表格没有」的窗口。
     caseTableStep(),

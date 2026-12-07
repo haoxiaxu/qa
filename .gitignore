@@ -10,9 +10,12 @@ logs/
 # 沙箱内做验证时的临时编译产物，不进版本库
 .tmp-verify/
 
-# Python ���뻺�棨case-table �ű��� Python �ģ�
+# Python ���뻺�棨case-table �ű��� Python �ģ�
 __pycache__/
 *.py[cod]
 
 # 评审快照存档：整目录留档但不入库，也不进任何扫描器（口径只认 specs/）
 archive/
+
+# Excel 打开时生成的锁文件（~$xxx.xlsx），不是交付物
+docs/~$*

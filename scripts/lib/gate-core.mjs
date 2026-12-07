@@ -184,6 +184,7 @@ export function collectFacts(results, options = {}) {
  * @param {object} [input.attachments]   { declaredPaths, realMissing, missing, total } —— 由调用方实检后传入
  * @param {Set<string>|null} [input.baselineGaps] baseline 里合法的缺口编号；null 表示无 baseline
  * @param {string[]} [input.allowBlocking] 显式豁免的阻断类跳过后缀
+ * @param {boolean} [input.strictFingerprint] 发布模式：描述式 signature 无 match 时也阻断
  * @param {string} [input.today]         YYYY-MM-DD，默认取当前日期
  */
 /**
@@ -218,6 +219,7 @@ export function evaluateGate(input) {
     baselineGaps = null,
     allowBlocking = [],
     instanceCount = {},
+    strictFingerprint = false,
     scope = 'full',
     today = new Date().toISOString().slice(0, 10)
   } = input
@@ -371,7 +373,9 @@ export function evaluateGate(input) {
         fingerprintProblems.push(`${f.id} 失败原因与登记不符（match 未命中 ${match}）`)
       }
     } else if (sig && /^[A-Z]{2,10}-\d{2,3}:/.test(sig)) {
-      warn(`${f.id} signature 是描述式指纹（${sig}），未做文本校验；要机检请补 match 正则`)
+      const msg = `${f.id} signature 是描述式指纹（${sig}），未做文本校验；要机检请补 match 正则`
+      if (strictFingerprint) fingerprintProblems.push(msg)
+      else warn(msg)
     } else if (sig) {
       let re = null
       try {

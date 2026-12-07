@@ -17,16 +17,18 @@
  * 用法：
  *   node scripts/gen-specs.mjs --dry     只看将生成哪些文件与条数
  *   node scripts/gen-specs.mjs           只补缺失文件；**已存在的 spec 原样保留**
- *   node scripts/gen-specs.mjs --force   全量重写（会先删掉 specs/ 下旧的 .spec.ts）
+ *   node scripts/gen-specs.mjs --append  向已存在文件追加「清单有、spec 没有」的用例
+ *   node scripts/gen-specs.mjs --force --yes  全量重写（先备份到 reports/spec-backup/）
  *
  * 为什么不默认重写：spec 里的断言是人工实现，重写会把实现抹掉。
- * 新增用例若落在已有章节，gen 不会替你追加（避免误改已有文件）；
- * 用 `npm run specs:check` 能立刻看到「清单有、spec 没有」的缺口，再手工补一行。
+ * 新增用例落在已有章节时用 `--append`：只追加缺失编号，不碰已有用例体；
+ * 追加前会按编号去重，重复执行是幂等的。
  */
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { expandCatalog, PARAM_SEPARATOR } from './lib/catalog.mjs'
+import { readCases } from './lib/implemented.mjs'
 import { MODULES, MODULE_PREFIXES } from '../config/modules.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -34,6 +36,16 @@ const SPECS = path.join(ROOT, 'specs')
 const INDEX = path.join(ROOT, 'docs', 'requirements', 'index.json')
 const DRY = process.argv.includes('--dry')
 const FORCE = process.argv.includes('--force')
+const APPEND = process.argv.includes('--append')
+const YES = process.argv.includes('--yes')
+if (FORCE && APPEND) {
+  console.error('--force 与 --append 互斥：全量重写会抹掉实现，追加只补缺失编号')
+  process.exit(2)
+}
+if (FORCE && !YES) {
+  console.error('--force 会删除并重写 specs/ 下全部 .spec.ts。确认已提交或备份后，加 --yes 再执行。')
+  process.exit(2)
+}
 
 const index = JSON.parse(fs.readFileSync(INDEX, 'utf8'))
 const cases = expandCatalog()
@@ -96,6 +108,67 @@ function bucket() {
 const groups = bucket()
 
 /**
+ * 渲染单条用例（含参数化展开）。抽成独立函数，是为了让 `--append`
+ * 能只渲染缺失编号，而不是整文件重排——已有实现一个字都不能动。
+ */
+function renderCase(c, hasUi) {
+  const lines = []
+  const tags = [`@${c.prio}`, TIER_TAG[c.tier]].join(' ')
+  const t = c.tier === 'api' && hasUi ? 'apiTest' : 'test'
+
+  if (!c.params) {
+    lines.push(`  ${t}('${c.id} ${c.title} ${tags}', async ({ ${FIXTURE[c.tier]} }) => {`)
+    lines.push(`    // @req ${c.reqs.join(' ')}`)
+    if (c.why) lines.push(`    // 目的：${c.why}`)
+    if (c.data) lines.push(`    // 数据：${c.data}`)
+    if (c.blocked) lines.push(`    blocked.notImplemented(${JSON.stringify(c.blocked)}, '${c.reqs[0]}')`)
+    else lines.push(`    test.fixme(true, '待实现：本用例由用例清单派生，断言尚未实现')`)
+    lines.push('  })')
+    lines.push('')
+    return lines
+  }
+
+  /**
+   * 参数化：清单里**一条**用例 → 这里**N 个同名实例**。
+   *
+   * 用 `for (const p of PARAMS)` 逐个声明，而不是 `test.describe` + beforeEach 传参，
+   * 理由：
+   *   1) 编号在标题里，逐个声明才能让每个实例都有「编号 + 后缀」的独立标题，
+   *      报告、证据目录、门禁认领都按标题走；
+   *   2) 失败定位精确到「哪个数据组」，而不是「这个 describe 里某一条」。
+   * 不用 Playwright 的 `test.describe.parallel` / test.step 参数化模板，
+   * 是因为模板会把编号挤进一个共享标题里，实例之间就无法区分了。
+   */
+  const constName = `${c.id.replace(/-/g, '_')}_PARAMS`
+  lines.push(`  // ${c.id} 参数化：${c.params.length} 组数据 → ${c.params.length} 个同名实例`)
+  lines.push(`  const ${constName} = [`)
+  for (const p of c.params) {
+    const argsJson = JSON.stringify(p.args)
+    // 参数里的年月是数据不是断言；允许放行，但必须留下来源，避免成为隐形硬编码
+    const allow = /'\d{4}-\d{1,2}('|-\d{1,2}')/.test(argsJson) || /\d{4}-\d{2}/.test(argsJson)
+      ? ' // data-coupling-allow: 样本月份由 config/params.mjs 提供，换环境可覆盖'
+      : ''
+    lines.push(`    { key: ${JSON.stringify(p.key)}, label: ${JSON.stringify(p.label)}, args: ${argsJson} },${allow}`)
+  }
+  lines.push('  ]')
+  lines.push('')
+  lines.push(`  for (const p of ${constName}) {`)
+  lines.push(
+    `    ${t}(\`${c.id} ${escapeTemplate(c.title)}${PARAM_SEPARATOR}\${p.label} ${tags}\`, async ({ ${FIXTURE[c.tier]} }) => {`
+  )
+  lines.push(`      // @req ${c.reqs.join(' ')}`)
+  lines.push('      // @param ${p.key}')
+  if (c.why) lines.push(`      // 目的：${c.why}`)
+  if (c.data) lines.push(`      // 数据：${c.data}`)
+  if (c.blocked) lines.push(`      blocked.notImplemented(${JSON.stringify(c.blocked)}, '${c.reqs[0]}')`)
+  else lines.push(`      test.fixme(true, \`待实现（数据组 \${p.key}）：本用例由用例清单派生，断言尚未实现\`)`)
+  lines.push('    })')
+  lines.push('  }')
+  lines.push('')
+  return lines
+}
+
+/**
  * 一个 spec 文件里允许同时有 api 与 ui 两种端层（同一需求章节的两条路径）。
  * 这时用 ui 那份 test 做主体，api 用例通过 `apiTest` 单独声明——
  * Playwright 允许同一个文件里用不同扩展出来的 test 对象，各带各的 fixture。
@@ -130,63 +203,71 @@ function renderFile(group) {
   lines.push(`test.describe('${mod.name}｜${section} ${secTitle} ${label}', () => {`)
 
   for (const c of group.cases) {
-    const tags = [`@${c.prio}`, TIER_TAG[c.tier]].join(' ')
-    const t = c.tier === 'api' && hasUi ? 'apiTest' : 'test'
-
-    if (!c.params) {
-      lines.push(`  ${t}('${c.id} ${c.title} ${tags}', async ({ ${FIXTURE[c.tier]} }) => {`)
-      lines.push(`    // @req ${c.reqs.join(' ')}`)
-      if (c.why) lines.push(`    // 目的：${c.why}`)
-      if (c.data) lines.push(`    // 数据：${c.data}`)
-      if (c.blocked) lines.push(`    blocked.notImplemented(${JSON.stringify(c.blocked)}, '${c.reqs[0]}')`)
-      else lines.push(`    test.fixme(true, '待实现：本用例由用例清单派生，断言尚未实现')`)
-      lines.push('  })')
-      lines.push('')
-      continue
-    }
-
-    /**
-     * 参数化：清单里**一条**用例 → 这里**N 个同名实例**。
-     *
-     * 用 `for (const p of PARAMS)` 逐个声明，而不是 `test.describe` + beforeEach 传参，
-     * 理由：
-     *   1) 编号在标题里，逐个声明才能让每个实例都有「编号 + 后缀」的独立标题，
-     *      报告、证据目录、门禁认领都按标题走；
-     *   2) 失败定位精确到「哪个数据组」，而不是「这个 describe 里某一条」。
-     * 不用 Playwright 的 `test.describe.parallel` / test.step 参数化模板，
-     * 是因为模板会把编号挤进一个共享标题里，实例之间就无法区分了。
-     */
-    const constName = `${c.id.replace(/-/g, '_')}_PARAMS`
-    lines.push(`  // ${c.id} 参数化：${c.params.length} 组数据 → ${c.params.length} 个同名实例`)
-    lines.push(`  const ${constName} = [`)
-    for (const p of c.params) {
-      const argsJson = JSON.stringify(p.args)
-      // 参数里的年月是数据不是断言；允许放行，但必须留下来源，避免成为隐形硬编码
-      const allow = /'\d{4}-\d{1,2}('|-\d{1,2}')/.test(argsJson) || /\d{4}-\d{2}/.test(argsJson)
-        ? ' // data-coupling-allow: 样本月份由 config/params.mjs 提供，换环境可覆盖'
-        : ''
-      lines.push(`    { key: ${JSON.stringify(p.key)}, label: ${JSON.stringify(p.label)}, args: ${argsJson} },${allow}`)
-    }
-    lines.push('  ]')
-    lines.push('')
-    lines.push(`  for (const p of ${constName}) {`)
-    lines.push(
-      `    ${t}(\`${c.id} ${escapeTemplate(c.title)}${PARAM_SEPARATOR}\${p.label} ${tags}\`, async ({ ${FIXTURE[c.tier]} }) => {`
-    )
-    lines.push(`      // @req ${c.reqs.join(' ')}`)
-    lines.push('      // @param ${p.key}')
-    if (c.why) lines.push(`      // 目的：${c.why}`)
-    if (c.data) lines.push(`      // 数据：${c.data}`)
-    if (c.blocked) lines.push(`      blocked.notImplemented(${JSON.stringify(c.blocked)}, '${c.reqs[0]}')`)
-    else lines.push(`      test.fixme(true, \`待实现（数据组 \${p.key}）：本用例由用例清单派生，断言尚未实现\`)`)
-    lines.push('    })')
-    lines.push('  }')
-    lines.push('')
+    lines.push(...renderCase(c, hasUi))
   }
 
   lines.push('})')
   lines.push('')
   return lines.join('\n')
+}
+
+/** 在最后一条 import 之后插入，避免把 import 插到注释或代码中间 */
+function ensureImport(source, line) {
+  if (source.includes(line)) return source
+  const lines = source.split(/\r?\n/)
+  let at = -1
+  for (let i = 0; i < lines.length; i++) if (/^import\s/.test(lines[i])) at = i
+  if (at === -1) at = 0
+  lines.splice(at + 1, 0, line)
+  return lines.join('\n')
+}
+
+/**
+ * 增量追加：只渲染「清单有、文件里没有」的编号，插到 describe 结束前。
+ * 已有用例体、导入顺序、空行都不动；按编号去重，重复执行幂等。
+ */
+export function appendMissing(file, group, source) {
+  const declared = new Set(readCases(source, file).map((c) => c.id))
+  const missing = group.cases.filter((c) => !declared.has(c.id))
+  if (!missing.length) return { added: 0, ids: [] }
+
+  const fileHasUi = /from\s+['"][^'"]*fixtures\/ui['"]/.test(source)
+  const fileHasApi = /from\s+['"][^'"]*fixtures\/api['"]/.test(source)
+  const needUi = missing.some((c) => c.tier !== 'api')
+  const needApi = missing.some((c) => c.tier === 'api')
+
+  // 单端层文件追加另一端层，会牵出「test 标识符从哪来」的重构；不静默生成坏代码。
+  if (needUi && fileHasApi && !fileHasUi) {
+    throw new Error(`${path.relative(ROOT, file)} 只有 api 入口，追加 ui 用例需手工调整 import（test / apiTest 不能同名）`)
+  }
+  if (needApi && needUi && !fileHasUi) {
+    throw new Error(`${path.relative(ROOT, file)} 缺少 ui 入口，无法在同一文件混合追加 api 与 ui 用例`)
+  }
+
+  let out = source
+  if (needUi && !fileHasUi) out = ensureImport(out, "import { test } from '../../src/fixtures/ui'")
+  if (needApi) {
+    if (fileHasUi || needUi) out = ensureImport(out, "import { test as apiTest } from '../../src/fixtures/api'")
+    else if (!fileHasApi) out = ensureImport(out, "import { test } from '../../src/fixtures/api'")
+  }
+  if (missing.some((c) => c.blocked)) out = ensureImport(out, "import { blocked } from '../../src/fixtures/status'")
+
+  const hasUi = fileHasUi || needUi
+  const block = missing.flatMap((c) => renderCase(c, hasUi))
+  const lines = out.split(/\r?\n/)
+  let close = -1
+  for (let i = lines.length - 1; i >= 0; i--) {
+    if (lines[i].trim() === '})') {
+      close = i
+      break
+    }
+  }
+  if (close === -1) throw new Error(`${path.relative(ROOT, file)} 找不到 describe 结束行，拒绝追加`)
+  // 结束行前保证一个空行，追加块自身末尾已带空行
+  if (lines[close - 1]?.trim() !== '') block.unshift('')
+  lines.splice(close, 0, ...block)
+  fs.writeFileSync(file, lines.join('\n'), 'utf8')
+  return { added: missing.length, ids: missing.map((c) => c.id) }
 }
 
 // ---------------------------------------------------------------- 主流程
@@ -207,7 +288,7 @@ console.log(`\n合计 ${planned.length} 个文件 / ${cases.length} 条用例`)
 console.log(`按模块：${Object.entries(byModule).map(([k, v]) => `${k} ${v}`).join(' / ')}`)
 
 if (DRY) {
-  console.log('\n（--dry：未写盘）')
+  console.log(`\n（--dry：未写盘${APPEND ? '；--append 只追加缺失编号' : ''}）`)
   process.exit(0)
 }
 
@@ -228,13 +309,34 @@ function cleanSpecs(dir) {
   return n
 }
 
+let backupDir = ''
+if (FORCE) {
+  backupDir = path.join(ROOT, 'reports', 'spec-backup', new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14))
+  if (fs.existsSync(SPECS)) {
+    fs.mkdirSync(backupDir, { recursive: true })
+    fs.cpSync(SPECS, backupDir, { recursive: true })
+    console.log(`\n已备份旧 spec 到 ${path.relative(ROOT, backupDir)}`)
+  }
+}
 const removed = FORCE ? cleanSpecs(SPECS) : 0
-if (removed) console.log(`\n已删除旧 spec ${removed} 个（--force）`)
+if (removed) console.log(`已删除旧 spec ${removed} 个（--force）`)
 
 let written = 0
 let skipped = 0
+let appended = 0
 for (const p of planned) {
   if (fs.existsSync(p.file) && !FORCE) {
+    if (APPEND) {
+      const r = appendMissing(p.file, p.group, fs.readFileSync(p.file, 'utf8'))
+      if (r.added) {
+        written += 1
+        appended += r.added
+        console.log(`  追加 ${path.relative(ROOT, p.file).replace(/\\/g, '/')}：${r.ids.join(', ')}`)
+      } else {
+        skipped += 1
+      }
+      continue
+    }
     skipped += 1
     continue
   }
@@ -242,8 +344,10 @@ for (const p of planned) {
   fs.writeFileSync(p.file, renderFile(p.group), 'utf8')
   written += 1
 }
-console.log(`\n写入 ${written} 个 spec 文件；保留已存在 ${skipped} 个（实现不会被覆盖）`)
-if (skipped && !FORCE) console.log('  提示：新增到已有章节的用例不会自动追加，请按 specs:check 的缺口手工补，或确认后 --force 重写')
+console.log(`\n写入 ${written} 个 spec 文件${appended ? `（其中追加 ${appended} 条用例）` : ''}；保留已存在 ${skipped} 个（实现不会被覆盖）`)
+if (skipped && !FORCE && !APPEND) {
+  console.log('  提示：新增到已有章节的用例不会自动追加，用 `npm run specs:append` 只补缺失编号，或确认备份后 --force --yes 重写')
+}
 if (!FORCE) {
   const plannedFiles = new Set(planned.map((p) => p.file))
   const orphans = specFiles(SPECS).filter((f) => !plannedFiles.has(f))

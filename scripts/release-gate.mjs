@@ -20,6 +20,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { requiredSet } from './lib/required-set.mjs'
 import { evaluateGate } from './lib/gate-core.mjs'
+import { computeCoverage, formatCoverage } from './lib/coverage.mjs'
 import { DEFAULT_VERSION, VERSIONS, versionProfile } from '../config/project.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -40,6 +41,7 @@ function parseArgs(argv) {
     else if (key === '--out') out.out = argv[++i]
     else if (key.startsWith('--out=')) out.out = key.slice('--out='.length)
     else if (key === '--quiet') out.quiet = true
+    else if (key === '--require-key-gaps') out.requireKeyGaps = true
     else if (key === '--help' || key === '-h') out.help = true
     else throw new Error(`未知参数：${key}`)
   }
@@ -147,6 +149,9 @@ function main() {
     baselineGaps: loadBaselineGaps(version),
     allowBlocking: String(args.allowBlocking || '').split(','),
     scope: args.scope || 'full',
+    // 发布门禁不接受「只有描述式 signature、没有 match」的失败指纹：
+    // 那种登记无法证明本次失败就是台账里那条，等于给任意红开绿灯。
+    strictFingerprint: true,
     // 参数化实例认领：`AI-28` 按 16 个指标码展开、编号相同。只在台账显式声明
     // instanceCount 的编号上生效，超出数量的重名失败仍按「新增失败」阻断。
     // 声明来源是台账本身（known-failures-<v>.json 的 knownDefects[].instanceCount），
@@ -158,6 +163,16 @@ function main() {
         .map((x) => [x.id, Number(x.instanceCount)])
     )
   })
+
+  // 覆盖口径与门禁判定分离：四个率只展示，不默认阻断；
+  // `--require-key-gaps` 时把「高优先级需求仍无已实现用例」升级为阻断，供发布前收紧使用。
+  const coverage = computeCoverage({ root: ROOT, version })
+  if (args.requireKeyGaps && coverage.requirements.keyGaps > 0) {
+    outcome.blocks.push(
+      `覆盖口径：${coverage.requirements.keyGaps} 条高优先级需求仍无已实现用例（--require-key-gaps）`
+    )
+    outcome.blocked = true
+  }
 
   // ---------- 打印 ----------
   const s = outcome.stats
@@ -176,6 +191,16 @@ function main() {
       `已知跳过 ${s.skipped}/${s.knownSkips}`
   )
   console.log(`  附件 ${s.attachments.total}，缺失 ${s.attachments.missing}`)
+  console.log(
+    `  覆盖口径：设计关联 ${coverage.requirements.linkRate}%（${coverage.requirements.linked}/${coverage.requirements.total}）｜` +
+      `实现 ${coverage.cases.implementationRate}%（${coverage.cases.implemented}/${coverage.cases.total}）｜` +
+      `执行 ${coverage.execution.executionRate}%（${coverage.execution.executed}/${coverage.cases.implemented}）｜` +
+      `通过 ${coverage.execution.passRate}%（${coverage.execution.pass}/${coverage.execution.pass + coverage.execution.fail}）`
+  )
+  console.log(
+    `  关键缺口：高优先级需求 ${coverage.requirements.keyTotal} 条，其中 ${coverage.requirements.keyGaps} 条无已实现用例` +
+      (args.requireKeyGaps ? '（已升级为阻断）' : '')
+  )
 
   for (const w of outcome.warns) console.warn(`  ! ${w}`)
   if (!args.quiet) {
@@ -200,7 +225,18 @@ function main() {
           blocked: outcome.blocked,
           blocks: outcome.blocks,
           warns: outcome.warns,
-          stats: outcome.stats
+          stats: outcome.stats,
+          coverage: {
+            requirements: {
+              total: coverage.requirements.total,
+              linked: coverage.requirements.linked,
+              linkRate: coverage.requirements.linkRate,
+              keyTotal: coverage.requirements.keyTotal,
+              keyGaps: coverage.requirements.keyGaps
+            },
+            cases: coverage.cases,
+            execution: coverage.execution
+          }
         },
         null,
         2

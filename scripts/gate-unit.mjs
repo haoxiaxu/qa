@@ -59,6 +59,7 @@ function base(entries, opts = {}) {
     baselineGaps: opts.baselineGaps ?? null,
     allowBlocking: opts.allowBlocking || [],
     scope: opts.scope || 'full',
+    strictFingerprint: opts.strictFingerprint || false,
 
     instanceCount: opts.instanceCount || {},
     today: opts.today || '2026-12-01'
@@ -134,6 +135,33 @@ check(
     }
   }),
   0
+)
+
+// 8b. 描述式 signature：普通模式只提示，不阻断
+check(
+  '描述式 signature（非 strict）→ PASS 但提示',
+  base([...REQUIRED.slice(1), { id: 'AI-001', outcome: 'expected-fail', message: 'Error: 任意失败' }], {
+    knownFailures: {
+      knownDefects: [{ id: 'AI-001', checkpoint: '某检查点', errorType: 'assert', version: '1.8.1', signature: 'AI-001:some-desc' }],
+      failures: []
+    }
+  }),
+  0,
+  /描述式指纹/
+)
+
+// 8c. 发布模式（strict）：描述式 signature 没有 match → BLOCK
+check(
+  '描述式 signature（strict）→ BLOCK',
+  base([...REQUIRED.slice(1), { id: 'AI-001', outcome: 'expected-fail', message: 'Error: 任意失败' }], {
+    knownFailures: {
+      knownDefects: [{ id: 'AI-001', checkpoint: '某检查点', errorType: 'assert', version: '1.8.1', signature: 'AI-001:some-desc' }],
+      failures: []
+    },
+    strictFingerprint: true
+  }),
+  1,
+  /描述式指纹/
 )
 
 // 9. 附件文件不存在但 manifest 自报缺失 0 → BLOCK
