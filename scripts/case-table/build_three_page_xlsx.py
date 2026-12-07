@@ -28,6 +28,7 @@ from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+PROJECT_ROOT = os.path.dirname(ROOT)
 OUT_DIR = os.path.join(ROOT, "docs")
 VERSION = "1.8.1"
 STAMP = "20261207"
@@ -298,7 +299,21 @@ def build_stats(ws, cases):
     ws.freeze_panes = "A2"
 
 
+def ensure_in_project(path):
+    """交付表只能落在本项目目录内，避免误写到其他项目。
+
+    项目根是 qa-automation 的上一级（D:\\KEC1.8.2）。--out 传外部路径直接报错，
+    不做静默改写，也不先写再搬。
+    """
+    real = os.path.realpath(path)
+    root = os.path.realpath(PROJECT_ROOT)
+    if os.path.commonpath([os.path.normcase(real), os.path.normcase(root)]) != os.path.normcase(root):
+        raise SystemExit("输出路径不在本项目内：%s\n项目根目录：%s" % (real, root))
+    return real
+
+
 def build(cases, out):
+    out = ensure_in_project(out)
     wb = Workbook()
     ws1 = wb.active
     ws1.title = "用例总表"
