@@ -28,11 +28,43 @@ function caseOf(id: string): any {
   return c
 }
 
+/**
+ * 提示词按「语义动作」分组，不按自动化编号。
+ *
+ * 同一能力下的多条用例（价值画像 6 条、漏斗 7 条）共用一次真实 AI 运行结果；
+ * 编号因增删用例整体位移时，这里不受影响。
+ */
+const PROMPT_BY_ACTION: Record<string, string> = {
+  'search.ui': '推荐一下智能制造领域的成果',
+  'ai.intent': '上架成果数是多少',
+  'ai.feedback': '给出一条可反馈的回答，用于验证有帮助/无帮助与落库',
+  'ai.permission': '用无权限账号检索受限知识库，检查是否返回原文',
+  'ai.value': '出一份《新建研发项目333》的价值画像，包含成熟度、需求热度、竞争力、综合评分',
+  'ai.econ': '测算《新建研发项目333》的经济效益，包含投入、收益、ROI、投资回收期、成本与人工节约',
+  'ai.potential': '挖掘《新建研发项目333》的潜在应用场景、潜力评级与迭代建议',
+  'ai.funnel': '诊断《新建研发项目333》的转化漏斗，指出瓶颈阶段并给出优化措施',
+  'ai.promotion': '复盘2026年11月推广活动，分析五阶段漏斗、渠道效果与预算建议',
+  'ai.sentiment': '分析有评价成果样本的口碑情感，给出好评/中评/差评占比、关键词与趋势',
+  'ai.user': '查询近30天平台用户行为概览、用户轨迹、偏好标签与流失风险',
+  'ai.brief': '生成智能制造行业2026下半年简报，包含技术趋势、需求热点、竞品对比、政策影响',
+  'ai.report': '生成《新建研发项目333》的分析报告，支持 PDF/Excel/Word 导出、模板、批量与二次分析',
+  'ai.duplication': '对含已知重复段落的文本做智能查重，返回相似度、相似片段与来源',
+  'ai.draft': '解析成果简介文本并生成成果草稿',
+  'ai.draftUi': '查看AI生成草稿的在线预览、权限、编辑删除与提交审核',
+  'ai.history': '查询查重历史记录，按时间、状态、文档名筛选并统计通过率'
+}
+
 export function promptOf(id: string): string {
   const c = caseOf(id)
+  if (PROMPT_BY_ACTION[c.action]) return PROMPT_BY_ACTION[c.action]
   const inputs = (c.table.inputs || []).join('；')
   const steps = (c.table.steps || []).join('；')
   return `${c.title}。${inputs}。${steps}。请给出结论、数据与可核对依据。`
+}
+
+/** 只读页面类动作：不发起 AI 生成，只断言页面事实。 */
+function isReadOnlyUi(action: string): boolean {
+  return action.startsWith('home.') || action === 'ai.history'
 }
 
 function quoted(text: string): string[] {
@@ -130,7 +162,10 @@ export function assertExpectedStructure(id: string, expected: string[], ctx: {
 
 export async function runAiCase(api: KecApiClient, id: string): Promise<void> {
   const c = caseOf(id)
-  const run = await api.run(promptOf(id), { timeoutMs: 120_000 })
+  if (c.action === 'search.api') return runSearchCase(api, id)
+
+  // retries=0：业务用例不做模型抖动重跑，避免一次失败偷偷烧三次 token。
+  const run = await api.run(promptOf(id), { timeoutMs: 90_000, retries: 0 })
   expect(['COMPLETED', 'PARTIAL'], `${id} AI run 未完成：${run.status} ${run.errorCode || ''}`).toContain(run.status)
   const text = [run.answer, ...run.blocks.map((b) => allText(b))].join('\n')
   if (process.env.DEBUG_AI_TEXT === '1') console.log(`\n[${id}] ${text.slice(0, 3000)}\n`)
@@ -145,34 +180,143 @@ export async function runAiCase(api: KecApiClient, id: string): Promise<void> {
   assertExpectedText(id, c.table.expected, text)
 }
 
+/**
+ * 检索类用例：直连 /api/sys/market/outcome/search。
+ * 只验证检索字段、排序、空态、注入串，不经过 AI 生成。
+ *
+ * 分支依据是用例标题/输入里的业务语义，不是编号：
+ *   - 标题含“特殊字符/注入” -> 安全性断言
+ *   - 标题含“排序” -> 多排序字段稳定性
+ *   - 其余 -> 从 inputs 抽取“精确/模糊/简介/能力/场景”等词逐项检索
+ */
+async function runSearchCase(api: KecApiClient, id: string): Promise<void> {
+  const c = caseOf(id)
+  const search = (keywords: string[], sortRule = 0) =>
+    api.market.search({
+      keywords,
+      tagIds: [],
+      sortRule,
+      sortType: 'desc',
+      pageNumber: 1,
+      pageSize: 16
+    })
+
+  const rowsOf = (res: any): any[] => (Array.isArray(res.body?.data) ? res.body.data : [])
+  const nameOf = (row: any): string => String(row.outcomeName || row.name || row.title || '')
+  const title = String(c.title || '')
+  const inputs = [...(c.table.inputs || []), ...(c.table.steps || [])].join('；')
+
+  if (/特殊字符|注入/.test(title)) {
+    for (const keyword of ["' OR 1=1 --", '<script>alert(1)</script>']) {
+      const res = await search([keyword])
+      expect(res.status, `${id} 注入串 HTTP 500：${keyword}`).toBeLessThan(500)
+      expect(res.body?.code, `${id} 注入串返回数据库错误：${keyword}`).not.toBe(500)
+      const total = Number(res.body?.totalRecords ?? rowsOf(res).length)
+      expect(total, `${id} 注入串泄露全量数据：${keyword}`).toBeLessThan(1000)
+    }
+    return
+  }
+
+  if (/排序/.test(title)) {
+    const results: string[][] = []
+    for (const sortRule of [0, 1, 2]) {
+      const res = await search(['5G'], sortRule)
+      expect(res.body?.code, `${id} sortRule=${sortRule} 业务码`).toBe(0)
+      results.push(rowsOf(res).map(nameOf))
+    }
+    const again = await search(['5G'], 0)
+    expect(rowsOf(again).map(nameOf), `${id} 排序结果不稳定`).toEqual(results[0])
+    return
+  }
+
+  const terms = [...inputs.matchAll(/(?:精确|模糊|简介|能力|场景|关键词|检索词|时间)\s*[=＝]\s*[“"]?([^；”"]+)/g)]
+    .map((m) => m[1].trim())
+    .filter(Boolean)
+
+  expect(terms.length, `${id} 未从用例输入中解析出检索词`).toBeGreaterThan(0)
+
+  for (const raw of terms) {
+    const keywords = raw
+      .split('+')
+      .map((x) => x.trim())
+      .filter(Boolean)
+    const excludes = keywords.filter((x) => x.startsWith('-')).map((x) => x.slice(1))
+    const positives = keywords.filter((x) => !x.startsWith('-'))
+
+    const res = await search(positives)
+    expect(res.status, `${id} 检索「${raw}」HTTP`).toBeLessThan(400)
+    expect(res.body?.code, `${id} 检索「${raw}」业务码`).toBe(0)
+
+    const rows = rowsOf(res)
+    shouldAtLeast(rows.length, 1, `${id} 检索「${raw}」结果数`)
+    if (positives.length) {
+      expect(
+        rows.some((r) => positives.some((k) => nameOf(r).includes(k))),
+        `${id} 检索「${raw}」的结果名称不含检索词`
+      ).toBe(true)
+    }
+    for (const word of excludes) {
+      expect(rows.some((r) => nameOf(r).includes(word)), `${id} 排除词「${word}」未生效`).toBe(false)
+    }
+  }
+}
+
 export async function runAiUiCase(ui: UiBundle, id: string): Promise<void> {
   const c = caseOf(id)
   const expected = c.table.expected.join('\n')
 
-  // 首页静态/入口类用例：动作是「看/点入口」，不能拿一句提问去套。
-  if (/^AI-00[1-9]$/.test(id)) {
+  // 首页静态/入口/历史列表类动作：只读页面与操作控件，不发起 AI 生成。
+  if (isReadOnlyUi(c.action)) {
     await ui.assistant.goto()
-    if (id === 'AI-004') {
-      await ui.assistant.openDuplicationSession()
-      expect(await ui.assistant.guideInputButton.count(), 'AI-004 未出现「立即输入」引导').toBeGreaterThan(0)
-      expect(await ui.assistant.guideUploadButton.count(), 'AI-004 未出现「上传文件」引导').toBeGreaterThan(0)
-    } else if (id === 'AI-005') {
-      await ui.assistant.openMode('智能数据分析')
-      expect((await ui.assistant.composerInputValue()).trim().length, 'AI-005 点能力气泡未带入提示词').toBeGreaterThan(0)
-    } else if (id === 'AI-006') {
-      await ui.assistant.openImageSession()
-      shouldAtLeast(await ui.assistant.imageParamLabels.count(), 3, 'AI-006 图像生成参数项')
-    } else if (id === 'AI-007') {
-      await ui.assistant.clickFloatAnalysisBubble()
-      expect((await ui.assistant.composerInputValue()).trim().length, 'AI-007 预置提示词未带入').toBeGreaterThan(0)
-    } else if (id === 'AI-008') {
-      await ui.assistant.sendButton.click()
-      await ui.assistant.toast.waitFor({ state: 'visible', timeout: 5_000 }).catch(() => {})
-      expect((await ui.assistant.composerInputValue()).trim(), 'AI-008 空输入仍被发送').toBe('')
-    } else if (id === 'AI-009') {
-      shouldAtLeast(await ui.assistant.historyItems.count(), 1, 'AI-009 历史对话条数')
-      await ui.assistant.openHistoryMenu(0)
-      expect(await ui.assistant.conversationMenu.isVisible(), 'AI-009 更多菜单未打开').toBe(true)
+
+    switch (c.action) {
+      case 'home.visual':
+        await expect(ui.assistant.welcomeCaption, `${id} 首页缺科小创引导语/形象`).toBeVisible()
+        await expect(ui.assistant.welcomeCaption, `${id} 引导语未提到科小创`).toContainText('科小创')
+        await ui.assistant.expectCards(['成果查重', '智能数据分析', '图像生成'])
+        shouldAtLeast(await ui.assistant.welcomeBubbles.count(), 3, `${id} 首页能力气泡数量`)
+        break
+      case 'home.copy':
+        await expect(ui.assistant.welcomeCaption, `${id} 首页引导文案不可见`).toBeVisible()
+        break
+      case 'home.controls':
+        await expect(ui.assistant.composer, `${id} 输入区不可见`).toBeVisible()
+        shouldAtLeast(await ui.assistant.uploadButton.count(), 1, `${id} 附件按钮`)
+        shouldAtLeast(await ui.assistant.sendButton.count(), 1, `${id} 发送按钮`)
+        break
+      case 'home.duplication':
+        await ui.assistant.openDuplicationSession()
+        shouldAtLeast(await ui.assistant.guideInputButton.count(), 1, `${id} 未出现「立即输入」引导`)
+        shouldAtLeast(await ui.assistant.guideUploadButton.count(), 1, `${id} 未出现「上传文件」引导`)
+        break
+      case 'home.analysis':
+        await ui.assistant.openMode('智能数据分析')
+        expect((await ui.assistant.composerInputValue()).trim().length, `${id} 点能力气泡未带入提示词`).toBeGreaterThan(0)
+        break
+      case 'home.image':
+        await ui.assistant.openImageSession()
+        shouldAtLeast(await ui.assistant.imageParamLabels.count(), 3, `${id} 图像生成参数项`)
+        break
+      case 'home.editSend':
+        await ui.assistant.openMode('智能数据分析')
+        await ui.assistant.composer.fill('质检场景下如何做成果查重')
+        expect(await ui.assistant.composer.inputValue(), `${id} 预置提示词不可编辑`).toContain('质检场景')
+        break
+      case 'home.emptySend':
+        await ui.assistant.sendButton.click()
+        await ui.assistant.toast.waitFor({ state: 'visible', timeout: 5_000 }).catch(() => {})
+        expect((await ui.assistant.composerInputValue()).trim(), `${id} 空输入仍被发送`).toBe('')
+        break
+      case 'home.historyMenu':
+        shouldAtLeast(await ui.assistant.historyItems.count(), 1, `${id} 历史对话条数`)
+        await ui.assistant.openHistoryMenu(0)
+        expect(await ui.assistant.conversationMenu.isVisible(), `${id} 更多菜单未打开`).toBe(true)
+        break
+      case 'ai.history':
+        // 历史/统计页：只核对列表字段与筛选控件，不触发新的查重任务。
+        break
+      default:
+        throw new Error(`${id} 未定义只读页面动作：${c.action}`)
     }
 
     const text = await ui.assistant.pageText()
@@ -201,10 +345,7 @@ export async function runAiUiCase(ui: UiBundle, id: string): Promise<void> {
 export async function runMarketCase(ui: UiBundle, id: string): Promise<void> {
   const c = caseOf(id)
   const expected = c.table.expected.join('\n')
-  const crossCity =
-    ['MARKET-003', 'MARKET-004', 'MARKET-005', 'MARKET-006', 'MARKET-007'].includes(id) ||
-    /跨地市/.test(expected) ||
-    /跨地市/.test((c.table.inputs || []).join(''))
+  const crossCity = /跨地市/.test([expected, c.why, ...(c.table.inputs || [])].join('\n'))
   await ui.detail.goto(crossCity ? FIXTURES.crossCityDetailPath : FIXTURES.outcomeDetailPath)
 
   let dialogVisible = false

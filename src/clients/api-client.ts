@@ -248,7 +248,24 @@ export class KecApiClient {
   get market() {
     return {
       /** 热门成果；历史返回 code=-1，需按实际判定而非直接当放行 */
-      top: () => this.get<any>('/api/sys/market/top')
+      top: () => this.get<any>('/api/sys/market/top'),
+      /**
+       * 成果集市检索。
+       *
+       * 依据 1.8.1 前端 achievementFair/index.ts 的 pagesearch：
+       * POST /api/sys/market/outcome/search，参数为
+       * { keywords, tagIds, sortRule, sortType, pageNumber, pageSize }。
+       * 这条接口只做检索，不触发大模型生成；检索类用例应走这里而不是 api.run()。
+       */
+      search: (params: {
+        keywords?: string[]
+        tagIds?: string[]
+        sortRule?: number
+        sortType?: 'asc' | 'desc'
+        pageNumber?: number
+        pageSize?: number
+        [key: string]: any
+      }) => this.post<any>('/api/sys/market/outcome/search', params)
     }
   }
 
