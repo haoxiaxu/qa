@@ -13,7 +13,9 @@
  *   suspended   用例体内出现 blocked.*（需求缺口/样本缺失/已知缺陷/定位漂移）或 test.fixme/test.skip
  *               → 无论后面还写了什么断言，都算挂起。防「先 blocked 再补一句断言」两头讨好。
  *   hasAssertion 体内有 must / should / sanity 三族断言（形如 mustEqual(...)），
- *               或 await expect / await expectXxx（封装断言）
+ *               或 await expect / await expectXxx（封装断言），
+ *               或 runAiCase / runAiUiCase / runMarketCase / runPromotionCase
+ *               （三页面统一的 expected 业务断言入口；断言实现集中在 case-oracle.ts）
  *   implemented = !suspended && hasAssertion
  *               「写了断言且没挂起」才算已实现；骨架和挂起都不是已实现。
  *
@@ -46,7 +48,8 @@ const SUSPEND_KIND = /\bblocked\.(notImplemented|missingSample|knownDefect|locat
  * `await\s+expect\b` 而不是 `await\s+expect\s*\(`：AI-008 写的是
  * `await expect\n  .poll(...)`，`.poll` 夹在中间，只认括号会把已实现用例判成没断言。
  */
-const ASSERT_CALL = /\b(?:must|should|sanity)[A-Z]\w*\s*\(|\bawait\s+expect\b|\bawait\s+expect[A-Z]\w*\s*\(/g
+const ASSERT_CALL =
+  /\b(?:must|should|sanity)[A-Z]\w*\s*\(|\bawait\s+expect\b|\bawait\s+expect[A-Z]\w*\s*\(|\brun(?:Ai|AiUi|Market|Promotion)Case\s*\(/g
 const MUST_CALL = /\bmust[A-Z]\w*\s*\(/g
 
 export function walkSpecs(dir) {
