@@ -143,10 +143,32 @@ lines.push('})')
 lines.push('')
 lines.push('export const CATALOG = {')
 
+const previousIds = fs.existsSync(OUT_MAP)
+  ? JSON.parse(fs.readFileSync(OUT_MAP, 'utf8')).map || {}
+  : {}
+const nextSeq = new Map()
+const usedIds = new Set()
+
+/** 已有编号保持不变，新增用例取该前缀下一个未占用序号；删除用例只留空号，不整体前移。 */
+function idOf(c) {
+  const prev = previousIds[c.id]
+  if (prev && !usedIds.has(prev)) {
+    usedIds.add(prev)
+    return prev
+  }
+  const prefix = prefixOf(c.id)
+  let n = nextSeq.get(prefix) || 1
+  while (usedIds.has(`${prefix}-${String(n).padStart(3, '0')}`)) n++
+  const id = `${prefix}-${String(n).padStart(3, '0')}`
+  usedIds.add(id)
+  nextSeq.set(prefix, n + 1)
+  return id
+}
+
 for (const [prefix, cases] of groups) {
   lines.push(`  ${prefix}: [`)
-  cases.forEach((c, i) => {
-    const id = `${prefix}-${String(i + 1).padStart(3, '0')}`
+  cases.forEach((c) => {
+    const id = idOf(c)
     idMap[c.id] = id
     const table = {
       steps: c.steps,

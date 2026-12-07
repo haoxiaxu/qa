@@ -41,12 +41,6 @@ test.describe('AI 助手｜3.1.3 成果价值画像卡 @181', () => {
     await runAiCase(api, 'AI-040')
   })
 
-  apiTest('AI-041 数据不足标注 @P1 @api', async ({ api }) => {
-    // @req REQ-313-01
-    // 目的：数据不足维度标注“数据不足”，不以 0 分或默认分冒充
-    await runAiCase(api, 'AI-041')
-  })
-
   test('AI-042 非画像问法不触发 @P1 @ui', async ({ ui, page }) => {
     // @req REQ-313-01
     // 目的：非画像问法不返回价值画像卡

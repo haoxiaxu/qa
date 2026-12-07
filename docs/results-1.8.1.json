@@ -1,13 +1,13 @@
 {
   "version": "1.8.1",
-  "updatedAt": "2026-12-07T03:04:33.521Z",
+  "updatedAt": "2026-12-07T03:13:28.455Z",
   "$comment": "批次执行结果。唯一写入者是 scripts/sync-registry.mjs，不要手改 result。",
   "cases": {
     "AI-001": {
       "result": "PASS",
-      "runId": "20261207-030417",
+      "runId": "20261207-031241",
       "instances": 1,
-      "at": "2026-12-07T03:04:33.519Z"
+      "at": "2026-12-07T03:13:28.453Z"
     },
     "AI-002": {
       "result": "NOT_RUN"
@@ -25,9 +25,6 @@
       "result": "NOT_RUN"
     },
     "AI-007": {
-      "result": "NOT_RUN"
-    },
-    "AI-008": {
       "result": "NOT_RUN"
     },
     "AI-009": {
@@ -82,7 +79,10 @@
       "result": "NOT_RUN"
     },
     "AI-026": {
-      "result": "NOT_RUN"
+      "result": "PASS",
+      "runId": "20261207-031241",
+      "instances": 1,
+      "at": "2026-12-07T03:13:28.453Z"
     },
     "AI-027": {
       "result": "NOT_RUN"
@@ -124,9 +124,6 @@
       "result": "NOT_RUN"
     },
     "AI-040": {
-      "result": "NOT_RUN"
-    },
-    "AI-041": {
       "result": "NOT_RUN"
     },
     "AI-042": {
@@ -313,7 +310,10 @@
       "result": "NOT_RUN"
     },
     "MARKET-001": {
-      "result": "NOT_RUN"
+      "result": "PASS",
+      "runId": "20261207-031241",
+      "instances": 1,
+      "at": "2026-12-07T03:13:28.453Z"
     },
     "MARKET-002": {
       "result": "NOT_RUN"
@@ -349,7 +349,10 @@
       "result": "NOT_RUN"
     },
     "PROMOTION-001": {
-      "result": "NOT_RUN"
+      "result": "PASS",
+      "runId": "20261207-031241",
+      "instances": 1,
+      "at": "2026-12-07T03:13:28.453Z"
     },
     "PROMOTION-002": {
       "result": "NOT_RUN"

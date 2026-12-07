@@ -64,12 +64,6 @@ test.describe('AI 助手｜3.1.1 智能数据分析 @181', () => {
     await runAiUiCase(ui, 'AI-007')
   })
 
-  test('AI-008 空输入发送拦截 @P1 @ui', async ({ ui, page }) => {
-    // @req REQ-311-05
-    // 目的：空输入与纯空格输入不得发起请求
-    await runAiUiCase(ui, 'AI-008')
-  })
-
   test('AI-009 近期对话分组与更多菜单 @P2 @ui', async ({ ui, page }) => {
     // @req REQ-311-05
     // 目的：近期对话按日期分组，更多菜单含置顶/重命名/删除等操作

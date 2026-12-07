@@ -19,6 +19,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import subprocess
 import sys
 from collections import Counter, OrderedDict
@@ -100,6 +101,19 @@ import('./config/three-page-cases/index.mjs').then((m) => {
     if not cases:
         raise SystemExit("三页面用例为空")
 
+    # 表格的“用例编号”用自动化编号（AI-001 这类），源 ID 只用于内部关联。
+    # 编号映射由 catalog 生成器维护；删除用例只留空号，避免其余用例整体前移。
+    with open(os.path.join(ROOT, "config", "reviewed-id-map.json"), "r", encoding="utf-8") as f:
+        id_map = json.load(f).get("map") or {}
+    for c in cases:
+        c["auto_id"] = id_map.get(c["id"], c["id"])
+
+    # 表格行序必须与 case-catalog 一致，校验器按行号逐条比对。
+    with open(os.path.join(ROOT, "config", "case-catalog.mjs"), "r", encoding="utf-8") as f:
+        catalog_text = f.read()
+    order = {cid: i for i, cid in enumerate(re.findall(r'c\("([A-Z]+-\d{3})"', catalog_text))}
+    cases.sort(key=lambda c: order.get(c["auto_id"], 10**9))
+
     seen = set()
     for c in cases:
         for key in ("id", "module", "section", "req", "title", "pre", "steps", "inputs", "expected"):
@@ -148,7 +162,7 @@ def build_main(ws, cases):
     for seq, c in enumerate(cases, 1):
         ws.append([
             seq,
-            c["id"],
+            c["auto_id"],
             c["module"],
             req_cell(c),
             c["reqSummary"],
