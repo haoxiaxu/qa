@@ -133,7 +133,18 @@ export function collectFacts(results, options = {}) {
       return
     }
     if (status === 'skipped') {
-      skips.push({ id: id || spec.title, title: spec.title })
+      // 跳过分两种：代码里**声明式**挂起（src/fixtures/status.ts 的那几个方法，reason 带固定前缀），
+      // 和运行期临时跳过（条件不满足、手写 test.skip）。前者是资产台账的一部分，不该按「新增跳过」
+      // 逐条进 known-skips（156 条骨架会直接把门禁刷成红色）；后者必须解释。
+      const ann = (spec.tests || [])
+        .flatMap((t) => t.annotations || [])
+        .find((a) => a.type === 'fixme' || a.type === 'skip')
+      skips.push({
+        id: id || spec.title,
+        title: spec.title,
+        kind: ann?.type === 'fixme' ? 'fixme' : 'skip',
+        reason: String(ann?.description || '')
+      })
     } else if (status === 'failed') {
       /**
        * 预期失败（test.fail / expect().toFail()）：spec.ok === true 但结果状态是 failed。
@@ -175,6 +186,26 @@ export function collectFacts(results, options = {}) {
  * @param {string[]} [input.allowBlocking] 显式豁免的阻断类跳过后缀
  * @param {string} [input.today]         YYYY-MM-DD，默认取当前日期
  */
+/**
+ * 跳过原因前缀 → 台账分类。前缀由 src/fixtures/status.ts 固定输出，
+ * 是「代码声明」与「门禁口径」之间唯一的契约；改 status.ts 必须同步这张表。
+ * locator-drift 仍然是阻断项：它是测试资产坏了，不是本轮不测。
+ */
+const SKIP_MARKERS = [
+  { prefix: '[版本范围外]', category: 'out-of-scope' },
+  { prefix: '[未实现·需求缺口]', category: 'requirement-gap' },
+  { prefix: '[样本缺失]', category: 'sample' },
+  { prefix: '[环境阻塞]', category: 'env' },
+  { prefix: '[定位器失效]', category: 'locator-drift' },
+  { prefix: '[写操作未授权]', category: 'write-guard' }
+]
+
+/** 从跳过原因里认出声明式分类；认不出返回 null（= 需要解释的临时跳过） */
+function skipMarkerOf(reason) {
+  const text = String(reason || '')
+  return SKIP_MARKERS.find((m) => text.startsWith(m.prefix)) || null
+}
+
 export function evaluateGate(input) {
   const {
     results,
@@ -204,7 +235,23 @@ export function evaluateGate(input) {
   const knownSkipMap = new Map((knownSkips.skips || []).map((x) => [x.id, x]))
 
   const newFailures = failures.filter((x) => !knownFailureMap.has(x.id))
-  const newSkips = skips.filter((x) => !knownSkipMap.has(x.id))
+  // 跳过按「代码里的声明」分类：带固定前缀的是声明式挂起，逐条进台账只会变成 156 行噪音；
+  // 没有前缀的（手写 test.skip / 条件跳过）才是需要解释的「新增跳过」。
+  const declaredSkips = []
+  const unexplainedSkips = []
+  for (const s of skips) {
+    const marker = skipMarkerOf(s.reason)
+    const item = knownSkipMap.get(s.id)
+    if (marker) {
+      declaredSkips.push({ ...s, category: marker.category })
+      if (item && String(item.category || '').toLowerCase() !== marker.category) {
+        block(`跳过分类不一致：${s.id} 代码声明 ${marker.category}，台账登记 ${item.category}`)
+      }
+    } else if (!item) {
+      unexplainedSkips.push(s)
+    }
+  }
+  const newSkips = unexplainedSkips
   const unexpectedNotKnownDefect = expectedFailures.filter((x) => !knownDefectMap.has(x.id))
 
   // ---------- 集合核对 ----------
@@ -283,6 +330,17 @@ export function evaluateGate(input) {
   }
 
   // ---------- 失败指纹 ----------
+  // 这里有两套词汇表，曾经被当成一套比对，导致**每一条**登记过的失败都被判「类型漂移」：
+  //   台账 errorType = 归因   PROBLEM/ASSERTION/ENV（谁的问题：产品、用例、环境）
+  //   运行时 errorType = 形态 assert/network/timeout/locator/precondition（怎么垮的）
+  // 归因是判断，形态是事实，拿判断去等于事实永远不成立。现在的规则：
+  //   - 形态类（小写集合）：必须与本次实际形态一致，否则判漂移；
+  //   - 归因类：不参与比对，只拦 ENV（环境类失败不允许登记成已知问题混过去）；
+  //   - signature：`编号:短描述` 是文档约定的**描述式指纹**，只提示不阻断；
+  //     要机检文本，登记 `match` 正则。两者都没有时退回旧行为（把 signature 当正则）。
+  const CAUSE_TYPES = new Set(['PRODUCT', 'ASSERTION', 'ENV', 'TEST', 'DATA'])
+  const SHAPE_TYPES = new Set(['assert', 'network', 'timeout', 'locator', 'precondition', 'unknown'])
+
   const fingerprintProblems = []
   for (const f of [...failures, ...expectedFailures]) {
     const item = knownFailureMap.get(f.id) || knownDefectMap.get(f.id)
@@ -291,18 +349,38 @@ export function evaluateGate(input) {
     if (BLOCKING_ERROR_TYPES.has(f.errorType)) {
       fingerprintProblems.push(`${f.id} 失败类型=${f.errorType}（前置/网络/超时/定位器），不允许作为已知问题放行`)
     }
-    if (item.errorType && item.errorType !== f.errorType) {
-      fingerprintProblems.push(`${f.id} 失败类型漂移：登记 ${item.errorType}，实际 ${f.errorType}`)
+    const declaredType = String(item.errorType || '')
+    if (declaredType === 'ENV') {
+      fingerprintProblems.push(`${f.id} 登记为 ENV（环境问题）：环境类失败不允许作为已知问题放行，应修环境后重跑`)
+    } else if (SHAPE_TYPES.has(declaredType) && declaredType !== f.errorType) {
+      fingerprintProblems.push(`${f.id} 失败形态漂移：登记 ${declaredType}，实际 ${f.errorType}`)
+    } else if (declaredType && !SHAPE_TYPES.has(declaredType) && !CAUSE_TYPES.has(declaredType)) {
+      fingerprintProblems.push(`${f.id} 的 errorType="${declaredType}" 不在约定的两套词汇表内（归因 PRODUCT/ASSERTION/ENV，形态 ${[...SHAPE_TYPES].join('/')}）`)
     }
-    if (item.signature) {
+
+    const sig = String(item.signature || '')
+    const match = String(item.match || '')
+    if (match) {
       let re = null
       try {
-        re = new RegExp(item.signature)
+        re = new RegExp(match)
+      } catch {
+        fingerprintProblems.push(`${f.id} match 不是合法正则`)
+      }
+      if (re && !re.test(f.message)) {
+        fingerprintProblems.push(`${f.id} 失败原因与登记不符（match 未命中 ${match}）`)
+      }
+    } else if (sig && /^[A-Z]{2,10}-\d{2,3}:/.test(sig)) {
+      warn(`${f.id} signature 是描述式指纹（${sig}），未做文本校验；要机检请补 match 正则`)
+    } else if (sig) {
+      let re = null
+      try {
+        re = new RegExp(sig)
       } catch {
         fingerprintProblems.push(`${f.id} signature 不是合法正则`)
       }
       if (re && !re.test(f.message)) {
-        fingerprintProblems.push(`${f.id} 失败原因与登记不符（signature 未命中 ${item.signature}）`)
+        fingerprintProblems.push(`${f.id} 失败原因与登记不符（signature 未命中 ${sig}）`)
       }
     }
     if (item.version && version && item.version !== version) {
@@ -315,7 +393,11 @@ export function evaluateGate(input) {
   const allow = new Set(allowBlocking.map((s) => String(s).trim()).filter(Boolean))
   const blockingSkips = skips.filter((s) => {
     const item = knownSkipMap.get(s.id)
-    return item && (String(item.category || '').toLowerCase() === 'locator-drift' || item.blocking === true)
+    const declared = skipMarkerOf(s.reason)
+    return (
+      (item && (String(item.category || '').toLowerCase() === 'locator-drift' || item.blocking === true)) ||
+      declared?.category === 'locator-drift'
+    )
   })
   const unallowedBlocking = blockingSkips.filter((s) => !allow.has(s.id))
   const waivedBlocking = blockingSkips.filter((s) => allow.has(s.id))
@@ -361,6 +443,14 @@ export function evaluateGate(input) {
   if (danglingGaps.length) block(`清单引用了 baseline 中不存在的缺口编号：${danglingGaps.join('；')}`)
 
   if (newFailures.length) block(`新增失败 ${newFailures.length} 条：${newFailures.map((x) => x.id).join('、')}`)
+  if (declaredSkips.length) {
+    const byCat = new Map()
+    for (const s of declaredSkips) byCat.set(s.category, (byCat.get(s.category) || 0) + 1)
+    warn(
+      `声明式跳过 ${declaredSkips.length} 条（不计入新增跳过）：` +
+        [...byCat.entries()].map(([k, v]) => `${k} ${v}`).join('、')
+    )
+  }
   if (newSkips.length) block(`新增跳过 ${newSkips.length} 条：${newSkips.map((x) => x.id).join('、')}`)
   if (unexpectedNotKnownDefect.length) {
     block(`预期失败未登记为已知缺陷：${unexpectedNotKnownDefect.map((x) => x.id).join('、')}`)

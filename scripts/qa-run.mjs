@@ -577,8 +577,8 @@ function gateStage(dir, run, plan, opts) {
   if (gateJson.blocked) {
     console.log('  注意：审批 release 表示「接受这份 BLOCK 结论并归档」，不等于批准发布。')
   }
-  console.log(`  审批：npm run qa:approve -- ${run.runId} --gate release --by <姓名> --note "<依据>"`)
-  console.log(`  拒绝：npm run qa:reject  -- ${run.runId} --gate release --by <姓名> --note "<原因>"`)
+  console.log(`  审批：npm run qa:approve -- ${run.runId} --gate release --role QA-值班 --note "<依据>"`)
+  console.log(`  拒绝：npm run qa:reject  -- ${run.runId} --gate release --role QA-值班 --note "<原因>"`)
   console.log(`  摘要：${path.relative(ROOT, path.join(dir, 'review.json'))}（approve 后生成）`)
   return 0
 }

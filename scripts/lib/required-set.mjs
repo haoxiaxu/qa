@@ -124,7 +124,9 @@ export function scanSpecs(rootDir) {
       let tags = []
       for (const d of describes) if (d.at < m.index) tags = d.tags
       tags = [...new Set([...tags, ...tagsOf(m[3])])]
-      found.push({ id, file: rel, tags, kind: 'test' })
+      // 反引号声明 = 标题里内嵌 ${p.label}，通常写在 for 循环里，运行期才展开成 N 个实例。
+      // 文本层只数得到 1 处，实例数对账时要认这一点，否则每条参数化用例都会报「少了 4 个声明」。
+      found.push({ id, file: rel, tags, kind: 'test', template: m[1] === '`' })
     }
 
     // 数据驱动用例：编号只写在 cases 数组的 id 字段里，标题里没有编号。
@@ -148,6 +150,7 @@ export function scanSpecs(rootDir) {
  */
 export function requiredSet(rootDir, version, knownFailures, knownSkips) {
   const problems = validateVersionTags()
+  const warnings = []
   const tag = VERSION_TAG[version]
   if (!tag) problems.push(`未登记版本 ${version} 对应的标签（见 config/project.mjs 的 VERSIONS[].requiredTag）`)
 
@@ -189,6 +192,14 @@ export function requiredSet(rootDir, version, knownFailures, knownSkips) {
   }
   for (const [id, declared] of catalogInstances) {
     if (declared > 1 && !instances.has(id)) {
+      const single = taggedList.find((s) => s.id === id)
+      // 循环生成（标题是模板字符串）：实例数在运行期展开，文本层只看到 1 处声明是正常的。
+      // 这里降级为提醒——真正的护栏在运行期：实例数由 Playwright 报出的同名用例数决定，
+      // 少展开一个会在「expected/instanceCount」核对与台账认领处暴露。
+      if (single?.template) {
+        warnings.push(`${id} 参数化由循环生成，文本层只看到 1 处声明（清单 ${declared} 组）；实例数以运行期为准`)
+        continue
+      }
       problems.push(`${id} 清单声明了 ${declared} 组 params，但 spec 里只找到 1 个声明（或全被别的标签覆盖）`)
     }
   }
@@ -221,9 +232,9 @@ export function requiredSet(rootDir, version, knownFailures, knownSkips) {
   // 台账里出现、但该版本标签下没有的编号：多数是版本归属写错，
   // 但也可能是「别的版本标签」下的用例。只提示、不阻断，真正阻断的是幽灵编号。
   const ledgerNotInTag = ledgerIds.filter((id) => allSpecIds.has(id) && !taggedSet.has(id))
-  const warnings = ledgerNotInTag.length
-    ? [`清单中这些编号存在但不带 ${tag}（属其它版本标签，不计入本版本必测集合）：${ledgerNotInTag.join('、')}`]
-    : []
+  if (ledgerNotInTag.length) {
+    warnings.push(`清单中这些编号存在但不带 ${tag}（属其它版本标签，不计入本版本必测集合）：${ledgerNotInTag.join('、')}`)
+  }
 
   // 数字必须与集合一致，禁止手填
   const declared = Number(knownFailures.caseCount || 0)
