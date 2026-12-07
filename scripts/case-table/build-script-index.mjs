@@ -53,7 +53,7 @@ const noAiCount = rows.filter((r) => r.includes('| 否 |')).length
 const content = `# 三页面用例脚本索引
 
 - 用例总数：${cases.length}
-- 调用 AI 生成：${aiCount} 条（同动作组共用一次运行结果）
+- 调用 AI 生成：${aiCount} 条（同动作组共用同一提示词；成功结果复用）
 - 不调用 AI：${noAiCount} 条（页面只读或直连检索接口）
 - 断言入口：\`src/capabilities/case-oracle.ts\`
 - 分支依据：\`config/case-catalog.mjs\` 的 \`action\`，不是自动化编号
