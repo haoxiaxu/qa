@@ -3,7 +3,7 @@
 """三页面人工测试用例表（AI助手 / 成果集市 / 成果推广）→ Excel。
 
 与 build_xlsx.py 的区别：
-  - 数据源是 config/three-page-cases.mjs，按“可独立观察、可独立失败”的断言点重写，
+  - 数据源是 config/three-page-cases/index.mjs，按“可独立观察、可独立失败”的断言点重写，
     不是 case-catalog 的自动化实例；
   - 只保留三个页面，不生成 7 模块全量表；
   - 列结构、表头样式与 17 列主表保持一致，执行人可以直接沿用现有填写习惯；
@@ -11,7 +11,7 @@
 
 用法：
     python scripts/case-table/build_three_page_xlsx.py
-    python scripts/case-table/build_three_page_xlsx.py --out D:/Internship/outputs/xxx.xlsx
+    python scripts/case-table/build_three_page_xlsx.py --out D:/KEC1.8.2/KEC-三页面测试用例表.xlsx
     python scripts/case-table/build_three_page_xlsx.py --list
 """
 from __future__ import annotations
@@ -30,6 +30,7 @@ from openpyxl.utils import get_column_letter
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 PROJECT_ROOT = os.path.dirname(ROOT)
 OUT_DIR = os.path.join(ROOT, "docs")
+REQ_INDEX = os.path.join(ROOT, "docs", "requirements", "index.json")
 VERSION = "1.8.1"
 STAMP = "20261207"
 
@@ -38,7 +39,7 @@ HEADERS = [
     "端层", "优先级", "参数组", "前置条件", "测试步骤", "输入数据", "预期结果",
     "执行状态", "执行结果", "缺陷编号", "备注",
 ]
-WIDTHS = [6, 12, 12, 24, 40, 34, 8, 8, 10, 34, 46, 32, 50, 11, 18, 11, 34]
+WIDTHS = [6, 15, 30, 26, 40, 40, 8, 8, 10, 34, 46, 32, 52, 11, 18, 11, 34]
 CENTER_COLS = (1, 2, 3, 7, 8, 9, 14, 15, 16)
 
 RESULT_STYLE = {
@@ -77,11 +78,15 @@ SECTION_TITLES = {
     "1.7-3.4": "成果推广",
     "1.7-3.4.1": "活动详情页",
 }
+PROMOTION_REQ_TEXT = {
+    "1.7-3.4": "成果推广：统计模块支持拖动/关闭；侧边栏申报卡含【我要申报】【历史申报】，默认打开可关闭；我要申报跳分公司自主成果新建页，历史申报跳列表页；推广成果数按组织下所有用户创建成果与发布活动总期数统计，归属按成果联系人组织而非活动发布人。",
+    "1.7-3.4.1": "活动详情页：提供申报入口；浏览器缩放时页面整体等比缩放；MOA/H5 文本链接去除；MOA/H5 图片按可视宽度等比缩放。",
+}
 
 
 def load_cases():
     script = """
-import('./config/three-page-cases.mjs').then((m) => {
+import('./config/three-page-cases/index.mjs').then((m) => {
   process.stdout.write(JSON.stringify(m.THREE_PAGE_CASES))
 })
 """
@@ -90,7 +95,7 @@ import('./config/three-page-cases.mjs').then((m) => {
         cwd=ROOT, capture_output=True, text=True, encoding="utf-8",
     )
     if proc.returncode != 0:
-        raise SystemExit("读取 three-page-cases.mjs 失败：%s" % proc.stderr.strip()[:600])
+        raise SystemExit("读取 three-page-cases/index.mjs 失败：%s" % proc.stderr.strip()[:600])
     cases = json.loads(proc.stdout)
     if not cases:
         raise SystemExit("三页面用例为空")
@@ -154,7 +159,7 @@ def build_main(ws, cases):
             c["pre"],
             "\n".join("%d. %s" % (i + 1, s) for i, s in enumerate(c["steps"])),
             numbered(c["inputs"]),
-            numbered(c["expected"]),
+            "\n".join("%d. %s" % (i + 1, x) for i, x in enumerate(c["expected"])),
             c.get("status") or "未执行",
             c.get("result") or "",
             c.get("defect") or "",
@@ -187,10 +192,20 @@ def build_main(ws, cases):
     ws.sheet_view.zoomScale = 85
 
 
+def load_req_index():
+    """需求原文索引：覆盖表用真实需求正文，不用某条用例的局部摘要。"""
+    if not os.path.exists(REQ_INDEX):
+        return {}
+    with open(REQ_INDEX, "r", encoding="utf-8") as f:
+        data = json.load(f)
+    return {r["id"]: r for r in data.get("requirements") or []}
+
+
 def build_coverage(ws, cases):
     ws.append(["需求编号", "章节", "章节标题", "需求摘要", "覆盖用例", "覆盖条数", "覆盖状态"])
     style_header(ws, 7, 26)
 
+    req_index = load_req_index()
     grouped = OrderedDict()
     for c in cases:
         for rid in req_ids(c):
@@ -198,8 +213,14 @@ def build_coverage(ws, cases):
             grouped[rid]["ids"].append(c["id"])
 
     for rid, rec in grouped.items():
+        meta = req_index.get(rid) or {}
+        section = meta.get("section") or rec["section"]
+        title = meta.get("sectionTitle") or SECTION_TITLES.get(section, "")
+        text = (meta.get("text") or PROMOTION_REQ_TEXT.get(rid) or rec["summary"]).strip()
+        if len(text) > 150:
+            text = text[:150] + "…"
         ws.append([
-            rid, rec["section"], SECTION_TITLES.get(rec["section"], ""), rec["summary"],
+            rid, section, title, text,
             "、".join(rec["ids"]), len(rec["ids"]), "已覆盖",
         ])
 
@@ -273,13 +294,13 @@ def build_stats(ws, cases):
     ws.cell(row=ws.max_row, column=1).font = Font(size=10, bold=True, color="1F4E79")
     for line in [
         "范围：仅 AI 助手、成果集市、成果推广三个页面；不含成果管理、活动管理、组织、治理等模块。",
+        "写法：参照《科创V1.8.1测试用例-评审后》，按“产品-子模块”拆到 20 个子模块，一条只验一个断言点，"
+        "空态、取消、必填、越权、数据缺失、特殊字符、分页到底等边界单独成条；预期写字段/状态/URL/数量，不写“符合预期”。",
         "AI 助手/成果集市需求出处对应 docs/requirements/index.json（1.8.1）；"
         "成果推广按 1.7 需求 3.4/3.4.1 与现行 /promotionManage 页面补测，1.8.1 索引未单列该页。",
-        "用例按“一个可独立观察、可独立失败的断言点”拆分；参数化场景合并为一行，输入数据列逐组列出，"
-        "执行时逐组记录结果，不重复占行。",
-        "执行状态：本次仅 AI-01 冒烟通过（批次 20261207-021421），其余未执行；"
+        "执行状态：本次仅 AI-SEARCH-01（对应自动化 AI-001）冒烟通过（批次 20261207-021421），其余未执行；"
         "缺陷编号在实测后回填。",
-        "写操作（MK-04/MK-05）必须在 ALLOW_WRITE=1 且审批通过后执行，并清理产生的商机数据。",
+        "写操作（MK-06/MK-07）必须在 ALLOW_WRITE=1 且审批通过后执行，并清理产生的商机数据。",
     ]:
         ws.append([line, "", "", "", "", "", "", "", ""])
         r = ws.max_row
