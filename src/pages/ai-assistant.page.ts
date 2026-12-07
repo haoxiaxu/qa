@@ -113,6 +113,24 @@ export class AiAssistantPage extends BasePage {
     })
   }
 
+  /**
+   * 发一条提问并等到「任意结果形态」出现：数据分析结果区或成果卡片流。
+   * 用于按预期内容判断形态的用例，避免把卡片流误判成“AI 没返回”。
+   */
+  async askAndWaitAny(text: string, timeoutMs = 120_000): Promise<void> {
+    if (!/aiassitant/i.test(this.page.url())) await this.goto()
+    await this.page.locator('textarea').first().fill(text)
+    await this.sendButton.click()
+    await expect
+      .poll(
+        async () => (await this.resultArea.count()) + (await this.outcomeCards.count()),
+        { message: `提问「${text}」后 ${timeoutMs / 1000}s 内既无结果区也无成果卡片`, timeout: timeoutMs }
+      )
+      .toBeGreaterThan(0)
+    // 结果容器出现后再等正文稳定，避免截到只渲染了骨架的一帧
+    await this.page.waitForTimeout(1200)
+  }
+
   /** 结果区标题栏的能力标签（第一个 / 最后一个） */
   sourceLabel(index: 'first' | 'last' = 'first'): Locator {
     const labels = this.page.locator('.capability-source__label')

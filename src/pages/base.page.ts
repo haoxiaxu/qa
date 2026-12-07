@@ -26,6 +26,16 @@ export abstract class BasePage {
     if (anchor) await anchor()
   }
 
+  /** 页面可见文本：给内容级断言用，避免 spec 直接写 page.locator('body') */
+  async pageText(): Promise<string> {
+    return this.page.locator('body').innerText()
+  }
+
+  /** 当前 URL：给跳转类断言用 */
+  currentUrl(): string {
+    return this.page.url()
+  }
+
   /**
    * 等 Element UI 的加载遮罩消失。
    * 详情页数据加载期间 `.el-loading-mask` 会盖住按钮，Playwright 的 click 动作会一直
