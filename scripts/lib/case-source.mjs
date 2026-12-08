@@ -139,7 +139,7 @@ export function loadCaseFile(opts = {}) {
         prio: row.prio,
         schemaVersion: model.schemaVersion,
         dimension: model.dimension,
-        fingerprint: model.fingerprint || (row.notes.match(/(?:REQ-\d+-\d+|EVT-\d+|PUB-\d+)\|[a-z]+\|[A-Za-z0-9_]+/) || [])[0] || '',
+        fingerprint: model.fingerprint || (row.notes.match(/(?:REQ-\d{3}-\d{3,5}-\d{2}|REQ-\d+-\d+|EVT-\d{3}-\d{2}|EVT-\d+|PUB-\d{3}-\d{2}|PUB-\d+)\|[a-z]+\|[A-Za-z0-9_]+/) || [])[0] || '',
         model,
         preconditions: model.preconditions, steps: model.steps, inputs: model.inputs, expected: model.expected,
         ...(assertSpec ? { assert: assertSpec } : {}),

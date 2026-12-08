@@ -10,7 +10,7 @@
       "errorType": "ASSERTION",
       "signature": "AI-020:first-screen-count-3-expected-4",
       "match": "首屏卡片数应为 4",
-      "reason": "需求 REQ-311-04 要求首屏展示前 4 条，实测恒为 3 条（PAGE_UNIT=3）。编号由 AI-006 改为 AI-020：2026-12-07 评审后清单按「首页气泡 001-011 → 检索与卡片 012-034」重排，原 AI-006 现在是「点击图像生成气泡」。断言仍是硬断言，未用 test.fail 掩盖。",
+      "reason": "需求 REQ-181-311-04 要求首屏展示前 4 条，实测恒为 3 条（PAGE_UNIT=3）。编号由 AI-006 改为 AI-020：2026-12-07 评审后清单按「首页气泡 001-011 → 检索与卡片 012-034」重排，原 AI-006 现在是「点击图像生成气泡」。断言仍是硬断言，未用 test.fail 掩盖。",
       "defectId": "DEF-AI-PAGE-01",
       "evidence": "reports/runs/20261204-080555",
       "owner": "产品/前端",

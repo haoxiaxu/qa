@@ -26,13 +26,22 @@
  *
  * 字段含义：
  *   name      中文模块名，用于报告与用例表的模块分组
- *   sections  承接的需求章节号（docs/requirements/1.8.1.txt 的 3.x 编号）
+ *   sections  承接的需求章节号。**按版本登记**：`{ '1.8.1': [...], '1.8.0': [...] }`
  *   pages     该模块覆盖的页面/入口（仅作文档与路由提示，不参与编号生成）
+ *
+ * 为什么 sections 要按版本分开：
+ *   各版本文档的 3.x 章节号会整体平移。1.8.0 的成果集市在 `3.2`、数据治理在 `3.3.1`；
+ *   1.8.1 的成果集市在 `3.3.1`、数据治理在 `3.2.1`。若章节表是一维的，
+ *   `3.3.1` 会同时是「成果集市」和「数据治理」，模块归属必然错一个。
+ *   需求编号里的版本段让两版可以共存，这里再让章节归属也能共存。
  */
 export const MODULES = {
   AI: {
     name: 'AI 助手',
-    sections: ['3.1.1', '3.1.2', '3.1.3', '3.1.4', '3.1.5', '3.1.6', '3.1.7', '3.1.8', '3.1.9', '3.1.10', '3.1.11', '3.1.12', '3.1.13', '3.1.14'],
+    sections: {
+      '1.8.1': ['3.1.1', '3.1.2', '3.1.3', '3.1.4', '3.1.5', '3.1.6', '3.1.7', '3.1.8', '3.1.9', '3.1.10', '3.1.11', '3.1.12', '3.1.13', '3.1.14'],
+      '1.8.0': ['3.1.1']
+    },
     pages: [
       'AI 助手首页',
       '智能数据分析（固定指标 / 自由提问）',
@@ -53,12 +62,20 @@ export const MODULES = {
   },
   MARKET: {
     name: '成果集市',
-    sections: ['3.3.1'],
+    sections: {
+      '1.8.1': ['3.3.1'],
+      '1.8.0': ['3.2']
+    },
     pages: ['成果详情', '我要应用', '意向确认弹窗', '跨地市转化分流', '商机确认邮件']
   },
   PROMOTION: {
     name: '成果推广',
-    sections: ['1.7-3.4', '1.7-3.4.1'],
+    sections: {
+      '1.8.1': ['1.7-3.4', '1.7-3.4.1'],
+      // 1.8.0 文档没有成果推广章节（仅数据治理埋点提及），故不登记章节。
+      // 该模块的用例仍以 1.7 需求编号存在，见 docs/requirements/index.json。
+      '1.8.0': []
+    },
     pages: ['活动列表', '活动详情', '我要申报', '历史申报', '推广统计']
   }
 }
@@ -79,10 +96,13 @@ export const MODULE_BY_PREFIX = Object.freeze(
   Object.fromEntries(Object.entries(MODULES).map(([prefix, m]) => [prefix, { prefix, ...m }]))
 )
 
-/** 需求章节号 → 模块前缀 */
+/** 需求章节号 → 模块前缀，**按版本嵌套**：{ '1.8.1': { '3.3.1': 'MARKET' }, '1.8.0': { '3.2': 'MARKET' } } */
 export const MODULE_BY_SECTION = Object.freeze(
   Object.entries(MODULES).reduce((acc, [prefix, m]) => {
-    for (const s of m.sections) acc[s] = prefix
+    for (const [version, sections] of Object.entries(m.sections || {})) {
+      acc[version] = acc[version] || {}
+      for (const s of sections) acc[version][s] = prefix
+    }
     return acc
   }, {})
 )
@@ -98,16 +118,31 @@ export function moduleOfId(id) {
   return m ? moduleOf(m[1]) : null
 }
 
-/** 需求章节号 → 模块定义 */
-export function moduleOfSection(section) {
-  const prefix = MODULE_BY_SECTION[String(section || '').trim()]
+/**
+ * 需求章节号 → 模块定义。
+ *
+ * **必须传版本**：同一个章节号在不同版本下归属不同模块（1.8.0 的 `3.3.1` 是数据治理，
+ * 1.8.1 的 `3.3.1` 是成果集市）。不传版本时无法判断，返回 null 而不是猜一个。
+ */
+export function moduleOfSection(section, version) {
+  const key = String(section || '').trim()
+  const ver = String(version || '').trim()
+  if (!key || !ver) return null
+  const prefix = (MODULE_BY_SECTION[ver] || {})[key]
   return prefix ? MODULE_BY_PREFIX[prefix] : null
+}
+
+/** 某个版本的章节号集合（用于判断「这个章节在本版是否有主人」） */
+export function sectionsOfVersion(version) {
+  return Object.freeze({ ...(MODULE_BY_SECTION[String(version || '').trim()] || {}) })
 }
 
 /**
  * 校验注册表自身合法：
  *   - 前缀格式、唯一性；
- *   - 需求章节不能挂在两个模块下（否则用例归属不唯一）。
+ *   - sections 必须是「版本 → 章节数组」的对象；
+ *   - **同一版本内**需求章节不能挂在两个模块下（否则用例归属不唯一）。
+ *     跨版本同名章节是正常的（章节号会随版本平移），不视为冲突。
  */
 export function validateRegistry() {
   const problems = []
@@ -116,14 +151,21 @@ export function validateRegistry() {
   for (const prefix of MODULE_PREFIXES) {
     if (!/^[A-Z]{2,10}$/.test(prefix)) problems.push(`前缀 "${prefix}" 必须是 2-10 个大写字母`)
     if (!MODULES[prefix].name) problems.push(`${prefix}: 缺 name`)
-    if (!Array.isArray(MODULES[prefix].sections)) problems.push(`${prefix}: sections 必须是数组`)
+    const sections = MODULES[prefix].sections
+    const okSections =
+      sections && typeof sections === 'object' && !Array.isArray(sections) &&
+      Object.values(sections).every((v) => Array.isArray(v))
+    if (!okSections) problems.push(`${prefix}: sections 必须是 { '版本': ['章节', …] } 形式`)
     if (!Array.isArray(MODULES[prefix].pages)) problems.push(`${prefix}: pages 必须是数组`)
 
-    for (const s of MODULES[prefix].sections || []) {
-      if (seenSection.has(s)) {
-        problems.push(`需求章节 ${s} 同时挂在 ${seenSection.get(s)} 与 ${prefix} 下`)
-      } else {
-        seenSection.set(s, prefix)
+    for (const [version, list] of Object.entries(okSections ? sections : {})) {
+      for (const s of list) {
+        const key = `${version}|${s}`
+        if (seenSection.has(key)) {
+          problems.push(`${version} 的章节 ${s} 同时挂在 ${seenSection.get(key)} 与 ${prefix} 下`)
+        } else {
+          seenSection.set(key, prefix)
+        }
       }
     }
   }

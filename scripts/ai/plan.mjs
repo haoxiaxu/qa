@@ -64,10 +64,12 @@ const rows = index.requirements.map((r) => {
   const missing = need.filter((d) => (d === 'boundary' || d === 'exception')
     ? !need.some((x) => (x === 'boundary' || x === 'exception') && dims.has(x))
     : !dims.has(d))
-  const mod = moduleOfSection(r.section)
+  // 模块归属按需求所属版本查：同名章节号在不同版本归属不同模块
+  const mod = moduleOfSection(r.section, r.version)
   const status = !linked.length ? 'gap' : missing.length ? 'partial' : 'covered'
   return {
     id: r.id,
+    version: r.version || '',
     section: r.section,
     sectionTitle: r.sectionTitle,
     priority: r.priority || '',
@@ -95,7 +97,8 @@ if (onlyModule) {
   const inModule = new Set(
     index.requirements
       .filter((r) => {
-        const s = index.sections.find((x) => x.section === r.section)
+        // 章节按「版本 + 章节号」定位：同名章节在不同版本是不同的小节
+        const s = index.sections.find((x) => x.section === r.section && (x.version || '') === (r.version || ''))
         const hay = `${r.sectionTitle} ${s ? `${s.title} ${s.desc}` : ''}`
         return hay.includes(onlyModule)
       })

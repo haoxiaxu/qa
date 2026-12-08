@@ -91,26 +91,49 @@ function sectionOf(reqId) {
   return '3.7.1'
 }
 
-/** 章节号 → 目录名（章节标题去掉标点，便于人看） */
-function fileOf(section) {
+/**
+ * 章节号 → spec 文件名。
+ *
+ * 需要版本参与定位：同名章节号在不同版本是不同小节（1.8.0 的 3.3.1 是数据治理，
+ * 1.8.1 的 3.3.1 是成果集市）。若只用章节号建文件名，两版会写进同一个 spec，
+ * describe 标题也会互相覆盖。
+ */
+function fileOf(section, version) {
   // 范围外用例单独成文件，不与任何需求章节混在一起
   if (section === 'out-of-scope') return 'out-of-scope.spec.ts'
-  const hit = index.sections.find((s) => s.section === section)
+  const hit = sectionRecord(section, version)
   const title = hit ? hit.title : section
   const safe = title.replace(/[\\/:*?"<>|、，。]/g, '-').replace(/\s+/g, '')
   return `${section}-${safe}.spec.ts`
 }
 
+/**
+ * 按「章节号 + 版本」取索引里的小节记录。
+ *
+ * 索引里同一章节号会出现多条（每版一条），因此**只传章节号是不安全的**。
+ * 版本缺省时若该章节号唯一则仍可命中（兼容历史调用），不唯一时返回 null，
+ * 让调用方退回只显示章节号，而不是静默取到另一版的小节。
+ */
+function sectionRecord(section, version) {
+  const same = index.sections.filter((s) => s.section === section)
+  if (!same.length) return null
+  if (version) return same.find((s) => (s.version || '') === String(version)) || null
+  return same.length === 1 ? same[0] : null
+}
+
 /** 目录名 = 模块前缀小写 */
 const dirOf = (prefix) => prefix.toLowerCase()
 
-/** 按 模块 → 章节 两级分桶 */
+/** 按 模块 → 版本 → 章节 三级分桶（版本参与分桶，避免同名章节跨版混写） */
 function bucket() {
   const out = new Map()
   for (const c of cases) {
     const section = sectionOf(c.reqs[0])
-    const key = `${c.prefix}|${section}`
-    if (!out.has(key)) out.set(key, { prefix: c.prefix, section, cases: [] })
+    // 用例所属需求版本：取首条需求的版本，用于定位正确的小节标题与文件名
+    const reqHit = index.requirements.find((r) => r.id === c.reqs[0])
+    const version = reqHit ? reqHit.version || '' : ''
+    const key = `${c.prefix}|${section}|${version}`
+    if (!out.has(key)) out.set(key, { prefix: c.prefix, section, version, cases: [] })
     out.get(key).cases.push(c)
   }
   return [...out.values()].sort((a, b) => {
@@ -202,9 +225,9 @@ function renderCase(c, hasUi) {
  * Playwright 允许同一个文件里用不同扩展出来的 test 对象，各带各的 fixture。
  */
 function renderFile(group) {
-  const { prefix, section } = group
+  const { prefix, section, version } = group
   const mod = MODULES[prefix]
-  const secTitle = (index.sections.find((s) => s.section === section) || {}).title || section
+  const secTitle = (sectionRecord(section, version) || {}).title || section
   const label = '@181'
 
   const tiers = new Set(group.cases.map((c) => c.tier))
@@ -315,7 +338,7 @@ export function appendMissing(file, group, source) {
 // ---------------------------------------------------------------- 主流程
 
 const planned = groups.map((g) => ({
-  file: path.join(SPECS, dirOf(g.prefix), fileOf(g.section)),
+  file: path.join(SPECS, dirOf(g.prefix), fileOf(g.section, g.version)),
   group: g
 }))
 

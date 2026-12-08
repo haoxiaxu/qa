@@ -84,8 +84,12 @@ export function coverageMap(cases = currentCases()) {
  * 指纹：`<需求编号>|<维度>|<行为键>`。
  * 行为键由 AI 给，要求是「同一个行为换个说法也得到同一个键」，
  * 用来挡「AI 换个措辞重复生成同一条用例」。
+ *
+ * 需求编号带三位版本段（`REQ-181-311-02`），也接受升级前的旧形态（`REQ-311-02`），
+ * 否则历史草稿与已合并用例的指纹会全部判定为格式错误。
  */
-export const FINGERPRINT_RE = /^(?:REQ-\d{3,}-\d{2,}|EVT-\d{2,}|PUB-\d{2,})\|(positive|boundary|exception|permission|idempotent|consistency|tracking|visual)\|[A-Za-z0-9_]{2,40}$/
+export const FINGERPRINT_RE =
+  /^(?:REQ-\d{3}-\d{3,5}-\d{2,}|PUB-\d{3}-\d{2}|EVT-\d{3}-\d{2}|REQ-\d{3,5}-\d{2,}|EVT-\d{2,}|PUB-\d{2,})\|(positive|boundary|exception|permission|idempotent|consistency|tracking|visual)\|[A-Za-z0-9_]{2,40}$/
 
 /** 表头（与 scripts/case-table/read_xlsx.py 的 COLS 对齐；新增列不影响读取） */
 export const TABLE_HEADERS = [
@@ -155,8 +159,9 @@ export function validateDraft(raw, { index, cases, allowNewType = false } = {}) 
   for (const r of reqs) if (!known.has(r)) errors.push(`${at}: 需求编号 ${r} 不存在于 docs/requirements/index.json`)
   for (const r of reqs) {
     const requirement = idx.requirements.find((x) => x.id === r)
-    const owner = requirement?.section ? moduleOfSection(requirement.section) : null
-    if (owner && owner.name !== moduleName) errors.push(`${at}: 需求 ${r} 不属于模块 ${moduleName}`)
+    // 模块归属必须按需求所属版本查：同名章节号在不同版本归属不同模块。
+    const owner = requirement?.section ? moduleOfSection(requirement.section, requirement.version) : null
+    if (owner && owner.name !== moduleName) errors.push(`${at}: 需求 ${r} 属于模块 ${owner.name}，不属于 ${moduleName}`)
   }
 
   const tier = String(raw.tier || '').trim()

@@ -102,8 +102,10 @@ export function caseRecipe(caseRec, ctx, inst = null) {
     }
   }
 
-  const reqRecs = (caseRec.reqs || []).map((id) => ctx.reqs[id]).filter(Boolean)
-  const section = reqRecs.length ? ctx.sections[reqRecs[0].section] : null
+  const reqRecs = (caseRec.caseRec?.reqs || caseRec.reqs || []).map((id) => ctx.reqs[id]).filter(Boolean)
+  // 章节按「版本|章节号」定位，避免同名章节跨版本取错前置/后置条件
+  const first = reqRecs[0]
+  const section = first ? ctx.sections[`${first.version || ''}|${first.section}`] || ctx.sections[first.section] : null
   const pre = section ? (section.preconditions || []).map((p) => p.text).filter(Boolean) : []
   const post = section ? (section.postconditions || []).map((p) => p.text).filter(Boolean) : []
   const isTrack = tier === 'track' || reqRecs.some((r) => r.kind === 'event' || r.kind === 'attr')

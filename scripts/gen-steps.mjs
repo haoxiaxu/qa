@@ -23,9 +23,16 @@ function loadContext() {
   const p = path.join(ROOT, 'docs', 'requirements', 'index.json')
   if (!fs.existsSync(p)) throw new Error(`缺少 ${path.relative(ROOT, p)}，先跑 npm run req:index`)
   const index = JSON.parse(fs.readFileSync(p, 'utf8'))
+  /**
+   * 章节按「版本|章节号」建索引：同名章节号在不同版本是不同小节，
+   * 只用章节号做键会让后一版覆盖前一版（1.8.0 的 3.3.1 是数据治理，
+   * 1.8.1 的 3.3.1 是成果集市）。
+   */
+  const sections = {}
+  for (const s of index.sections || []) sections[`${s.version || ''}|${s.section}`] = s
   return {
     reqs: Object.fromEntries(index.requirements.map((r) => [r.id, r])),
-    sections: Object.fromEntries((index.sections || []).map((s) => [s.section, s]))
+    sections
   }
 }
 

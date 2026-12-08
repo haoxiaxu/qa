@@ -34,7 +34,7 @@ test.describe('成果推广｜out-of-scope out-of-scope @181', () => {
 
   test('PROMOTION-004 进入活动详情跳转 @P0 @ui', async ({ ui }, testInfo) => {
     // @out-of-scope 1.7-3.4.1 活动详情页（更早版本需求，1.8.1 需求文档仅在埋点章节提及）
-    // 范围外原因：1.8.1 需求文档只在 3.7.1 埋点（EVT-18~27）提到活动详情页，无功能需求条目；功能真实存在故保留回归，但不计入本版需求覆盖率
+    // 范围外原因：1.8.1 需求文档只在 3.7.1 埋点（EVT-181-18~27）提到活动详情页，无功能需求条目；功能真实存在故保留回归，但不计入本版需求覆盖率
     // 目的：点击进入活动跳转详情并携带正确 recordId
     await runUiAssertion(ui, await caseById('PROMOTION-004'), testInfo)
   })
