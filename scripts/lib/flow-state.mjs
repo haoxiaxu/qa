@@ -165,7 +165,8 @@ export function planHash(plan) {
     'workers',
     'profile',
     'playwrightArgs',
-    'writeCases'
+    'writeCases',
+    'caseTable'
   ]
   const picked = {}
   for (const key of fields) {

@@ -82,6 +82,9 @@ export function scanRequirementLinks(rootDir) {
       out.push({
         id: m[2],
         reqs: body.flatMap((l) => (l.match(REQ_DECL) || ['', ''])[1].match(REQ_ID) || []),
+        // 范围外用例：显式声明「本版需求文档无此条目」，不算「没声明需求」。
+        // 它没有 reqs 是刻意的 —— 编一个不存在的编号会让溯源链假装完整。
+        outOfScope: body.some((l) => /^\s*\/\/\s*@out-of-scope\s+\S+/.test(l)),
         file: rel,
         line: start + 1,
         title: m[3].trim()
@@ -163,8 +166,11 @@ export function checkTraceability(rootDir) {
   const uncovered = index.requirements.filter((r) => !covered.has(r.id))
   const uncoveredWithoutWaiver = uncovered.filter((r) => !waivers[r.id])
 
-  // 用例没声明任何需求
-  const casesWithoutReq = links.filter((l) => l.reqs.length === 0)
+  // 用例没声明任何需求。
+  // 范围外用例（带 @out-of-scope 标记）不算在内：它们已显式说明「本版需求文档无此条目」，
+  // 计入「没声明需求」会逼迫作者去编一个不存在的编号 —— 那才是真正的溯源断裂。
+  const casesWithoutReq = links.filter((l) => l.reqs.length === 0 && !l.outOfScope)
+  const outOfScopeCases = links.filter((l) => l.outOfScope)
 
   // 编号重复（同一个编号在多条用例里出现，需要显式认领实例数）
   const counts = new Map()
@@ -177,6 +183,7 @@ export function checkTraceability(rootDir) {
     uncovered,
     uncoveredWithoutWaiver,
     casesWithoutReq,
+    outOfScopeCases,
     duplicatedIds
   }
 }

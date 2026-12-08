@@ -106,13 +106,30 @@ function collectResults(report) {
       const tests = spec.tests || []
       const allSkipped = tests.length > 0 && tests.every((t) => t.status === 'skipped')
       const status = !spec.ok ? 'FAIL' : allSkipped ? 'SKIP' : 'PASS'
+      // 回填要用的旁证：耗时、附件（trace/screenshot）、失败首行。
+      // 这些只做展示，不参与 PASS/FAIL 判定，判定仍然只看 spec.ok。
+      const runs = tests.flatMap((t) => t.results || [])
+      const durationMs = runs.reduce((n, r) => n + (r.duration || 0), 0)
+      const evidence = runs
+        .flatMap((r) => r.attachments || [])
+        .map((a) => (a && a.path ? path.relative(ROOT, a.path) : ''))
+        .filter(Boolean)
+      const error = runs
+        .map((r) => (r.error && r.error.message ? String(r.error.message).split('\n')[0] : ''))
+        .filter(Boolean)[0] || ''
+      // Playwright 的 retry 语义：同一个 test 有多次 result，说明首跑没通过（flaky 的官方定义）
+      const flaky = tests.some((t) => (t.results || []).length > 1)
       const prev = byId.get(id)
       // 同一编号多个 spec：任一 FAIL 即 FAIL，避免「后一次覆盖前一次」把红抹成绿
       if (prev) {
         prev.status = prev.status === 'FAIL' || status === 'FAIL' ? 'FAIL' : prev.status === 'SKIP' ? status : prev.status
         prev.specs.push(spec.title)
+        prev.durationMs += durationMs
+        prev.evidence.push(...evidence)
+        prev.flaky = prev.flaky || flaky
+        if (!prev.error && error) prev.error = error
       } else {
-        byId.set(id, { status, specs: [spec.title], instances: tests.length })
+        byId.set(id, { status, specs: [spec.title], instances: tests.length, durationMs, evidence, error, flaky })
       }
     }
     for (const child of suite.suites || []) visit(child)
@@ -200,11 +217,22 @@ function main() {
       result: r.status,
       runId,
       instances: r.instances,
+      durationMs: r.durationMs || 0,
+      evidence: (r.evidence || []).slice(0, 3),
+      ...(r.flaky ? { flaky: true } : {}),
+      ...(r.error ? { error: r.error.slice(0, 200) } : {}),
       at: new Date().toISOString()
     }
   }
 
   console.log(`批次 ${runId}（版本 ${version}）：命中清单 ${collected.size - outside.length} 条，清单外 ${outside.length} 条`)
+  if (!args.dryRun) {
+    const runCases = Object.fromEntries([...collected.keys()].filter((id) => known.has(id)).map((id) => [id, doc.cases[id]]))
+    const out = path.join(path.dirname(resultsPath), 'normalized-results.json')
+    const tmp = `${out}.${process.pid}.tmp`
+    fs.writeFileSync(tmp, JSON.stringify({ version, runId, cases: runCases }, null, 2) + '\n', 'utf8')
+    fs.renameSync(tmp, out)
+  }
   if (outside.length) console.log(`  清单外编号（多半是遗留数据，请核对）：${outside.slice(0, 10).join('、')}`)
 
   if (!changes.length && !seeded) {

@@ -24,6 +24,8 @@ import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { sha256 } from './flow-state.mjs'
 import { runPython } from './python.mjs'
+import { verifyCaseBinding } from './case-binding.mjs'
+import { tablePath } from './case-source.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
 const DOCS = path.join(ROOT, 'docs')
@@ -54,7 +56,7 @@ export function latestXlsx(version) {
  * @param {boolean} [opts.backfill] 是否回填 Excel，默认 true
  * @returns {{at:string,runId:string,version:string,results:'ok'|'failed',table:'ok'|'skipped'|'failed',changed:boolean,detail:string,tableDetail:string,xlsx:string}}
  */
-export function persistResults({ runId, version, xlsx = '', backfill = true, log = console.log } = {}) {
+export function persistResults({ runId, version, xlsx = '', binding, backfill = true, log = console.log } = {}) {
   const out = {
     at: new Date().toISOString(),
     runId,
@@ -70,10 +72,14 @@ export function persistResults({ runId, version, xlsx = '', backfill = true, log
   const resultsFile = path.join(DOCS, `results-${version}.json`)
   const before = hashIfExists(resultsFile)
 
+  // Bind registry interpretation to the same case snapshot used by Playwright.
+  let executionTable
+  try { executionTable = binding ? verifyCaseBinding(binding) : (xlsx || tablePath(version)) }
+  catch (e) { out.detail = e.message; return out }
   const sync = spawnSync(
     process.execPath,
     [path.join(ROOT, 'scripts', 'sync-registry.mjs'), '--run', runId, '--version', version],
-    { cwd: ROOT, encoding: 'utf8', windowsHide: true }
+    { cwd: ROOT, encoding: 'utf8', windowsHide: true, env: { ...process.env, CASE_TABLE: executionTable } }
   )
   const syncOut = `${sync.stdout || ''}${sync.stderr || ''}`.trim()
   if (syncOut) log(syncOut)
@@ -91,15 +97,20 @@ export function persistResults({ runId, version, xlsx = '', backfill = true, log
     return out
   }
 
-  const target = xlsx || latestXlsx(version)
+  let target
+  try { target = binding ? verifyCaseBinding(binding, { target: true }) : (xlsx || tablePath(version)) }
+  catch (e) { out.table = 'failed'; out.tableDetail = e.message; return out }
   if (!target || !fs.existsSync(target)) {
-    out.tableDetail = 'docs 下没有同版本用例表，跳过回填'
+    out.table = 'failed'
+    out.tableDetail = '本次执行的用例表不存在，无法回填'
     return out
   }
 
   const tableBefore = hashIfExists(target)
   try {
-    const code = runPython(BACKFILL, ['--version', version, '--xlsx', target])
+    const code = runPython(BACKFILL, ['--version', version, '--xlsx', target, '--run', runId,
+      '--results', path.join(ROOT, 'reports', 'runs', runId, 'normalized-results.json'),
+      ...(binding ? ['--expected-definition', binding.definitionHash, '--snapshot', binding.snapshot] : [])])
     if (code !== 0) {
       out.table = 'failed'
       out.tableDetail = `backfill_xlsx.py 退出码 ${code}`
@@ -110,7 +121,7 @@ export function persistResults({ runId, version, xlsx = '', backfill = true, log
     out.tableDetail = hashIfExists(target) !== tableBefore ? '用例表已更新' : '用例表内容无变化'
   } catch (e) {
     // Python / openpyxl 缺失属环境问题：结果 JSON 已落盘，不应阻断归档
-    out.table = 'skipped'
+    out.table = 'failed'
     out.tableDetail = e instanceof Error ? e.message : String(e)
   }
   return out

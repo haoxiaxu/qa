@@ -1,0 +1,15 @@
+{
+  "$comment": "业务语料的唯一来源：断言与 fixtures 只从这里取关键词/样本名，不在代码里写字面量（scripts/check-data-coupling.mjs 机检）。换环境或换语料时只改本文件。取值依据：2026-12-07 对 1.8.1 测试环境在库 109 条成果的实测命中数（见 docs/参考资料-语料取样说明.md）。",
+  "marketKeyword": "5G",
+  "recoverKeyword": "5G",
+  "missingKeyword": "绝对不存在的成果XYZ",
+  "recommendPrompt": "推荐一下智能制造领域的成果",
+  "countPrompt": "上架成果数是多少",
+  "matchSortKeyword": "工业",
+  "exactOutcomeName": "工业高精度视觉检测关键技术",
+  "fuzzyNameKeyword": "视觉检测",
+  "introKeyword": "缺陷",
+  "capabilityKeyword": "机器视觉",
+  "scenarioKeyword": "工业",
+  "longIntroKeyword": "南通分公司"
+}

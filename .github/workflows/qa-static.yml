@@ -26,7 +26,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
           cache: npm
           cache-dependency-path: package-lock.json
 
@@ -34,6 +34,11 @@ jobs:
       # 这正是「换一台机器装出不同依赖」的最小拦截点。
       - name: 安装依赖
         run: npm ci
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: 安装表格读写依赖
+        run: python -m pip install -r requirements-qa.txt
 
       # 台账校验 + 追溯校验 + 门禁判定单测 + 证据编号单测 + 全量类型检查 + 可维护性体检
       - name: 静态质量链 qa:check

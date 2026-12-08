@@ -46,11 +46,10 @@ export const ENV_KEYS = {
 /**
  * 一句话意图 → 测试范围的路由表。
  *
- * 键**必须与 config/modules.mjs 的模块前缀一致**（2026-12-04 起为
- * AI / MARKET / GOVERN / OUTCOME / ACTIVITY / ORG / TRACK）。
- * 历史：这里曾用 MK/DG/OM/AM/SM/TR 这套两字母缩写，模块前缀改成可读英文词之后
- * 这份表没跟着改，于是「跑一下成果集市」永远识别不到模块，只能退化成全量。
- *
+ * 键**必须与 config/modules.mjs 的模块前缀一致**
+ * （AI / MARKET / GOVERN / OUTCOME / ACTIVITY / ORG / TRACK）。
+ 
+
  * `grep` 用**编号前缀**而不是中文模块名：spec 标题是
  * `成果集市｜3.3.1 成果详情 @181 › MARKET-001 …`，用中文名匹配会同时命中
  * describe 标题，语义上没错但换成 `MARKET-` 更精确——它精确对应「这个模块的所有用例」。

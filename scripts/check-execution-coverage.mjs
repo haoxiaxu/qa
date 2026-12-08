@@ -1,10 +1,7 @@
 /**
  * 执行覆盖率门禁（check-execution-coverage）。
  *
- * 为什么需要：静态检查（catalog / spec-sync / assertion / data-coupling）全绿，
- * 但 168 条用例里 0 条实现、全部 test.fixme，一样能「通过」。那是骨架绿、内容空——
- * 1.8.1 重建时真实发生过的状态。本脚本补的正是这一步：**写完的用例有没有真的跑过、跑过的是不是绿的**。
- *
+ 
  * 三条规则（都只看「已实现」的用例，挂起的不算，避免需求缺口把门禁逼成红灯）：
  *   C1 已实现用例必须有实跑结果：不能停在 NOT_RUN（写完不跑等于没写完）
  *   C2 已实现用例的 PASS 率不得低于阈值（默认 80%，可用 QA_MIN_PASS_RATE 覆盖）
@@ -21,7 +18,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { expandCatalog } from './lib/catalog.mjs'
+import { expandCatalog, catalogAssertPredicate } from './lib/catalog.mjs'
 import { describe, scanSpecs, summarize } from './lib/implemented.mjs'
 import { VERSIONS } from '../config/project.mjs'
 
@@ -65,7 +62,7 @@ function main() {
     ...(ledger.knownDefects || []).map((e) => e.id)
   ])
 
-  const scan = scanSpecs(SPECS)
+  const scan = scanSpecs(SPECS, { catalogAssert: catalogAssertPredicate() })
   const impl = summarize(scan)
   const total = expandCatalog().length
   const implementedIds = impl.implementedIds

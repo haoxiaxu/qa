@@ -18,6 +18,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { expandCatalog, PARAM_SEPARATOR } from './lib/catalog.mjs'
+import { assertionRequiresWrite } from '../config/assert-contract.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const SPECS = path.join(ROOT, 'specs')
@@ -47,7 +48,7 @@ function parseDecl(line) {
   const id = idm[1]
   let base = title.slice(idm[0].length)
   base = base.replace(/\s+@\S+.*$/, '').trim()
-  return { id, base }
+  return { id, base, requiresWrite: /(?:^|\s)@write\b/.test(m[2]) }
 }
 
 const cases = expandCatalog()
@@ -78,6 +79,10 @@ for (const c of cases) {
     problems.push(`${c.id} 在 spec 里出现 ${hits.length} 次：${hits.map((h) => h.at).join('、')}`)
   }
   const hit = hits[0]
+  const needsWrite = assertionRequiresWrite(c.assert) || Boolean(c.params?.some((p) => assertionRequiresWrite(p.assert)))
+  if (hit.requiresWrite !== needsWrite) {
+    problems.push(`${c.id} 的 @write 标签与实际写操作不一致，无法正确划分执行批次`)
+  }
   if (hit.base !== c.title.trim()) {
     problems.push(`${c.id} 标题不一致：\n    spec: ${hit.base}\n    清单: ${c.title.trim()}`)
   }

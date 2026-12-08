@@ -21,6 +21,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { loadCaseFile } from './lib/case-source.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const SPECS = path.join(ROOT, 'specs')
@@ -122,6 +123,41 @@ function checkAbsoluteReason(file, lines, violations) {
   })
 }
 
+/**
+ * 用例表里的断言同样是「用例数据」的落脚点：手工改表可以绕过 ai:validate，
+ * 这里对表里的 assert 再做一遍最小口径（日期 / 长 ID / 绝对地址）。
+ * 只扫 assert：步骤与预期是给人看的说明书，允许出现「2026 年 11 月」这类描述。
+ */
+function checkTable(violations) {
+  let cases = []
+  let rel = 'docs/测试用例表.xlsx'
+  try {
+    const loaded = loadCaseFile()
+    cases = loaded.cases
+    rel = path.relative(ROOT, loaded.file).replace(/\\/g, '/')
+  } catch (e) {
+    violations.push({ file: 'docs', line: 0, rule: 'table-unreadable', code: String(e.message).slice(0, 120), message: '读不到用例表，无法做数据耦合检查' })
+    return 0
+  }
+  const seen = new Set()
+  for (const c of cases) {
+    if (seen.has(c.id)) continue
+    seen.add(c.id)
+    const text = JSON.stringify(c.assert || {})
+    const rules = [
+      { id: 'hardcoded-date', re: /\d{4}-\d{1,2}(?:-\d{1,2})?/, message: '表里的断言写死了日期，改用 $PARAM.* 或由 sample 提供' },
+      { id: 'hardcoded-id', re: /\b\d{12,}\b/, message: '表里的断言写死了长 ID，改用 $SAMPLE.*' },
+      { id: 'absolute-url', re: /https?:\/\//, message: '表里的断言写死了环境地址，地址只能来自 .env' }
+    ]
+    for (const rule of rules) {
+      if (rule.re.test(text)) {
+        violations.push({ file: `${rel}#${c.id}`, line: 0, rule: rule.id, code: text.slice(0, 140), message: rule.message })
+      }
+    }
+  }
+  return seen.size
+}
+
 function run() {
   const violations = []
   const files = [...specFiles(SPECS)]
@@ -152,7 +188,8 @@ function run() {
     checkAbsoluteReason(rel, lines, violations)
   }
 
-  return { files: files.length, violations }
+  const tableCases = checkTable(violations)
+  return { files: files.length, tableCases, violations }
 }
 
 const result = run()
@@ -160,9 +197,9 @@ const result = run()
 if (process.argv.includes('--json')) {
   console.log(JSON.stringify(result, null, 2))
 } else if (!result.violations.length) {
-  console.log(`✓ check-data-coupling：${result.files} 个 spec 无数据耦合违规`)
+  console.log(`✓ check-data-coupling：${result.files} 个 spec + ${result.tableCases} 条表内用例，无数据耦合违规`)
 } else {
-  console.error(`✗ check-data-coupling：${result.violations.length} 处违规，分布在 ${result.files} 个 spec`)
+  console.error(`✗ check-data-coupling：${result.violations.length} 处违规（${result.files} 个 spec + ${result.tableCases} 条表内用例）`)
   const byRule = new Map()
   for (const v of result.violations) byRule.set(v.rule, (byRule.get(v.rule) || 0) + 1)
   for (const [rule, n] of [...byRule].sort((a, b) => b[1] - a[1])) console.error(`  ${rule.padEnd(24)} ${n}`)

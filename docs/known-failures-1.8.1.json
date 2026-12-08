@@ -1,47 +1,19 @@
 {
   "$comment": "1.8.1 已知失败台账。条目结构：{ \"id\": \"<用例编号>\", \"category\": \"...\", \"checkpoint\": \"断言卡点\", \"errorType\": \"PRODUCT|ASSERTION|ENV\", \"signature\": \"失败指纹（编号:短描述，描述式，不参与机检）\", \"match\": \"可选，失败消息正则，登记后门禁机检文本\", \"reason\": \"...\", \"defectId\": \"对外缺陷号\", \"evidence\": \"复现批次目录\", \"owner\": \"角色码\", \"since\": \"YYYY-MM-DD\", \"expires\": \"YYYY-MM-DD\" }。放在 failures 里 = 已确认的老失败，不算回归；放在 knownDefects 里 = 需求缺陷，预期失败才能被认领。用例修好后必须删掉，否则门禁认为它还在坏。",
   "version": "1.8.1",
-  "updatedAt": "2026-12-04",
+  "updatedAt": "2026-12-07",
   "failures": [
     {
-      "id": "AI-006",
+      "id": "AI-020",
       "category": "defect",
-      "checkpoint": "首屏推荐卡片条数",
+      "checkpoint": "首屏检索卡片条数",
       "errorType": "ASSERTION",
-      "signature": "AI-006:first-screen-count-3-expected-4",
-      "match": "默认展示条数.*应为 4 个，实际 [0-9]+",
-      "reason": "需求 REQ-311-04 要求首屏展示前 4 条，实测恒为 3 条（PAGE_UNIT=3）。未用 test.fail 掩盖，保持真断言。",
+      "signature": "AI-020:first-screen-count-3-expected-4",
+      "match": "首屏卡片数应为 4",
+      "reason": "需求 REQ-311-04 要求首屏展示前 4 条，实测恒为 3 条（PAGE_UNIT=3）。编号由 AI-006 改为 AI-020：2026-12-07 评审后清单按「首页气泡 001-011 → 检索与卡片 012-034」重排，原 AI-006 现在是「点击图像生成气泡」。断言仍是硬断言，未用 test.fail 掩盖。",
       "defectId": "DEF-AI-PAGE-01",
       "evidence": "reports/runs/20261204-080555",
       "owner": "产品/前端",
-      "since": "2026-12-04",
-      "expires": "2027-01-15"
-    },
-    {
-      "id": "AI-033",
-      "category": "defect",
-      "checkpoint": "漏斗分析 run 终态与结果块",
-      "errorType": "PRODUCT",
-      "signature": "AI-033:QUERY_VALIDATION_FAILED",
-      "match": "漏斗分析 3 次运行中正常返回的次数.*应 ≥ 2",
-      "reason": "同一问句多轮实测：4 次单跑 1 次 COMPLETED / 3 次 PARTIAL + QUERY_VALIDATION_FAILED；3 取 2 判定下只剩 1 次健康（<2），仍判红。模型拼出视图不存在的查询字段，结果位被 error 块取代。",
-      "defectId": "DEF-AI-QRY-01",
-      "evidence": "reports/runs/20261204-094840（3 取 2：1/3 健康）、20261204-084209",
-      "owner": "AI 后端",
-      "since": "2026-12-04",
-      "expires": "2027-01-15"
-    },
-    {
-      "id": "AI-045",
-      "category": "defect",
-      "checkpoint": "好评/中评/差评三档占比",
-      "errorType": "PRODUCT",
-      "signature": "AI-045:no-sentiment-share",
-      "match": "三档应带占比百分比",
-      "reason": "三次实测都没给三档占比：一次自述「引用了成果主视图中不存在的字段」，一次反问「要按哪些角度分析」，最后一次明确回答「当前成果数据中没有评论文本或情感标签字段，无法做好评/中评/差评分类」，只能用评价均分替代。属能力缺失，不是文案问题。",
-      "defectId": "DEF-AI-FIELD-02",
-      "evidence": "reports/runs/20261204-094840（3 取 2）、20261204-084209",
-      "owner": "AI 后端",
       "since": "2026-12-04",
       "expires": "2027-01-15"
     }

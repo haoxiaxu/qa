@@ -9,20 +9,77 @@ import { CATALOG } from '../../config/case-catalog.mjs'
 import { MODULES, MODULE_PREFIXES } from '../../config/modules.mjs'
 import { isValidCaseId } from './case-id.mjs'
 import { keyOf, loadIdDoc, nextSeqFactory } from './case-ids.mjs'
+import { loadCaseFile } from './case-source.mjs'
 
 /** 端层白名单，与 config/modules.mjs 的 TIERS 保持一致 */
 export const CATALOG_TIERS = ['api', 'ui', 'track', 'visual']
 const PRIOS = ['P0', 'P1', 'P2']
 
 /**
- * 展开清单：给每条用例分配编号，并把 params 展开成实例。
+ * 用例清单的**唯一展开入口**。
+ *
+ * 事实源是「测试用例表」（docs/测试用例表-<版本>-*.xlsx，人工签署过的那张）。
+ * `config/case-catalog.mjs` 只在两种情况下使用：
+ *   1. 还没有表（首次 clone / 新版本 bootstrap）；
+ *   2. 显式传 `{ source: 'seed' }`（`table:build` 首次生成表时不能从表读表）。
+ *
+ * 返回形状与旧的种子展开完全一致，上层脚本不需要知道自己读的是表还是种子。
+ * 这样 gen-specs / check-spec-sync / check-oracle / coverage / sync-registry
+ * 全部自动切到同一份数据，不会再出现「表改了、spec 不知道」的第二事实源。
+ *
+ * @param {{ source?: 'auto'|'table'|'seed' }} [opts]
  * @returns {{ id: string, module: string, prefix: string, seq: number,
  *             title: string, reqs: string[], tier: string, prio: string,
  *             params?: { key: string, args: object, label: string }[],
  *             instances: number, paramKeys: string[],
- *             blocked?: string, why?: string, data?: string }[]}
+ *             blocked?: string, why?: string, data?: string,
+ *             source?: 'table'|'seed' }[]}
  */
-export function expandCatalog() {
+export function expandCatalog(opts = {}) {
+  const source = opts.source || 'auto'
+  if (source === 'seed') return expandSeed()
+  try {
+    return expandTable()
+  } catch (e) {
+    if (source === 'table' || process.env.CASE_TABLE || !String(e.message).startsWith('找不到用例表')) throw e
+    process.stderr.write(`[catalog] 读用例表失败，回退种子清单：${e.message}\n`)
+    return expandSeed()
+  }
+}
+
+let tableCache = null
+
+/** 用例表 → 与种子展开一致的形状（编号、模块、参数组都在这里补齐） */
+function expandTable() {
+  const { cases, file } = loadCaseFile()
+  tableCache = cases.map((c) => ({
+    ...c,
+    id: c.id,
+    module: c.module,
+    prefix: c.prefix,
+    seq: Number(c.id.split('-')[1]) || 0,
+    title: String(c.title || '').trim(),
+    reqs: c.reqs,
+    tier: c.tier,
+    prio: c.prio,
+    ...(c.params ? { params: c.params, paramKeys: c.paramKeys } : {}),
+    instances: c.instances,
+    ...(c.assert ? { assert: c.assert } : {}),
+    // 表里「需求出处」留空的行，case-source 会合成 outOfScope；原样带出，溯源检查才认
+    ...(c.outOfScope ? { outOfScope: c.outOfScope } : {}),
+    source: 'table',
+    tableFile: file
+  }))
+  return tableCache
+}
+
+/** 清缓存：同一进程里改完表再读（AI 合并草稿、CLI 连续命令）用 */
+export function resetCatalogCache() {
+  tableCache = null
+}
+
+/** 种子清单展开（仅 bootstrap 与 table:build 使用） */
+function expandSeed() {
   const out = []
   const idDoc = loadIdDoc()
   const frozen = Object.keys(idDoc.ids).length > 0
@@ -60,6 +117,12 @@ export function expandCatalog() {
         ...(e.blocked ? { blocked: e.blocked } : {}),
         ...(e.why ? { why: e.why } : {}),
         ...(e.data ? { data: e.data } : {}),
+        // 范围外：本版需求文档里没有该条目，但页面功能真实存在（历史版本继承）。
+        // 必须显式写 { source, reason }，既不伪造需求编号，也不让用例静默脱离需求覆盖统计。
+        ...(e.outOfScope ? { outOfScope: e.outOfScope } : {}),
+        // assert 是「验什么」的语义声明，由 src/capabilities/oracles 解释执行；
+        // spec 必须原样带上它，否则用例退回「只跑链路不验语义」。
+        ...(e.assert ? { assert: e.assert } : {}),
         // table 是人工设计的步骤/输入/预期，必须原样带到 recipe，否则又退回按标题套模板
         ...(e.table ? { table: e.table } : {})
       })
@@ -73,6 +136,19 @@ export function expandCatalog() {
  * 保证「生成时的拼法」与「解析时的认法」永远一致。
  */
 export const PARAM_SEPARATOR = '｜'
+
+/**
+ * 清单里哪些编号声明了 assert —— 供 scripts/lib/implemented.mjs 判定「委托式断言算不算已实现」。
+ *
+ * 单独提供一个函数而不是让调用方自己读 CATALOG：编号有「显式 id / 侧车映射 / 顺序」三种来源，
+ * 只有 expandCatalog 知道最终编号。调用方拿错口径就会出现「清单有 assert、扫描却认不出」的假挂起。
+ *
+ * @returns {(id: string) => boolean}
+ */
+export function catalogAssertPredicate() {
+  const withAssert = new Set(expandCatalog().filter((c) => c.assert).map((c) => c.id))
+  return (id) => withAssert.has(id)
+}
 
 /** 某条参数化用例的第 N 个实例的完整标题（不含标签） */
 export function instanceTitle(caseRec, instance) {
@@ -129,9 +205,32 @@ export function validateCatalog(requirementIndex) {
     if (/@/.test(x.title)) problems.push(`${at}: 标题里不要写标签，标签由 tier/prio 生成`)
 
     // 需求
-    if (!Array.isArray(x.reqs) || !x.reqs.length) problems.push(`${at}: 没有声明覆盖的需求编号`)
-    for (const r of x.reqs || []) {
-      if (!known.has(r)) problems.push(`${at}: 引用了不存在的需求编号 ${r}`)
+    //
+    // 两种合法形态，二者只能取一：
+    //   A. 覆盖本版需求 → reqs 里每个编号都必须在需求索引中存在
+    //   B. 明确声明范围外 → outOfScope: { source, reason }，reqs 必须为空
+    //
+    // 为什么需要 B：PROMOTION 的 4 条用例断言的是真实存在的页面功能（/promotionManage
+    // 活动列表、关键词检索、详情跳转），但 1.8.1 需求文档里没有「成果推广活动列表」这一节
+    // ——它来自更早的版本。旧清单给它们编了 REQ-1734-01/02 这种不存在的编号，
+    // 校验报错后看起来像「清单写错了」，真实原因是「需求文档里没有」。
+    // 编造编号会让溯源链断开（用例→需求→文档 全对不上），比不覆盖更糟。
+    const outOfScope = x.outOfScope
+    if (outOfScope) {
+      if (!outOfScope.source || !String(outOfScope.source).trim()) {
+        problems.push(`${at}: 声明了 outOfScope 但没写 source（该功能出自哪份需求/哪个版本）`)
+      }
+      if (!outOfScope.reason || String(outOfScope.reason).trim().length < 8) {
+        problems.push(`${at}: 声明了 outOfScope 但 reason 太短，说不清为什么不在本版需求范围内`)
+      }
+      if (Array.isArray(x.reqs) && x.reqs.length) {
+        problems.push(`${at}: 同时声明了 outOfScope 和 reqs，二者只能取一（范围外就不该挂需求编号）`)
+      }
+    } else {
+      if (!Array.isArray(x.reqs) || !x.reqs.length) problems.push(`${at}: 没有声明覆盖的需求编号`)
+      for (const r of x.reqs || []) {
+        if (!known.has(r)) problems.push(`${at}: 引用了不存在的需求编号 ${r}`)
+      }
     }
 
     // 端层与优先级
@@ -161,7 +260,8 @@ export function validateCatalog(requirementIndex) {
         seenKey.set(p.key, p.key)
         if (!p.args || typeof p.args !== 'object' || Array.isArray(p.args)) {
           problems.push(`${at}: 参数 "${p.key}" 的 args 必须是对象`)
-        } else if (!Object.keys(p.args).length) {
+        } else if (!Object.keys(p.args).length && x.source !== 'table') {
+          // 表里只登记参数组 key，具体 args 由用例体按 key 取样本；种子清单才要求写 args
           problems.push(`${at}: 参数 "${p.key}" 的 args 是空对象，展开后每个实例都一模一样`)
         }
         // label 会进标题，不能带分隔符或标签，否则标题解析会错位
@@ -210,4 +310,20 @@ export function catalogStats(cases) {
     }
   }
   return { byModule, byTier, byPrio }
+}
+
+/** 按编号取一条用例；找不到时抛出可执行的错误，而不是返回 undefined 让 spec 崩在别处 */
+export function caseById(id) {
+  const hit = expandCatalog().find((c) => c.id === id)
+  if (!hit) {
+    throw new Error(
+      `用例清单 config/case-catalog.mjs 里没有 ${id}。修法：改清单后重新生成 spec（npm run specs:gen），不要手写编号。`
+    )
+  }
+  if (!hit.assert) {
+    throw new Error(
+      `用例 ${id} 没有 assert 字段（只跑了链路、没验语义）。修法：在 config/case-catalog.mjs 里为该用例补 assert: { type: '...', ... }。`
+    )
+  }
+  return hit
 }

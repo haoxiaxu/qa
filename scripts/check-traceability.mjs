@@ -29,14 +29,19 @@ try {
 
 const index = loadRequirementIndex(ROOT)
 const waivers = loadWaivers(ROOT)
-const total = index.requirements.length
-const coveredCount = total - result.uncovered.length
-const pct = total ? ((coveredCount / total) * 100).toFixed(1) : '0.0'
 
-console.log('=== 需求 ⇄ 用例 溯源 ===')
-console.log(`  需求条目 ${total} 条，已被覆盖 ${coveredCount} 条（${pct}%）`)
-console.log(`  用例 ${result.links.length} 条，其中声明了需求的 ${result.links.length - result.casesWithoutReq.length} 条`)
-console.log(`  豁免登记 ${Object.keys(waivers).length} 条`)
+console.log('=== 用例 ⇄ 需求 溯源 ===')
+console.log(`  用例 ${result.links.length} 条，其中声明了需求的 ${result.links.length - result.casesWithoutReq.length - result.outOfScopeCases.length} 条`)
+if (result.outOfScopeCases.length) {
+  console.log(`  范围外用例 ${result.outOfScopeCases.length} 条（@out-of-scope：本版需求文档无对应条目，功能真实存在）`)
+}
+console.log(`  未声明的用例 ${result.casesWithoutReq.length} 条；引用不存在编号 ${result.unknownReqIds.length} 个`)
+
+// errors 必须在任何 push 之前声明：旧代码在参数化重复检查里先用了它，
+// 一旦真的出现「编号重复但清单没声明 params」，脚本会抛 ReferenceError 而不是报错，
+// 表现为「检查崩了」而不是「检查发现了问题」。
+const errors = []
+
 // 参数化用例在源码里只有一份声明，展开成 N 个实例后编号重复是正常的。
 // 这里把「重复编号」与「清单声明的参数组」对齐，防止参数化把编号写重复却不自知。
 const ps = paramStats(expandCatalog())
@@ -48,8 +53,6 @@ if (result.duplicatedIds.length) {
   }
 }
 
-const errors = []
-
 if (result.unknownReqIds.length) {
   errors.push(`用例引用了不存在的需求编号 ${result.unknownReqIds.length} 个`)
   for (const u of result.unknownReqIds) {
@@ -57,12 +60,14 @@ if (result.unknownReqIds.length) {
   }
 }
 
-if (result.uncoveredWithoutWaiver.length) {
-  errors.push(`有 ${result.uncoveredWithoutWaiver.length} 条需求既没有用例也没登记豁免`)
-  for (const r of result.uncoveredWithoutWaiver) {
-    console.log(`  ✗ ${r.id} [${r.section}] ${r.text.slice(0, 60)}`)
-  }
-}
+/**
+ * 需求侧的"有没有人测"不再作为门禁。
+ *
+ * 原因：需求索引来自整份产品文档（154 条，含成果管理/活动/系统管理/埋点等本期不测章节），
+ * 拿它当分母会把覆盖率压到 5%，既不反映真实进度，也逼着人去写 146 条豁免凑数。
+ * 覆盖率现在只看「已实现用例 × 实际执行结果」（见 check-execution-coverage）。
+ * 需求索引保留给 `ai:plan` 生成缺口清单用，不再参与门禁判定。
+ */
 
 if (result.casesWithoutReq.length) {
   errors.push(`有 ${result.casesWithoutReq.length} 条用例没声明需求`)

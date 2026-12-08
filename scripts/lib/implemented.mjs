@@ -1,14 +1,6 @@
 /**
  * 「用例是否已实现」的**唯一判定入口**。
  *
- * 为什么要有这个文件：
- *   同一件事原来在两个检查里各写了一遍，报出两个数：
- *     check-execution-coverage → 已实现 12 条（要求「未挂起 且 有断言」）
- *     check-assertion-strength → 已实现 88 条（只要不是 test.fixme(true)，blocked 的 0 断言用例也算）
- *   差的 76 条就是 `blocked.notImplemented` 的挂起项。两条都在 qa:check 里打印，
- *   于是「88 条已实现、断言强度合规」会让人以为八成本例能跑——评审时这属于会误导结论的错误，
- *   而不是措辞瑕疵。
- *
  * 口径（改这里就等于改全局，改之前先跑 `--list` 看名单）：
  *   suspended   用例体内出现 blocked.*（需求缺口/样本缺失/已知缺陷/定位漂移）或 test.fixme/test.skip
  *               → 无论后面还写了什么断言，都算挂起。防「先 blocked 再补一句断言」两头讨好。
@@ -18,10 +10,7 @@
  *               （三页面统一的 expected 业务断言入口；断言实现集中在 case-oracle.ts）
  *   implemented = !suspended && hasAssertion
  *               「写了断言且没挂起」才算已实现；骨架和挂起都不是已实现。
- *
- * 不在这里做的事：
- *   - 不判断断言强弱（R1–R5 属 check-assertion-strength）
- *   - 不读台账、不读 results（那是覆盖率与门禁的事）
+ 
  */
 
 import fs from 'node:fs'
@@ -32,7 +21,6 @@ import path from 'node:path'
  *
  * 必须带引号：体内 `test.fixme(true, '...')` 的调用不算声明行，否则一个用例会被切成两段。
  * 必须兼容 `xxxTest(`：参数化用例是 `for (const p of PARAMS) { test(...) }`，
- * 只认 `test(` 会把实例并进上一条的 body，导致「明明实现了却判成挂起」——AI-003/AI-008 曾因此丢数。
  */
 const DECL = /^\s*(?:test|[A-Za-z_$][\w$]*Test)(?:\.(?:describe|only|fail|skip|fixme))?\s*\(\s*([`'"])([^`'"]*)\1/
 
@@ -43,13 +31,14 @@ const SUSPENDED = /\bblocked\.(?:notImplemented|missingSample|knownDefect|locato
 const SUSPEND_KIND = /\bblocked\.(notImplemented|missingSample|knownDefect|locatorDrift)\s*\(/
 
 /**
- * 断言：三族封装 + Playwright 自动等待（含跨行的 `await expect\n .poll(...)`）+ 自研封装（expectIntentDialog 这类）。
+ * 断言：三族封装 + Playwright 自动等待（含跨行的 `await expect\n .poll(...)`）+ 自研封装（expectIntentDialog 这类）
+ * + 语义断言执行入口（run<Ui|Api>Assertion）。
  *
- * `await\s+expect\b` 而不是 `await\s+expect\s*\(`：AI-008 写的是
- * `await expect\n  .poll(...)`，`.poll` 夹在中间，只认括号会把已实现用例判成没断言。
  */
 const ASSERT_CALL =
   /\b(?:must|should|sanity)[A-Z]\w*\s*\(|\bawait\s+expect\b|\bawait\s+expect[A-Z]\w*\s*\(|\brun(?:Ai|AiUi|Market|Promotion)Case\s*\(/g
+/** 委托式断言：run<Ui|Api>Assertion(<夹具>, [await] caseById('<编号>'), testInfo) */
+const DELEGATED_CALL = /\brun(?:Ui|Api)Assertion\s*\(\s*\w+\s*,\s*(?:await\s+)?caseById\(\s*(['"])([A-Z]{2,10}-\d{2,3})\1\s*(?:,\s*p\.key\s*)?\)/g
 const MUST_CALL = /\bmust[A-Z]\w*\s*\(/g
 
 export function walkSpecs(dir) {
@@ -103,11 +92,18 @@ function stripComments(text) {
     .join('\n')
 }
 
-export function classifyCase(body) {
+export function classifyCase(body, catalogAssert) {
   const code = stripComments(body)
   const suspended = SUSPENDED.test(code)
   const suspendKind = SUSPEND_KIND.exec(code)?.[1] || (/\btest\.(?:fixme|skip)\s*\(/.test(code) ? 'skeleton' : '')
-  const assertionCount = countCalls(code, ASSERT_CALL)
+  let assertionCount = countCalls(code, ASSERT_CALL)
+
+  // 委托式断言：解释器确实会跑，但前提是清单里这条用例带 assert。
+  // 缺 assert 时不算已实现 —— check-oracle 会把它报成错，这里不替它放行。
+  const delegated = [...code.matchAll(DELEGATED_CALL)].map((m) => m[2])
+  const delegatedChecked = delegated.filter((id) => !catalogAssert || catalogAssert(id))
+  assertionCount += delegatedChecked.length
+
   return {
     suspended,
     suspendKind,
@@ -115,6 +111,7 @@ export function classifyCase(body) {
     mustCount: countCalls(code, MUST_CALL),
     hasAssertion: assertionCount > 0,
     implemented: !suspended && assertionCount > 0,
+    delegatedIds: delegated,
     isKnownDefect: /\bblocked\.knownDefect\s*\(|\btest\.fail\s*\(/.test(code)
   }
 }
@@ -123,14 +120,20 @@ export function classifyCase(body) {
  * 扫描整个 specs 目录。
  * 返回的 `cases` 以编号为键：同一编号多实例（参数化）时「任一实例已实现即视为已实现」，
  * 与覆盖率口径一致——参数化实例同进同退。
+ *
+ * @param {string} specsDir
+ * @param {{ catalogAssert?: (id: string) => boolean }} [opts]
+ *   catalogAssert 判定「清单里该编号是否带 assert」。不传时退化为「只认字面断言」，
+ *   调用方应尽量传（check-execution-coverage / check-assertion-strength 都从清单构造）。
  */
-export function scanSpecs(specsDir) {
+export function scanSpecs(specsDir, opts = {}) {
+  const catalogAssert = opts.catalogAssert
   const files = walkSpecs(specsDir)
   const cases = new Map()
   const duplicates = []
   for (const file of files) {
     for (const c of readCases(fs.readFileSync(file, 'utf8'), file)) {
-      const info = { ...c, ...classifyCase(c.body) }
+      const info = { ...c, ...classifyCase(c.body, catalogAssert) }
       const prev = cases.get(c.id)
       if (prev) {
         duplicates.push({ id: c.id, file })

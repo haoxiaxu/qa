@@ -1,14 +1,25 @@
 # AI 协作契约（需求 → 用例 → 执行 → 证据）
 
-本文件约定「外部 AI 参与用例生产」时的输入、输出与验收标准。工程本身**不内置模型**，也不调用任何在线推理服务；AI 只是可替换的生产者，脚本与门禁才是稳定的裁判。
+本文件约定「外部 AI 参与用例生产」时的输入、输出与验收标准。模型由 Codex/外部 AI 宿主提供；框架负责结构化契约、执行与证据。
+
+当前草稿使用 **schemaVersion 2**：`steps` 为 `{id,text,action?,args?}` 对象数组，`expected` 为 `{id,text,check? ,verifies?}` 对象数组。声明式 `ui.expect` 从 steps/expected 编译 setup/checks；具名解释器的预期通过 verifies 绑定 assert.type。普通字符串数组草稿须转换后才能合并。
+
+合并后「模型定义」是统一内容，「测试步骤、输入数据、预期结果、断言定义、测试维度」是投影；两者不一致会阻止运行。旧表仍可用兼容适配器读取，不自动改写已评审内容。维度只读显式字段，不再根据标题推断覆盖。
+
+数据引用必须占据完整字段，支持 `$CORPUS.key`、`$PARAM.SEARCH_RANGE.from`、`$SAMPLE.main.id`、允许的 `$ENV.BASE_URL`，参数组可使用 `$DATA.key`。密钥环境变量不能写入用例。参数组行须在「参数数据」填 JSON 对象。
+
+Playwright 官方 Planner／Generator／Healer 入口和修复验收见 [agents/README.md](../agents/README.md)。用例表在批次启动时固定快照，执行后回写绑定原表；Excel 回写失败会保留可重试状态，不能按完成归档。
 
 ## 一、闭环与角色
 
 ```
-需求索引 ──ai:context──▶ AI 生成/补全 spec ──qa:check──▶ qa:run ──ai:evidence──▶ 归因/修复
-    ▲                                                                                   │
-    └────────────────────────── 结果回写 results + 用例表 ◀──────────────────────────────┘
+需求索引 ──ai:plan──▶ 草稿 JSONL ──ai:validate──▶ 人工评审 ──ai:merge──▶ 用例表
+                                                                            │
+   结果回写（执行状态/批次/耗时/证据/错误指纹 + 执行历史） ◀── qa:run ◀── specs:append
 ```
+
+唯一事实源是**测试用例表**（`docs/测试用例表-<版本>-*.xlsx`）。`expandCatalog()` 只读表，
+spec 由表生成；`config/case-catalog.mjs` 只在首次 bootstrap 时使用，不再参与生成与校验。
 
 | 角色 | 负责 | 不负责 |
 |---|---|---|
@@ -21,8 +32,44 @@
 1. **AI 不直接改 `config/case-ids.json`、`docs/known-failures-*.json` 的结论**，只能建议。
 2. **AI 不执行写操作**；`@write` 用例必须由人用 `--mode write` 审批后运行。
 3. **AI 产出必须过静态检查**（`qa:check`）与至少一次真实执行，才算完成。
+4. **AI 不直接改用例表**；它只产出草稿 JSONL，`ai:merge` 默认 dry-run，写表要人显式 `--commit`。
 
-## 二、上下文包（ai:context）
+## 二、用例草稿流水线（ai:plan → ai:validate → ai:merge）
+
+```bash
+npm run ai:plan                                  # 需求覆盖缺口 → 批次目录（plan/requests/prompt）
+npm run ai:plan -- --limit 20 --priority 高      # 按优先级截断
+npm run ai:plan -- --req REQ-331-01              # 点名某条需求（豁免也生成）
+
+# 把 requests.jsonl + prompt.md 交给外部 AI，产出 draft.jsonl（一行一条）
+npm run ai:validate -- --file reports/case-drafts/<批次>/draft.jsonl
+npm run ai:merge -- --file reports/case-drafts/<批次>/validated.jsonl              # dry-run
+npm run ai:merge -- --file ... --commit                                           # 生成副本
+npm run ai:merge -- --file ... --commit --in-place --yes                           # 写回原表
+```
+
+`ai:plan` 的缺口口径是「需求 × 验证维度」，不是「需求条数」：
+
+- 维度：正常 / 边界 / 异常 / 权限 / 幂等 / 一致性 / 埋点 / 视觉；
+- 高优先级需求至少覆盖「正常 + 边界/异常之一」，其余至少「正常」；
+- 已登记豁免（`docs/requirement-waivers.json`）默认不生成，点名 `--req` 才越过；
+- 需求章节没挂到 `config/modules.mjs` 的模块时跳过并计入「未开模块」——没有编号前缀，
+  生成出来也进不了表。
+
+`ai:validate` 会挡下这些（每条都带行号与修法）：
+
+- 模块/端层/优先级/维度不在取值域；
+- 需求编号不存在于 `index.json`；
+- `assert.type` 未注册（可在草稿里写 `newOracle` 提建议，但该条不参与合并）；
+- 断言必填字段缺失、端层与 `assert.type` 前缀不一致；
+- 写死日期 / 长 ID / URL（业务值必须 `$CORPUS.*`、`$PARAM.*`、`$SAMPLE.*`）；
+- `fingerprint` 格式错误、同批重复、与表里已有标题重复；
+- 步骤 < 2、预期 < 2。
+
+合并规则：编号按模块现有最大号 +1；不覆盖已有行；同步「需求覆盖对照」页；
+写入 `执行批次/耗时/证据/错误指纹` 由 `table:backfill` 负责，`ai:merge` 不伪造结果列。
+
+## 三、上下文包（ai:context）
 
 ```bash
 npm run ai:context -- --req REQ-311-01
@@ -41,7 +88,7 @@ npm run ai:context -- --req REQ-311-01 --out reports/ai/REQ-311-01.md
 
 上下文包不包含：完整源码、账号密码、Token、数据库连接串、历史批次原始日志。
 
-## 三、生成契约
+## 四、生成契约
 
 ### 1. 编号与标题
 
@@ -82,7 +129,7 @@ npm run ai:context -- --req REQ-311-01 --out reports/ai/REQ-311-01.md
 
 新增已知问题时，`docs/known-failures-<版本>.json` 必须写 `match`（能命中真实错误消息的正则），不能只写描述式 `signature`。发布门禁在 strict 模式下对「无 match 的描述式指纹」直接阻断。
 
-## 四、证据包（ai:evidence）
+## 五、证据包（ai:evidence）
 
 ```bash
 npm run ai:evidence -- --run 20261207-014958
@@ -99,7 +146,7 @@ npm run ai:evidence -- --run 20261207-014958 --stdout
 
 AI 基于证据包输出的是**归因草稿**，不是最终结论；最终分类由人确认后写入台账。
 
-## 五、归因表
+## 六、归因表
 
 | 归因 | 判据 | 处理 |
 |---|---|---|
@@ -109,7 +156,7 @@ AI 基于证据包输出的是**归因草稿**，不是最终结论；最终分�
 | 用例问题 | 定位器漂移、步骤错、样本错 | 修用例；定位器失效属阻断项 |
 | 数据问题 | 样本 ID/时间/租户不匹配 | 换样本或参数化，不写死 |
 
-## 六、完成定义（DoD）
+## 七、完成定义（DoD）
 
 一条 AI 产出用例满足以下全部条件才算完成：
 
@@ -120,7 +167,7 @@ AI 基于证据包输出的是**归因草稿**，不是最终结论；最终分�
 5. 结果已回写 `docs/results-<版本>.json` 与同版本用例表；
 6. 若为发布范围，`npm run gate:release` 结论为 PASS。
 
-## 七、命令速查
+## 八、命令速查
 
 | 目的 | 命令 |
 |---|---|
@@ -130,6 +177,9 @@ AI 基于证据包输出的是**归因草稿**，不是最终结论；最终分�
 | 四率报告 | `npm run coverage` / `npm run coverage:write` |
 | 标题-断言一致性 | `npm run check:scope` |
 | 静态质量链 | `npm run qa:check` |
+| 断言自检（闭包/强度） | `npm run oracle:selftest` |
+| 依赖方向 | `npm run check:layers` |
+| 两批结果对比 | `npm run results:diff -- --a <旧.json> --b <新.json>` |
 | 日常点测 | `npm run qa -- --grep "MARKET-001"` |
 | 发布验证 | `npm run qa:release` |
 | 取批次证据 | `npm run ai:evidence -- --run <批次>` |

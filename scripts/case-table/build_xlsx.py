@@ -40,14 +40,24 @@ OUT_DIR = os.path.join(ROOT, "docs")
 # 不加这一列，表里就会出现 N 行看起来一模一样的用例，执行人无法判断差异在哪。
 PARAM_COL = "参数组"
 
+# 断言定义列：机器「怎么验」这一行。
+#
+# 「预期结果」是给人看的话（"科小创形象完整展示"），Playwright 读不懂；
+# 它需要知道用哪个断言器、去哪个元素上、判定条件是什么 —— 这段机器指令就是本列。
+#
+# 本列让表格成为**真正的数据源**：改表格即改执行逻辑，不用再回去改 TypeScript 代码。
+# 内容为一行 JSON，type 只能取 config/oracles.mjs 里已注册的类型（check-oracle 机检），
+# 业务文案必须写成 $CORPUS.xxx 引用语料，不得写死（check-data-coupling 机检）。
+ASSERT_COL = "断言定义"
+
 HEADERS = [
     "序号", "用例编号", "所属模块", "需求出处", "需求摘要", "用例标题",
     "端层", "优先级", PARAM_COL, "前置条件", "测试步骤", "输入数据", "预期结果",
-    "执行状态", "执行结果", "缺陷编号", "备注",
+    ASSERT_COL, "执行状态", "执行结果", "缺陷编号", "备注",
 ]
-WIDTHS = [6, 12, 12, 26, 46, 42, 8, 8, 18, 30, 40, 34, 46, 11, 10, 11, 30]
+WIDTHS = [6, 12, 12, 26, 46, 42, 8, 8, 18, 30, 40, 34, 46, 52, 11, 10, 11, 30]
 # 需要居中且不换行的列（编号/模块/端层/优先级/参数组/执行状态/执行结果/缺陷编号）
-CENTER_COLS = (1, 2, 3, 7, 8, 9, 14, 15, 16)
+CENTER_COLS = (1, 2, 3, 7, 8, 9, 15, 16, 17)
 
 RESULT_STYLE = {
     "PASS": ("C6EFCE", "006100"),
@@ -110,7 +120,7 @@ import('./scripts/lib/catalog.mjs').then(async (cat) => {
   const { DEFAULT_VERSION } = await import('./config/project.mjs')
   process.stdout.write(JSON.stringify({
     version: DEFAULT_VERSION,
-    cases: cat.expandCatalog()
+    cases: cat.expandCatalog({ source: "seed" })
   }))
 })
 """
@@ -156,6 +166,22 @@ def group_row(ws, text, fill, row_height=22):
         ws.cell(row=r, column=c).border = BORDER
     ws.row_dimensions[r].height = row_height
     return r
+
+
+def assert_cell(case):
+    """断言定义列的内容：一行紧凑 JSON。
+
+    为什么原样输出清单里的 assert 而不做加工：
+    这一列是**执行入口**，不是描述。任何加工（改写字段名、补默认值、翻译成中文）
+    都会让「表里写的」和「实际执行的」出现第二种口径，改动就会漂移。
+    xlsx-to-cases.mjs 读回来时直接用它去查 config/oracles.mjs 的类型表。
+
+    范围外用例（outOfScope）没有需求编号，但同样需要断言，这里不特殊处理。
+    """
+    a = case.get("assert")
+    if not a:
+        return ""
+    return json.dumps(a, ensure_ascii=False, separators=(",", ":"))
 
 
 def req_summary(reqs_field, reqs, waivers):
@@ -274,11 +300,14 @@ def build_main(ws, cases, reqs, sections, waivers, recipes=None):
         # 组内再按需求章节聚合，需求与用例的对应关系一眼可见
         by_section = OrderedDict()
         for c in items:
-            by_section.setdefault(reqs.get(c["reqs"][0], {}).get("section", "—"), []).append(c)
+            # 范围外用例（outOfScope）没有需求编号，归到「范围外」分节，不能拿 reqs[0] 索引
+            sec = reqs.get(c["reqs"][0], {}).get("section", "—") if c.get("reqs") else "范围外"
+            by_section.setdefault(sec, []).append(c)
 
         for section, sub in by_section.items():
             if len(by_section) > 1:
-                title = reqs.get(sub[0]["reqs"][0], {}).get("sectionTitle", "")
+                first_reqs = sub[0].get("reqs") or []
+                title = reqs.get(first_reqs[0], {}).get("sectionTitle", "") if first_reqs else "本版需求文档无对应条目"
                 group_row(ws, "  %s %s（%d 条）" % (section, title, len(sub)), SECTION_FILL, row_height=18)
 
             for c in sub:
@@ -308,6 +337,7 @@ def build_main(ws, cases, reqs, sections, waivers, recipes=None):
                         inst["steps"],
                         inst["input"],
                         inst["expected"],
+                        assert_cell(c),
                         "未执行",
                         "",
                         "",
@@ -338,7 +368,12 @@ def build_main(ws, cases, reqs, sections, waivers, recipes=None):
 
 
 def build_coverage(ws, cases, reqs, waivers):
-    """需求覆盖对照：每条需求单元被哪些用例覆盖；没有用例的必须出现在豁免清单里。"""
+    """用例 → 需求对照：只列**被用例引用过**的需求，一行一条，全部为「已覆盖」。
+
+    口径变更（2026-12-07）：不再把整份产品需求文档（154 条，含本期不测章节）铺成
+    「缺口」清单。覆盖率只看用例与执行结果（check-execution-coverage），这张表只回答
+    「哪个需求被哪些用例测到」，不再承担缺口核算。
+    """
     ws.append(["需求编号", "章节", "章节标题", "需求摘要", "覆盖用例", "覆盖条数", "覆盖状态"])
     style_header(ws, 7, 26)
 
@@ -347,23 +382,14 @@ def build_coverage(ws, cases, reqs, waivers):
         for rid in c["reqs"]:
             covered.setdefault(rid, []).append(c["id"])
 
-    rows = list(reqs.values())
-    for rec in rows:
-        rid = rec["id"]
-        ids = covered.get(rid, [])
-        if ids:
-            state = "已覆盖"
-        elif rid in waivers:
-            state = "已豁免"
-        else:
-            state = "缺口"
+    for rid, ids in covered.items():
+        rec = reqs.get(rid) or {}
         text = (rec.get("text") or "").strip()
         if len(text) > 150:
             text = text[:150] + "…"
         ws.append([
             rid, rec.get("section", ""), rec.get("sectionTitle", ""), text,
-            "、".join(ids) or ("—" if rid not in waivers else waivers[rid][:60]),
-            len(ids), state,
+            "、".join(ids), len(ids), "已覆盖",
         ])
 
     ws.append([])

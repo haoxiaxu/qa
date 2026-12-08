@@ -19,6 +19,7 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { scanSpecs } from './lib/implemented.mjs'
+import { catalogAssertPredicate } from './lib/catalog.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -90,7 +91,7 @@ function main() {
   const strict = argv.includes('--strict')
   const list = argv.includes('--list')
   const json = argv.includes('--json')
-  const scan = scanSpecs(path.join(ROOT, 'specs'))
+  const scan = scanSpecs(path.join(ROOT, 'specs'), { catalogAssert: catalogAssertPredicate() })
   const { findings, checked } = checkScope(scan)
 
   if (json) {

@@ -104,8 +104,8 @@ function cmdStep(name, cmd, args = []) {
 }
 
 /**
- * 用例表一致性：docs/测试用例表-<版本>-*.xlsx 必须与 config/case-catalog.mjs 逐条对齐。
- * 新增用例后忘了重新导出表格，这条会红——这正是它存在的理由。
+ * 用例表文件级校验：表是唯一事实源，这里只确认「运行时能完整读进来 + 覆盖页无缺口」。
+ * 不再和种子清单比条数（那是自证，且会挡住 AI 合并进来的新行）。
  * 仓库里还没导出过表格时（首次 clone、只跑契约）不算失败。
  */
 function caseTableStep() {
@@ -172,6 +172,16 @@ function main() {
     // 这条护栏此前只写在 src/fixtures/api.ts 的注释里，没有任何检查真正执行它，
     // 导致 7 个 spec（占 58/174 条用例）长期无结构化证据。
     { name: 'spec-entry', ...nodeStep('spec-entry', 'scripts/check-spec-entry.mjs') },
+    // 断言解释器：清单里的 assert ⇄ config/oracles.mjs ⇄ src/capabilities/oracles 三方对齐，
+    // 并且解释器里不得出现 DOM 选择器。这条替代了「靠 review 记住 switch 有没有漏分支」，
+    // 直接对应评审里「按用例编号硬编码 / 页面接口混乱 / 未用 POM」三类问题。
+    { name: 'oracle', ...nodeStep('oracle', 'scripts/check-oracle.mjs') },
+    // 断言自检：谓词闭包、ref/动作闭包、每个解释器至少 2 处独立断言。
+    // check-oracle 只证明「注册了、文件在」，证明不了「断言真的会失败」。
+    { name: 'oracle-selftest', ...nodeStep('oracle-selftest', 'scripts/oracle-selftest.mjs') },
+    // 依赖方向：config/pages/capabilities/fixtures/scripts 之间的 import 方向，
+    // 防止「AI 生产段反向依赖页面实现」这类分层漂移悄悄发生。
+    { name: 'layers', ...nodeStep('layers', 'scripts/check-layers.mjs') },
     // 断言强度：must*/should*/sanity* 分层、不给裸 expect 放行；数据耦合：不写死 ID/时间/环境值。
     // 这两条以前写好却没接进任何链路，等于不存在——护栏不执行就等于没有。
     { name: 'assertion', ...nodeStep('assertion', 'scripts/check-assertion-strength.mjs') },
@@ -189,6 +199,7 @@ function main() {
     { name: 'evidence-unit', ...nodeStep('evidence-unit', 'scripts/evidence-unit.mjs') },
     // 端到端链路的状态机/审批哈希是纯函数，单独单测，避免流程改造把「审批绑错计划」这类问题带进发布
     { name: 'flow-unit', ...nodeStep('flow-unit', 'scripts/flow-unit.mjs') },
+    { name: 'case-contract', ...nodeStep('case-contract', 'scripts/run-contract-tests.mjs') },
     tscStep()
   ]
 

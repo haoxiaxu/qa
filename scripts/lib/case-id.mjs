@@ -55,7 +55,7 @@ export function caseIdOfTitle(title) {
 
 /**
  * 编号是否合法（整串匹配，不是「包含」）。
- * 台账校验用：条目 id 必须整体符合规则，`AI-7` / `AI-007` / `AIA-A01` / `PC-04b` 一律判非法。
+ * 台账校验用：条目 id 必须整体符合规则
  * 单独提供一个函数，是为了让「合法」这件事只有一处定义。
  */
 export function isValidCaseId(id) {

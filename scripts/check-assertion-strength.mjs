@@ -22,6 +22,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { scanSpecs, summarize } from './lib/implemented.mjs'
+import { catalogAssertPredicate } from './lib/catalog.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const SPECS = path.join(ROOT, 'specs')
@@ -94,7 +95,7 @@ function run() {
   }
 
   // R4 / R5：逐条用例。判定（是否挂起 / 断言条数）统一来自 lib/implemented.mjs
-  const scan = scanSpecs(SPECS)
+  const scan = scanSpecs(SPECS, { catalogAssert: catalogAssertPredicate() })
   const summary = summarize(scan)
   for (const c of scan.cases.values()) {
     if (!c.hasAssertion && !c.isKnownDefect) continue

@@ -36,10 +36,11 @@ for (const file of walk(path.join(ROOT, 'specs')).filter((f) => f.endsWith('.ts'
 
 function usesAi(c) {
   const a = String(c.action || '')
-  if (a === 'search.api' || a === 'market' || a === 'promotion') return '否'
-  if (c.tier === 'ui' && (a.startsWith('home.') || a === 'ai.history')) return '否'
-  if (a === 'search.ui' || a.startsWith('ai.')) return '是'
-  return '待确认'
+  if (c.tier === 'api') return '否'
+  if (a === 'market' || a === 'promotion') return '否'
+  if (a === 'home.sendPreset' || a === 'home.editSend') return '是'
+  if (a.startsWith('home.') || a === 'ai.history') return '否'
+  return '是'
 }
 
 const rows = cases.map((c) => {

@@ -1,0 +1,7 @@
+Repository repair contract (takes precedence over generic healing examples below):
+- Read agents/README.md, task.json and the frozen original report. The baseline captures the current working tree, including uncommitted user changes. Never reset or revert those changes.
+- Allowed repairs are existing src/pages/*.ts files and src/fixtures/wait.ts, limited to equivalent locators and waits. Do not edit test specs, assertions, case definitions, requirements, data, waivers, known-failure ledgers, policy code or application code. Do not add catch/skip/fixme/test.fail/force:true to obtain a pass.
+- A real product bug remains FAIL. If no equivalent locator/flow exists, write repair-findings.json describing the defect and stop; do not mark it skipped or weaken expected results.
+- Keep original reports and evidence intact. Re-run the original failed case IDs through qa:run as a separate batch in the same environment, with CASE_TABLE pointing to task.caseTable.source. Use existing write controls; do not grant new write permission yourself.
+- Run node scripts/agents/healer.mjs verify --batch <task-directory> --run <new-batch>. A repair is accepted only when the protected files and original evidence are unchanged, all original failed cases genuinely pass without skips or retries, and the new batch results have been written to the bound table.
+- The verifier is an integrity check, not proof that a locator preserves business semantics. Include a human-readable explanation of old/new element equivalence and before/after browser evidence in repair-findings.json.

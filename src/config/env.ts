@@ -1,18 +1,7 @@
 /**
  * 环境配置的**唯一读取入口**。
  *
- * 为什么要收口（审计发现 B 级风险）：
- *   改造前 `BASE_URL` 有三份各自实现的默认值，且默认值都是同一台内网机器的 IP：
- *     playwright.config.ts:4        process.env.BASE_URL || 'http://192.168.100.153:8861'
- *     src/fixtures/api.ts:11        process.env.BASE_URL || 'http://192.168.100.153:8861'
- *     src/fixtures/auto-login.ts:45 options.baseUrl || process.env.BASE_URL || 'http://...8861'
- *   而 `.env` 不入库（.gitignore），换机器后必然丢失。于是三种结局里最坏的那个会发生：
- *     - 旧 IP 可达  → 测试静默打到旧环境，产出一批「全绿」但证明的是另一个环境的结论；
- *     - 旧 IP 不可达 → 满屏 ERR_CONNECTION_REFUSED，看起来像产品全崩；
- *     - 只有极小概率刚好配错又被立刻发现。
- *   前两种都会把错误信息带进发布决策，所以这里的原则是：
- *   **宁可启动时立刻报错，也不给任何内网地址兜底。**
- *
+
  * 规则：
  *   1. 必填项缺失 → 抛 EnvError，错误信息一次列全所有缺失项，并给出 .env.example 的行号指引；
  *   2. 配置值里出现「像是某台私有设备」的地址（内网 IP / localhost）时只告警不阻断，

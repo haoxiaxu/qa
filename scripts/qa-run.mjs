@@ -58,6 +58,7 @@ import { versionProfile } from '../config/project.mjs'
 import { TEST_DECL, idOf } from './lib/case-id.mjs'
 import { parseIntent } from './lib/intent-plan.mjs'
 import { persistResults } from './lib/persist-results.mjs'
+import { bindCaseTable, verifyCaseBinding } from './lib/case-binding.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 dotenv.config({ path: path.join(ROOT, '.env') })
@@ -319,7 +320,8 @@ function buildPlan(opts, intentFromPositional = '') {
     workers,
     profile,
     writeCases,
-    playwrightArgs
+    playwrightArgs,
+    caseTable: bindCaseTable(version)
   }
 }
 
@@ -354,6 +356,8 @@ function start(opts) {
   plan.createdAt = new Date().toISOString()
   const dir = path.join(RUNS_DIR, runId)
   fs.mkdirSync(dir, { recursive: true })
+  plan.caseTable = bindCaseTable(plan.version, dir)
+  process.env.CASE_TABLE = plan.caseTable.snapshot
 
   const hash = planHash(plan)
   writeJson(path.join(dir, 'plan.json'), plan)
@@ -477,6 +481,7 @@ function preflightStage(dir, run, plan, opts) {
 }
 
 function runStage(dir, run, plan, opts) {
+  if (plan.caseTable) process.env.CASE_TABLE = verifyCaseBinding(plan.caseTable)
   if (run.state !== STATES.RUNNING) updateFlow(dir, run, STATES.RUNNING, {}, 'run:start')
   const startedAt = new Date().toISOString()
   console.log(`\n[run] 执行批次 ${run.runId}（${plan.mode === 'write' ? '含写操作' : '只读'}）...`)
@@ -564,14 +569,15 @@ function evidenceStage(dir, run, plan, opts) {
   const sync = persistResults({
     runId: run.runId,
     version: plan.version,
+    binding: plan.caseTable,
     backfill: !opts.booleans.has('--no-table')
   })
   run.resultsSync = sync
-  if (sync.results !== 'ok') {
+  if (sync.results !== 'ok' || (!opts.booleans.has('--no-table') && sync.table !== 'ok')) {
     // 留在 EVIDENCE 而不是 BLOCKED：BLOCKED 是终态，会把「sync 脚本路径/权限」这类
     // 可修问题变成必须整批重跑。停在原地，修好后 resume 会重试回写。
-    updateFlow(dir, run, null, { resultsSync: sync, blockedReason: sync.detail }, 'results:failed')
-    fail(`EVIDENCE 已通过，但结果回写失败：${sync.detail}。修好后 npm run qa:resume -- ${run.runId}`)
+    updateFlow(dir, run, null, { resultsSync: sync, blockedReason: sync.tableDetail || sync.detail }, 'results:failed')
+    fail(`结果回写未完成：${sync.tableDetail || sync.detail}。修好后 npm run qa:resume -- ${run.runId}`)
   }
   updateFlow(dir, run, STATES.SYNCED, { resultsSync: sync }, `results:synced${sync.changed ? '(changed)' : ''}`)
   console.log(`\n[results] ${sync.detail}；用例表：${sync.table}（${sync.tableDetail || '-'}）`)
@@ -642,6 +648,7 @@ function approve(opts) {
   const plan = readJson(path.join(dir, 'plan.json'))
   if (!plan) fail(`缺少 plan.json：${runId}`)
   assertPlanIntact(run, plan)
+  if (plan.caseTable) process.env.CASE_TABLE = verifyCaseBinding(plan.caseTable)
   const currentPlanHash = planHash(plan)
   const currentEvidenceHash = evidenceHash(dir)
   const check = canApprove(run, gate, { planHash: currentPlanHash, evidenceHash: currentEvidenceHash })
@@ -702,6 +709,7 @@ function resume(opts) {
   const plan = readJson(path.join(dir, 'plan.json'))
   if (!plan) fail(`缺少 plan.json：${runId}`)
   assertPlanIntact(run, plan)
+  if (plan.caseTable) process.env.CASE_TABLE = verifyCaseBinding(plan.caseTable)
 
   if (run.state === STATES.AWAITING_APPROVAL) {
     fail(`批次在等待 ${run.pendingGate} 审批，先 approve 或 reject。`)
@@ -842,7 +850,7 @@ th{background:#f6f8fa}.bad{color:#b42318;font-weight:600}.ok{color:#067647;font-
 function archive(dir, run, plan, opts) {
   const flow = plan.flow || 'release'
   if (flow === 'release' && !run.approvals?.release) fail('发布批次 ARCHIVED 前必须有 release 审批记录。')
-  if (flow === 'quick' && run.resultsSync?.results !== 'ok') {
+  if (flow === 'quick' && (run.resultsSync?.results !== 'ok' || (!opts.booleans.has('--no-table') && run.resultsSync?.table !== 'ok'))) {
     fail('日常批次归档前必须有成功的结果回写记录：先 npm run qa:resume -- <批次号>，或检查 resultsSync。')
   }
 
@@ -856,12 +864,15 @@ function archive(dir, run, plan, opts) {
     const sync = persistResults({
       runId: run.runId,
       version: plan.version,
+      binding: plan.caseTable,
       backfill: !opts.booleans.has('--no-table')
     })
     resultsSync = sync
     registrySync = sync.results === 'ok' ? 'ok' : 'failed'
-    if (registrySync !== 'ok') console.warn('[archive] 结果回写失败；归档继续，review.json 会记录该状态。')
+    if (registrySync !== 'ok') fail('[archive] 结果回写失败，保留当前状态供重试。')
   }
+
+  if (!opts.booleans.has('--no-table') && resultsSync?.table !== 'ok') fail('[archive] 原表回写未完成，不能归档。')
 
   updateFlow(
     dir,

@@ -6,8 +6,10 @@ import type { IntentDialogParts } from '../capabilities'
 /**
  * 成果详情页。弹窗是自定义 Teleport 组件 `.view-quote-dialog`，不是 el-dialog。
  *
- * 弹窗内的定位器与动作都在本类里：spec 只表达「普通成果 / 跨地市成果 / 取消 / 确定」，
- * 不直接写 `.view-quote-title`、`[role=radiogroup]` 这类 DOM 细节（审计 M1 的裸定位器来源）。
+按 POM 惯例收回本类：
+ *   - 所有 DOM 选择器只在本文件；
+ *   - 断言层只调用 `openApplyDialog()` / `chooseCrossCity()` / `applyAndCreate()` 等语义方法并读返回值；
+ *   - 弹窗部件仍以 `dialogParts` 暴露给 capabilities/ui-dialog 的共享断言（不依赖本类的实现细节）。
  */
 export class OutcomeDetailPage extends BasePage {
   readonly outcomeId: string
@@ -18,6 +20,8 @@ export class OutcomeDetailPage extends BasePage {
   readonly favoriteEntry: Locator
   readonly contactEntry: Locator
   readonly downloadEntry: Locator
+  /** 直接展示报价单的容器（需求要求「先意向确认，不直接出报价」） */
+  readonly quoteSheet: Locator
 
   /** 弹窗内部件：给 capabilities 的 expectIntentDialog 用 */
   readonly dialogTitle: Locator
@@ -27,6 +31,10 @@ export class OutcomeDetailPage extends BasePage {
   readonly dialogNo: Locator
   readonly dialogConfirm: Locator
   readonly dialogCancel: Locator
+  readonly dialogClose: Locator
+
+  /** 网络请求观察器句柄（watchRequests / unwatchRequests 使用） */
+  private requestListener?: (req: { method(): string; url(): string }) => void
 
   constructor(page: Page, outcomeId = FIXTURES.outcomeId) {
     super(page)
@@ -34,6 +42,7 @@ export class OutcomeDetailPage extends BasePage {
     this.applyButton = page.getByRole('button', { name: '我要应用' })
     this.applyDialog = page.locator('.view-quote-dialog')
     this.quoteButton = page.locator('.quote-btn', { hasText: '查看报价' }).first()
+    this.quoteSheet = page.locator('.quote-sheet, .quote-detail-table, .el-dialog:has-text("报价单")').first()
     // 收藏入口真实 DOM：detailHeader 中 el-tooltip(content=收藏) 包裹的 .operation-btn。
     // 注意：1.8.1 把 SVG 内联成 data:image/svg+xml，src 里不再有 collect_no/collect_select 字样，
     // 按 src 子串定位会全部落空；按「收藏数」图标（collect_num.svg）或 [class*=collect] 定位会点错元素。
@@ -50,10 +59,16 @@ export class OutcomeDetailPage extends BasePage {
     this.dialogNo = this.applyDialog.getByRole('radio', { name: /否\s*·?\s*同地市/ })
     this.dialogConfirm = this.applyDialog.getByRole('button', { name: /确\s*定/ })
     this.dialogCancel = this.applyDialog.getByRole('button', { name: /取\s*消/ })
+    this.dialogClose = this.applyDialog.locator('.el-dialog__headerbtn, .close').first()
   }
 
   get path(): string {
     return `/achievementfair/detail/${this.outcomeId}`
+  }
+
+  /** 跨地市样本详情路径（分公司自主成果）：分流/拦截类用例的固定前置 */
+  get crossCityPath(): string {
+    return FIXTURES.crossCityDetailPath
   }
 
   /** 结构化的弹窗部件集合：交给 src/capabilities 的 expectIntentDialog，不在 spec 里拆 DOM */
@@ -77,32 +92,65 @@ export class OutcomeDetailPage extends BasePage {
     await this.waitLoadingMaskGone()
   }
 
+  /**
+   * 打开详情并按用例要求的入口点开意向确认弹窗。
+   *
+   * 旧实现的调用方要在 spec 里判断「跨地市？」「我要应用还是查看报价？」，再把
+   * crossCityDetailPath / outcomeDetailPath 传进 goto —— 这就是「按用例编号猜路径」的源头。
+   * 现在只暴露语义：「普通成果 or 跨地市成果」「应用 or 报价」，路径与控件都由本类决定。
+   */
+  async openIntentDialog(
+    outcome: 'normal' | 'crossCity',
+    action: 'apply' | 'quote'
+  ): Promise<Locator> {
+    await this.goto(outcome === 'crossCity' ? FIXTURES.crossCityDetailPath : this.path)
+    return action === 'quote' ? this.openQuoteDialog() : this.openApplyDialog()
+  }
+
+  /** 点【我要应用】但**不等待**弹窗出现（越权场景下弹窗本就不该出现） */
+  async clickApplyQuietly(): Promise<void> {
+    await expect(this.applyButton, '详情页未渲染「我要应用」入口').toBeVisible({ timeout: 20_000 })
+    await this.waitLoadingMaskGone()
+    await this.applyButton.click()
+  }
+
+  /** 当前页最后一个 toast 文案（越权提示常以 toast 呈现） */
+  async toastText(): Promise<string> {
+    const toast = this.page.locator('.el-message').last()
+    if (!(await toast.count())) return ''
+    return (await toast.innerText().catch(() => '')).trim()
+  }
+
+  /**
+   * 打开详情并点【我要应用】。
+   * 旧实现内部调 goto()，导致 spec 先 goto 再 openApplyDialog 时导航两次；现在只负责「点 + 等弹窗」。
+   */
   async openApplyDialog(): Promise<Locator> {
-    await this.goto()
+    await expect(this.applyButton, '详情页未渲染「我要应用」入口').toBeVisible({ timeout: 20_000 })
+    await this.waitLoadingMaskGone()
     await this.applyButton.click()
     await expect(this.applyDialog, '点击后未弹出意向确认弹窗').toBeVisible({ timeout: 8_000 })
     return this.applyDialog
   }
 
   /**
-   * 点击服务方式区的「查看报价」，等确认弹窗出现。
+   * 打开详情并点服务方式区的【查看报价】，等确认弹窗出现。
    * 与 openApplyDialog 共用同一个弹窗断言，避免两处对「弹窗是否出现」用不同超时/文案。
    */
   async openQuoteDialog(): Promise<Locator> {
     await expect(this.quoteButton, '服务方式区缺「查看报价」').toBeVisible({ timeout: 15_000 })
     await this.waitLoadingMaskGone()
+    await this.scrollToQuoteButton()
     await this.quoteButton.click()
     await expect(this.applyDialog, '查看报价未弹出确认弹窗').toBeVisible({ timeout: 8_000 })
     return this.applyDialog
   }
 
-  /** 已经在页面上点了「我要应用」，只等弹窗出现（不重复导航） */
-  async waitApplyDialog(timeout = 8_000): Promise<Locator> {
-    await expect(this.applyDialog, '点击后未弹出意向确认弹窗').toBeVisible({ timeout })
-    return this.applyDialog
+  async scrollToQuoteButton(): Promise<void> {
+    await this.quoteButton.scrollIntoViewIfNeeded().catch(() => {})
   }
 
-  /** 是否真的出现跨地市二选一（用于 FR-02 的需求缺口标注，不当作通过条件） */
+  /** 是否真的出现跨地市二选一（用于需求缺口标注，不当作通过条件） */
   async hasCrossCityChoice(): Promise<boolean> {
     return (await this.dialogRadioGroup.count()) > 0
   }
@@ -117,6 +165,93 @@ export class OutcomeDetailPage extends BasePage {
 
   async cancelApply(): Promise<void> {
     await this.dialogCancel.click({ force: true })
+  }
+
+  /** 点弹窗右上角关闭 */
+  async closeDialogByX(): Promise<void> {
+    await this.dialogClose.click()
+  }
+
+  /** 弹窗上的校验提示文案（Element 的 el-form-item__error / el-message） */
+  async dialogValidationText(): Promise<string> {
+    const inline = this.applyDialog.locator('.el-form-item__error')
+    if (await inline.count()) return (await inline.first().innerText()).trim()
+    const message = this.page.locator('.el-message').last()
+    if (await message.count()) return (await message.innerText().catch(() => '')).trim()
+    return ''
+  }
+
+  /** 弹窗是否仍然打开（用于「未选择去向时弹窗不关闭」） */
+  async dialogOpen(): Promise<boolean> {
+    return this.applyDialog.isVisible().catch(() => false)
+  }
+
+  /** 弹窗内「是否跨地市转化」单选组的提示文案（读不到返回空串） */
+  async dialogRadioGroupText(): Promise<string> {
+    if (!(await this.dialogRadioGroup.count())) return ''
+    return (await this.dialogRadioGroup.first().innerText().catch(() => '')).replace(/\s+/g, '')
+  }
+
+  /** 弹窗内全部单选项（用于「普通成果不应出现跨地市选项」这类否定式断言） */
+  dialogRadios(): Locator {
+    return this.applyDialog.getByRole('radio')
+  }
+
+  /** 弹窗内按文案取按钮（取消/确定之外的按钮，例如将来的「稍后处理」） */
+  dialogButton(label: string): Locator {
+    return this.applyDialog.getByText(label, { exact: false }).first()
+  }
+
+  /**
+   * 直接点确定，且**断言期间不等待业务跳转**。
+   * 「未选择去向」的用例若用 applyAndCreate，会一直等创建商机的 POST，白等 20s 才失败；
+   * 这里只点按钮，弹窗是否关闭 / 是否有校验提示由调用方判定。
+   */
+  async confirmWithoutChoice(): Promise<void> {
+    await this.dialogConfirm.click({ force: true })
+  }
+
+  /** 报价单区域是否出现（需求要求「先意向确认、不直接出报价」） */
+  async quoteSheetVisible(): Promise<boolean> {
+    return this.quoteSheet.isVisible().catch(() => false)
+  }
+
+  /** 详情页可见文本（权限类用例要核对「不泄露内部字段」） */
+  async visibleText(): Promise<string> {
+    return this.pageText()
+  }
+
+  /** 当前 URL（权限类用例要核对是否被重定向） */
+  url(): string {
+    return this.currentUrl()
+  }
+
+  /**
+   * 观察网络请求（用于「取消/拦截时不得发出创建商机请求」这类否定式断言）。
+   * 只在本类内部持有监听器句柄，调用方不需要知道事件名，也不需要在用例里写 page.on。
+   */
+  async watchRequests(listener: (req: { method(): string; url(): string }) => void): Promise<void> {
+    this.requestListener = listener
+    this.page.on('request', listener)
+  }
+
+  /** 停止观察网络请求 */
+  unwatchRequests(): void {
+    if (!this.requestListener) return
+    this.page.off('request', this.requestListener)
+    this.requestListener = undefined
+  }
+
+  /** 意向确认弹窗根节点（取消/拦截类用例的唯一 DOM 依赖） */
+  get dialog(): Locator {
+    return this.applyDialog
+  }
+
+
+  /** 确定按钮当前是否可点 */
+  async confirmEnabled(): Promise<boolean> {
+    if (!(await this.dialogConfirm.count())) return false
+    return this.dialogConfirm.isEnabled()
   }
 
   /**

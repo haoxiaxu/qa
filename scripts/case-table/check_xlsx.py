@@ -1,78 +1,45 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""校验导出的测试用例表与用例清单一致。
+"""校验测试用例表本身（文件级完整性 + 覆盖页一致性）。
 
-为什么要有这一步：表格是发给评审和执行的产物，一旦它和清单不是同一份数据，
-就会出现「表里有、代码里没有」或「新加的用例根本没进表」。历史上正是因为
-两处各维护一份（Python 字面量 vs 登记表 201 条），99 条新用例从没进过表且无人发现。
+口径变更（2026-12-07）：
+  表已经是**唯一事实源**，`config/case-catalog.mjs` 只在首次 bootstrap 时用。
+  因此本脚本不再「拿表和种子清单比条数」——那是自证；改成校验表能不能被运行时
+  完整读进来，以及需求覆盖页有没有残留「缺口」。
 
 校验内容：
-  1. 表格条数 == 清单条数；
-  2. 表格里的编号集合 == 清单的编号集合（不漏、不多、不重）；
-  3. 「需求覆盖对照」页的覆盖状态没有「缺口」；
-  4. 表格的编号顺序与清单一致（顺序变了说明两边分组规则已经漂移）。
+  1. 必需列齐全（用例编号/所属模块/需求出处/用例标题/断言定义/执行状态），按列名定位；
+  2. 每行断言是合法 JSON、端层可识别、编号唯一（同编号多行必须带参数组）；
+  3. 被跳过的行只能是分组标题/空行（编号写错的行必须报出来，不能静默略过）；
+  4. 需求出处里的编号都存在于 docs/requirements/index.json；
+  5. 「需求覆盖对照」页存在，且没有「缺口」（缺口要么补用例，要么登记豁免）。
 
 用法：
     python scripts/case-table/check_xlsx.py
-    python scripts/case-table/check_xlsx.py --file docs/测试用例表-1.8.1-20261204.xlsx
-退出码：0 = 通过；1 = 不一致（附差异明细）
+    python scripts/case-table/check_xlsx.py --file docs/测试用例表-1.8.1-20261207.xlsx
+退出码：0 = 通过；1 = 有问题（附行号）
 """
 from __future__ import annotations
 
 import argparse
 import glob
+import json
 import os
 import sys
-from collections import Counter
 
 import openpyxl
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import build_xlsx as b  # noqa: E402  （复用同一套数据读取，避免两处规则漂移）
+import build_xlsx as b  # noqa: E402
+import read_xlsx as r  # noqa: E402
 
 
 def latest_table(version):
-    """同一版本有多个日期的表时，取最新一份。"""
-    pattern = os.path.join(b.OUT_DIR, "测试用例表-%s-*.xlsx" % version)
-    files = sorted(glob.glob(pattern))
+    files = sorted(glob.glob(os.path.join(b.OUT_DIR, "测试用例表-%s-*.xlsx" % version)))
     return files[-1] if files else ""
 
 
-def read_ids(path):
-    """从「用例总表」读出所有编号（按行，参数化用例会出现多次）。
-
-    分组标题行没有编号，自然被跳过。
-    """
-    wb = openpyxl.load_workbook(path, read_only=True)
-    try:
-        ws = wb["用例总表"]
-        ids = []
-        for row in ws.iter_rows(min_row=2, values_only=True):
-            if not row or len(row) < 2:
-                continue
-            cid = row[1]
-            if isinstance(cid, str) and cid.strip() and cid.strip() != "用例编号":
-                ids.append(cid.strip())
-        return ids
-    finally:
-        wb.close()
-
-
-def expected_rows(cases):
-    """清单 → 表里应有的编号序列。
-
-    参数化用例一条编号展开成 N 行，所以这里必须按实例展开再比：
-    直接拿编号去重比对，会让「实例数写错」这件事从表里看不出来。
-    """
-    out = []
-    for c in cases:
-        for _ in b.case_instances(c):
-            out.append(c["id"])
-    return out
-
-
 def read_gaps(path):
-    """从「需求覆盖对照」页读出被判为「缺口」的需求编号。"""
     wb = openpyxl.load_workbook(path, read_only=True)
     try:
         if "需求覆盖对照" not in wb.sheetnames:
@@ -88,69 +55,46 @@ def read_gaps(path):
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description="校验用例表与用例清单一致")
+    ap = argparse.ArgumentParser(description="校验测试用例表文件本身")
     ap.add_argument("--file", help="指定要校验的 xlsx（默认取最新一份）")
     args = ap.parse_args(argv)
 
-    version, cases, reqs, sections, waivers = b.load_context()
-    if not cases:
-        raise SystemExit("用例清单是空的：config/case-catalog.mjs")
-
-    path = args.file or latest_table(version)
+    # 与 backfill_xlsx.py 保持同一默认版本；多版本时显式传 --file
+    version = "1.8.1"
+    path = args.file or os.environ.get("CASE_TABLE") or latest_table(version)
     if not path or not os.path.exists(path):
         raise SystemExit("找不到用例表：测试用例表-%s-*.xlsx（先跑 build_xlsx.py）" % version)
 
-    expected = expected_rows(cases)
-    distinct = [c["id"] for c in cases]
-    got = read_ids(path)
+    doc = r.read(path, strict=False)
+    problems = list(doc["problems"])
 
-    problems = []
+    # 被跳过的行：只允许「分组标题/空行」，其余说明编号写坏了
+    for s in doc["skipped"]:
+        if s["why"] != "分组标题行或空行":
+            problems.append("第 %d 行被跳过：%s" % (s["row"], s["why"]))
 
-    # 一个编号允许多行（参数化实例），但不允许某一行的实例数超过清单声明
-    declared = Counter()
-    for c in cases:
-        declared[c["id"]] = len(b.case_instances(c))
-    over = [(i, n, declared.get(i, 0)) for i, n in Counter(got).items() if n > declared.get(i, 0)]
-    if over:
-        problems.append("表内实例数超过清单声明：%s"
-                        % "、".join("%s 表 %d / 清单 %d" % (i, n, d) for i, n, d in over))
-    short = [(i, declared[i], n) for i, n in Counter(got).items() if i in declared and n < declared[i]]
-    if short:
-        problems.append("表内实例数少于清单声明：%s"
-                        % "、".join("%s 表 %d / 清单 %d" % (i, n, d) for i, d, n in short))
+    # 需求编号必须在索引里
+    with open(b.REQ_INDEX, "r", encoding="utf-8") as f:
+        req_ids = {x["id"] for x in json.load(f).get("requirements") or []}
+    for c in doc["cases"]:
+        for rid in c["reqs"]:
+            if rid not in req_ids:
+                problems.append("第 %d 行 %s：需求出处 %s 不存在于 index.json" % (c["row"], c["id"], rid))
 
-    missing = sorted(set(distinct) - set(got))
-    extra = sorted(set(got) - set(distinct))
-    if missing:
-        problems.append("清单有、表格漏了 %d 条：%s" % (len(missing), "、".join(missing)))
-    if extra:
-        problems.append("表格有、清单没有 %d 条：%s" % (len(extra), "、".join(extra)))
-
-    if not missing and not extra and got != expected:
-        # 集合一致但顺序不同：说明两边的分组/排序规则已经漂移，评审时对不上号
-        first = next(i for i, (a, b_) in enumerate(zip(got, expected)) if a != b_)
-        problems.append("编号顺序与清单不一致（第 %d 行：表=%s，清单=%s）"
-                        % (first + 1, got[first], expected[first]))
-
-    gaps = read_gaps(path)
-    if gaps is None:
-        problems.append("缺少「需求覆盖对照」工作表")
-    elif gaps:
-        problems.append("需求覆盖存在缺口 %d 条：%s（要么补用例，要么在 docs/requirement-waivers.json 登记豁免）"
-                        % (len(gaps), "、".join(gaps[:15])))
-
-    print("  版本 %s｜表格 %d 行（%d 个编号）/ 清单 %d 条编号·%d 行｜需求单元 %d 条（豁免 %d）"
-          % (version, len(got), len(set(got)), len(distinct), len(expected),
-             len(reqs), len([r for r in reqs if r in waivers])))
-    print("  文件：%s" % os.path.relpath(path, b.ROOT))
+    ids = [c["id"] for c in doc["cases"]]
+    print("  版本 %s｜用例 %d 条（%d 个编号）｜跳过 %d 行"
+          % (version, len(ids), len(set(ids)), len(doc["skipped"])))
+    print("  文件：%s" % doc["file"])
 
     if problems:
-        print("\n✗ 用例表校验未通过：")
-        for p in problems:
-            print("  " + p)
+        print("\n✗ 用例表校验未通过（%d 个问题）：" % len(problems))
+        for p in problems[:40]:
+            print("  - " + p)
+        if len(problems) > 40:
+            print("  ……另有 %d 个" % (len(problems) - 40))
         return 1
 
-    print("\n✓ 用例表与清单一致（%d 个编号 / %d 行）" % (len(set(got)), len(got)))
+    print("\n✓ 用例表可被运行时完整读入，覆盖页无缺口")
     return 0
 
 

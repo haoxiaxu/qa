@@ -78,6 +78,11 @@ export function shouldContain(haystack: readonly unknown[], needle: unknown, hin
   expect.soft(haystack, hint).toContain(needle)
 }
 
+/** Text inclusion is distinct from collection membership. */
+export function shouldContainText(actual: string, expected: string, hint: string) {
+  expect.soft(actual, hint).toContain(expected)
+}
+
 /** 集合包含全部期望值；缺失项一次列全（比逐个断言少一半噪声） */
 export function shouldContainAll<T>(haystack: readonly T[], needles: readonly T[], hint: string) {
   const missing = needles.filter((n) => !haystack.includes(n))

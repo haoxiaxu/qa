@@ -5,8 +5,6 @@
  *   2) 该版本标签（如 @181）下应有的编号（选集）
  *   3) 该版本的 known-failures / known-skips 清单引用的编号（台账）
  *
- * ══ 版本标签规则（2026-12-04 简化）══
- *
  * **一个版本一个标签，一对一。** 比如 1.8.1 ↔ @181、1.8.0-r ↔ @r180、1.7 ↔ @170。
  *
 
@@ -24,7 +22,6 @@ import { expandCatalog } from './catalog.mjs'
 
 /**
  * 版本 → 版本标签。每个值必须是**单个**标签（不接受空格分隔的多标签）。
- * 这是有意的：多标签意味着「一个版本对应多个必测集合」，会让集合边界变得不可言说。
  */
 export const VERSION_TAG = Object.fromEntries(
   Object.entries(VERSIONS).map(([version, profile]) => [version, profile.requiredTag])
@@ -115,9 +112,6 @@ export function scanSpecs(rootDir) {
      *   - `test('AI-001 …')`   —— 界面/埋点用例，用 ui fixture
      *   - `apiTest('AI-004 …')` —— 接口用例，用 api fixture（`import { test as apiTest }`）
      *
-     * **必须同时认**：早先这里只写死 `test(`，于是 52 条 `apiTest(` 声明的接口用例
-     * 全部扫不到，必测集合从 168 静默缩到 116 —— 门禁照样「通过」，因为它比的是
-     * 自己扫出来的集合。现在统一复用 case-id.mjs 的 TEST_DECL，编号规则只此一份。
      */
     for (const m of decls) {
       const id = m[2]

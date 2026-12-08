@@ -1,42 +1,116 @@
 /**
- * 选择带 openpyxl 的 Python。
+ * 找到「带 openpyxl 的 Python」。
  *
- * Windows 上 PATH 里的 python 可能是精简运行时（没有 openpyxl），而 pip 属于
- * 另一个解释器——「装过依赖」和「能跑脚本」是两件事。这里按候选顺序探测，
- * 找到第一个能 `import openpyxl` 的；找不到就明确报错，不静默跳过。
+ * 为什么需要探测：npm 脚本里的 `python` 在 Windows 上可能是精简运行时，
+ * 直接调用会 ModuleNotFoundError。py-run.mjs 与 case-table 的读写共用这一份探测规则，
+ * 避免「生成表能跑、读表却找不到解释器」。
+ *
+ * 探测顺序：
+ *   1. 环境变量 PYTHON / PYTHON_BIN / DSH_PYTHON（显式指定优先，便于 CI 固定版本）；
+ *   2. 仓库内 .venv / venv（有独立虚拟环境时用它）；
+ *   3. PATH 上的 python3 / python / py -3。
+ * 只有 `import openpyxl` 成功才算命中。
+ *
+ * 对外两个契约：
+ *   - `resolvePython()` → `{ cmd, pre } | null`（qa-check 用它拼命令行）；
+ *   - `runPython(script, args)` / `runPythonJson(script, args)`（py-run 与读表用它直接跑）。
  */
 import { spawnSync } from 'node:child_process'
+import fs from 'node:fs'
 import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
+
+/** 候选解释器：`{ cmd, pre }`，pre 是固定前置参数（如 py -3 的 -3） */
+function candidates() {
+  const specs = []
+  for (const env of ['PYTHON', 'PYTHON_BIN', 'DSH_PYTHON']) {
+    const v = String(process.env[env] || '').trim()
+    if (v) specs.push({ cmd: v, pre: [] })
+  }
+  for (const venv of ['.venv', 'venv']) {
+    const win = path.join(ROOT, venv, 'Scripts', 'python.exe')
+    const posix = path.join(ROOT, venv, 'bin', 'python3')
+    if (fs.existsSync(win)) specs.push({ cmd: win, pre: [] })
+    if (fs.existsSync(posix)) specs.push({ cmd: posix, pre: [] })
+  }
+  specs.push({ cmd: 'python3', pre: [] }, { cmd: 'python', pre: [] }, { cmd: 'py', pre: ['-3'] })
+  return specs
+}
+
+let cached
+
+/**
+ * 返回可用的 Python：`{ cmd, pre, version }`；找不到时返回 null。
+ * 结果缓存，一个进程只探测一次（探测要起子进程，很贵）。
+ */
 export function resolvePython() {
-  const win = process.platform === 'win32'
-  const candidates = []
-  if (process.env.PYTHON_BIN) candidates.push({ cmd: process.env.PYTHON_BIN, pre: [] })
-  if (win) {
-    candidates.push({ cmd: 'python', pre: [] }, { cmd: 'py', pre: ['-3'] })
-    for (const home of [
-      process.env.CONDA_PREFIX,
-      process.env.USERPROFILE && path.join(process.env.USERPROFILE, 'anaconda3'),
-      'D:\\anaconda3',
-      'C:\\ProgramData\\Anaconda3'
-    ]) {
-      if (home) candidates.push({ cmd: path.join(home, 'python.exe'), pre: [] })
-    }
-  } else {
-    candidates.push({ cmd: 'python3', pre: [] }, { cmd: 'python', pre: [] })
+  if (cached !== undefined) return cached
+  for (const spec of candidates()) {
+    const probe = spawnSync(spec.cmd, [...spec.pre, '-c', 'import openpyxl,sys;print(sys.version.split()[0])'], {
+      encoding: 'utf8',
+      windowsHide: true
+    })
+    if (probe.error || probe.status !== 0) continue
+    cached = { ...spec, version: String(probe.stdout || '').trim() }
+    return cached
   }
-  for (const c of candidates) {
-    const r = spawnSync(c.cmd, [...c.pre, '-c', 'import openpyxl'], { stdio: 'ignore', windowsHide: true })
-    if (r.status === 0) return c
-  }
-  return null
+  cached = null
+  return cached
 }
 
-/** 直接执行一个 Python 脚本；返回退出码。找不到解释器时抛错。 */
-export function runPython(scriptAbs, args = [], opts = {}) {
-  const py = resolvePython()
-  if (!py) throw new Error('找不到带 openpyxl 的 Python：请设置 PYTHON_BIN 或 pip install openpyxl')
-  const r = spawnSync(py.cmd, [...py.pre, scriptAbs, ...args], { stdio: 'inherit', windowsHide: true, ...opts })
-  if (r.status === null) throw new Error(`无法启动 Python（${r.error?.code || 'UNKNOWN'}）`)
-  return r.status
+/** 兼容旧调用点：只要命令数组 */
+export function findPython() {
+  const p = resolvePython()
+  return p ? [p.cmd, ...p.pre] : null
 }
+
+/** 同步执行 Python 脚本，返回退出码（输出直接透传到当前终端） */
+export function runPython(script, args = [], opts = {}) {
+  const p = resolvePython()
+  if (!p) {
+    throw new Error(
+      '没有找到带 openpyxl 的 Python。修法：先 `python -m pip install openpyxl`，' +
+        '或用环境变量 PYTHON / PYTHON_BIN 指定解释器路径（例如 .venv/Scripts/python.exe）。'
+    )
+  }
+  const res = spawnSync(p.cmd, [...p.pre, script, ...args], {
+    cwd: ROOT,
+    stdio: 'inherit',
+    windowsHide: true,
+    env: { ...process.env, PYTHONIOENCODING: 'utf-8', PYTHONUTF8: '1' },
+    ...opts
+  })
+  if (res.error) throw res.error
+  return res.status ?? 1
+}
+
+/** 执行 Python 并把它写到 stdout 的 JSON 读回来（读表用） */
+export function runPythonJson(script, args = [], opts = {}) {
+  const p = resolvePython()
+  if (!p) {
+    throw new Error('没有找到带 openpyxl 的 Python（见 runPython 的修法说明）')
+  }
+  const res = spawnSync(p.cmd, [...p.pre, script, ...args], {
+    cwd: ROOT,
+    encoding: 'utf8',
+    windowsHide: true,
+    maxBuffer: 32 * 1024 * 1024,
+    env: { ...process.env, PYTHONIOENCODING: 'utf-8', PYTHONUTF8: '1' },
+    ...opts
+  })
+  if (res.error) throw res.error
+  if (res.status !== 0) {
+    throw new Error(`Python 执行失败（${path.basename(script)}，退出码 ${res.status}）：${String(res.stderr || '').trim().slice(0, 800)}`)
+  }
+  const text = String(res.stdout || '').trim()
+  if (!text) throw new Error(`${path.basename(script)} 没有输出 JSON`)
+  try {
+    return JSON.parse(text)
+  } catch (e) {
+    throw new Error(`${path.basename(script)} 输出的不是合法 JSON：${String(e.message || e)}`)
+  }
+}
+
+export { ROOT }

@@ -14,7 +14,7 @@
  */
 import fs from 'node:fs'
 import path from 'node:path'
-import { expandCatalog, paramStats } from './catalog.mjs'
+import { expandCatalog, paramStats, catalogAssertPredicate } from './catalog.mjs'
 import { scanSpecs, summarize } from './implemented.mjs'
 
 function readJson(file, fallback = null) {
@@ -27,7 +27,7 @@ export function computeCoverage({ root, version }) {
   if (!index) throw new Error('缺少 docs/requirements/index.json，先跑 npm run req:index')
   const resultsDoc = readJson(path.join(root, 'docs', `results-${version}.json`))
   const cases = expandCatalog()
-  const scan = scanSpecs(path.join(root, 'specs'))
+  const scan = scanSpecs(path.join(root, 'specs'), { catalogAssert: catalogAssertPredicate() })
   const impl = summarize(scan)
   const implemented = new Set(impl.implementedIds)
 

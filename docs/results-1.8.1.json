@@ -1,406 +1,512 @@
 {
   "version": "1.8.1",
-  "updatedAt": "2026-12-07T03:13:28.455Z",
+  "updatedAt": "2026-12-08T02:14:46.266Z",
   "$comment": "批次执行结果。唯一写入者是 scripts/sync-registry.mjs，不要手改 result。",
   "cases": {
     "AI-001": {
-      "result": "PASS",
-      "runId": "20261207-031241",
+      "result": "FAIL",
+      "runId": "20261208-014610",
       "instances": 1,
-      "at": "2026-12-07T03:13:28.453Z"
+      "durationMs": 16344,
+      "evidence": [
+        "test-results\\20261208-014610\\ai-3.1.1-智能数据分析-AI-助手｜3-1--1d88a--AI-001-首页主视觉与三能力气泡渲染-P0-ui-browser\\test-failed-1.png",
+        "test-results\\20261208-014610\\ai-3.1.1-智能数据分析-AI-助手｜3-1--1d88a--AI-001-首页主视觉与三能力气泡渲染-P0-ui-browser\\attachments\\自动取证（失败截图）-b11dcee9b0cb5fbb566ec06579f8038f43c4d1f0.png",
+        "test-results\\20261208-014610\\ai-3.1.1-智能数据分析-AI-助手｜3-1--1d88a--AI-001-首页主视觉与三能力气泡渲染-P0-ui-browser\\attachments\\自动取证（页面文本）-f559f7d504351a73a0c59a838d028e217208e082.txt"
+      ],
+      "error": "Error: AI-001 首页缺科小创形象",
+      "at": "2026-12-08T02:10:09.171Z"
     },
     "AI-002": {
-      "result": "NOT_RUN"
+      "result": "PASS",
+      "runId": "20261208-014610",
+      "instances": 1,
+      "durationMs": 4107,
+      "evidence": [],
+      "at": "2026-12-08T02:10:09.171Z"
     },
     "AI-003": {
-      "result": "NOT_RUN"
+      "result": "PASS",
+      "runId": "20261208-014610",
+      "instances": 1,
+      "durationMs": 1764,
+      "evidence": [],
+      "at": "2026-12-08T02:10:09.171Z"
     },
     "AI-004": {
-      "result": "NOT_RUN"
+      "result": "PASS",
+      "runId": "20261208-014610",
+      "instances": 1,
+      "durationMs": 2882,
+      "evidence": [],
+      "at": "2026-12-08T02:10:09.171Z"
     },
     "AI-005": {
-      "result": "NOT_RUN"
+      "result": "PASS",
+      "runId": "20261208-014610",
+      "instances": 1,
+      "durationMs": 70033,
+      "evidence": [],
+      "at": "2026-12-08T02:10:09.171Z"
     },
     "AI-006": {
-      "result": "NOT_RUN"
+      "result": "PASS",
+      "runId": "20261208-014610",
+      "instances": 1,
+      "durationMs": 2757,
+      "evidence": [],
+      "at": "2026-12-08T02:10:09.171Z"
     },
     "AI-007": {
-      "result": "NOT_RUN"
+      "result": "PASS",
+      "runId": "20261208-014610",
+      "instances": 1,
+      "durationMs": 15286,
+      "evidence": [],
+      "at": "2026-12-08T02:10:09.171Z"
+    },
+    "AI-008": {
+      "result": "PASS",
+      "runId": "20261208-014610",
+      "instances": 1,
+      "durationMs": 6010,
+      "evidence": [],
+      "at": "2026-12-08T02:10:09.171Z"
     },
     "AI-009": {
-      "result": "NOT_RUN"
+      "result": "FAIL",
+      "runId": "20261208-014610",
+      "instances": 1,
+      "durationMs": 109664,
+      "evidence": [
+        "test-results\\20261208-014610\\ai-3.1.1-智能数据分析-AI-助手｜3-1--f3dc0-181-AI-009-编辑预置提示词后发送-P1-ui-browser\\test-failed-1.png",
+        "test-results\\20261208-014610\\ai-3.1.1-智能数据分析-AI-助手｜3-1--f3dc0-181-AI-009-编辑预置提示词后发送-P1-ui-browser\\attachments\\自动取证（失败截图）-3c6b858b1e82c03bea6d9cb001e3ebfdbed45b82.png",
+        "test-results\\20261208-014610\\ai-3.1.1-智能数据分析-AI-助手｜3-1--f3dc0-181-AI-009-编辑预置提示词后发送-P1-ui-browser\\attachments\\自动取证（页面文本）-d336d454daf8dd9815929c82a1acd34bd5205a54.txt"
+      ],
+      "error": "Error: AI-009 回复未体现修改内容「优先看近一年」（实际：智能数据分析",
+      "at": "2026-12-08T02:10:09.171Z"
     },
     "AI-010": {
-      "result": "NOT_RUN"
+      "result": "PASS",
+      "runId": "20261208-014610",
+      "instances": 1,
+      "durationMs": 3669,
+      "evidence": [],
+      "at": "2026-12-08T02:10:09.171Z"
     },
     "AI-011": {
-      "result": "NOT_RUN"
+      "result": "PASS",
+      "runId": "20261208-014610",
+      "instances": 1,
+      "durationMs": 2717,
+      "evidence": [],
+      "at": "2026-12-08T02:10:09.171Z"
     },
     "AI-012": {
-      "result": "NOT_RUN"
+      "result": "PASS",
+      "runId": "20261208-014610",
+      "instances": 1,
+      "durationMs": 70059,
+      "evidence": [],
+      "at": "2026-12-08T02:10:09.171Z"
     },
     "AI-013": {
-      "result": "NOT_RUN"
+      "result": "FAIL",
+      "runId": "20261208-014610",
+      "instances": 1,
+      "durationMs": 88285,
+      "evidence": [
+        "test-results\\20261208-014610\\ai-3.1.1-智能数据分析-AI-助手｜3-1--f0217--181-AI-013-推荐卡片字段完整性-P0-ui-browser\\test-failed-1.png",
+        "test-results\\20261208-014610\\ai-3.1.1-智能数据分析-AI-助手｜3-1--f0217--181-AI-013-推荐卡片字段完整性-P0-ui-browser\\attachments\\自动取证（失败截图）-a1db1e2d35f76c02c023114bf4b9f12f7d8af979.png",
+        "test-results\\20261208-014610\\ai-3.1.1-智能数据分析-AI-助手｜3-1--f0217--181-AI-013-推荐卡片字段完整性-P0-ui-browser\\attachments\\自动取证（页面文本）-7737a139f78f848d952af48aeb957db6b22eecc9.txt"
+      ],
+      "error": "Error: AI-013 推荐提问未返回卡片流，字段完整性无从验证（实际形态：analysis）",
+      "at": "2026-12-08T02:10:09.171Z"
     },
     "AI-014": {
-      "result": "NOT_RUN"
+      "result": "FAIL",
+      "runId": "20261208-014610",
+      "instances": 1,
+      "durationMs": 78381,
+      "evidence": [
+        "test-results\\20261208-014610\\ai-3.1.1-智能数据分析-AI-助手｜3-1--8b272--181-AI-014-卡片简介截断与布局-P1-ui-browser\\test-failed-1.png",
+        "test-results\\20261208-014610\\ai-3.1.1-智能数据分析-AI-助手｜3-1--8b272--181-AI-014-卡片简介截断与布局-P1-ui-browser\\attachments\\自动取证（失败截图）-41461820a9ca5d953ee995ddf5fdd1ecd8016626.png",
+        "test-results\\20261208-014610\\ai-3.1.1-智能数据分析-AI-助手｜3-1--8b272--181-AI-014-卡片简介截断与布局-P1-ui-browser\\attachments\\自动取证（页面文本）-4c4d917f8a8a7ed25ae762c688b81897c1e112ac.txt"
+      ],
+      "error": "Error: AI-014 推荐提问未返回卡片流（实际形态：analysis）",
+      "at": "2026-12-08T02:10:09.171Z"
     },
     "AI-015": {
-      "result": "NOT_RUN"
+      "result": "FAIL",
+      "runId": "20261208-014610",
+      "instances": 1,
+      "durationMs": 106424,
+      "evidence": [
+        "test-results\\20261208-014610\\ai-3.1.1-智能数据分析-AI-助手｜3-1--e198a-181-AI-015-点击卡片跳转成果详情-P0-ui-browser\\test-failed-1.png",
+        "test-results\\20261208-014610\\ai-3.1.1-智能数据分析-AI-助手｜3-1--e198a-181-AI-015-点击卡片跳转成果详情-P0-ui-browser\\attachments\\自动取证（失败截图）-0b2b32746c96273425a6e5fcee00a097e1bb070e.png",
+        "test-results\\20261208-014610\\ai-3.1.1-智能数据分析-AI-助手｜3-1--e198a-181-AI-015-点击卡片跳转成果详情-P0-ui-browser\\attachments\\自动取证（页面文本）-91661e3ac4b39f05aa6dba0dbbb9046117415966.txt"
+      ],
+      "error": "Error: AI-015 详情页名称与卡片名称不一致（实际：AI助手",
+      "at": "2026-12-08T02:10:09.171Z"
     },
     "AI-016": {
-      "result": "NOT_RUN"
+      "result": "PASS",
+      "runId": "20261208-014610",
+      "instances": 1,
+      "durationMs": 1295,
+      "evidence": [],
+      "at": "2026-12-08T02:10:09.170Z"
     },
     "AI-017": {
-      "result": "NOT_RUN"
+      "result": "PASS",
+      "runId": "20261208-014610",
+      "instances": 1,
+      "durationMs": 229,
+      "evidence": [],
+      "at": "2026-12-08T02:10:09.171Z"
     },
     "AI-018": {
-      "result": "NOT_RUN"
+      "result": "PASS",
+      "runId": "20261208-014610",
+      "instances": 1,
+      "durationMs": 387,
+      "evidence": [],
+      "at": "2026-12-08T02:10:09.171Z"
     },
     "AI-019": {
-      "result": "NOT_RUN"
+      "result": "PASS",
+      "runId": "20261208-014610",
+      "instances": 1,
+      "durationMs": 1720,
+      "evidence": [],
+      "at": "2026-12-08T02:10:09.171Z"
     },
     "AI-020": {
-      "result": "NOT_RUN"
+      "result": "FAIL",
+      "runId": "20261208-014610",
+      "instances": 1,
+      "durationMs": 37552,
+      "evidence": [
+        "test-results\\20261208-014610\\ai-3.1.1-智能数据分析-AI-助手｜3-1-1-智能数据分析-181-AI-020-首屏默认-4-条-P1-ui-browser\\test-failed-1.png",
+        "test-results\\20261208-014610\\ai-3.1.1-智能数据分析-AI-助手｜3-1-1-智能数据分析-181-AI-020-首屏默认-4-条-P1-ui-browser\\attachments\\自动取证（失败截图）-53e282c45946823a1ef47b0aee13865d943376fc.png",
+        "test-results\\20261208-014610\\ai-3.1.1-智能数据分析-AI-助手｜3-1-1-智能数据分析-181-AI-020-首屏默认-4-条-P1-ui-browser\\attachments\\自动取证（页面文本）-a1b7ffee72e0aaf5d97c2f7faabd2cf5c3c14c87.txt"
+      ],
+      "error": "Error: AI-020 前置不成立：检索「5G」结果总数 0 ≤ 4，无法验证「首屏默认 4 条」。修法：调大语料关键词的命中量（config/case-catalog.mjs 的 prompt），或按用例表前置改用结果更充分的检索词。",
+      "at": "2026-12-08T02:10:09.171Z"
     },
     "AI-021": {
-      "result": "NOT_RUN"
+      "result": "FAIL",
+      "runId": "20261208-014610",
+      "instances": 1,
+      "durationMs": 44529,
+      "evidence": [
+        "test-results\\20261208-014610\\ai-3.1.1-智能数据分析-AI-助手｜3-1--75529--181-AI-021-查看更多加载下一批-P1-ui-browser\\test-failed-1.png",
+        "test-results\\20261208-014610\\ai-3.1.1-智能数据分析-AI-助手｜3-1--75529--181-AI-021-查看更多加载下一批-P1-ui-browser\\attachments\\自动取证（失败截图）-e726dd08fbd17ecb03069e0dfd92d6f66414f69f.png",
+        "test-results\\20261208-014610\\ai-3.1.1-智能数据分析-AI-助手｜3-1--75529--181-AI-021-查看更多加载下一批-P1-ui-browser\\attachments\\自动取证（页面文本）-8ccef4fb4a76dbf285a071b5e61821bfccb2b163.txt"
+      ],
+      "error": "Error: AI-021 新卡片与原卡片重复：“灵云”5G云基站@http://192.168.100.152:9000/innovation-achievement-test/9b4e8857-778a-4792-8f6c-cc7bf1dd0aee.png",
+      "at": "2026-12-08T02:10:09.171Z"
     },
     "AI-022": {
-      "result": "NOT_RUN"
+      "result": "PASS",
+      "runId": "20261208-014610",
+      "instances": 1,
+      "durationMs": 342,
+      "evidence": [],
+      "at": "2026-12-08T02:10:09.171Z"
     },
     "AI-023": {
-      "result": "NOT_RUN"
+      "result": "FAIL",
+      "runId": "20261208-014610",
+      "instances": 1,
+      "durationMs": 82601,
+      "evidence": [
+        "test-results\\20261208-014610\\ai-3.1.1-智能数据分析-AI-助手｜3-1-1-智能数据分析-181-AI-023-收藏状态同步-P1-ui-browser\\test-failed-1.png",
+        "test-results\\20261208-014610\\ai-3.1.1-智能数据分析-AI-助手｜3-1-1-智能数据分析-181-AI-023-收藏状态同步-P1-ui-browser\\attachments\\自动取证（失败截图）-85112ac687851cf73a8ccdc3b50d0ebe7d6a2c1e.png",
+        "test-results\\20261208-014610\\ai-3.1.1-智能数据分析-AI-助手｜3-1-1-智能数据分析-181-AI-023-收藏状态同步-P1-ui-browser\\attachments\\自动取证（页面文本）-2d5de009b9934afe251d9a809a536419168dea0b.txt"
+      ],
+      "error": "Error: AI-023 推荐提问未返回卡片流（实际形态：analysis）",
+      "at": "2026-12-08T02:10:09.171Z"
     },
     "AI-024": {
-      "result": "NOT_RUN"
+      "result": "FAIL",
+      "runId": "20261208-014610",
+      "instances": 1,
+      "durationMs": 80555,
+      "evidence": [
+        "test-results\\20261208-014610\\ai-3.1.1-智能数据分析-AI-助手｜3-1-1-智能数据分析-181-AI-024-取消收藏状态同步-P2-ui-browser\\test-failed-1.png",
+        "test-results\\20261208-014610\\ai-3.1.1-智能数据分析-AI-助手｜3-1-1-智能数据分析-181-AI-024-取消收藏状态同步-P2-ui-browser\\attachments\\自动取证（失败截图）-e9b456c22c0d1e8b9492be98aac2bdd784d3cf20.png",
+        "test-results\\20261208-014610\\ai-3.1.1-智能数据分析-AI-助手｜3-1-1-智能数据分析-181-AI-024-取消收藏状态同步-P2-ui-browser\\attachments\\自动取证（页面文本）-b765282ee4bd1e7e3c9ce172e62e20a8e15b5896.txt"
+      ],
+      "error": "Error: AI-024 推荐提问未返回卡片流（实际形态：analysis）",
+      "at": "2026-12-08T02:10:09.171Z"
     },
     "AI-025": {
-      "result": "NOT_RUN"
+      "result": "PASS",
+      "runId": "20261208-014610",
+      "instances": 1,
+      "durationMs": 361,
+      "evidence": [],
+      "at": "2026-12-08T02:10:09.171Z"
     },
     "AI-026": {
-      "result": "PASS",
-      "runId": "20261207-031241",
+      "result": "FAIL",
+      "runId": "20261208-014610",
       "instances": 1,
-      "at": "2026-12-07T03:13:28.453Z"
+      "durationMs": 344,
+      "evidence": [
+        "test-results\\20261208-014610\\ai-3.1.1-智能数据分析-AI-助手｜3-1-1-智能数据分析-181-AI-026-按入库时间检索-P1-api-api\\attachments\\自动取证（错误摘要）-09ec9e8216291ebda3c8bb5e163568ea10319f6d.txt",
+        "test-results\\20261208-014610\\ai-3.1.1-智能数据分析-AI-助手｜3-1-1-智能数据分析-181-AI-026-按入库时间检索-P1-api-api\\attachments\\自动取证（失败上下文）-f351f2f77321916097af7405f4558ebb9203993e.json",
+        "test-results\\20261208-014610\\ai-3.1.1-智能数据分析-AI-助手｜3-1-1-智能数据分析-181-AI-026-按入库时间检索-P1-api-api\\attachments\\自动取证（接口记录）-cf5268ea6f95fc2131b1e9511c2a693bebb3309d.json"
+      ],
+      "error": "Error: AI-026 16 条结果落在 2026-06-01~2026-06-30 之外：新建研发项目333@2026-11-13 17:12:45、验证采购清单关联22@2026-11-13 15:19:58、预警公安系统testgzc1211@2026-09-28 09:20:56",
+      "at": "2026-12-08T02:10:09.171Z"
     },
     "AI-027": {
-      "result": "NOT_RUN"
+      "result": "FAIL",
+      "runId": "20261208-014610",
+      "instances": 1,
+      "durationMs": 68907,
+      "evidence": [
+        "test-results\\20261208-014610\\ai-3.1.1-智能数据分析-AI-助手｜3-1-1-智能数据分析-181-AI-027-检索零结果空态-P1-ui-browser\\test-failed-1.png",
+        "test-results\\20261208-014610\\ai-3.1.1-智能数据分析-AI-助手｜3-1-1-智能数据分析-181-AI-027-检索零结果空态-P1-ui-browser\\attachments\\自动取证（失败截图）-7092dc003455831a7c86b8d0d4b60d3f98d60f9b.png",
+        "test-results\\20261208-014610\\ai-3.1.1-智能数据分析-AI-助手｜3-1-1-智能数据分析-181-AI-027-检索零结果空态-P1-ui-browser\\attachments\\自动取证（页面文本）-fcfa488ed793badefe53ba074d41372c5f3f93aa.txt"
+      ],
+      "error": "Error: 输入框不可见，无法提问",
+      "at": "2026-12-08T02:10:09.171Z"
     },
     "AI-028": {
-      "result": "NOT_RUN"
+      "result": "FAIL",
+      "runId": "20261208-014610",
+      "instances": 1,
+      "durationMs": 118832,
+      "evidence": [
+        "test-results\\20261208-014610\\ai-3.1.1-智能数据分析-AI-助手｜3-1-1-智能数据分析-181-AI-028-收藏数实时更新-P1-ui-browser\\test-failed-1.png",
+        "test-results\\20261208-014610\\ai-3.1.1-智能数据分析-AI-助手｜3-1-1-智能数据分析-181-AI-028-收藏数实时更新-P1-ui-browser\\attachments\\自动取证（失败截图）-35429a67b6a1a6fd3b1a667328708cf3600b9f4b.png",
+        "test-results\\20261208-014610\\ai-3.1.1-智能数据分析-AI-助手｜3-1-1-智能数据分析-181-AI-028-收藏数实时更新-P1-ui-browser\\attachments\\自动取证（页面文本）-2d2dfb81d9956bd21d8a7715164367803d7a1e90.txt"
+      ],
+      "error": "TimeoutError: locator.click: Timeout 20000ms exceeded.",
+      "at": "2026-12-08T02:10:09.171Z"
     },
     "AI-029": {
-      "result": "NOT_RUN"
+      "result": "PASS",
+      "runId": "20261208-014610",
+      "instances": 1,
+      "durationMs": 1208,
+      "evidence": [],
+      "at": "2026-12-08T02:10:09.171Z"
     },
     "AI-030": {
-      "result": "NOT_RUN"
+      "result": "PASS",
+      "runId": "20261208-014610",
+      "instances": 1,
+      "durationMs": 336,
+      "evidence": [],
+      "at": "2026-12-08T02:10:09.171Z"
     },
     "AI-031": {
-      "result": "NOT_RUN"
+      "result": "PASS",
+      "runId": "20261208-014610",
+      "instances": 1,
+      "durationMs": 308,
+      "evidence": [],
+      "at": "2026-12-08T02:10:09.171Z"
     },
     "AI-032": {
-      "result": "NOT_RUN"
+      "result": "PASS",
+      "runId": "20261208-014610",
+      "instances": 1,
+      "durationMs": 641,
+      "evidence": [],
+      "at": "2026-12-08T02:10:09.171Z"
     },
     "AI-033": {
-      "result": "NOT_RUN"
+      "result": "PASS",
+      "runId": "20261208-014610",
+      "instances": 1,
+      "durationMs": 622,
+      "evidence": [],
+      "at": "2026-12-08T02:10:09.171Z"
     },
     "AI-034": {
-      "result": "NOT_RUN"
-    },
-    "AI-035": {
-      "result": "NOT_RUN"
-    },
-    "AI-036": {
-      "result": "NOT_RUN"
-    },
-    "AI-037": {
-      "result": "NOT_RUN"
-    },
-    "AI-038": {
-      "result": "NOT_RUN"
-    },
-    "AI-039": {
-      "result": "NOT_RUN"
-    },
-    "AI-040": {
-      "result": "NOT_RUN"
-    },
-    "AI-042": {
-      "result": "NOT_RUN"
-    },
-    "AI-043": {
-      "result": "NOT_RUN"
-    },
-    "AI-044": {
-      "result": "NOT_RUN"
-    },
-    "AI-045": {
-      "result": "NOT_RUN"
-    },
-    "AI-046": {
-      "result": "NOT_RUN"
-    },
-    "AI-047": {
-      "result": "NOT_RUN"
-    },
-    "AI-048": {
-      "result": "NOT_RUN"
-    },
-    "AI-049": {
-      "result": "NOT_RUN"
-    },
-    "AI-050": {
-      "result": "NOT_RUN"
-    },
-    "AI-051": {
-      "result": "NOT_RUN"
-    },
-    "AI-052": {
-      "result": "NOT_RUN"
-    },
-    "AI-053": {
-      "result": "NOT_RUN"
-    },
-    "AI-054": {
-      "result": "NOT_RUN"
-    },
-    "AI-055": {
-      "result": "NOT_RUN"
-    },
-    "AI-056": {
-      "result": "NOT_RUN"
-    },
-    "AI-057": {
-      "result": "NOT_RUN"
-    },
-    "AI-058": {
-      "result": "NOT_RUN"
-    },
-    "AI-059": {
-      "result": "NOT_RUN"
-    },
-    "AI-060": {
-      "result": "NOT_RUN"
-    },
-    "AI-061": {
-      "result": "NOT_RUN"
-    },
-    "AI-062": {
-      "result": "NOT_RUN"
-    },
-    "AI-063": {
-      "result": "NOT_RUN"
-    },
-    "AI-064": {
-      "result": "NOT_RUN"
-    },
-    "AI-065": {
-      "result": "NOT_RUN"
-    },
-    "AI-066": {
-      "result": "NOT_RUN"
-    },
-    "AI-067": {
-      "result": "NOT_RUN"
-    },
-    "AI-068": {
-      "result": "NOT_RUN"
-    },
-    "AI-069": {
-      "result": "NOT_RUN"
-    },
-    "AI-070": {
-      "result": "NOT_RUN"
-    },
-    "AI-071": {
-      "result": "NOT_RUN"
-    },
-    "AI-072": {
-      "result": "NOT_RUN"
-    },
-    "AI-073": {
-      "result": "NOT_RUN"
-    },
-    "AI-074": {
-      "result": "NOT_RUN"
-    },
-    "AI-075": {
-      "result": "NOT_RUN"
-    },
-    "AI-076": {
-      "result": "NOT_RUN"
-    },
-    "AI-077": {
-      "result": "NOT_RUN"
-    },
-    "AI-078": {
-      "result": "NOT_RUN"
-    },
-    "AI-079": {
-      "result": "NOT_RUN"
-    },
-    "AI-080": {
-      "result": "NOT_RUN"
-    },
-    "AI-081": {
-      "result": "NOT_RUN"
-    },
-    "AI-082": {
-      "result": "NOT_RUN"
-    },
-    "AI-083": {
-      "result": "NOT_RUN"
-    },
-    "AI-084": {
-      "result": "NOT_RUN"
-    },
-    "AI-085": {
-      "result": "NOT_RUN"
-    },
-    "AI-086": {
-      "result": "NOT_RUN"
-    },
-    "AI-087": {
-      "result": "NOT_RUN"
-    },
-    "AI-088": {
-      "result": "NOT_RUN"
-    },
-    "AI-089": {
-      "result": "NOT_RUN"
-    },
-    "AI-090": {
-      "result": "NOT_RUN"
-    },
-    "AI-091": {
-      "result": "NOT_RUN"
-    },
-    "AI-092": {
-      "result": "NOT_RUN"
-    },
-    "AI-093": {
-      "result": "NOT_RUN"
-    },
-    "AI-094": {
-      "result": "NOT_RUN"
-    },
-    "AI-095": {
-      "result": "NOT_RUN"
-    },
-    "AI-096": {
-      "result": "NOT_RUN"
-    },
-    "AI-097": {
-      "result": "NOT_RUN"
-    },
-    "AI-098": {
-      "result": "NOT_RUN"
-    },
-    "AI-099": {
-      "result": "NOT_RUN"
-    },
-    "AI-100": {
-      "result": "NOT_RUN"
-    },
-    "AI-101": {
-      "result": "NOT_RUN"
-    },
-    "AI-102": {
-      "result": "NOT_RUN"
+      "result": "PASS",
+      "runId": "20261208-014610",
+      "instances": 1,
+      "durationMs": 35540,
+      "evidence": [],
+      "at": "2026-12-08T02:10:09.171Z"
     },
     "MARKET-001": {
       "result": "PASS",
-      "runId": "20261207-031241",
+      "runId": "20261208-014610",
       "instances": 1,
-      "at": "2026-12-07T03:13:28.453Z"
+      "durationMs": 4658,
+      "evidence": [],
+      "at": "2026-12-08T02:10:09.171Z"
     },
     "MARKET-002": {
-      "result": "NOT_RUN"
+      "result": "PASS",
+      "runId": "20261208-014610",
+      "instances": 1,
+      "durationMs": 4643,
+      "evidence": [],
+      "at": "2026-12-08T02:10:09.171Z"
     },
     "MARKET-003": {
-      "result": "NOT_RUN"
+      "result": "FAIL",
+      "runId": "20261208-014610",
+      "instances": 1,
+      "durationMs": 6164,
+      "evidence": [
+        "test-results\\20261208-014610\\market-3.3.1-成果详情-成果集市｜3-3-ce5d2-MARKET-003-跨地市成果弹窗双选项-P0-ui-browser\\test-failed-1.png",
+        "test-results\\20261208-014610\\market-3.3.1-成果详情-成果集市｜3-3-ce5d2-MARKET-003-跨地市成果弹窗双选项-P0-ui-browser\\attachments\\自动取证（失败截图）-dcbf1edcd0aa5dd5767d1710e3f85465f108ea93.png",
+        "test-results\\20261208-014610\\market-3.3.1-成果详情-成果集市｜3-3-ce5d2-MARKET-003-跨地市成果弹窗双选项-P0-ui-browser\\attachments\\自动取证（页面文本）-a1f28d40ad561ed2b650dd76010c4198a124da46.txt"
+      ],
+      "error": "Error: MARKET-003 单选组未包含「是否跨地市转化」（实际：否·同地市/本地转化需求方与成功归属同地市，不涉及跨地市分润，进入商机管理生成普通意向储备商机。是·跨地市转化，需跨地市分润需求方与成功归属分属不同地市，进入分公司自主成果转化模块，走跨地市分润流程。）",
+      "at": "2026-12-08T02:10:09.171Z"
     },
     "MARKET-004": {
-      "result": "NOT_RUN"
+      "result": "FAIL",
+      "runId": "20261208-014610",
+      "instances": 1,
+      "durationMs": 5740,
+      "evidence": [
+        "test-results\\20261208-014610\\market-3.3.1-成果详情-成果集市｜3-3-e76e7-81-MARKET-004-未选择去向拦截-P1-ui-browser\\test-failed-1.png",
+        "test-results\\20261208-014610\\market-3.3.1-成果详情-成果集市｜3-3-e76e7-81-MARKET-004-未选择去向拦截-P1-ui-browser\\attachments\\自动取证（失败截图）-d8bd9436d50444571e0378be6ea08183f341984e.png",
+        "test-results\\20261208-014610\\market-3.3.1-成果详情-成果集市｜3-3-e76e7-81-MARKET-004-未选择去向拦截-P1-ui-browser\\attachments\\自动取证（页面文本）-2a5c7b03685b756587610fe1cf266ceaaeb9ac5e.txt"
+      ],
+      "error": "Error: MARKET-004 未出现必填校验提示「请选择是否跨地市转化」（实际：无）",
+      "at": "2026-12-08T02:10:09.171Z"
     },
     "MARKET-005": {
-      "result": "NOT_RUN"
+      "result": "PASS",
+      "runId": "20261208-014610",
+      "instances": 1,
+      "durationMs": 5181,
+      "evidence": [],
+      "at": "2026-12-08T02:10:09.171Z"
     },
     "MARKET-006": {
-      "result": "NOT_RUN"
+      "result": "FAIL",
+      "runId": "20261208-021328",
+      "instances": 1,
+      "durationMs": 6773,
+      "evidence": [
+        "test-results\\20261208-021328\\market-3.3.1-成果详情-成果集市｜3-3-ee19a--选择是进入分公司自主成果转化-P0-ui-write-browser\\test-failed-1.png",
+        "test-results\\20261208-021328\\market-3.3.1-成果详情-成果集市｜3-3-ee19a--选择是进入分公司自主成果转化-P0-ui-write-browser\\attachments\\自动取证（失败截图）-4a1332fa4d47509be5311c1012859b055c827c04.png",
+        "test-results\\20261208-021328\\market-3.3.1-成果详情-成果集市｜3-3-ee19a--选择是进入分公司自主成果转化-P0-ui-write-browser\\attachments\\自动取证（页面文本）-9024ee818d2e1a861024e3de60022e4d66b64e9a.txt"
+      ],
+      "error": "Error: MARKET-006 误入「商机管理」模块（实际：AI助手",
+      "at": "2026-12-08T02:14:46.264Z"
     },
     "MARKET-007": {
-      "result": "NOT_RUN"
+      "result": "FAIL",
+      "runId": "20261208-021328",
+      "instances": 1,
+      "durationMs": 6484,
+      "evidence": [
+        "test-results\\20261208-021328\\market-3.3.1-成果详情-成果集市｜3-3-a7e54-T-007-选择否进入商机管理-P0-ui-write-browser\\test-failed-1.png",
+        "test-results\\20261208-021328\\market-3.3.1-成果详情-成果集市｜3-3-a7e54-T-007-选择否进入商机管理-P0-ui-write-browser\\attachments\\自动取证（失败截图）-5488c7672060024282e0119403f0340e9706b234.png",
+        "test-results\\20261208-021328\\market-3.3.1-成果详情-成果集市｜3-3-a7e54-T-007-选择否进入商机管理-P0-ui-write-browser\\attachments\\自动取证（页面文本）-b838e121d436095e08af9a7cb790768e3c779725.txt"
+      ],
+      "error": "Error: MARKET-007 误入「分公司自主成果转化」模块（实际：AI助手",
+      "at": "2026-12-08T02:14:46.264Z"
     },
     "MARKET-008": {
-      "result": "NOT_RUN"
+      "result": "PASS",
+      "runId": "20261208-014610",
+      "instances": 1,
+      "durationMs": 4609,
+      "evidence": [],
+      "at": "2026-12-08T02:10:09.171Z"
     },
     "MARKET-009": {
-      "result": "NOT_RUN"
+      "result": "PASS",
+      "runId": "20261208-014610",
+      "instances": 1,
+      "durationMs": 4769,
+      "evidence": [],
+      "at": "2026-12-08T02:10:09.171Z"
     },
     "MARKET-010": {
-      "result": "NOT_RUN"
+      "result": "FAIL",
+      "runId": "20261208-014610",
+      "instances": 1,
+      "durationMs": 10,
+      "evidence": [
+        "test-results\\20261208-014610\\market-3.3.1-成果详情-成果集市｜3-3-d96e4-1-MARKET-010-邮件链接-选是-P1-api-api\\attachments\\自动取证（错误摘要）-e15e3955d395021a93a5307aed0680479af672f6.txt",
+        "test-results\\20261208-014610\\market-3.3.1-成果详情-成果集市｜3-3-d96e4-1-MARKET-010-邮件链接-选是-P1-api-api\\attachments\\自动取证（失败上下文）-c46df32b6653780dcc221c01c0871d996f8926c6.json",
+        "test-results\\20261208-014610\\market-3.3.1-成果详情-成果集市｜3-3-d96e4-1-MARKET-010-邮件链接-选是-P1-api-api\\error-context.md"
+      ],
+      "error": "Error: MARKET-010 未取到商机确认邮件正文。修法：配置 MAIL_* 环境变量，或提供已归档的邮件样本（docs/datasets/mails/）；**不要**用页面断言替代邮件链路断言。",
+      "at": "2026-12-08T02:10:09.171Z"
     },
     "MARKET-011": {
-      "result": "NOT_RUN"
+      "result": "FAIL",
+      "runId": "20261208-014610",
+      "instances": 1,
+      "durationMs": 1003,
+      "evidence": [
+        "test-results\\20261208-014610\\market-3.3.1-成果详情-成果集市｜3-3-4ddb2-1-MARKET-011-邮件链接-选否-P1-api-api\\attachments\\自动取证（错误摘要）-8465d5543525c8a00292e352934a50c96bb5a9a8.txt",
+        "test-results\\20261208-014610\\market-3.3.1-成果详情-成果集市｜3-3-4ddb2-1-MARKET-011-邮件链接-选否-P1-api-api\\attachments\\自动取证（失败上下文）-1c240befb80d654f173ca242a3451c6b69ddd0f1.json",
+        "test-results\\20261208-014610\\market-3.3.1-成果详情-成果集市｜3-3-4ddb2-1-MARKET-011-邮件链接-选否-P1-api-api\\error-context.md"
+      ],
+      "error": "Error: MARKET-011 未取到商机确认邮件正文。修法：配置 MAIL_* 环境变量，或提供已归档的邮件样本（docs/datasets/mails/）；**不要**用页面断言替代邮件链路断言。",
+      "at": "2026-12-08T02:10:09.171Z"
     },
     "MARKET-012": {
-      "result": "NOT_RUN"
+      "result": "SKIP",
+      "runId": "20261208-014610",
+      "instances": 1,
+      "durationMs": 138,
+      "evidence": [],
+      "at": "2026-12-08T02:10:09.171Z"
     },
     "PROMOTION-001": {
       "result": "PASS",
-      "runId": "20261207-031241",
+      "runId": "20261208-014610",
       "instances": 1,
-      "at": "2026-12-07T03:13:28.453Z"
+      "durationMs": 1899,
+      "evidence": [],
+      "at": "2026-12-08T02:10:09.171Z"
     },
     "PROMOTION-002": {
-      "result": "NOT_RUN"
+      "result": "FAIL",
+      "runId": "20261208-014610",
+      "instances": 1,
+      "durationMs": 2851,
+      "evidence": [
+        "test-results\\20261208-014610\\promotion-out-of-scope-成果推-1a8b7-OMOTION-002-活动列表字段完整性-P1-ui-browser\\test-failed-1.png",
+        "test-results\\20261208-014610\\promotion-out-of-scope-成果推-1a8b7-OMOTION-002-活动列表字段完整性-P1-ui-browser\\attachments\\自动取证（失败截图）-8c1c9ff144067e9adf7dcbc34f3d9029d2104485.png",
+        "test-results\\20261208-014610\\promotion-out-of-scope-成果推-1a8b7-OMOTION-002-活动列表字段完整性-P1-ui-browser\\attachments\\自动取证（页面文本）-5ab5da101b23f074d55d5d1dc6e1a4da6874672e.txt"
+      ],
+      "error": "Error: PROMOTION-002 活动卡片缺少「状态」或内容为空（实际：211-2",
+      "at": "2026-12-08T02:10:09.171Z"
     },
     "PROMOTION-003": {
-      "result": "NOT_RUN"
+      "result": "FAIL",
+      "runId": "20261208-014610",
+      "instances": 1,
+      "durationMs": 125617,
+      "evidence": [
+        "test-results\\20261208-014610\\promotion-out-of-scope-成果推-2b54d-PROMOTION-003-关键词检索命中-P1-ui-browser\\test-failed-1.png",
+        "test-results\\20261208-014610\\promotion-out-of-scope-成果推-2b54d-PROMOTION-003-关键词检索命中-P1-ui-browser\\attachments\\自动取证（失败截图）-3186b5bec79f174bb90e426801b1dc132372f3c2.png",
+        "test-results\\20261208-014610\\promotion-out-of-scope-成果推-2b54d-PROMOTION-003-关键词检索命中-P1-ui-browser\\attachments\\自动取证（页面文本）-9c584a0a400e43e11949ed3463d199e9c869058c.txt"
+      ],
+      "error": "Error: PROMOTION-003 有 3 条结果标题不含检索词「二、破界」：、、应 ≥ 1，实际 0",
+      "at": "2026-12-08T02:10:09.171Z"
     },
     "PROMOTION-004": {
-      "result": "NOT_RUN"
-    },
-    "PROMOTION-005": {
-      "result": "NOT_RUN"
-    },
-    "PROMOTION-006": {
-      "result": "NOT_RUN"
-    },
-    "PROMOTION-007": {
-      "result": "NOT_RUN"
-    },
-    "PROMOTION-008": {
-      "result": "NOT_RUN"
-    },
-    "PROMOTION-009": {
-      "result": "NOT_RUN"
-    },
-    "PROMOTION-010": {
-      "result": "NOT_RUN"
-    },
-    "PROMOTION-011": {
-      "result": "NOT_RUN"
-    },
-    "PROMOTION-012": {
-      "result": "NOT_RUN"
-    },
-    "PROMOTION-013": {
-      "result": "NOT_RUN"
-    },
-    "PROMOTION-014": {
-      "result": "NOT_RUN"
-    },
-    "PROMOTION-015": {
-      "result": "NOT_RUN"
-    },
-    "PROMOTION-016": {
-      "result": "NOT_RUN"
-    },
-    "PROMOTION-017": {
-      "result": "NOT_RUN"
+      "result": "FAIL",
+      "runId": "20261208-014610",
+      "instances": 1,
+      "durationMs": 67586,
+      "evidence": [
+        "test-results\\20261208-014610\\promotion-out-of-scope-成果推-1b82a-ROMOTION-004-进入活动详情跳转-P0-ui-browser\\test-failed-1.png",
+        "test-results\\20261208-014610\\promotion-out-of-scope-成果推-1b82a-ROMOTION-004-进入活动详情跳转-P0-ui-browser\\attachments\\自动取证（失败截图）-71e31599e1f01f646b6c995b840c9880de21199e.png",
+        "test-results\\20261208-014610\\promotion-out-of-scope-成果推-1b82a-ROMOTION-004-进入活动详情跳转-P0-ui-browser\\attachments\\自动取证（页面文本）-4e5ddce6749ce0b0a4b25df72511f78c3ee81c0c.txt"
+      ],
+      "error": "Error: PROMOTION-004 列表页未暴露 recordId（链接或 data 属性都没有），无法核对跳转参数",
+      "at": "2026-12-08T02:10:09.171Z"
     }
   }
 }

@@ -3,6 +3,7 @@ import { KecApiClient } from '../clients/api-client'
 import type { ApiRole, ApiTraceEntry } from '../clients/api-client'
 import { roleToken, resolveRoleToken, hasRole } from './roles'
 import { test as evidenceTest } from './evidence-auto'
+import { fetchOpportunityMail } from './mail'
 import { baseURL } from '../config/env'
 
 export type { MessageBlock, RunResult } from '../clients/api-client'
@@ -29,9 +30,19 @@ export interface DbClient {
   scalar<T = any>(sql: string, params?: any[]): Promise<T>
 }
 
+/**
+ * 接口夹具的对外形态：KecApiClient + 邮件通道。
+ *
+ * 为什么在 fixtures 层拼装而不是塞进 KecApiClient：邮件通道依赖的是「邮箱样本/归档服务」，
+ * 与 HTTP 传输无关；客户端保持纯粹，`api.mailLink` 这类解释器只声明需要哪两件事。
+ */
+export type OracleApi = KecApiClient & {
+  opportunityMail: (expect: { route: string; recordId?: string }) => Promise<string | null>
+}
+
 type Fixtures = {
   /** 默认 admin，保持既有 spec 的 api 用法不变 */
-  api: KecApiClient
+  api: OracleApi
   adminApi: KecApiClient
   providerApi: KecApiClient
   viewerApi: KecApiClient
@@ -58,9 +69,10 @@ const test = evidenceTest.extend<Fixtures>({
     await ctx.dispose()
   },
 
-  // 默认角色别名：不重复创建 context
+  // 默认角色别名：不重复创建 context；顺带挂上邮件通道（api.mailLink 用）
   api: async ({ adminApi }, use) => {
-    await use(adminApi)
+    const withMail = Object.assign(adminApi, { opportunityMail: fetchOpportunityMail })
+    await use(withMail as OracleApi)
   },
 
   providerApi: async ({ apiTrace }, use, testInfo) => {

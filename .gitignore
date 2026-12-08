@@ -19,3 +19,7 @@ archive/
 
 # Excel 打开时生成的锁文件（~$xxx.xlsx），不是交付物
 docs/~$*
+
+# Machine-specific definitions are generated from the installed Playwright and agents/policies.
+.codex/agents/playwright_test_*.toml
+*.qa.lock

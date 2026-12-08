@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
- * 把审核后的三页面用例（config/three-page-cases）重建成旧编号规则的 case-catalog。
+ * 把审核后的三页面用例（config/three-page-cases）重建成编号规则的 case-catalog。
  *
- * 旧规则：<模块前缀>-<三位序号>，例如 AI-001 / MARKET-001 / PROMOTION-001。
+ * 规则：<模块前缀>-<三位序号>，例如 AI-001 / MARKET-001 / PROMOTION-001。
  * 新表的 AI-SEARCH-01 这类多段编号只用于人工阅读，不再进入自动化编号体系；
  * 映射写入 config/reviewed-id-map.json，方便回溯审核表。
  *
@@ -69,11 +69,25 @@ function actionOf(c) {
     if (/智能数据分析气泡/.test(t)) return 'home.analysis'
     if (/图像生成气泡/.test(t)) return 'home.image'
     if (/编辑预置提示词/.test(t)) return 'home.editSend'
+    if (/取消预置提示词/.test(t)) return 'home.clearPreset'
+    if (/顶部资讯/.test(t)) return 'home.news'
     if (/空输入/.test(t)) return 'home.emptySend'
     if (/近期对话/.test(t)) return 'home.historyMenu'
+    if (/直接发送/.test(t)) return 'home.sendPreset'
     if (/非推荐问法/.test(t)) return 'ai.intent'
     if (tierOf(c) === 'api' && /检索|排序|特殊字符/.test(t)) return 'search.api'
     if (/检索零结果/.test(t)) return 'search.ui'
+    if (/点击卡片/.test(t)) return 'search.clickCard'
+    if (/卡片字段/.test(t)) return 'search.cardFields'
+    if (/简介截断/.test(t)) return 'search.cardTruncate'
+    if (/收藏数实时/.test(t)) return 'search.favoriteRealtime'
+    if (/首屏默认/.test(t)) return 'search.defaultCount'
+    if (/原卡片保留/.test(t)) return 'search.keepCards'
+    if (/查看更多/.test(t)) return 'search.loadMore'
+    if (/到底提示/.test(t)) return 'search.end'
+    if (/取消收藏/.test(t)) return 'search.unfavorite'
+    if (/收藏状态/.test(t)) return 'search.favorite'
+    if (/推荐型提问/.test(t)) return 'search.ui'
     return 'ai.core'
   }
 
@@ -157,7 +171,15 @@ function idOf(c) {
     return prev
   }
   const prefix = prefixOf(c.id)
-  let n = nextSeq.get(prefix) || 1
+  let n = nextSeq.get(prefix)
+  if (n === undefined) {
+    let max = 0
+    for (const id of usedIds) {
+      const m = id.match(new RegExp(`^${prefix}-(\\d{3})$`))
+      if (m) max = Math.max(max, Number(m[1]))
+    }
+    n = max + 1
+  }
   while (usedIds.has(`${prefix}-${String(n).padStart(3, '0')}`)) n++
   const id = `${prefix}-${String(n).padStart(3, '0')}`
   usedIds.add(id)

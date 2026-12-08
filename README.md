@@ -1,7 +1,11 @@
 # KEC QA 自动化测试工程
 
-Playwright + TypeScript。当前只维护 **1.8.1** 一个版本，覆盖 AI 助手 / 数据治理 / 成果集市 /
-成果管理 / 活动管理 / 系统管理 / 运营埋点 共 7 个模块，含接口层、界面层与埋点校验。
+当前运行要求 Node **22.18+**、Python **3.11+**（`python -m pip install -r requirements-qa.txt`）。
+新增用例采用 schemaVersion 2 统一模型；旧表以兼容模型读取，不自动改写已评审内容。
+Planner／Generator／Healer 的安装、任务入口和修复限制见 [agents/README.md](agents/README.md)。
+
+Playwright + TypeScript。当前维护 **1.8.1**，已接入 AI 助手、成果集市和成果推广 3 个业务模块，
+现有用例包含接口层与界面层。需求中的其它模块仍需补充适配与用例。
 
 > **只有一个入口**：`npm run qa:run`（执行）、`npm run qa:check`（静态自检）。
 > 编号规则、需求溯源与日常改法见 **[`docs/测试流程说明.md`](docs/测试流程说明.md)**。
@@ -12,20 +16,23 @@ Playwright + TypeScript。当前只维护 **1.8.1** 一个版本，覆盖 AI 助
 
 ```
 需求文档 → (npm run req:index) → docs/requirements/index.json
-         → config/case-catalog.mjs（唯一人工维护源）
-         → (npm run specs:gen) → specs/*.spec.ts（骨架）
-         → (npm run table:build) → docs/测试用例表-1.8.1-<日期>.xlsx
+         → (npm run ai:plan) → 批次目录：缺口矩阵 + 请求清单 + 提示词
+         → 外部 AI 产出 draft.jsonl → (ai:validate 五道校验) → (ai:merge 追加行)
+         → docs/测试用例表-1.8.1-<日期>.xlsx（唯一事实源，运行时直接读）
+         → (npm run specs:append) → specs/*.spec.ts（骨架）
+         → (npx playwright test) → reports/results.json
+         → (npm run table:backfill) → 表里回填状态/耗时/证据/错误指纹 + 执行历史
 ```
 
-**编号 `<模块前缀>-<三位序号>`（如 `AI-007`）由清单顺序自动分配**，spec 和 xlsx 都是派生物。
-要加/改用例只改 `config/case-catalog.mjs`，不要手改 spec 的编号与标题。
+**编号 `<模块前缀>-<三位序号>`（如 `AI-007`）在表里显式维护**，`ai:merge` 按模块最大号 +1 追加；
+spec 与覆盖页都是派生物。改用例只改表，不要手改 spec 的编号与标题。
 
 ---
 
 ## 1. 第一次使用（换机器 / 换系统都走这几步）
 
 ```bash
-# 1) Node 20+（版本见 .nvmrc）
+# 1) Node 22.18+（版本见 .nvmrc）
 node -v
 
 # 2) 安装依赖
@@ -119,12 +126,23 @@ reports/runs/<RUN_ID>/
 | 代码健康自检 | `npm run qa:check` |
 | 完整自检（含维护性） | `npm run qa:check:full` |
 | 需求索引重建 | `npm run req:tables && npm run req:index` |
+| AI 生成用例：算缺口 + 出提示词 | `npm run ai:plan -- --req REQ-xxx` |
+| 校验 AI 草稿（五道门） | `npm run ai:validate -- --file <batch>/draft.jsonl` |
+| 合并草稿进用例表 | `npm run ai:merge -- --file <batch>/validated.jsonl [--commit]` |
+| 校验用例表结构 | `npm run table:check` |
+| 回填执行结果到表 | `npm run table:backfill`（`--dry-run` 先看；`--reset-missing` 把未跑用例标未执行） |
 | 校验用例清单 | `npm run catalog:check` |
 | 需求 ⇄ 用例溯源 | `npm run check:traceability` |
-| 重新生成 spec 骨架 | `npm run specs:gen` |
-| 重新导出用例表 | `npm run table:build` |
-| 校验用例表与清单一致 | `npm run table:check` |
-| 一键跑通需求链路 | `npm run qa:pipeline` |
+| 校验断言注册表与实现 | `npm run check:oracle` |
+| 断言口径自检（谓词/强度） | `npm run oracle:selftest` |
+| 校验分层依赖方向 | `npm run check:layers` |
+| 校验 spec 没绕过统一入口 | `npm run check:entry` |
+| 校验编号与标题的断言一致 | `npm run check:scope` |
+| 重新生成 spec 骨架 | `npm run specs:append`（不覆盖已有）／`specs:gen -- --force` |
+| 两次执行结果对比（新增红/修复/抖动） | `npm run results:diff -- <旧> <新>` |
+| 首次 bootstrap 种子表 | `npm run table:build` |
+| 重建索引并检查需求追溯 | `npm run qa:pipeline` |
+| 智能体规划／生成／修复 | 见 [`agents/README.md`](agents/README.md) |
 | 看 HTML 报告 | `npm run report` |
 | 维护性评分 | `npm run audit:maintainability` |
 
@@ -135,49 +153,87 @@ reports/runs/<RUN_ID>/
 **完整步骤见 [`docs/测试流程说明.md`](docs/测试流程说明.md) 第四节。** 要点：
 
 1. 需求文档更新后先跑 `npm run req:index`，新的条款会被分配 `REQ-*` 编号。
-2. 在 `config/case-catalog.mjs` 对应模块末尾**追加**一行，声明它覆盖哪些需求编号。
-3. `npm run catalog:check` → `npm run specs:gen` → `npm run table:build`，三步走完。
-4. **用例只能从 `src/fixtures/*` 导入 `test`/`expect`**，不能直接 `import from '@playwright/test'`——否则会丢掉失败自动取证。`qa:check` 会拦住这种情况。
-5. **断言复用 `src/capabilities/`**，不要在 spec 里重写一套领域断言。
+2. **用例写在表里，不写在 `config/case-catalog.mjs` 里**。推荐走 AI 生产段：
+   `npm run ai:plan -- --req REQ-xxx` → 外部 AI 产出 `draft.jsonl` → `npm run ai:validate -- --file …`
+   → `npm run ai:merge -- --file …`（默认 dry-run，`--commit` 出副本，`--in-place --yes` 才写原表）。
+   手工加就直接改 `docs/测试用例表-1.8.1-*.xlsx` 的「用例总表」，按表头填。
+3. `npm run check:oracle` → `npm run oracle:selftest` → `npm run specs:append` → `npm run qa:check`，走完。
+   `assert.type` 必须是已注册类型；长尾场景用 `ui.expect`（语义 ref + 谓词，ref 在 `src/pages/elements.ts`），
+   不必为每个场景新增 TS 解释器。
+4. **用例只能从 `src/fixtures/*` 导入 `test`/`expect`**，不能直接 `import from '@playwright/test'`——否则会丢掉失败自动取证。`qa:check` 的 `spec-entry` 步会拦住这种情况。
+5. **断言复用 `src/capabilities/oracles`**：spec 里不写断言，只写 `run*Assertion(…, caseById('编号'), testInfo)`。
 6. **已知缺口用 `blocked.knownDefect(id, 原因, 复查期限)` 表达**，同时登进 `docs/known-failures-1.8.1.json`。只写代码不登台账，门禁会判「预期失败未登记」。
-7. 确实不测的需求，登进 `docs/requirement-waivers.json` 并写明原因（≥8 字），否则溯源检查直接红。
+7. 确实不测的需求，登进 `docs/requirement-waivers.json` 并写明原因（≥8 字），否则溯源检查直接红。**已被用例覆盖的需求不得出现在豁免表里**（会被判成「用豁免掩盖缺口」，脚本里已有断言防这一步）。
 8. 跑 `npm run qa:check`，必须通过。
 
 ### 用例表怎么来的
 
-`config/case-catalog.mjs` 是唯一数据源，表是**派生产物**——`npm run table:build` 生成，不要手改 xlsx：
+**表是唯一事实源**（`docs/测试用例表-1.8.1-<YYYYMMDD>.xlsx`），`expandCatalog()` 直接读它；
+`config/case-catalog.mjs` 只在首次 bootstrap 时用（`npm run table:build` 从种子生成第一张表）：
 
 - 文件名：`docs/测试用例表-1.8.1-<YYYYMMDD>.xlsx`（版本号取自 `config/project.mjs` 的 `DEFAULT_VERSION`）。
-- 三个工作表：`用例总表`（按模块 → 需求章节两级分组）、`需求覆盖对照`（逐条需求看谁覆盖）、`统计`。
-- `用例总表` 里每一行都带**需求摘要原文**，评审时不用翻需求文档。
-- 「执行状态」列由执行人跑完后填写，脚本不预设结果；空白 = 未执行。
-- `qa:check` 的 `case-table` 步会核对「表 ↔ 清单」逐条一致（含顺序与覆盖缺口）；新增用例后忘了导出，这一步直接红。
+- 四个工作表：`用例总表`（按模块 → 需求章节两级分组）、`需求覆盖对照`、`统计`、`执行历史`。
+- `用例总表` 每行带**需求摘要原文**；评审不用翻需求文档。
+- 新增行由 `ai:merge` 追加（同步覆盖页），或人工在表里追加；编号显式维护，不再由清单顺序分配。
+- 「执行状态 / 执行结果 / 执行批次 / 耗时 / 证据 / 错误指纹」由 `npm run table:backfill` 写入，
+  `执行历史` 页按 `(批次, 编号)` 追加，同一批次重跑只补不重。
+- 默认只写本次结果里出现的用例，其余行保留上次状态（「执行批次」列标明来源批次）；
+  想让总表严格反映"最近一次"，加 `--reset-missing`。
+- `qa:check` 的 `case-table` 步校验「表能被运行时完整读入 + 编号不重复 + 覆盖页无缺口」。
 
 ---
 
 ## 5. 目录结构
 
 ```
-specs/            用例骨架（按模块分目录：ai/ market/ govern/ outcome/ activity/ org/ track/）
+specs/            用例（按模块分目录：ai/ market/ promotion/）。
+                  每个用例体只有一行：runUiAssertion(ui, caseById('AI-012'), testInfo)
 src/
   config/         环境与配置的唯一入口
-  fixtures/       测试夹具（session / status / samples / evidence …）
-  capabilities/   领域断言与协议封装
-  clients/        接口客户端
-  pages/          页面对象
+  data/           测试数据：语料（corpus）、样本（samples）、周期（period）、路径（endpoints）
+  fixtures/       测试夹具（session / status / samples / mail / evidence …）
+  clients/        接口客户端（唯一的调用风格与校验）
+  pages/          页面对象（DOM 选择器只在这里）
+  capabilities/   断言能力
+    oracles/        断言的「验什么」→「怎么验」：按 assert.type 一一对应的解释器
 scripts/          质量检查、门禁、批次编排
   lib/            纯函数核心（门禁判定、用例编号、清单展开、需求溯源）
   case-table/     用例表生成与校验（Python + openpyxl）
+  reviewed/       审核表 → 清单 的溯源工具（extract-reviewed-table.mjs 抽表格三列）
 config/
   project.mjs     版本档案（版本 → 标签/台账/基线/环境键）
   modules.mjs     模块注册表（编号前缀 → 中文名 + 承接的需求章节）
-  case-catalog.mjs  用例清单（唯一人工维护源）
+  oracles.mjs     断言类型注册表（assert.type 的取值域，唯一事实源）
+  params.mjs      数据参数（会随环境/月份变化的样本值 + 环境变量覆盖）
+  case-catalog.mjs  首次建表种子与运行时取用例的兼容入口
 docs/
   requirements/   需求原文与机器索引
+  datasets/       业务语料（ai-keywords.json：问句/关键词，换环境只改这里）
   测试流程说明.md   编号规则与整条链路（最新）
+  requirement-waivers.json  需求豁免登记（未覆盖必须写明理由，否则溯源红）
   known-*-1.8.1.json  台账；baseline/1.8.1.json 基线
 reports/runs/     批次产物（不入库）
 ```
+
+### 分层与依赖方向
+
+```
+src/config + src/data  →  src/clients  →  src/pages  →  src/capabilities/oracles  →  specs/
+```
+
+- **选择器只允许出现在 `src/pages`**：`check:oracle` 会扫 `src/capabilities/oracles`，出现 `page.locator` / `getByRole` 直接失败。
+- **业务字面量只允许出现在 `src/data` 与 `docs/datasets`**：`check:data-coupling` 扫描 specs + 清单，`prompt: '<中文问句>'`、`from: '2026-06-01'` 这类写法一律报错。
+- **断言的取值域在 `config/oracles.mjs`**：清单里的 `assert.type` 必须在注册表里，且必须在 `src/capabilities/oracles/<tier>/` 有同名实现，否则 `check:oracle` 失败。
+- **端层一致**：`api.*` 只能给 `tier: 'api'` 的用例用，`ui.*` 只能给 `ui` 用例用；静态检查与运行期各拦一次。
+- **写操作用例**（MARKET-006/007）带 `requiresWrite: true`，没有 `ALLOW_WRITE=1` 时**跳过并登记**，绝不静默通过。
+
+### 新增一条断言类型的规范流程
+
+1. `config/oracles.mjs` 加一行 `{ tier, summary, required, optional }`；
+2. `src/capabilities/oracles/<tier>/<name>.ts` 导出同名函数，只调用 `src/pages` 的语义方法与 `assert-strength` 的三族断言；
+3. `src/capabilities/oracles/<tier>/index.ts` 注册；
+4. 清单里给用例写 `assert: { type: '<tier>.<name>', ... }`；
+5. `npm run check:oracle` → `npm run specs:gen` → `npm run qa:check` 三步全绿。
 
 ---
 
@@ -190,8 +246,8 @@ reports/runs/     批次产物（不入库）
 | 门禁 BLOCK 说「必测用例未执行」 | `--grep` 与版本标签不匹配，用 `npm run test:list` 核对 |
 | 门禁 BLOCK 说「新增失败」 | 真回归；确认后在 `docs/known-failures-1.8.1.json` 登记并给出复查期限 |
 | 溯源检查报「需求单元没有用例覆盖」 | 补用例，或在 `docs/requirement-waivers.json` 登记豁免原因 |
-| `specs:gen` 之后编号全变了 | 清单中间插了行；同模块后续编号会整体后移，正常做法是追加 |
-| `case-table` 步红 | 改了清单没重新导出表，`npm run table:build` |
+| `specs:gen` 之后编号异常变化 | 检查 CASE_TABLE 与表内显式编号；不要重新分配已有编号 |
+| `case-table` 步红 | 按错误检查表头、模型与展示列一致性，不要重建覆盖已评审用例表 |
 | 换了环境后什么都失败 | 检查 `.env` 的 `BASE_URL` / `BASE_URL_181` / `TOKEN`；**不要**拿旧台账 + `--gate` 跑第一批 |
 
 ---

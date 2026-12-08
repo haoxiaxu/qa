@@ -8,9 +8,17 @@
  *   specs/ai/3.1.1-智能数据分析.spec.ts
  *   specs/market/3.3.1-成果详情.spec.ts
  *
- * 生成出来的用例体是**可执行的骨架**：标题、编号、需求溯源、端层标签、
- * 优先级都齐，断言处留 `test.fixme` 并写明待补，绝不会假装通过。
- * 后续实现只需要把 fixme 换成真断言，编号与标题不用再动。
+ * 生成出来的用例体是**两行**：从清单取回本用例（编号是唯一入参），
+ * 再把它交给语义断言解释器执行：
+ *
+ *   test('AI-012 推荐型提问返回卡片流 @P0 @ui', async ({ ui }, testInfo) => {
+ *     // @req REQ-311-01
+ *     await runUiAssertion(ui, await caseById('AI-012'), testInfo)
+ *   })
+ *
+ * 为什么不再是 `test.fixme` 骨架：断言已经由 config/oracles.mjs + src/capabilities/oracles
+ * 按「验什么」实现，spec 里再写断言就会重新出现「按编号分支 / 选择器泄漏 / 重复实现」。
+ * 现在 spec 只承担三件事：编号溯源、端层标签、把夹具交给解释器。
  *
  * 关键约束：**本脚本不执行任何测试**，只写文件。
  *
@@ -30,6 +38,7 @@ import { fileURLToPath } from 'node:url'
 import { expandCatalog, PARAM_SEPARATOR } from './lib/catalog.mjs'
 import { readCases } from './lib/implemented.mjs'
 import { MODULES, MODULE_PREFIXES } from '../config/modules.mjs'
+import { assertionRequiresWrite } from '../config/assert-contract.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const SPECS = path.join(ROOT, 'specs')
@@ -52,6 +61,9 @@ const cases = expandCatalog()
 
 const TIER_TAG = { api: '@api', ui: '@ui', track: '@track', visual: '@visual' }
 
+/** spec 从清单取用例的唯一入口（与 src/capabilities 的 run*Assertion 配套） */
+const RUNTIME_IMPORTS = ['caseById']
+
 /** 转义进模板字符串的标题：反引号与 ${ 会把生成的代码弄坏 */
 function escapeTemplate(s) {
   return String(s).replace(/\\/g, '\\\\').replace(/`/g, '\\`').replace(/\$\{/g, '\\${')
@@ -67,6 +79,8 @@ const FIXTURE = {
 
 /** 需求编号 → 所属章节号；EVT-/PUB- 都归 3.7.1 */
 function sectionOf(reqId) {
+  // 范围外用例（outOfScope）没有需求编号，归到模块自己的「范围外」文件
+  if (!reqId) return 'out-of-scope'
   if (reqId.startsWith('REQ-')) {
     const body = reqId.slice(4).split('-')[0] // 311 / 3110 / 361
     // 章节号去掉小数点：3.1.1→311，3.1.10→3110，3.7.1→371
@@ -79,6 +93,8 @@ function sectionOf(reqId) {
 
 /** 章节号 → 目录名（章节标题去掉标点，便于人看） */
 function fileOf(section) {
+  // 范围外用例单独成文件，不与任何需求章节混在一起
+  if (section === 'out-of-scope') return 'out-of-scope.spec.ts'
   const hit = index.sections.find((s) => s.section === section)
   const title = hit ? hit.title : section
   const safe = title.replace(/[\\/:*?"<>|、，。]/g, '-').replace(/\s+/g, '')
@@ -110,19 +126,31 @@ const groups = bucket()
 /**
  * 渲染单条用例（含参数化展开）。抽成独立函数，是为了让 `--append`
  * 能只渲染缺失编号，而不是整文件重排——已有实现一个字都不能动。
+ *
+ * 用例体固定两行：`await caseById('<编号>')` + `run<Ui|Api>Assertion(...)`。
+ * 用例数据源是**测试用例表 xlsx**（人工审阅过的那张表），caseById 读表因此是异步的；
+ * 解释器找不到实现时会在 check:oracle 阶段就失败，而不是留一个 fixme 永久挂起。
  */
 function renderCase(c, hasUi) {
   const lines = []
-  const tags = [`@${c.prio}`, TIER_TAG[c.tier]].join(' ')
+  const tags = [`@${c.prio}`, TIER_TAG[c.tier], ...(assertionRequiresWrite(c.assert) ? ['@write'] : [])].join(' ')
   const t = c.tier === 'api' && hasUi ? 'apiTest' : 'test'
+  const runner = c.tier === 'api' ? 'runApiAssertion' : 'runUiAssertion'
+  const fixture = FIXTURE[c.tier]
 
   if (!c.params) {
-    lines.push(`  ${t}('${c.id} ${c.title} ${tags}', async ({ ${FIXTURE[c.tier]} }) => {`)
-    lines.push(`    // @req ${c.reqs.join(' ')}`)
+    lines.push(`  ${t}('${c.id} ${c.title} ${tags}', async ({ ${fixture} }, testInfo) => {`)
+    // 范围外用例没有需求编号，输出显式标记供溯源检查识别（不得伪造 @req）
+    if (c.outOfScope) {
+      lines.push(`    // @out-of-scope ${c.outOfScope.source}`)
+      lines.push(`    // 范围外原因：${c.outOfScope.reason}`)
+    } else {
+      lines.push(`    // @req ${c.reqs.join(' ')}`)
+    }
     if (c.why) lines.push(`    // 目的：${c.why}`)
     if (c.data) lines.push(`    // 数据：${c.data}`)
     if (c.blocked) lines.push(`    blocked.notImplemented(${JSON.stringify(c.blocked)}, '${c.reqs[0]}')`)
-    else lines.push(`    test.fixme(true, '待实现：本用例由用例清单派生，断言尚未实现')`)
+    else lines.push(`    await ${runner}(${fixture}, await caseById('${c.id}'), testInfo)`)
     lines.push('  })')
     lines.push('')
     return lines
@@ -143,7 +171,7 @@ function renderCase(c, hasUi) {
   lines.push(`  // ${c.id} 参数化：${c.params.length} 组数据 → ${c.params.length} 个同名实例`)
   lines.push(`  const ${constName} = [`)
   for (const p of c.params) {
-    const argsJson = JSON.stringify(p.args)
+    const argsJson = JSON.stringify(c.source === 'table' ? {} : p.args)
     // 参数里的年月是数据不是断言；允许放行，但必须留下来源，避免成为隐形硬编码
     const allow = /'\d{4}-\d{1,2}('|-\d{1,2}')/.test(argsJson) || /\d{4}-\d{2}/.test(argsJson)
       ? ' // data-coupling-allow: 样本月份由 config/params.mjs 提供，换环境可覆盖'
@@ -154,14 +182,14 @@ function renderCase(c, hasUi) {
   lines.push('')
   lines.push(`  for (const p of ${constName}) {`)
   lines.push(
-    `    ${t}(\`${c.id} ${escapeTemplate(c.title)}${PARAM_SEPARATOR}\${p.label} ${tags}\`, async ({ ${FIXTURE[c.tier]} }) => {`
+    `    ${t}(\`${c.id} ${escapeTemplate(c.title)}${PARAM_SEPARATOR}\${p.label} ${tags}\`, async ({ ${fixture} }, testInfo) => {`
   )
   lines.push(`      // @req ${c.reqs.join(' ')}`)
   lines.push('      // @param ${p.key}')
   if (c.why) lines.push(`      // 目的：${c.why}`)
   if (c.data) lines.push(`      // 数据：${c.data}`)
   if (c.blocked) lines.push(`      blocked.notImplemented(${JSON.stringify(c.blocked)}, '${c.reqs[0]}')`)
-  else lines.push(`      test.fixme(true, \`待实现（数据组 \${p.key}）：本用例由用例清单派生，断言尚未实现\`)`)
+  else lines.push(`      await ${runner}(${fixture}, await caseById('${c.id}', p.key), testInfo)`)
   lines.push('    })')
   lines.push('  }')
   lines.push('')
@@ -187,6 +215,14 @@ function renderFile(group) {
   if (hasUi) lines.push("import { test } from '../../src/fixtures/ui'")
   if (hasApi && hasUi) lines.push("import { test as apiTest } from '../../src/fixtures/api'")
   else if (hasApi) lines.push("import { test } from '../../src/fixtures/api'")
+  // 可执行用例统一走「清单取用例 + 解释器执行」两行体
+  const needRun = group.cases.some((c) => !c.blocked)
+  if (needRun) {
+    lines.push(`import { ${RUNTIME_IMPORTS.join(', ')} } from '../../config/case-catalog.mjs'`)
+    const runners = new Set()
+    for (const c of group.cases) if (!c.blocked) runners.add(c.tier === 'api' ? 'runApiAssertion' : 'runUiAssertion')
+    lines.push(`import { ${[...runners].sort().join(', ')} } from '../../src/capabilities'`)
+  }
   // 有挂起用例才引入 blocked：挂起必须带台账认得的 category 前缀（[未实现·需求缺口] / [样本缺失] …），
   // 直接写 test.fixme('随便一句原因') 会让台账无法归类，挂起就变成“静默跳过”。
   const needBlocked = group.cases.some((c) => c.blocked)
@@ -195,9 +231,9 @@ function renderFile(group) {
   lines.push('/**')
   lines.push(` * ${mod.name}｜${section} ${secTitle}`)
   lines.push(' *')
-  lines.push(' * 由 scripts/gen-specs.mjs 从 config/case-catalog.mjs 生成，**不要手改编号与标题**：')
-  lines.push(' * 要加/改用例请改清单，然后重新生成。用例体里的 test.fixme 是待实现标记，')
-  lines.push(' * 实现时把 fixme 换成真断言即可，编号与 @req 溯源不用动。')
+  lines.push(' * 由 scripts/gen-specs.mjs 从 config/case-catalog.mjs 生成，**不要手改编号、标题与用例体**：')
+  lines.push(' * 要加/改用例请改清单，然后重新生成。断言的「验什么」写在清单的 assert 字段，')
+  lines.push(' * 「怎么找元素」写在 src/pages，解释器在 src/capabilities/oracles —— spec 只做转发。')
   lines.push(' */')
   lines.push('')
   lines.push(`test.describe('${mod.name}｜${section} ${secTitle} ${label}', () => {`)
@@ -251,6 +287,12 @@ export function appendMissing(file, group, source) {
     else if (!fileHasApi) out = ensureImport(out, "import { test } from '../../src/fixtures/api'")
   }
   if (missing.some((c) => c.blocked)) out = ensureImport(out, "import { blocked } from '../../src/fixtures/status'")
+  if (missing.some((c) => !c.blocked)) {
+    out = ensureImport(out, `import { ${RUNTIME_IMPORTS.join(', ')} } from '../../config/case-catalog.mjs'`)
+    const runners = new Set()
+    for (const c of missing) if (!c.blocked) runners.add(c.tier === 'api' ? 'runApiAssertion' : 'runUiAssertion')
+    out = ensureImport(out, `import { ${[...runners].sort().join(', ')} } from '../../src/capabilities'`)
+  }
 
   const hasUi = fileHasUi || needUi
   const block = missing.flatMap((c) => renderCase(c, hasUi))

@@ -1,0 +1,8 @@
+Repository contract (takes precedence over generic examples below):
+- Read agents/README.md, the task request, the verified plan.json and prompt.md. Use the application's seed and actual browser evidence to verify actions, locators and assertions.
+- Output schemaVersion:2 case models as draft.jsonl in the task directory. Every UI declarative step has id/text/action/optional args; every expected outcome has id/text/check. For named oracles, bind each expected item to assert.type with verifies. Do not infer test behavior from the title.
+- If the action/reference does not exist, add it to config/ui-contract.mjs and implement it in src/pages/elements.ts and the relevant Page Object. For a named oracle extend config/oracles.mjs and src/capabilities/oracles; do not put selectors or business data in spec files. Preserve existing public names.
+- Data references use registered CORPUS/PARAM/SAMPLE/ENV providers. New environment data goes into the project data adapter. Never hard-code credentials or mark real product failures as expected passes.
+- Run npm run ai:validate -- --file <task>/draft.jsonl. Fix rejected drafts. Run npm run ai:merge -- --file <task>/validated.jsonl --commit to produce a reviewable workbook copy. Do not replace the original workbook automatically.
+- Set CASE_TABLE to that merged copy and use npm run specs:append. Existing cases remain unchanged. Run qa:check and collect tests before real execution. Test writes use the existing write controls. Execute through qa:run so results and evidence are written back to the exact input workbook.
+- Save generation.json with case IDs, merged workbook path, changed adapter files, validation results and execution batch. A compiled/collected test has not passed until it has executed.

@@ -15,3 +15,4 @@
 export * from './period'
 export * from './samples'
 export * from './endpoints'
+export * from './corpus'
