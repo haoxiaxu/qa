@@ -82,14 +82,88 @@ export function taskDirectory(id) {
   if (!fs.existsSync(path.join(dir, 'task.json'))) throw new Error(`找不到任务 ${id}`)
   return dir
 }
-function lock(dir) {
-  const file = path.join(dir, 'workflow.qa.lock')
-  let fd
-  try { fd = fs.openSync(file, 'wx') } catch {
-    throw new Error('该任务有运行锁；请先确认没有另一进程运行。上次进程意外中断时，可删除任务目录内 workflow.qa.lock 后继续。')
+const LOCKS = path.join(ROOT, '.runtime/locks')
+const heldLocks = new Set()
+let lockCleanupBound = false
+
+/** 只认活着的 PID：ESRCH 才算残留；EPERM 说明进程在、只是权限不同，不能抢。 */
+function pidAlive(pid) {
+  if (!Number.isInteger(pid) || pid <= 0) return false
+  try { process.kill(pid, 0); return true } catch (e) { return e.code === 'EPERM' }
+}
+
+function lockOwner(file) {
+  try { return Number(JSON.parse(fs.readFileSync(file, 'utf8')).pid) || 0 } catch { return 0 }
+}
+
+/**
+ * 删不掉就把锁改名挪开。本机 DeleteFile 可能被安全软件拦掉且不报错
+ * （unlink 返回成功但文件还在），rename 不受影响；.stale 只留一份，不会越积越多。
+ */
+function dropFile(file) {
+  try { fs.renameSync(file, `${file}.stale`) } catch { return }
+  try { fs.unlinkSync(`${file}.stale`) } catch {}
+}
+
+/**
+ * 中断也要放锁。原来只在 finally 里 unlink，Ctrl-C / taskkill 时 Node 直接退出，
+ * finally 不执行，锁留在任务目录里，下一次运行同一个任务必然报「有运行锁」。
+ */
+function bindLockCleanup() {
+  if (lockCleanupBound) return
+  lockCleanupBound = true
+  const release = (code) => {
+    for (const fn of [...heldLocks]) { try { fn() } catch {} }
+    if (code !== undefined) process.exit(code)
   }
-  fs.writeFileSync(fd, JSON.stringify({ pid: process.pid, at: stamp() }))
-  return () => { fs.closeSync(fd); fs.unlinkSync(file) }
+  process.once('exit', () => release())
+  process.once('SIGINT', () => release(130))
+  process.once('SIGTERM', () => release(143))
+  process.once('uncaughtException', (e) => { release(); console.error(e); process.exit(1) })
+}
+
+export function lock(dir) {
+  bindLockCleanup()
+  fs.mkdirSync(LOCKS, { recursive: true })
+  // 锁放在 .runtime/locks 而不是任务目录：planner 列任务目录时不会看到它，
+  // 也不会把 workflow.qa.lock 当成待读输入。
+  const file = path.join(LOCKS, `${path.basename(dir)}.lock`)
+  // 旧版本把锁写在任务目录里。升级瞬间可能有一个旧进程还在跑，新进程必须能看见它，
+  // 否则同一个任务会被两个进程同时写。
+  const legacy = path.join(dir, 'workflow.qa.lock')
+  if (fs.existsSync(legacy)) {
+    const pid = lockOwner(legacy)
+    if (pidAlive(pid)) {
+      throw new Error(`该任务有运行锁（PID ${pid} 正在运行）：${path.relative(ROOT, legacy)}。确认没有另一进程运行时，删除该文件后继续。`)
+    }
+    console.log(`[workflow] 清理残留锁 ${path.relative(ROOT, legacy)}（PID ${pid || '未知'} 已退出）`)
+    dropFile(legacy)
+  }
+  let fd
+  for (let attempt = 0; attempt < 2 && fd === undefined; attempt++) {
+    try { fd = fs.openSync(file, 'wx') } catch (e) {
+      if (e.code !== 'EEXIST') throw e
+      const pid = lockOwner(file)
+      if (pidAlive(pid)) {
+        throw new Error(`该任务有运行锁（PID ${pid} 正在运行）：${path.relative(ROOT, file)}。确认没有另一进程运行时，删除该文件后继续。`)
+      }
+      console.log(`[workflow] 清理残留锁 ${path.relative(ROOT, file)}（PID ${pid || '未知'} 已退出）`)
+      dropFile(file)
+    }
+  }
+  if (fd === undefined) throw new Error(`两次尝试都没拿到运行锁：${path.relative(ROOT, file)}`)
+  fs.writeFileSync(fd, JSON.stringify({ pid: process.pid, at: stamp(), task: path.basename(dir) }))
+  let released = false
+  const release = () => {
+    if (released) return
+    released = true
+    heldLocks.delete(release)
+    try { fs.closeSync(fd) } catch {}
+    // 只删自己的锁：万一中途被判定残留并挪走，别把别人新建的锁删掉
+    if (lockOwner(file) === process.pid) dropFile(file)
+  }
+  heldLocks.add(release)
+  return release
 }
 function runtimeHash() {
   return digest(Object.fromEntries(Object.entries(repairBaseline(ROOT)).map(([name, item]) => [name, item.hash])))
@@ -196,6 +270,98 @@ async function directGenerate({ chat, dir, n, batch, attempt, issue }) {
   const cases = parseCaseJson(typeof result === 'string' ? result : result.content)
   fs.writeFileSync(path.join(dir, 'generate', `batch-${n}.jsonl`), cases.map((c) => JSON.stringify(c)).join('\n') + '\n')
   return cases.length
+}
+
+const SCOPE_RULES = `读取原文块，判断每一块是否属于本任务选中的页面需求。输出 scope.json：{blocks:[{id:"B0001",module:"AI|MARKET|PROMOTION|null",priority:"高|中",reason:"排除时必填"}]}。
+每个原文块必须且只能出现一次。将属于选中页面的可测试需求分配到对应模块；标题、模板字段、目录、背景和其它模块内容排除并说明原因。不能将标题、导航中提到的模块误当作完整功能需求。只做文档归类，不访问网页、不改源代码。`
+
+// 每批块数：网关约 20–25 token/s 且非流式，单批输出必须小到能在一次调用内返回。
+// 30 块约 1.5–2.5KB 输出；60 块时实测同一份工作量出现过 50s / 351s / 超时三种情况，
+// 批越大，一次挂住浪费的时间越多。
+const SCOPE_BATCH = Number(process.env.QA_SCOPE_BATCH || 30)
+// 单次请求的等待上限。默认 180s 太长了：挂住一次就要静默 3 分钟再重试，
+// 用户看到的就是「没有任何输出」。90s 足够正常的批返回，挂住也能快速重试。
+const SCOPE_CALL_TIMEOUT_MS = Number(process.env.QA_SCOPE_CALL_TIMEOUT_MS || 90000)
+// 并发批数：批与批之间完全独立，串行只是把网关的抖动累加起来。
+const SCOPE_WORKERS = Number(process.env.QA_SCOPE_WORKERS || 3)
+
+function parseScopeJson(text) {
+  const stripped = String(text).replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '').trim()
+  const start = stripped.indexOf('{'), end = stripped.lastIndexOf('}')
+  if (start < 0 || end <= start) throw new Error('模型没有返回 JSON 对象')
+  let data
+  try { data = JSON.parse(stripped.slice(start, end + 1)) } catch (error) { throw new Error(`模型返回的 JSON 无法解析：${error.message}`) }
+  if (!Array.isArray(data.blocks)) throw new Error('模型返回的 JSON 没有 blocks 数组')
+  return data.blocks
+}
+
+const MODULE_ALIAS = { AI: 'AI', AI助手: 'AI', 'AI 助手': 'AI', MARKET: 'MARKET', 成果集市: 'MARKET', PROMOTION: 'PROMOTION', 成果推广: 'PROMOTION' }
+
+/** 索引阶段分批直连：纯文本映射，不需要工具，一次 HTTP 一批。 */
+async function directScope({ chat, dir, document, task }) {
+  const blocks = Array.isArray(document.blocks) ? document.blocks : []
+  if (!blocks.length) throw new Error('document.json 没有原文块，无法划分范围')
+  const slices = []
+  for (let i = 0; i < blocks.length; i += SCOPE_BATCH) slices.push(blocks.slice(i, i + SCOPE_BATCH))
+  const total = slices.length
+  const results = new Array(total)
+  let cursor = 0
+  // 有限并发：批与批互不依赖，串行等于把网关的抖动一段段累加。
+  const worker = async () => {
+    while (cursor < total) {
+      const index = cursor++
+      results[index] = await scopeBatch({ chat, dir, task, slice: slices[index], n: index + 1, total })
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(SCOPE_WORKERS, total) }, worker))
+  const out = results.flat()
+  write(path.join(dir, 'scope.json'), { blocks: out })
+  return out
+}
+
+/** 一批原文块的「块 → 模块」映射，两轮不过就整批失败。 */
+async function scopeBatch({ chat, dir, task, slice, n, total }) {
+  const allowed = new Set(task.modules)
+  const input = slice.map((b) => ({ id: b.id, section: b.section || '', text: b.text }))
+  const expect = slice.map((b) => b.id)
+  let issue = ''
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    const startedAt = Date.now()
+    console.log(`[workflow] 索引批次 ${n}/${total} 请求中（${input.length} 块，第 ${attempt} 次）`)
+    try {
+      const result = await chat({
+        role: 'planner', taskDir: dir, label: `scope-${n}-a${attempt}`, timeoutMs: SCOPE_CALL_TIMEOUT_MS, retries: 0,
+        messages: [
+          { role: 'system', content: `${SCOPE_RULES}\n本任务选中的模块只有：${task.modules.join('、')}；不属于这些模块的块一律给 module:null 并写 reason。只输出 JSON，不要解释。` },
+          { role: 'user', content: `${issue ? `上一轮未通过：${issue}\n\n` : ''}原文块（${input.length} 个）：\n${JSON.stringify(input)}\n\n输出 {"blocks":[{"id":"B0001","module":"AI|MARKET|PROMOTION|null","priority":"高|中","reason":"排除时必填"}]}：长度必须等于 ${input.length}，id 顺序与输入一致，不许漏、不许重复。` }
+        ]
+      })
+      const got = parseScopeJson(typeof result === 'string' ? result : result.content)
+      // 整批先攒在 batch 里，全部核对通过再返回：否则中途某块不合格时，
+      // 已经 push 的部分会在下一轮重试里被重复计入。
+      if (got.length !== expect.length) throw new Error(`返回 ${got.length} 块，应为 ${expect.length} 块`)
+      const batch = []
+      const seen = new Set()
+      for (const [k, item] of got.entries()) {
+        const id = String(item?.id || '').trim()
+        if (id !== expect[k]) throw new Error(`第 ${k + 1} 块 id 为 ${id || '(空)'}，应为 ${expect[k]}`)
+        if (seen.has(id)) throw new Error(`块 ${id} 重复出现`)
+        seen.add(id)
+        const raw = item.module === undefined || item.module === null ? '' : String(item.module).trim()
+        const module = raw === '' || raw === 'null' ? null : (MODULE_ALIAS[raw] || raw)
+        if (module !== null && !allowed.has(module)) throw new Error(`块 ${id} 的 module=${raw} 不在 ${task.modules.join('/')} 内`)
+        if (!module && !String(item.reason || '').trim()) throw new Error(`块 ${id} 排除时没有写 reason`)
+        batch.push({ id, module, priority: item.priority === '高' ? '高' : '中', reason: item.reason })
+      }
+      console.log(`[workflow] 索引批次 ${n}/${total} 通过（${batch.length} 块，${elapsed(startedAt)}）`)
+      return batch
+    } catch (e) {
+      issue = e.message
+      console.log(`[workflow] 索引批次 ${n}/${total} 第 ${attempt} 轮未通过（${elapsed(startedAt)}）：${issue.split('\n')[0].slice(0, 160)}`)
+      if (attempt === 2) throw new Error(`索引阶段第 ${n}/${total} 批两轮未通过：${issue}`)
+    }
+  }
+  return []
 }
 
 const repairRules = `你是 UI 自动化测试的失败分析器，只处理「定位与等待」层面的修复。只输出一个 JSON 对象，不要解释、不要 Markdown 代码块。
@@ -560,10 +726,14 @@ export async function continueWorkflow(options, dependencies = {}) {
     if (task.state === 'FAILED') transition(dir, task, task.resumeStage, { error: null })
     verifyFileHash(path.join(dir, task.sourceFile), task.sourceHash)
     if (task.state === 'IMPORTED') {
-      await aiStage({ dir, task, ...deps, role: 'planner', stage: 'scope', expect: 'scope.json', timeoutMs: SCOPE_BUDGET_MS, mcp: false, instructions:
-        `读取 document.json 的全部原文块和 task.json.modules。输出 scope.json：{blocks:[{id:"B0001",module:"AI|MARKET|PROMOTION|null",priority:"高|中",reason:"排除时必填"}]}。
-每个原文块必须且只能出现一次。将属于选中页面的可测试需求分配到对应模块；标题、模板字段、目录、背景和其它模块内容排除并说明原因。不能将标题、导航中提到的模块误当作完整功能需求。此阶段只读文档，不访问网页、不改源代码。` })
-      write(path.join(dir, 'index.json'), buildIndex(read(path.join(dir, 'document.json')), read(path.join(dir, 'scope.json')), task))
+      const document = read(path.join(dir, 'document.json'))
+      // 大文档走直连分批，小文档也走同一条路：索引阶段是纯文本映射（块 → 模块），
+      // 不需要浏览器、不需要命令行，让 Codex 起工具循环只会在网关侧等一份长响应。
+      // 实测网关约 20–25 token/s 且非流式，346 行 scope.json（约 20KB）15 分钟都回不来；
+      // 切成每批 60 块后每批约 30–60s，且漏块/重复/模块越界仍由 buildIndex 全量把关。
+      if (deps.chat) await directScope({ chat: deps.chat, dir, document, task })
+      else await aiStage({ dir, task, ...deps, role: 'planner', stage: 'scope', expect: 'scope.json', timeoutMs: SCOPE_BUDGET_MS, mcp: false, instructions: SCOPE_RULES })
+      write(path.join(dir, 'index.json'), buildIndex(document, read(path.join(dir, 'scope.json')), task))
       transition(dir, task, 'SCOPED')
     }
     if (task.state === 'SCOPED') {

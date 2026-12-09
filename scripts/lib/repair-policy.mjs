@@ -4,11 +4,15 @@ import { createHash } from 'node:crypto'
 import { caseIdOfTitle } from './case-id.mjs'
 export const digest = (data) => createHash('sha256').update(data).digest('hex')
 const ignored = new Set(['node_modules','.git','.codex','.tmp-verify','_tmp','reports','test-results','logs','log4j2','archive','__pycache__','.runtime','.venv','.npm-cache','.playwright-mcp'])
+// 根目录的运行日志不属于源码，也不受任何阶段控制：沙箱/宿主会持续往里追加。
+// 不排除它，任何一个阶段跑过一次都会被判成「AI 修改了本阶段不允许的文件」。
+const ignoredFiles = new Set(['debug.log'])
 export function repairBaseline(root) {
   const files={}
   function walk(dir){
     for(const e of fs.readdirSync(dir,{withFileTypes:true})){
       if(ignored.has(e.name)||e.name.startsWith('.env'))continue
+      if(ignoredFiles.has(e.name))continue
       const absolute=path.join(dir,e.name),relative=path.relative(root,absolute).replace(/\\/g,'/')
       // xlsx 回写/取数属于报告后处理，不参与用例执行，改它不该顶掉审核锚点
       if(relative.startsWith('scripts/case-table/'))continue
