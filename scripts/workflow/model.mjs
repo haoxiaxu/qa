@@ -89,6 +89,14 @@ export function documentVersion(file, explicit) {
 }
 
 /** AI selects source blocks; requirement wording always comes from the document itself. */
+const BOILERPLATE_FIELD = /^(优先级|输入\/前置条件|功能描述|输出\/后置条件)\s*\|/
+const SECTION_TITLE_ONLY = /^(AI助手|成果集市|成果推广|活动详情页)$/
+
+function isBoilerplateBlock(text) {
+  const value = String(text).trim()
+  return SECTION_TITLE_ONLY.test(value) || BOILERPLATE_FIELD.test(value) || /^补充说明\s*\|\s*$/.test(value)
+}
+
 export function buildIndex(document, scope, task) {
   if (!Array.isArray(scope.blocks)) throw new Error('scope.json 缺少 blocks 数组')
   const source = new Map(document.blocks.map((b) => [b.id, b]))
@@ -97,6 +105,11 @@ export function buildIndex(document, scope, task) {
     const block = source.get(row.id)
     if (!block || seen.has(row.id)) throw new Error(`范围划分包含未知或重复原文段落：${row.id}`)
     seen.add(row.id)
+    // 标题和模板字段即使被模型选中也不是可测试需求，进排除清单而不是生成空场景。
+    if (row.module && isBoilerplateBlock(block.text)) {
+      exclusions.push({ blockId: row.id, text: block.text, reason: '章节标题或模板字段，非可测试需求（索引阶段自动排除）' })
+      continue
+    }
     if (row.module) {
       if (!task.modules.includes(row.module)) throw new Error(`${row.id} 被分配到未选择的模块 ${row.module}`)
       requirements.push({ id: `REQ-${task.version.replaceAll('.', '')}-${row.id.slice(1)}-01`,

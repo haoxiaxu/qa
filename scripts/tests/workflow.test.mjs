@@ -88,6 +88,23 @@ test('原文逐段溯源，遗漏、重复、错误模块均被拒绝，不相�
   assert.equal(index.requirements[0].id, 'REQ-180-0001-01')
 })
 
+test('章节标题与模板字段即使被选中也不生成需求', () => {
+  const source = { blocks: [
+    { id: 'B0001', text: 'AI助手', section: '' },
+    { id: 'B0002', text: '优先级 | 高', section: '' },
+    { id: 'B0003', text: '需求描述 | 增加导出历史对话按钮', section: '' },
+  ] }
+  const task = { version: '1.7.0', modules: ['AI'] }
+  const index = buildIndex(source, { blocks: [
+    { id: 'B0001', module: 'AI', priority: '高' },
+    { id: 'B0002', module: 'AI', priority: '高' },
+    { id: 'B0003', module: 'AI', priority: '高' },
+  ] }, task)
+  assert.equal(index.requirements.length, 1)
+  assert.equal(index.requirements[0].blockId, 'B0003')
+  assert.equal(index.exclusions.length, 2)
+})
+
 test('全流程停在审核点，重复继续不执行；批准冻结用例后执行并回写同一表', async () => {
   const calls = [], deps = { agent: fakeAgent(calls), execute: fakeExecute(calls) }
   const task = await startWorkflow(options(), deps), dir = taskDirectory(task.id)
