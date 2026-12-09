@@ -22,11 +22,21 @@ const targetOf = (pages: UiOraclePages, key: string) =>
  */
 export async function dialogGuard(
   pages: UiOraclePages,
-  spec: { page: string; entry: string; submitText: string; expectMessage: string[] },
+  spec: { page: string; entry: string; submitText: string; expectMessage: string[]; via?: string[]; path?: string },
   meta: OracleMeta
 ): Promise<void> {
   const target = targetOf(pages, spec.page)
-  await target.goto()
+  if ((spec as any).path) await target.gotoPath(String((spec as any).path))
+  else await target.goto()
+
+  if (spec.via?.length) {
+    const walk = await target.followPath(spec.via)
+    mustBeTruthy(
+      walk.ok,
+      `${meta.id} 第 ${spec.via.indexOf(walk.stoppedAt) + 1} 步「${walk.stoppedAt}」点不进去，无法到达「${spec.entry}」所在的页面` +
+        (walk.candidates.length ? `（相近文案：${walk.candidates.join('、')}）` : '')
+    )
+  }
 
   const opened = await target.clickEntry(spec.entry)
   mustBeTruthy(opened, `${meta.id} 未找到入口「${spec.entry}」`)

@@ -20,11 +20,21 @@ const targetOf = (pages: UiOraclePages, key: string) =>
  */
 export async function listContract(
   pages: UiOraclePages,
-  spec: { page: string; columns: string[]; requireRows?: boolean; requireExport?: boolean },
+  spec: { page: string; columns: string[]; requireRows?: boolean; requireExport?: boolean; via?: string[]; path?: string },
   meta: OracleMeta
 ): Promise<void> {
   const target = targetOf(pages, spec.page)
-  await target.goto()
+  if ((spec as any).path) await target.gotoPath(String((spec as any).path))
+  else await target.goto()
+
+  if (spec.via?.length) {
+    const walk = await target.followPath(spec.via)
+    mustBeTruthy(
+      walk.ok,
+      `${meta.id} 第 ${spec.via.indexOf(walk.stoppedAt) + 1} 步「${walk.stoppedAt}」点不进去，无法到达该列表` +
+        (walk.candidates.length ? `（相近文案：${walk.candidates.join('、')}）` : '')
+    )
+  }
 
   const table = await target.tableByHeader(spec.columns.slice(0, 1))
   mustBeTruthy(

@@ -19,14 +19,34 @@ const targetOf = (pages: UiOraclePages, key: string) =>
  */
 export async function entryButton(
   pages: UiOraclePages,
-  spec: { page: string; entry: string; requireVisible?: boolean },
+  spec: { page: string; entry: string; requireVisible?: boolean; via?: string[]; path?: string },
   meta: OracleMeta
 ): Promise<void> {
   const target = targetOf(pages, spec.page)
-  await target.goto()
+  if ((spec as any).path) await target.gotoPath(String((spec as any).path))
+  else await target.goto()
+
+  // 需求常把入口写在二级页（活动详情页/新建编辑页），via 就是「先点这几步再找」
+  let where = spec.path ? `${spec.page}（${spec.path}）` : spec.page
+  if (spec.via?.length) {
+    const walk = await target.followPath(spec.via)
+    mustBeTruthy(
+      walk.ok,
+      `${meta.id} 第 ${spec.via.indexOf(walk.stoppedAt) + 1} 步「${walk.stoppedAt}」点不进去，无法到达入口「${spec.entry}」所在的页面` +
+        (walk.candidates.length ? `（页面上相近的文案：${walk.candidates.join('、')}）` : '')
+    )
+    where = `${spec.page} → ${spec.via.join(' → ')}`
+  }
 
   const exists = await target.hasEntry(spec.entry)
-  mustBeTruthy(exists, `${meta.id} 页面未找到入口「${spec.entry}」（需求要求该入口存在且可点）`)
+  if (!exists) {
+    const candidates = await target.entryCandidates(spec.entry)
+    mustBeTruthy(
+      false,
+      `${meta.id} 在「${where}」未找到入口「${spec.entry}」（需求要求该入口存在且可点）` +
+        (candidates.length ? `；页面上相近的文案：${candidates.join('、')}` : '；该页面没有相近文案，可判定功能未实现')
+    )
+  }
 
   if (spec.requireVisible !== false) {
     // 入口必须真的能点：点不动等于没有入口

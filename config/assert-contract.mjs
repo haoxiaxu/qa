@@ -6,8 +6,8 @@ export const assertionRequiresWrite = (spec) => spec?.type === 'ui.intentRoute' 
 const object = (v) => Boolean(v && typeof v === 'object' && !Array.isArray(v))
 const strings = (v) => Array.isArray(v) && v.every((x) => typeof x === 'string' && x.trim())
 const booleanFields = new Set(['requireMascot','allowTruncate','requireModeSelect','requirePlaceholder','requireUpload','requireSend','assertExclusive','expectReply','expectNoNewMessage','expectReentrant','requireNews','forbidTable','forbidPlainTextOnly','forbidHorizontalScroll','expectNameMatch','forbidDuplicates','expectAppendOnly','forbidServerError','expectRecover','expectPersistAfterReload','expectNoFullReload','forbidCardStream','expectStructured','expectRadioGroup','forbidCrossCityChoice','confirmEnabled','expectCrossCityHint','forbidQuoteSheet','expectStayOpen','expectStayOnDetail','expectReopen','requiresWrite','expectDenied','requireList','expectHit','expectEmpty','expectTitleMatch','descending','stable','rejectInvalid','expectRecordIdMatch','requireOrgSwitch','requireNumeric','requireVisible','requireRows','requireExport','allowZero','expectSequential','expectDescending','expectUniqueOrg'])
-const arrayFields = new Set(['names','contains','requireGroups','requireMenuItems','entries','fields','metrics','capabilityOptions','expectReplyLabel','expectImageParams','expectMessage','expectButtons','optionTexts','forbidInternalFields','exact','fuzzy','payloads','columns','pick','table'])
-const positiveNumbers = new Set(['minCards','maxLines','exactCards','timeoutMs','minRows','minOptions','maxOptions','maxDelta','tolerance'])
+const arrayFields = new Set(['names','contains','requireGroups','requireMenuItems','entries','fields','metrics','capabilityOptions','expectReplyLabel','expectImageParams','expectMessage','expectButtons','optionTexts','forbidInternalFields','exact','fuzzy','payloads','columns','pick','table','via','contains','forbid'])
+const positiveNumbers = new Set(['minCards','maxLines','exactCards','timeoutMs','minRows','minOptions','maxOptions','maxDelta','tolerance','minLength'])
 
 /**
  * 字段的取值类型 —— 供用例生成阶段的「动作/断言签名清单」直接给出，

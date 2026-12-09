@@ -31,11 +31,16 @@ export async function dialogFlow(
     cancelText?: string
     /** 进入第一个弹窗后再点这个按钮，断言第二个弹窗（如「取消订阅」的二次确认） */
     thenClick?: string
+      /** 进入该入口前要先点的路径（如 成果推广 →「进入活动」） */
+      via?: string[]
+    /** 直接指定路由（如 /newsSection），用于需求指向的页面不在模块首页时 */
+    path?: string
   },
   meta: OracleMeta
 ): Promise<void> {
   const target = targetOf(pages, spec.page)
-  await target.goto()
+  if ((spec as any).path) await target.gotoPath(String((spec as any).path))
+  else await target.goto()
 
   const clicked = await target.clickEntry(spec.entry)
   mustBeTruthy(clicked, `${meta.id} 未找到入口「${spec.entry}」，无法打开弹窗`)

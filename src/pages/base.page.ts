@@ -31,6 +31,11 @@ export abstract class BasePage {
     return this.page.locator('body').innerText()
   }
 
+  /** 直接打开任意路由：需求指向的页面不在三个模块首页时（资讯专区、活动详情、编辑页）用它 */
+  async gotoPath(route: string): Promise<void> {
+    await gotoApp(this.page, route)
+  }
+
   /** 当前 URL：给跳转类断言用 */
   currentUrl(): string {
     return this.page.url()
@@ -101,19 +106,74 @@ export abstract class BasePage {
     }, required)
   }
 
-  /** 页面里是否存在文案精确匹配且可见的可点击元素（按钮/链接/可点 span） */
+  /**
+   * 找「文案入口」：精确文案 → 按钮/链接名包含 → title/aria-label。
+   *
+   * 只认精确文案会把「查看 报价」「🔍 查看报价」这类带空格/图标的按钮判成不存在，
+   * 而失败信息里又看不出差别，排查时只能靠猜。这里逐级放宽，并把命中方式带出去。
+   */
+  private async findEntry(text: string): Promise<{ locator: Locator; how: string } | null> {
+    const exact = this.page.getByText(text, { exact: true })
+    if ((await exact.count()) > 0) {
+      const visible = exact.filter({ visible: true }).first()
+      if ((await visible.count()) > 0) return { locator: visible, how: 'exact' }
+    }
+    for (const role of ['button', 'link'] as const) {
+      const byRole = this.page.getByRole(role, { name: text })
+      if ((await byRole.count()) > 0) {
+        const visible = byRole.filter({ visible: true }).first()
+        if ((await visible.count()) > 0) return { locator: visible, how: `role=${role}` }
+      }
+    }
+    const byTitle = this.page.locator(`[title*="${text}"], [aria-label*="${text}"]`).first()
+    if ((await byTitle.count()) > 0 && (await byTitle.isVisible().catch(() => false))) {
+      return { locator: byTitle, how: 'title/aria' }
+    }
+    const partial = this.page.getByText(text, { exact: false }).filter({ visible: true }).first()
+    if ((await partial.count()) > 0) return { locator: partial, how: 'partial' }
+    return null
+  }
+
+  /** 页面上与 text 相近的可见文案，用于「找不到入口」时给出候选，避免只报一句不存在 */
+  async entryCandidates(text: string, limit = 6): Promise<string[]> {
+    const all = await this.page.evaluate(() =>
+      Array.from(document.querySelectorAll('button, [role=button], a, .el-button, span, div'))
+        .map((e) => String(e.textContent || '').replace(/\s+/g, ' ').trim())
+        .filter((t) => t && t.length <= 12)
+    )
+    const chars = [...new Set(text.split(''))]
+    return [...new Set(all)]
+      .filter((t) => chars.some((c) => t.includes(c)))
+      .slice(0, limit)
+  }
+
+  /** 页面里是否存在该入口（按钮/链接/可点文案，逐级放宽匹配） */
   async hasEntry(text: string): Promise<boolean> {
-    const locator = this.page.getByText(text, { exact: true }).first()
-    return (await locator.count()) > 0 && (await locator.isVisible())
+    return (await this.findEntry(text)) !== null
   }
 
   /** 点文案入口；返回是否点到了（没点到由解释器报缺口，不在这里吞掉） */
   async clickEntry(text: string): Promise<boolean> {
-    const locator = this.page.getByText(text, { exact: true }).first()
-    if ((await locator.count()) === 0) return false
-    if (!(await locator.isVisible())) return false
-    await locator.click({ timeout: 8_000 })
+    const found = await this.findEntry(text)
+    if (!found) return false
+    await found.locator.click({ timeout: 8_000 })
     return true
+  }
+
+  /**
+   * 按路径逐级点进去（如 成果推广 →「进入活动」→ 活动详情页）。
+   *
+   * 1.6 的需求大量写在二级页上（「活动新建编辑页提供批量导入」「活动详情页底部悬浮智能推荐」），
+   * 只在模块首页找入口会把「入口在下一层」误判成「功能不存在」。
+   * 返回停在某一级时的那一步，解释器据此报出「第 N 步点不进去」，而不是笼统的入口不存在。
+   */
+  async followPath(steps: string[]): Promise<{ ok: boolean; stoppedAt: string; candidates: string[] }> {
+    for (const step of steps) {
+      const clicked = await this.clickEntry(step)
+      if (!clicked) return { ok: false, stoppedAt: step, candidates: await this.entryCandidates(step) }
+      await this.page.waitForTimeout(2_000)
+    }
+    return { ok: true, stoppedAt: '', candidates: [] }
   }
 
   /** 弹窗选择器：Element 原生弹窗 + 本项目成果详情页的自定义 Teleport 弹窗 */

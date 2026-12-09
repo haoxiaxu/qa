@@ -178,11 +178,17 @@ export const ORACLE_TYPES = {
     required: ['page', 'metrics'],
     optional: ['minRows', 'requireOrgSwitch', 'allowZero', 'expectSequential', 'expectDescending', 'expectUniqueOrg']
   },
+  'ui.textContract': {
+    tier: 'ui',
+    summary: '页面（可经多级进入）必须展示指定字段文案；用于详情页字段类需求',
+    required: ['page', 'contains'],
+    optional: ['forbid', 'via', 'minLength', 'path']
+  },
   'ui.idempotent': {
     tier: 'ui',
     summary: '重复提交：连点两次后提交请求数不超上限 + 记录数不重复 + 无崩溃提示 + 有防重提示',
     required: ['page', 'entry', 'submitText'],
-    optional: ['pick', 'observe', 'apiPattern', 'table', 'maxDelta', 'expectMessage', 'requiresWrite']
+    optional: ['pick', 'observe', 'apiPattern', 'table', 'maxDelta', 'expectMessage', 'requiresWrite', 'via']
   },
   'ui.valueAgree': {
     tier: 'ui',
@@ -212,13 +218,13 @@ export const ORACLE_TYPES = {
     tier: 'ui',
     summary: '指定入口按钮存在且可点',
     required: ['page', 'entry'],
-    optional: ['requireVisible']
+    optional: ['requireVisible', 'via', 'path']
   },
   'ui.dialogFlow': {
     tier: 'ui',
     summary: '入口→弹窗：指定文案/按钮/单选组齐全，且可取消关闭',
     required: ['page', 'entry', 'expectMessage'],
-    optional: ['expectButtons', 'expectRadioGroup', 'cancelText', 'thenClick']
+    optional: ['expectButtons', 'expectRadioGroup', 'cancelText', 'thenClick', 'via', 'path']
   },
   'ui.aiAssist': {
     tier: 'ui',
@@ -230,7 +236,7 @@ export const ORACLE_TYPES = {
     tier: 'ui',
     summary: '表格列契约：指定列齐全 + 有数据行（可选导出入口）',
     required: ['page', 'columns'],
-    optional: ['requireRows', 'requireExport']
+    optional: ['requireRows', 'requireExport', 'via', 'path']
   },
   'ui.promotionStats': {
     tier: 'ui',

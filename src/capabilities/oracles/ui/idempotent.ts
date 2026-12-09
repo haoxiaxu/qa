@@ -45,6 +45,8 @@ export async function idempotent(
     expectMessage?: string[]
     /** 提交会真实写数据时必须标 true：未开 ALLOW_WRITE=1 则跳过并写明原因，绝不静默通过 */
     requiresWrite?: boolean
+      /** 进入该入口前要先点的路径（如 成果推广 →「进入活动」） */
+      via?: string[]
   },
   meta: OracleMeta,
   testInfo?: { skip(cond: boolean, reason: string): void }

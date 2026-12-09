@@ -45,6 +45,7 @@ import { dialogGuard } from './dialog-guard'
 import { permissionEntry } from './permission-entry'
 import { idempotent } from './idempotent'
 import { valueAgree } from './value-agree'
+import { textContract } from './text-contract'
 import { expect } from './expect'
 
 export const UI_ORACLES = {
@@ -89,5 +90,6 @@ export const UI_ORACLES = {
   'ui.dialogGuard': dialogGuard as UiOracleHandler,
   'ui.permissionEntry': permissionEntry as UiOracleHandler,
   'ui.idempotent': idempotent as UiOracleHandler,
-  'ui.valueAgree': valueAgree as UiOracleHandler
+  'ui.valueAgree': valueAgree as UiOracleHandler,
+  'ui.textContract': textContract as UiOracleHandler
 } as const
