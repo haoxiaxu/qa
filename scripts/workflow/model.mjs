@@ -95,7 +95,10 @@ export function documentVersion(file, explicit) {
 
 /** AI selects source blocks; requirement wording always comes from the document itself. */
 const BOILERPLATE_FIELD = /^(优先级|输入\/前置条件|功能描述|输出\/后置条件)\s*\|/
-const SECTION_TITLE_ONLY = /^(AI助手|成果集市|成果推广|活动详情页)$/
+// docx 取出的章节标题常带编号前缀和页码尾巴（"3.1. AI助手5"），只认裸标题会让它们
+// 被当成需求带进规划，白占场景与生成配额。前后缀都限定在「纯编号/纯页码」，真实
+// 需求文本（"输入/前置条件 | 点击悬浮框AI助手"）不会被吃掉。
+const SECTION_TITLE_ONLY = /^(?:\d+(?:\.\d+)*[.、]?\s*)?(AI助手|成果集市|成果推广|活动详情页)\s*\d{0,3}$/
 
 function isBoilerplateBlock(text) {
   const value = String(text).trim()
