@@ -171,6 +171,67 @@ export const ORACLE_TYPES = {
     required: ['outcome', 'action'],
     optional: ['expectDenied', 'forbidInternalFields']
   },
+  // ── 1.6 需求回归新增（组织排名 / 指标看板 / 入口 / 弹窗 / AI 辅助 / 列表契约）──
+  'ui.rankBoard': {
+    tier: 'ui',
+    summary: '组织排名：指标列/行数/数值可读 + 序号连续 + 降序 + 组织唯一 + 可切换组织属性',
+    required: ['page', 'metrics'],
+    optional: ['minRows', 'requireOrgSwitch', 'allowZero', 'expectSequential', 'expectDescending', 'expectUniqueOrg']
+  },
+  'ui.idempotent': {
+    tier: 'ui',
+    summary: '重复提交：连点两次后提交请求数不超上限 + 记录数不重复 + 无崩溃提示 + 有防重提示',
+    required: ['page', 'entry', 'submitText'],
+    optional: ['pick', 'observe', 'apiPattern', 'table', 'maxDelta', 'expectMessage', 'requiresWrite']
+  },
+  'ui.valueAgree': {
+    tier: 'ui',
+    summary: '跨源数值一致：页面指标 = 表格某列之和 / 文本标记次数 / 另一页面同名指标',
+    required: ['page', 'metric', 'against'],
+    optional: ['sumPage', 'table', 'column', 'otherPage', 'otherMetric', 'tolerance', 'marker', 'countPage']
+  },
+  'ui.permissionEntry': {
+    tier: 'ui',
+    summary: '入口权限隔离：超管可见且普通用户不可见（越权暴露即失败）',
+    required: ['page', 'entry'],
+    optional: ['role']
+  },
+  'ui.dialogGuard': {
+    tier: 'ui',
+    summary: '弹窗必填拦截：漏填点提交时弹窗不关闭且给出提示',
+    required: ['page', 'entry', 'submitText', 'expectMessage'],
+    optional: []
+  },
+  'ui.metricBoard': {
+    tier: 'ui',
+    summary: '指标看板：需求要求的每个指标都有数值',
+    required: ['page', 'metrics'],
+    optional: ['requireNumeric']
+  },
+  'ui.entryButton': {
+    tier: 'ui',
+    summary: '指定入口按钮存在且可点',
+    required: ['page', 'entry'],
+    optional: ['requireVisible']
+  },
+  'ui.dialogFlow': {
+    tier: 'ui',
+    summary: '入口→弹窗：指定文案/按钮/单选组齐全，且可取消关闭',
+    required: ['page', 'entry', 'expectMessage'],
+    optional: ['expectButtons', 'expectRadioGroup', 'cancelText', 'thenClick']
+  },
+  'ui.aiAssist': {
+    tier: 'ui',
+    summary: 'AI 辅助：入口进入→提示语→2~4 种可选答案→替换/弃用',
+    required: ['page', 'entry'],
+    optional: ['expectMessage', 'minOptions', 'maxOptions', 'expectButtons']
+  },
+  'ui.listContract': {
+    tier: 'ui',
+    summary: '表格列契约：指定列齐全 + 有数据行（可选导出入口）',
+    required: ['page', 'columns'],
+    optional: ['requireRows', 'requireExport']
+  },
   'ui.promotionStats': {
     tier: 'ui',
     summary: '成果推广页可达：页面标识 + 统计区指标 + 列表接口 200 且无报错',

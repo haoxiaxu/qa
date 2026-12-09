@@ -1,4 +1,5 @@
 import { test as base, expect } from './api'
+import type { BrowserContext, Page } from '@playwright/test'
 import { loginAs } from './session'
 import { capturePage, redactUrl, type NetworkEntry } from './evidence-auto'
 import { ActivityDetailPage, AiAssistantPage, MarketPage, OutcomeDetailPage, PromotionPage } from '../pages'
@@ -38,6 +39,8 @@ export interface UiBundle {
   promotion: PromotionPage
   assistant: AiAssistantPage
   activity: ActivityDetailPage
+  /** 普通用户身份（VIEWER_TOKEN）的页面集合；权限类用例才调用 */
+  openViewer(): Promise<Omit<UiBundle, 'openViewer'>>
 }
 
 export const test = base.extend<{ ui: UiBundle; _autoEvidenceUi: void }>({
@@ -89,15 +92,30 @@ export const test = base.extend<{ ui: UiBundle; _autoEvidenceUi: void }>({
     { auto: true }
   ],
 
-  ui: async ({ page }, use) => {
+  ui: async ({ page, browser }, use) => {
     await loginAs(page)
-    await use({
-      market: new MarketPage(page),
-      detail: new OutcomeDetailPage(page),
-      promotion: new PromotionPage(page),
-      assistant: new AiAssistantPage(page),
-      activity: new ActivityDetailPage(page)
+    const build = (target: Page) => ({
+      market: new MarketPage(target),
+      detail: new OutcomeDetailPage(target),
+      promotion: new PromotionPage(target),
+      assistant: new AiAssistantPage(target),
+      activity: new ActivityDetailPage(target)
     })
+    // 权限类用例才需要第二个身份：懒加载，普通用例不多付一个 context 的代价
+    let viewerContext: BrowserContext | undefined
+    let viewer: ReturnType<typeof build> | undefined
+    const openViewer = async () => {
+      if (viewer) return viewer
+      const token = process.env.VIEWER_TOKEN
+      if (!token) throw new Error('未配置 VIEWER_TOKEN（普通用户 token），权限类用例无法执行；请在 .env 补齐')
+      viewerContext = await browser.newContext({ extraHTTPHeaders: { token } })
+      const viewerPage = await viewerContext.newPage()
+      await loginAs(viewerPage, { token })
+      viewer = build(viewerPage)
+      return viewer
+    }
+    await use({ ...build(page), openViewer })
+    await viewerContext?.close()
   }
 })
 

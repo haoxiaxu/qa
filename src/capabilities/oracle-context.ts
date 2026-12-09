@@ -9,7 +9,7 @@
  * 现在改为**结构化类型**：这里只声明「解释器需要哪些页面对象 / 客户端」，
  * 由 fixtures 在装配时传入。谁符合形状谁就能用，capabilities 不再认识 fixtures/base。
  */
-import type { AiAssistantPage, MarketPage, OutcomeDetailPage, PromotionPage } from '../pages'
+import type { ActivityDetailPage, AiAssistantPage, MarketPage, OutcomeDetailPage, PromotionPage } from '../pages'
 
 /**
  * 界面层断言可用的页面对象集合。
@@ -20,6 +20,12 @@ export interface UiOraclePages {
   detail: OutcomeDetailPage
   market: MarketPage
   promotion: PromotionPage
+  activity: ActivityDetailPage
+  /**
+   * 打开一个「普通用户」身份的页面集合（VIEWER_TOKEN）。
+   * 权限类断言需要同一页面在两种身份下的差异，懒加载避免每条用例都多开一个 context。
+   */
+  openViewer?(): Promise<UiOraclePages>
 }
 
 /** 接口层断言需要的动作集合 */

@@ -35,6 +35,16 @@ import { promotionStats } from './promotion-stats'
 import { promotionList } from './promotion-list'
 import { promotionSearch } from './promotion-search'
 import { promotionDetail } from './promotion-detail'
+import { rankBoard } from './rank-board'
+import { metricBoard } from './metric-board'
+import { entryButton } from './entry-button'
+import { dialogFlow } from './dialog-flow'
+import { aiAssist } from './ai-assist'
+import { listContract } from './list-contract'
+import { dialogGuard } from './dialog-guard'
+import { permissionEntry } from './permission-entry'
+import { idempotent } from './idempotent'
+import { valueAgree } from './value-agree'
 import { expect } from './expect'
 
 export const UI_ORACLES = {
@@ -68,5 +78,16 @@ export const UI_ORACLES = {
   'ui.promotionSearch': promotionSearch as UiOracleHandler,
   'ui.promotionDetail': promotionDetail as UiOracleHandler,
   // 声明式长尾：语义 ref + 谓词（config/expects.mjs）
-  'ui.expect': expect as UiOracleHandler
+  'ui.expect': expect as UiOracleHandler,
+  // 1.6 需求回归新增
+  'ui.rankBoard': rankBoard as UiOracleHandler,
+  'ui.metricBoard': metricBoard as UiOracleHandler,
+  'ui.entryButton': entryButton as UiOracleHandler,
+  'ui.dialogFlow': dialogFlow as UiOracleHandler,
+  'ui.aiAssist': aiAssist as UiOracleHandler,
+  'ui.listContract': listContract as UiOracleHandler,
+  'ui.dialogGuard': dialogGuard as UiOracleHandler,
+  'ui.permissionEntry': permissionEntry as UiOracleHandler,
+  'ui.idempotent': idempotent as UiOracleHandler,
+  'ui.valueAgree': valueAgree as UiOracleHandler
 } as const
