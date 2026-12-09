@@ -60,7 +60,18 @@ def document(source):
                 for row in item.findall("w:tr", NS):
                     cells = ["\n".join("".join(t.text or "" for t in p.findall(".//w:t", NS)) for p in cell.findall(".//w:p", NS)).strip()
                              for cell in row.findall("w:tc", NS)]
-                    if any(cells):
+                    if not any(cells):
+                        continue
+                    # 需求描述/补充说明 在一个单元格里用段落存多条需求。整格当一个块会把十几条
+                    # 需求压成一条，Planner 只能规划出一个场景。这里按段落拆开，保留标签列。
+                    label = cells[0].strip()
+                    nested = bool(row.findall(".//w:tbl", NS))
+                    if label in ("需求描述", "补充说明") and len(cells) == 2 and "\n" in cells[1] and not nested:
+                        for line in (x.strip() for x in cells[1].split("\n")):
+                            if line:
+                                blocks.append({"kind": "table-row", "text": " | ".join([label, line] + cells[2:]),
+                                               "cells": [label, line] + cells[2:]})
+                    else:
                         blocks.append({"kind": "table-row", "text": " | ".join(cells), "cells": cells})
     elif ext in (".txt", ".md"):
         for line in open(source, encoding="utf-8-sig"):
