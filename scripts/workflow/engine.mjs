@@ -13,8 +13,14 @@ import { EXPECT_PREDICATES } from '../../config/expects.mjs'
 import { referenceProviders, CASE_ENV_KEYS } from '../../src/data/references.mjs'
 import { read, write, digest, modulesOf, documentVersion, buildIndex, validatePlan, validateCases, workbookRows, inspectReview, actionCatalog } from './model.mjs'
 import { executeTask, makeConfig, backfillTask, workflowEnvironment, verifyFileHash } from './execution.mjs'
+import { collectSnapshots } from './snapshots.mjs'
 
 export const TASKS = path.join(ROOT, 'reports/workflows')
+// 按阶段的真实预算。原来所有阶段共用一个 15 分钟全局兜底，规划阶段要开浏览器就把
+// 15 分钟全花在点页面上，然后在写 plan.json 之前正好被杀掉——预算给错比不给还糟。
+const SCOPE_BUDGET_MS = Number(process.env.QA_SCOPE_TIMEOUT_MS || 300000)
+const PLAN_BUDGET_MS = Number(process.env.QA_PLAN_TIMEOUT_MS || 360000)
+const EXPLORE_BUDGET_MS = Number(process.env.QA_EXPLORE_TIMEOUT_MS || 480000)
 const ARTIFACTS = path.join(ROOT, 'scripts/workflow/artifacts.py')
 const generatorPaths = (p) => /^src\/(pages|capabilities|data)\//.test(p) ||
   /^config\/(ui-contract|oracles|assert-contract|expects|params)\.mjs$/.test(p)
@@ -30,6 +36,28 @@ const common = `你是执行器，不是对话助手。任何一条没有工具�
 读文件用 exec_command 执行 PowerShell（Get-Content -Raw -LiteralPath <文件>）；写文件用 exec_command 的 Set-Content 或 apply_patch；探索页面用 playwright-test 的 browser_*/planner_* 工具。
 不要修改或逆向 node_modules、@playwright/test 源码；登录或夹具问题只查 src/fixtures 和 .env 的键名。
 不要结束、重启或 kill 任何 node、playwright、chrome 进程——那会杀掉你自己的浏览器工具，后续工具调用会报 Transport closed。`
+
+const PLAN_SHAPE = `输出 plan.json：{schemaVersion:1,scenarios:[{reqs:["真实需求编号"],dimension:"positive|boundary|exception|permission|idempotent|consistency|tracking|visual",title:"场景",steps:["步骤"],expected:["需求预期"],observed:["页面URL和实际观察/证据路径"]}],discrepancies:[{req:"需求编号",expected:"需求要求",observed:"页面差异/缺少前置"}]}。
+同一页面、同一入口的需求合并成一个场景，不要求一条需求一个场景，但每条选中需求都必须被某个场景覆盖。正常、边界、异常、权限、重复提交和持久化按适用性规划。预期以需求为准，产品未实现也不能删除场景；不能提交写操作。`
+
+/** 快照模式：页面事实已经落盘，规划只做「需求 → 场景」的匹配，不开浏览器。 */
+function snapshotPlanPrompt(pages) {
+  const list = pages.map((p) => `${p.key}（${p.module || '未归属'}）${p.url || p.entry || ''}`).join('；')
+  return `根据 index.json 与 snapshots/ 下的页面快照产出 plan.json。本阶段没有浏览器工具，也不允许现场点页面。
+可用快照：${list}。
+每个 <key>.json 含 url/title/headings/buttons/links/inputs/dialogs/text，<key>.png 是整页截图；snapshots/pages.json 记录每页采集状态。先读 pages.json，再读需要的页。
+页面事实只能来自快照：observed 里出现的 URL、按钮与文案必须能在对应快照里找到；快照没有的写「未验证：快照未覆盖 <具体原因>」，不要推测，也不要为了补证据去点页面。
+${PLAN_SHAPE}
+不可用页面在 discrepancies 里记录「快照不可达」及原因；不能因为页面缺失就删掉该需求对应的场景。`
+}
+
+/** 回退模式：快照采集失败时才现场探索，预算更短，并要求先出最低可用的 plan.json。 */
+function explorePlanPrompt(reason) {
+  return `根据 index.json，使用 Playwright MCP 的 planner_setup_page 和现有登录夹具探索被测环境。本次快照采集失败（${reason || '未知原因'}），只能现场确认。
+时间预算 8 分钟：先把最低可用的 plan.json 写出来，再补证据；每页最多 2 个关键交互，不要逐条需求穷举点击。
+${PLAN_SHAPE}
+页面不可达或登录失败必须明确停止并说明原因，不编造观察。observed 只写已确认的 URL 和页面事实；未确认的写「未验证：原因」。`
+}
 
 function transition(dir, task, state, patch = {}) {
   Object.assign(task, patch, { state, updatedAt: stamp() })
@@ -58,9 +86,10 @@ function immutableHashes(dir) {
   return Object.fromEntries(['document.json', 'index.json', 'plan.json'].map((f) => [f, digest(fs.readFileSync(path.join(dir, f)))]))
 }
 
-async function aiStage({ dir, task, role, stage, instructions, agent, env, expect: artifact }) {
+async function aiStage({ dir, task, role, stage, instructions, agent, env, expect: artifact, timeoutMs, mcp }) {
   // 模型（尤其经 Chat 网关接入的第三方模型）有时只回一句「我先读取…」就结束本轮，
   // 目标文件没写出。这类空转不是推理失败，重发一次带纠偏说明的请求即可；仍无产出才判失败。
+  // 但超时是另一回事：预算已经烧完，再跑一遍等于把同样的时间再赔一次，直接失败上报。
   let failure, changed = []
   for (let attempt = 1; attempt <= 2; attempt++) {
     const stageDir = path.join(dir, 'ai', `${stage}${attempt > 1 ? `-retry${attempt}` : ''}-${Date.now()}-${randomUUID().slice(0, 6)}`)
@@ -73,11 +102,11 @@ async function aiStage({ dir, task, role, stage, instructions, agent, env, expec
     fs.writeFileSync(path.join(stageDir, 'request.md'), request)
     task.lastAgent = path.relative(dir, stageDir)
     write(path.join(dir, 'task.json'), task)
-    console.log(`[workflow] ${stage}${attempt > 1 ? `（第 ${attempt} 次）` : ''}：${task.id}`)
+    console.log(`[workflow] ${stage}${attempt > 1 ? `（第 ${attempt} 次）` : ''}：${task.id}｜预算 ${Math.round((timeoutMs || 0) / 1000) || '默认'}s`)
     try {
       await agent({ role, taskDir: stageDir, inherited: env,
         instructions: `${common}\n\n本次阶段约束：\n${instructions}${corrective}`,
-        agentConfig: path.join(dir, 'agents.config.ts') })
+        agentConfig: path.join(dir, 'agents.config.ts'), timeoutMs, mcp })
       failure = null
     } catch (error) { failure = error }
     const after = repairBaseline(ROOT)
@@ -457,19 +486,24 @@ export async function continueWorkflow(options, dependencies = {}) {
     if (task.state === 'FAILED') transition(dir, task, task.resumeStage, { error: null })
     verifyFileHash(path.join(dir, task.sourceFile), task.sourceHash)
     if (task.state === 'IMPORTED') {
-      await aiStage({ dir, task, ...deps, role: 'planner', stage: 'scope', expect: 'scope.json', instructions:
+      await aiStage({ dir, task, ...deps, role: 'planner', stage: 'scope', expect: 'scope.json', timeoutMs: SCOPE_BUDGET_MS, mcp: false, instructions:
         `读取 document.json 的全部原文块和 task.json.modules。输出 scope.json：{blocks:[{id:"B0001",module:"AI|MARKET|PROMOTION|null",priority:"高|中",reason:"排除时必填"}]}。
 每个原文块必须且只能出现一次。将属于选中页面的可测试需求分配到对应模块；标题、模板字段、目录、背景和其它模块内容排除并说明原因。不能将标题、导航中提到的模块误当作完整功能需求。此阶段只读文档，不访问网页、不改源代码。` })
       write(path.join(dir, 'index.json'), buildIndex(read(path.join(dir, 'document.json')), read(path.join(dir, 'scope.json')), task))
       transition(dir, task, 'SCOPED')
     }
     if (task.state === 'SCOPED') {
-      await aiStage({ dir, task, ...deps, role: 'planner', stage: 'plan', expect: 'plan.json', instructions:
-        `根据 index.json，使用 Playwright MCP 的 planner_setup_page 和现有登录夹具探索被测环境。
-时间预算 15 分钟，先产出再补证据：按「AI助手 → 成果集市 → 成果推广 → 活动详情」各做一次最小可达性确认，每页最多 4 个关键交互，不要逐条需求穷举点击。
-输出 plan.json：{schemaVersion:1,scenarios:[{reqs:["真实需求编号"],dimension:"positive|boundary|exception|permission|idempotent|consistency|tracking|visual",title:"场景",steps:["步骤"],expected:["需求预期"],observed:["页面URL和实际观察/证据路径"]}],discrepancies:[{req:"需求编号",expected:"需求要求",observed:"页面差异/缺少前置"}]}。
-同一页面、同一入口的需求合并成一个场景，不要求一条需求一个场景，但每条选中需求都必须被某个场景覆盖。正常、边界、异常、权限、重复提交和持久化按适用性规划。预期以需求为准，产品未实现也不能删除场景；不能提交写操作。页面不可达或登录失败必须明确停止并说明原因，不编造观察。
-observed 只写已确认的 URL 和页面事实；未确认的写「未验证：原因」，不要为补证据继续探索。每模块最多留 2 张截图。` })
+      // 先由脚本把页面结构采集下来，再让 planner 只读快照。采集失败才退回现场探索。
+      let snapshot = null, snapshotError = ''
+      try { snapshot = collectSnapshots({ dir, task, env: deps.env }) }
+      catch (error) {
+        snapshotError = String(error?.message || error).replace(/\s+/g, ' ').slice(0, 300)
+        console.warn(`[workflow] 快照采集失败，回退现场探索：${snapshotError}`)
+      }
+      const usable = snapshot?.ok ? (snapshot.pages || []).filter((p) => p.status === 'ok') : []
+      await aiStage({ dir, task, ...deps, role: 'planner', stage: 'plan', expect: 'plan.json',
+        timeoutMs: usable.length ? PLAN_BUDGET_MS : EXPLORE_BUDGET_MS, mcp: !usable.length,
+        instructions: usable.length ? snapshotPlanPrompt(usable) : explorePlanPrompt(snapshotError) })
       validatePlan(read(path.join(dir, 'plan.json')), read(path.join(dir, 'index.json')))
       transition(dir, task, 'PLANNED')
     }

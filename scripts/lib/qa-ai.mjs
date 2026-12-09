@@ -160,8 +160,13 @@ export function buildQaAgentCommand({ role, taskDir, settings, root = QA_ROOT, i
   return args
 }
 
-/** Execute only the framework's task; provider/key choices never write ~/.codex/config.toml. */
-export async function runQaAgent({ role, taskDir, root = QA_ROOT, inherited = process.env, instructions = '', agentConfig }) {
+/**
+ * Execute only the framework's task; provider/key choices never write ~/.codex/config.toml.
+ *
+ * timeoutMs 由调用方按阶段给：规划阶段要开浏览器，给足预算；纯文本阶段给短预算。
+ * 不传则用 QA_AI_TIMEOUT_MS（默认 15 分钟）——那是全局兜底，不是各阶段的合理值。
+ */
+export async function runQaAgent({ role, taskDir, root = QA_ROOT, inherited = process.env, instructions = '', agentConfig, mcp, timeoutMs }) {
   const env = qaAiEnvironment(root, inherited)
   const settings = qaAiSettings(env, root)
   const executable = resolveCodex(env, root)
@@ -181,8 +186,16 @@ export async function runQaAgent({ role, taskDir, root = QA_ROOT, inherited = pr
     fs.writeFileSync(catalog, JSON.stringify({ models: [{ ...settings.catalogModel, slug: settings.model, display_name: settings.model }] }, null, 2))
     settings.catalog = catalog
   }
+  const budget = Number(timeoutMs || settings.timeoutMs)
+  if (!Number.isInteger(budget) || budget < 1000) throw new Error('阶段超时必须是至少 1000 的整数毫秒')
   const runtimeFile = path.join(taskDir, `${role}-runtime.json`)
-  const record = { role, provider: settings.provider, model: settings.model, api: settings.api, baseUrl: settings.baseUrl, state: 'RUNNING', startedAt: new Date().toISOString() }
+  // 进程级输出必须落盘。原来 stdio 是 inherit：0 字节的 response.txt 既可能是「模型空转」
+  // 也可能是「被超时杀掉」，事后完全无法区分，只能重跑一遍再猜。
+  const stdoutFile = path.join(taskDir, `${role}-stdout.jsonl`)
+  const stderrFile = path.join(taskDir, `${role}-stderr.txt`)
+  const record = { role, provider: settings.provider, model: settings.model, api: settings.api,
+    baseUrl: settings.baseUrl, state: 'RUNNING', timeoutMs: budget, startedAt: new Date().toISOString(),
+    logs: { stdout: path.relative(root, stdoutFile), stderr: path.relative(root, stderrFile) } }
   const save = () => fs.writeFileSync(runtimeFile, JSON.stringify(record, null, 2) + '\n')
   save()
   console.log(`[qa-ai] ${role} → ${settings.provider}/${settings.model}；项目内独立 CODEX_HOME，不读取用户全局 Codex 配置`)
@@ -196,33 +209,47 @@ export async function runQaAgent({ role, taskDir, root = QA_ROOT, inherited = pr
     settings.authEnvKey = 'QA_AI_BRIDGE_TOKEN'
     env.QA_AI_BRIDGE_TOKEN = bridge.token
   }
-  const args = buildQaAgentCommand({ role, taskDir, settings, root, instructions, agentConfig })
+  const args = buildQaAgentCommand({ role, taskDir, settings, root, instructions, agentConfig, mcp })
   try { await new Promise((resolve, reject) => {
-    const child = spawn(executable.cmd, [...executable.pre, ...args], { cwd: root, env, stdio: ['pipe', 'inherit', 'inherit'], windowsHide: true })
+    const child = spawn(executable.cmd, [...executable.pre, ...args], { cwd: root, env, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true })
+    const stdout = fs.createWriteStream(stdoutFile, { flags: 'w' })
+    const stderr = fs.createWriteStream(stderrFile, { flags: 'w' })
+    // 同时回显父终端并落盘：终端仍然是实时可观测的，文件是可复盘的。
+    child.stdout.on('data', (chunk) => { stdout.write(chunk); process.stdout.write(chunk) })
+    child.stderr.on('data', (chunk) => { stderr.write(chunk); process.stderr.write(chunk) })
     let timedOut = false
     const timer = setTimeout(() => {
       timedOut = true
       if (process.platform === 'win32' && Number.isInteger(child.pid) && child.pid > 0) {
         spawnSync('taskkill', ['/PID', String(child.pid), '/T', '/F'], { windowsHide: true, stdio: 'ignore' })
       } else child.kill()
-    }, settings.timeoutMs)
+    }, budget)
     child.stdin.on('error', () => {})
     child.stdin.end(prompt)
     child.on('error', (error) => {
       clearTimeout(timer)
+      stdout.end(); stderr.end()
       record.state = 'FAILED'
       record.finishedAt = new Date().toISOString()
+      record.error = String(error?.message || error)
       save()
       reject(error)
     })
     child.on('close', (code) => {
       clearTimeout(timer)
+      stdout.end(); stderr.end()
       record.finishedAt = new Date().toISOString()
       record.exitCode = code
-      record.state = !timedOut && code === 0 ? 'COMPLETED' : 'FAILED'
+      record.state = timedOut ? 'TIMEOUT' : code === 0 ? 'COMPLETED' : 'FAILED'
       save()
-      if (record.state === 'COMPLETED') resolve()
-      else reject(new Error(timedOut ? '框架 AI 已超时停止，未回退其他模型' : `框架 AI 退出码 ${code}，请查看 ${role}-runtime.json；未回退其他模型`))
+      if (record.state === 'COMPLETED') return resolve()
+      // 超时不再回退其他模型，也不由上层重试：重试只会把同样的预算再烧一遍。
+      const error = new Error(timedOut
+        ? `框架 AI 超过阶段预算 ${Math.round(budget / 1000)}s 被终止，未回退其他模型；现场见 ${record.logs.stdout}`
+        : `框架 AI 退出码 ${code}，请查看 ${role}-runtime.json 与 ${record.logs.stdout}；未回退其他模型`)
+      error.timeout = timedOut
+      error.logs = record.logs
+      reject(error)
     })
   }) } finally { if (bridge) await bridge.close() }
   return record
