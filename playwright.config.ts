@@ -43,8 +43,33 @@ const PROFILE = (process.env.PW_PROFILE || 'local').trim().toLowerCase()
 const IS_CI = PROFILE === 'ci'
 const IS_DEBUG = PROFILE === 'debug'
 const MEDIA_VIDEO = (IS_CI ? 'retain-on-failure' : IS_DEBUG ? 'on' : 'off') as 'off' | 'on' | 'retain-on-failure'
-const MEDIA_TRACE = (IS_CI ? 'retain-on-failure' : 'on') as 'on' | 'retain-on-failure'
 const UI_SLOW_MO = IS_CI ? 0 : IS_DEBUG ? 800 : 300
+
+/** 失败重试次数；只有 >0 时 trace 的 retry 档才有意义 */
+const RETRIES = 0
+
+/**
+ * trace 策略（2026-12-09 收敛体积）。
+ *
+ * 失败批次的实测量级：19 条失败留下 16 个 trace 共 538 MB，单条最大 73 MB。
+ * 主因是每个动作都录 DOM 快照，而页面现场已经由 src/fixtures/evidence-auto 另存
+ * （99-page.html 全量源码 + 截图 + 页面文本 + 控制台 + 网络），trace 里的快照是重复取证。
+ *
+ * 因此默认保留 retain-on-failure（失败必有 trace），但关掉快照、源码与附件，
+ * 只留动作时间线和截图；需要逐帧回放时用 PW_TRACE=full 临时全开。
+ * PW_TRACE=retry 只在首次重试录制，配合把 RETRIES 提到 ≥1 使用（当前 RETRIES=0 时会自动回退到默认档，
+ * 否则会静默什么都不录）。PW_TRACE=off 完全关闭。
+ */
+const TRACE_PLAN = (process.env.PW_TRACE || 'default').trim().toLowerCase()
+const TRACE_FULL = TRACE_PLAN === 'full' || process.env.PW_TRACE_SNAPSHOTS === '1'
+const TRACE_LIGHT = { mode: 'retain-on-failure' as const, snapshots: false, screenshots: false, sources: false, attachments: false }
+const MEDIA_TRACE = TRACE_PLAN === 'off'
+  ? 'off'
+  : TRACE_PLAN === 'retry' && RETRIES > 0
+    ? 'on-first-retry'
+    : TRACE_FULL
+      ? 'on'
+      : TRACE_LIGHT
 
 /**
  * 「这条用例要不要浏览器」——用**标签**判定，不用文件名。
@@ -66,7 +91,7 @@ export default defineConfig({
   outputDir: OUT_DIR,
   timeout: 150_000,
   expect: { timeout: 15_000 },
-  retries: 0,
+  retries: RETRIES,
   workers: 2,
   fullyParallel: false,
   reporter: [

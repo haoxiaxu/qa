@@ -1,0 +1,3 @@
+# Workflow runtime only. Document ingestion uses the Python standard library.
+openpyxl==3.1.5
+et-xmlfile==2.0.0

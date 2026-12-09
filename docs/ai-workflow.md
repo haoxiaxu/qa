@@ -1,6 +1,6 @@
 # AI 协作契约（需求 → 用例 → 执行 → 证据）
 
-本文件约定「外部 AI 参与用例生产」时的输入、输出与验收标准。模型由 Codex/外部 AI 宿主提供；框架负责结构化契约、执行与证据。
+本文件约定「外部 AI 参与用例生产」时的输入、输出与验收标准。框架自动执行的 AI 阶段使用项目 DeepSeek Key；独立工具执行器不读取或修改日常 Codex 模型配置。框架负责结构化契约、执行与证据。
 
 当前草稿使用 **schemaVersion 2**：`steps` 为 `{id,text,action?,args?}` 对象数组，`expected` 为 `{id,text,check? ,verifies?}` 对象数组。声明式 `ui.expect` 从 steps/expected 编译 setup/checks；具名解释器的预期通过 verifies 绑定 assert.type。普通字符串数组草稿须转换后才能合并。
 
@@ -9,6 +9,8 @@
 数据引用必须占据完整字段，支持 `$CORPUS.key`、`$PARAM.SEARCH_RANGE.from`、`$SAMPLE.main.id`、允许的 `$ENV.BASE_URL`，参数组可使用 `$DATA.key`。密钥环境变量不能写入用例。参数组行须在「参数数据」填 JSON 对象。
 
 Playwright 官方 Planner／Generator／Healer 入口和修复验收见 [agents/README.md](../agents/README.md)。用例表在批次启动时固定快照，执行后回写绑定原表；Excel 回写失败会保留可重试状态，不能按完成归档。
+
+`qa:start`／`qa:continue` 里的 generate 与 repair 两个阶段默认走网关直连（`QA_AI_API=chat_completions`）：generate 一次请求写一批 JSONL，repair 一次请求换回 `diagnosis` 与页对象全文补丁。两个阶段都不再拉起工具循环，因为实测 codex 路线会空转（批次输入 25KB 级别、响应过长时进程挂住）。repair 的补丁只允许落在 `src/pages/*.ts` 与 `src/fixtures/wait.ts`，写完立即用修复基线校验：越界、删断言、新增跳过或 catch 一律整体回滚，按「无可修复项」收敛并保留原失败。注入自定义 agent 的单测场景自动回退到工具执行器。
 
 ## 一、闭环与角色
 

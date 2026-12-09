@@ -1,0 +1,181 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import path from 'node:path'
+import { spawnSync } from 'node:child_process'
+import { RUNTIME_ROOT as ROOT, resolveCodex } from '../lib/qa-runtime.mjs'
+import { startWorkflow, continueWorkflow, taskDirectory, failingCaseIds, foldRunResults } from '../workflow/engine.mjs'
+import { read, write, digest, buildIndex, documentVersion, inspectReview } from '../workflow/model.mjs'
+import { normalizeReport } from '../workflow/execution.mjs'
+import { parseArgs } from '../workflow/cli.mjs'
+import { runPythonJson, resolvePython } from '../lib/python.mjs'
+
+const parent = path.join(ROOT, '.tmp-verify')
+fs.mkdirSync(parent, { recursive: true })
+const temp = fs.mkdtempSync(path.join(parent, 'workflow-'))
+const doc = path.join(temp, '需求1.8.txt')
+fs.writeFileSync(doc, '3.2 成果集市\n点击我要应用后支持取消意向确认\n')
+const model = (req) => ({ schemaVersion: 2, module: '成果集市', title: '取消意向确认后停留详情', reqs: [req],
+  tier: 'ui', prio: 'P1', dimension: 'positive', fingerprint: `${req}|positive|cancelIntent`, preconditions: ['已登录'], inputs: [],
+  steps: [{ id: 'S1', text: '打开意向确认', action: 'open.applyDialog' }, { id: 'S2', text: '取消', action: 'click.cancel' }],
+  expected: [{ id: 'E1', text: '弹窗关闭', check: { ref: 'dialog.root', pred: 'hidden' } },
+    { id: 'E2', text: '停留详情', check: { ref: '@page', pred: 'urlContains', value: '/achievementfair/detail/' } }], assert: { type: 'ui.expect' } })
+function fakeAgent(calls) {
+  return async (args) => {
+    const dir = path.resolve(args.taskDir, '../..')
+    calls.push(args.role)
+    if (args.instructions.includes('输出 scope.json')) {
+      const document = read(path.join(dir, 'document.json'))
+      write(path.join(dir, 'scope.json'), { blocks: document.blocks.map((b, i) => ({ id: b.id, module: i ? 'MARKET' : null, reason: '章节标题' })) })
+    } else if (args.instructions.includes('输出 plan.json')) {
+      const index = read(path.join(dir, 'index.json'))
+      write(path.join(dir, 'plan.json'), { schemaVersion: 1, scenarios: index.requirements.map((r) => ({ title: '取消确认',
+        reqs: [r.id], dimension: 'positive', steps: ['打开', '取消'], expected: ['弹窗关闭'], observed: ['测试模拟观察，仅用于工作流单元测试'] })), discrepancies: [] })
+    } else if (args.role === 'generator') {
+      // 生成阶段按批产出：每批写 generate/batch-N.jsonl，由工作流合并校验。
+      const batchDir = path.join(dir, 'generate')
+      for (const f of fs.readdirSync(batchDir).filter((x) => x.endsWith('.input.json'))) {
+        const n = f.match(/batch-(\d+)\.input\.json/)[1]
+        const out = path.join(batchDir, `batch-${n}.jsonl`)
+        if (fs.existsSync(out)) continue
+        const input = read(path.join(batchDir, f))
+        const lines = input.scenarios.map((s, i) => {
+          const req = s.reqs[0]
+          return JSON.stringify({ ...model(req), title: `取消意向确认后停留详情${n}${i}`, fingerprint: `${req}|positive|cancelIntent${n}${i}` })
+        })
+        fs.writeFileSync(out, lines.join('\n') + '\n')
+      }
+    }
+  }
+}
+function fakeExecute(calls, failed = false) {
+  return async ({ task, dir, cases }) => {
+    calls.push('execute')
+    const runId = `unit-${task.runs.length + 1}`, runDir = `runs/${runId}`
+    const results = { runId, errors: [], cases: Object.fromEntries(cases.map((c) => [c.id, {
+      result: failed ? 'FAIL' : 'PASS', runId, durationMs: 5, evidence: [], error: failed ? '模拟产品缺陷' : '', at: new Date().toISOString() }])) }
+    write(path.join(dir, runDir, 'results.json'), { unitTestOnly: true })
+    write(path.join(dir, runDir, 'normalized-results.json'), results)
+    return { runId, runDir, results }
+  }
+}
+const options = () => ({ doc, modules: '成果集市', url: 'http://127.0.0.1:12345', repair: false })
+const review = (dir) => runPythonJson('scripts/workflow/artifacts.py', ['review', '--source', path.join(dir, 'review.xlsx')])
+function edit(file, column, value) {
+  const p = resolvePython()
+  const r = spawnSync(p.cmd, [...p.pre, 'scripts/tests/workbook-fixture.py', file, 'edit', 'MARKET-001', column, value], { cwd: ROOT, encoding: 'utf8' })
+  assert.equal(r.status, 0, r.stderr)
+}
+
+test('运行器默认解析项目依赖，显式路径仍可覆盖；未知参数和跳过审核被拒绝', () => {
+  assert.equal(resolveCodex({}).source, 'project')
+  assert.match(resolveCodex({}).pre[0], /node_modules.*codex/)
+  assert.equal(resolveCodex({ CODEX_BIN: 'custom.exe' }).cmd, 'custom.exe')
+  assert.throws(() => parseArgs(['start', '--doc', doc, '--approved']), /不能同时批准/)
+  assert.throws(() => parseArgs(['continue', '--task', 'x', '--url', 'http://other']), /不能更换/)
+  assert.throws(() => parseArgs(['start', '--doc']), /缺少值/)
+  assert.equal(documentVersion('产品1.8.docx'), '1.8.0')
+})
+
+test('原文逐段溯源，遗漏、重复、错误模块均被拒绝，不相信模型改写的需求文本', () => {
+  const source = { blocks: [{ id: 'B0001', text: '需求原文', section: '3.2' }] }
+  const task = { version: '1.8.0', modules: ['MARKET'] }
+  assert.throws(() => buildIndex(source, { blocks: [] }, task), /遗漏/)
+  assert.throws(() => buildIndex(source, { blocks: [{ id: 'B0001', module: 'AI' }] }, task), /未选择/)
+  assert.throws(() => buildIndex(source, { blocks: [{ id: 'B0001' }] }, task), /说明原因/)
+  const index = buildIndex(source, { blocks: [{ id: 'B0001', module: 'MARKET', text: '模型编造' }] }, task)
+  assert.equal(index.requirements[0].text, '需求原文')
+  assert.equal(index.requirements[0].id, 'REQ-180-0001-01')
+})
+
+test('全流程停在审核点，重复继续不执行；批准冻结用例后执行并回写同一表', async () => {
+  const calls = [], deps = { agent: fakeAgent(calls), execute: fakeExecute(calls) }
+  const task = await startWorkflow(options(), deps), dir = taskDirectory(task.id)
+  assert.equal(task.state, 'AWAITING_REVIEW')
+  assert.deepEqual(calls, ['planner', 'planner', 'generator'])
+  assert.equal(review(dir).rows[0].执行状态, '未执行')
+  await continueWorkflow({ task: task.id }, deps)
+  assert.equal(calls.includes('execute'), false)
+  const result = await continueWorkflow({ task: task.id, approved: true }, deps)
+  assert.equal(result.state, 'COMPLETED')
+  assert.equal(review(dir).rows[0].执行状态, 'PASS')
+  assert.ok(fs.existsSync(path.join(dir, 'approved.xlsx')))
+  assert.ok(fs.existsSync(path.join(dir, 'report.md')))
+  await continueWorkflow({ task: task.id }, deps)
+  assert.equal(calls.filter((c) => c === 'execute').length, 1)
+})
+
+test('审核修改预期后重新编译并再次暂停，不执行旧模型', async () => {
+  const calls = [], deps = { agent: fakeAgent(calls), execute: fakeExecute(calls) }
+  const task = await startWorkflow(options(), deps), dir = taskDirectory(task.id)
+  edit(path.join(dir, 'review.xlsx'), '预期结果', '审核人更改的预期')
+  const revised = await continueWorkflow({ task: task.id, approved: true }, deps)
+  assert.equal(revised.state, 'AWAITING_REVIEW')
+  assert.equal(revised.revision, 2)
+  assert.equal(calls.includes('execute'), false)
+  assert.ok(fs.existsSync(path.join(dir, 'review-r1.xlsx')))
+  assert.ok(fs.existsSync(path.join(dir, 'review-feedback.json')))
+})
+
+test('结果回写失败时保留批次并可重试，不重复执行测试', async () => {
+  const calls = [], deps = { agent: fakeAgent(calls), execute: fakeExecute(calls), backfill: () => { throw new Error('模拟 Excel 被占用') } }
+  const task = await startWorkflow(options(), deps)
+  await assert.rejects(continueWorkflow({ task: task.id, approved: true }, deps), /Excel 被占用/)
+  const failed = read(path.join(taskDirectory(task.id), 'task.json'))
+  assert.equal(failed.resumeStage, 'SYNCING')
+  await continueWorkflow({ task: task.id }, { agent: deps.agent, execute: deps.execute })
+  assert.equal(calls.filter((c) => c === 'execute').length, 1)
+})
+
+test('真实失败保留 FAIL；没有定位修复时不冒充修复成功', async () => {
+  const calls = [], deps = { agent: fakeAgent(calls), execute: fakeExecute(calls, true) }
+  const task = await startWorkflow({ ...options(), repair: true }, deps)
+  const result = await continueWorkflow({ task: task.id, approved: true }, deps)
+  assert.equal(result.state, 'COMPLETED_WITH_FAILURES')
+  assert.equal(result.runs.length, 1)
+  assert.equal(calls.at(-1), 'healer')
+  assert.equal(review(taskDirectory(task.id)).rows[0].执行状态, 'FAIL')
+})
+
+test('需求或已批准表被改写时阻止执行', async () => {
+  const calls = [], deps = { agent: fakeAgent(calls), execute: fakeExecute(calls) }
+  const task = await startWorkflow(options(), deps), dir = taskDirectory(task.id)
+  const index = read(path.join(dir, 'index.json'))
+  index.requirements[0].text = '审批前篡改需求'
+  write(path.join(dir, 'index.json'), index)
+  await assert.rejects(continueWorkflow({ task: task.id, approved: true }, deps), /绑定文件已变化/)
+  assert.equal(calls.includes('execute'), false)
+})
+
+test('结果判定不把 expected failure、跳过、重试、漏跑和报告错误当通过', () => {
+  const make = (status = 'passed', expectedStatus = 'passed', count = 1) => ({ errors: [], suites: [{ specs: [{
+    title: 'MARKET-001 测试', ok: true, tests: [{ status: 'expected', expectedStatus, results: Array.from({ length: count }, () => ({ status })) }] }] }] })
+  const cases = [{ id: 'MARKET-001' }]
+  assert.equal(normalizeReport(make(), cases, 'x').cases['MARKET-001'].result, 'PASS')
+  assert.equal(normalizeReport(make('failed', 'failed'), cases, 'x').cases['MARKET-001'].result, 'FAIL')
+  assert.equal(normalizeReport(make('skipped'), cases, 'x').cases['MARKET-001'].result, 'SKIP')
+  assert.equal(normalizeReport(make('passed', 'passed', 2), cases, 'x').cases['MARKET-001'].result, 'FAIL')
+  const missing = normalizeReport({ suites: [] }, cases, 'x')
+  assert.equal(missing.cases['MARKET-001'].result, 'NOT_RUN')
+  assert.ok(missing.errors.length)
+})
+
+test('失败续跑只挑 FAIL 编号，复测结果按批次折叠后不丢首轮通过', () => {
+  const first = { cases: { 'MARKET-001': { result: 'PASS' }, 'MARKET-002': { result: 'FAIL' }, 'MARKET-003': { result: 'FAIL' }, 'MARKET-004': { result: 'SKIP' } } }
+  assert.deepEqual(failingCaseIds(first), ['MARKET-002', 'MARKET-003'])
+  assert.deepEqual(failingCaseIds({}), [])
+  const retest = { cases: { 'MARKET-002': { result: 'PASS' }, 'MARKET-003': { result: 'FAIL' } } }
+  const folded = foldRunResults([{ results: first }, { results: retest }])
+  assert.equal(folded['MARKET-001'].result, 'PASS')
+  assert.equal(folded['MARKET-002'].result, 'PASS')
+  assert.equal(folded['MARKET-003'].result, 'FAIL')
+  assert.equal(folded['MARKET-004'].result, 'SKIP')
+  assert.equal(Object.keys(folded).length, 4)
+})
+
+test('输入含公式前缀的业务文本写作 Excel 字符串', () => {
+  const payload = path.join(temp, 'literal.json'), file = path.join(temp, 'literal.xlsx')
+  write(payload, { version: '1.8.0', requirements: [], rows: [{ 用例编号: 'MARKET-001', 用例标题: '=1+1' }], notes: [] })
+  runPythonJson('scripts/workflow/artifacts.py', ['workbook', '--source', payload, '--target', file])
+  assert.equal(runPythonJson('scripts/workflow/artifacts.py', ['review', '--source', file]).rows[0].用例标题, '=1+1')
+})

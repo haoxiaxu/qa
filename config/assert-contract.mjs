@@ -9,6 +9,22 @@ const booleanFields = new Set(['requireMascot','allowTruncate','requireModeSelec
 const arrayFields = new Set(['names','contains','requireGroups','requireMenuItems','entries','fields','metrics','capabilityOptions','expectReplyLabel','expectImageParams','expectMessage','expectButtons','optionTexts','forbidInternalFields','exact','fuzzy','payloads'])
 const positiveNumbers = new Set(['minCards','maxLines','exactCards','timeoutMs'])
 
+/**
+ * 字段的取值类型 —— 供用例生成阶段的「动作/断言签名清单」直接给出，
+ * 避免模型写出 `expectPrompt: true` 这类语法正确、契约不认的值。
+ */
+export function assertFieldType(name) {
+  if (name === 'outcome') return 'normal|crossCity'
+  if (name === 'action') return 'apply|quote'
+  if (name === 'expectRadioGroup') return 'string（单选组名称）'
+  if (name === 'optionTexts') return '{yes:string,no:string}'
+  if (name === 'expectPreset') return 'boolean|string'
+  if (booleanFields.has(name)) return 'boolean'
+  if (arrayFields.has(name)) return 'string[]'
+  if (positiveNumbers.has(name) || name === 'maxLeaked') return 'int'
+  return 'string'
+}
+
 /** Validate nested values as well as names, using the same contract at import and execution. */
 export function validateAssertion(spec) {
   const errors = validateOracleSpec(spec)

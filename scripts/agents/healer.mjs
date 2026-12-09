@@ -3,6 +3,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { repairBaseline, validateRepairChanges, reportCases, verifyRepairReport, digest } from '../lib/repair-policy.mjs'
 import { verifyCaseBinding } from '../lib/case-binding.mjs'
+import { runQaAgent } from '../lib/qa-ai.mjs'
 const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..')
 const args=process.argv.slice(2),command=args[0]
 const option=(name)=>{const i=args.indexOf('--'+name);return i<0?'':args[i+1]||''}
@@ -22,6 +23,7 @@ if(command==='prepare'){
   write(path.join(dir,'task.json'),task)
   fs.writeFileSync(path.join(dir,'request.md'),`请使用 playwright_test_healer，先读 agents/README.md、agents/policies/healer.md 和本目录 task.json。\n失败编号：${failedIds.join(', ')}\n只能修复页面定位/等待。修复后通过 qa:run 建立独立新批次，并运行：\nnode scripts/agents/healer.mjs verify --batch ${JSON.stringify(dir)} --run <修复后批次>\n`)
   console.log(fs.readFileSync(path.join(dir,'request.md'),'utf8'))
+  if (args.includes('--execute')) await runQaAgent({ role: 'healer', taskDir: dir })
 }else if(command==='verify'){
   const dir=path.resolve(ROOT,option('batch')),relative=path.relative(path.join(ROOT,'reports/agents'),dir)
   if(relative.startsWith('..')||path.isAbsolute(relative))throw new Error('修复任务必须位于 reports/agents')

@@ -47,7 +47,7 @@ const DIMENSION_HINTS = {
 }
 
 export const ROOT_DIR = ROOT
-export const INDEX_FILE = path.join(ROOT, 'docs', 'requirements', 'index.json')
+export const INDEX_FILE = process.env.QA_REQUIREMENT_INDEX || path.join(ROOT, 'docs', 'requirements', 'index.json')
 export const DRAFT_DIR = path.join(ROOT, 'reports', 'case-drafts')
 
 export function loadIndex() {

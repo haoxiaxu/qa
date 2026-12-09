@@ -17,17 +17,36 @@
  *   node scripts/check-catalog.mjs            校验，有 ERROR 时退出码 1
  *   node scripts/check-catalog.mjs --list     按模块列出全部用例编号与标题
  *   node scripts/check-catalog.mjs --stats    只看统计
+ *   node scripts/check-catalog.mjs --version 1.8.1
+ *       覆盖检查按哪个版本的需求单元算分母；不传取 config/project.mjs 的 DEFAULT_VERSION。
+ *       需求索引是整份文档的累积（含 1.8.0 等历史版本），不按版本收口会把历史章节
+ *       当成一百多条假缺口，最后只能用豁免把它们盖掉。
  */
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { expandCatalog, validateCatalog, catalogStats, orphanCatalogKeys, paramStats } from './lib/catalog.mjs'
+import { expandCatalog, validateCatalog, catalogStats, orphanCatalogKeys, paramStats, scopeRequirements } from './lib/catalog.mjs'
 import { loadWaivers } from './lib/trace.mjs'
 import { MODULES, MODULE_PREFIXES, validateRegistry } from '../config/modules.mjs'
+import { DEFAULT_VERSION, VERSIONS, versionProfile } from '../config/project.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const INDEX = path.join(ROOT, 'docs', 'requirements', 'index.json')
 const args = process.argv.slice(2)
+
+/** 取 `--flag value` / `--flag=value` 的值；没传返回空串 */
+function argValue(flag) {
+  const plain = args.indexOf(flag)
+  if (plain >= 0 && args[plain + 1] && !args[plain + 1].startsWith('--')) return args[plain + 1]
+  const inline = args.find((a) => a.startsWith(`${flag}=`))
+  return inline ? inline.slice(flag.length + 1) : ''
+}
+
+const version = argValue('--version') || DEFAULT_VERSION
+if (!versionProfile(version)) {
+  console.error(`✗ 版本 ${version} 不在 config/project.mjs 的 VERSIONS 中；已维护：${Object.keys(VERSIONS).join('、')}`)
+  process.exit(2)
+}
 
 if (!fs.existsSync(INDEX)) {
   console.error('缺少 docs/requirements/index.json，先跑 node scripts/req-index.mjs')
@@ -65,7 +84,8 @@ console.log(`参数化：${pst.parametrized} 条用例 → ${pst.expanded} 个�
 }
 
 const registryProblems = validateRegistry()
-const { problems, warnings } = validateCatalog(index)
+const { problems, warnings } = validateCatalog(index, { version })
+const scoped = scopeRequirements(index, version)
 
 // 未覆盖的需求：扣除已在 waiver 里登记过理由的
 const waivers = loadWaivers(ROOT)
@@ -76,6 +96,7 @@ const unwaived = warnings.filter((w) => {
 
 console.log('=== 用例清单校验 ===')
 console.log(`  模块 ${MODULE_PREFIXES.length} 个，用例 ${cases.length} 条，需求单元 ${index.requirements.length} 条`)
+console.log(`  覆盖口径：${version} 版 ${scoped.length} 条参与检查；其余 ${index.requirements.length - scoped.length} 条为历史版本，不计缺口`)
 console.log(`  按模块：${Object.entries(stats.byModule).map(([k, v]) => `${k} ${v}`).join(' / ')}`)
 console.log(`  按端层：${Object.entries(stats.byTier).map(([k, v]) => `${k} ${v}`).join(' / ')}`)
 console.log(`  按优先级：${Object.entries(stats.byPrio).map(([k, v]) => `${k} ${v}`).join(' / ')}`)

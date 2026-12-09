@@ -1,0 +1,186 @@
+import fs from 'node:fs'
+import path from 'node:path'
+import { createHash } from 'node:crypto'
+import { fileURLToPath } from 'node:url'
+import { validateDraft, readJsonl } from '../ai/lib.mjs'
+import { projectCaseModel } from '../../src/domain/case-model.mjs'
+import { MODULES } from '../../config/modules.mjs'
+import { assertionRequiresWrite, assertFieldType } from '../../config/assert-contract.mjs'
+import { UI_REFS, UI_ACTION_NAMES, UI_WRITE_ACTIONS } from '../../config/ui-contract.mjs'
+import { EXPECT_PREDICATES } from '../../config/expects.mjs'
+import { ORACLE_TYPES } from '../../config/oracles.mjs'
+
+const PROJECT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
+
+/**
+ * 动作/元素签名清单 —— 生成阶段唯一需要读的一份契约。
+ *
+ * 为什么预生成：模型要写 `steps[].action` 就必须知道每个动作能干什么、带什么参数；
+ * 让它在源码里翻 `src/pages/*.ts`，每批要多花几分钟且经常反复读同一个文件。
+ * 这里把注册表解析成一页 JSON，随批次输入一次性给出。
+ */
+export function actionCatalog(root = PROJECT_ROOT) {
+  const source = fs.readFileSync(path.join(root, 'src/pages/elements.ts'), 'utf8')
+  const refsBlock = source.slice(source.indexOf('export const UI_ELEMENTS'), source.indexOf('export type ActionContext'))
+  const refs = []
+  for (const m of refsBlock.matchAll(/^\s*'([\w.]+)':\s*\((\w+)\)\s*=>\s*([^\n,]+),?\s*$/gm)) {
+    const expr = m[3].trim()
+    const page = (new RegExp(`^${m[2]}\\.(\\w+)`).exec(expr) || [])[1] || null
+    refs.push({ ref: m[1], page, element: page ? expr.replace(new RegExp(`^${m[2]}\\.${page}\\.?`), '') : expr })
+  }
+  const actionsBlock = source.slice(source.indexOf('export const UI_ACTIONS'))
+  const heads = []
+  const head = /^\s*'([\w.]+)':\s*async\s*\(([^)]*)\)\s*=>\s*\{/gm
+  let m
+  while ((m = head.exec(actionsBlock))) heads.push({ name: m[1], signature: m[2], index: m.index, bodyStart: head.lastIndex })
+  const actions = heads.map((h, i) => {
+    const body = actionsBlock.slice(h.bodyStart, i + 1 < heads.length ? heads[i + 1].index : actionsBlock.length)
+    const call = /pages\.(\w+)\.(\w+)\(([^)]*)\)/.exec(body)
+    return {
+      action: h.name, page: call ? call[1] : null,
+      impl: call ? `${call[1]}.${call[2]}(${call[3].split(',').map((s) => s.trim()).filter(Boolean).join(', ').replace(/pages\./g, '')})` : body.replace(/\s+/g, ' ').trim().slice(0, 60),
+      args: /,\s*args\b/.test(h.signature) ? ['args'] : [],
+      write: UI_WRITE_ACTIONS.includes(h.name)
+    }
+  })
+  if (refs.map((r) => r.ref).sort().join('|') !== [...UI_REFS].sort().join('|')) throw new Error('元素注册表与 config/ui-contract.mjs 不一致，无法生成动作清单')
+  if (actions.map((a) => a.action).sort().join('|') !== [...UI_ACTION_NAMES].sort().join('|')) throw new Error('动作注册表与 config/ui-contract.mjs 不一致，无法生成动作清单')
+  return {
+    pages: [...new Set(refs.map((r) => r.page).concat(actions.map((a) => a.page)).filter(Boolean))],
+    refs, actions,
+    predicates: Object.fromEntries(Object.entries(EXPECT_PREDICATES).map(([k, v]) => [k, v.summary])),
+    // 断言解释器的完整签名：名字、层级、必填/可选字段及其取值类型。缺这一份，模型就会
+    // 写出「用了 ui.intentDialog 却没给 outcome/action」「expectPrompt 给了 true」这类必然被拒的用例。
+    oracles: Object.fromEntries(Object.entries(ORACLE_TYPES).map(([k, v]) => [k, {
+      tier: v.tier, summary: v.summary,
+      required: Object.fromEntries((v.required || []).map((f) => [f, assertFieldType(f)])),
+      optional: Object.fromEntries((v.optional || []).map((f) => [f, assertFieldType(f)]))
+    }])),
+    shapes: {
+      'ui.expect': 'steps 每步带 action（取自 catalog.actions，至少 1 步）；expected 每项 check={ref,pred,value?}，ref 取自 catalog.refs 或 @page，至少 2 条互不相同的 check',
+      'named-oracle': 'steps 只写 {id,text}，不带 action/args（解释器自己打开页面）；expected 只写 {id,text,verifies:"<assert.type>"}，不带 check；assert 按 catalog.oracles[type].required 给字段、按 optional 选字段，字段值必须符合括号里的类型'
+    }
+  }
+}
+
+export const digest = (v) => createHash('sha256').update(typeof v === 'string' || Buffer.isBuffer(v) ? v : JSON.stringify(v)).digest('hex')
+export const read = (f) => JSON.parse(fs.readFileSync(f, 'utf8'))
+export function write(f, value) {
+  fs.mkdirSync(path.dirname(f), { recursive: true })
+  const tmp = `${f}.${process.pid}.tmp`
+  fs.writeFileSync(tmp, JSON.stringify(value, null, 2) + '\n')
+  fs.renameSync(tmp, f)
+}
+export function modulesOf(value = 'AI助手,成果集市,成果推广') {
+  const aliases = { AI: 'AI', AI助手: 'AI', 'AI 助手': 'AI', MARKET: 'MARKET', 成果集市: 'MARKET', PROMOTION: 'PROMOTION', 成果推广: 'PROMOTION' }
+  return [...new Set(String(value).split(/[,，、]/).map((s) => {
+    const prefix = aliases[s.trim()]
+    if (!prefix) throw new Error(`未知模块：${s}；支持 AI助手、成果集市、成果推广`)
+    return prefix
+  }))]
+}
+export function documentVersion(file, explicit) {
+  const version = explicit || path.parse(file).name.match(/(?:^|[^\d])(\d+\.\d+(?:\.\d+)?)(?![\d.])/)?.[1]
+  if (!version || !/^\d+\.\d+(?:\.\d+)?$/.test(version)) throw new Error('无法确定文档版本，请传 --version，例如 --version 1.8')
+  const parts = version.split('.')
+  if (parts.length === 2) parts.push('0')
+  if (parts.some((p) => !/^\d$/.test(p))) throw new Error('当前需求编号支持各段为一位数字的三段版本号')
+  return parts.join('.')
+}
+
+/** AI selects source blocks; requirement wording always comes from the document itself. */
+export function buildIndex(document, scope, task) {
+  if (!Array.isArray(scope.blocks)) throw new Error('scope.json 缺少 blocks 数组')
+  const source = new Map(document.blocks.map((b) => [b.id, b]))
+  const seen = new Set(), requirements = [], exclusions = []
+  for (const row of scope.blocks) {
+    const block = source.get(row.id)
+    if (!block || seen.has(row.id)) throw new Error(`范围划分包含未知或重复原文段落：${row.id}`)
+    seen.add(row.id)
+    if (row.module) {
+      if (!task.modules.includes(row.module)) throw new Error(`${row.id} 被分配到未选择的模块 ${row.module}`)
+      requirements.push({ id: `REQ-${task.version.replaceAll('.', '')}-${row.id.slice(1)}-01`,
+        blockId: row.id, version: task.version, section: block.section, module: MODULES[row.module].name,
+        prefix: row.module, text: block.text, priority: row.priority === '高' ? '高' : '中' })
+    } else {
+      if (!String(row.reason || '').trim()) throw new Error(`${row.id} 排除范围必须说明原因`)
+      exclusions.push({ blockId: row.id, text: block.text, reason: row.reason })
+    }
+  }
+  if (seen.size !== source.size) throw new Error(`范围划分遗漏 ${source.size - seen.size} 段原文，不能静默跳过`)
+  if (!requirements.length) throw new Error('文档没有选中模块的需求，请检查范围划分')
+  const notes = task.modules.filter((p) => !requirements.some((r) => r.prefix === p))
+    .map((p) => `${MODULES[p].name}：当前文档未识别到独立需求，本任务不声称覆盖该模块；可补充需求文档后重新启动。`)
+  return { schemaVersion: 1, version: task.version, requirements, exclusions, notes }
+}
+
+export function validatePlan(plan, index) {
+  if (plan.schemaVersion !== 1 || !Array.isArray(plan.scenarios) || !plan.scenarios.length) throw new Error('Planner 未输出有效的 plan.json')
+  const known = new Set(index.requirements.map((r) => r.id))
+  for (const s of plan.scenarios) {
+    if (!s.title || !Array.isArray(s.reqs) || !s.reqs.length || s.reqs.some((r) => !known.has(r))) throw new Error('规划场景缺少标题或使用未知需求')
+    for (const k of ['steps', 'expected', 'observed']) if (!Array.isArray(s[k]) || !s[k].length || s[k].some((x) => typeof x !== 'string' || !x.trim())) throw new Error(`规划场景缺少 ${k}，必须保留真实页面观察和需求预期`)
+  }
+  for (const id of known) if (!plan.scenarios.some((s) => s.reqs.includes(id))) throw new Error(`规划遗漏需求 ${id}`)
+}
+
+export function validateCases(file, index) {
+  const cases = [], issues = [], fingerprints = new Set(), titles = new Set(), seq = {}
+  const entries = readJsonl(file)
+  if (!entries.length) throw new Error('Generator 没有生成用例')
+  for (const entry of entries) {
+    if (entry.error) { issues.push(entry.error); continue }
+    // Task ownership comes from reviewed source selection, not the repository's historical chapter map.
+    const context = { requirements: index.requirements.map((r) => ({ ...r, section: '' })) }
+    const result = validateDraft(entry.value, { index: context, cases: [] })
+    issues.push(...result.errors)
+    if (!result.normalized || result.normalized.newOracle) {
+      if (result.normalized?.newOracle) issues.push(`断言 ${result.normalized.assert.type} 需先实现并注册`)
+      continue
+    }
+    const c = result.normalized
+    for (const id of c.reqs) if (index.requirements.find((r) => r.id === id)?.module !== c.module) issues.push(`${c.title}：需求 ${id} 的模块不一致`)
+    const title = `${c.prefix}|${c.title}`
+    if (fingerprints.has(c.fingerprint) || titles.has(title)) issues.push(`${c.title}：指纹或标题重复`)
+    fingerprints.add(c.fingerprint); titles.add(title)
+    seq[c.prefix] = (seq[c.prefix] || 0) + 1
+    cases.push({ ...c, id: `${c.prefix}-${String(seq[c.prefix]).padStart(3, '0')}` })
+  }
+  for (const r of index.requirements) if (!cases.some((c) => c.reqs.includes(r.id))) issues.push(`需求 ${r.id} 缺少用例`)
+  if (issues.length) throw new Error(issues.join('\n'))
+  return cases
+}
+
+export function workbookRows(cases, index) {
+  return cases.map((c) => ({ ...projectCaseModel(c),
+    需求摘要: c.reqs.map((id) => index.requirements.find((r) => r.id === id)?.text || '').join('\n'),
+    写操作: assertionRequiresWrite(c.assert) ? '是' : '以步骤为准',
+    执行状态: '未执行', 参数组: '', 备注: c.fingerprint }))
+}
+
+export function inspectReview(review, index) {
+  const active = [], excluded = [], changes = [], ids = new Set()
+  for (const row of review.rows) {
+    const id = row.用例编号
+    if (!id || ids.has(id)) throw new Error(`审核表存在空或重复用例编号：${id}`)
+    ids.add(id)
+    if (row.审核结论 === '不执行') {
+      if (!String(row.审核意见 || '').trim()) throw new Error(`${id} 不执行必须填写审核意见`)
+      excluded.push({ id, reason: row.审核意见 }); continue
+    }
+    const model = JSON.parse(row.模型定义 || 'null')
+    if (!model || model.id !== id) throw new Error(`${id} 缺少匹配的模型定义；请用 qa:revise 重新生成`)
+    const projected = projectCaseModel(model)
+    if (row.审核结论 === '修改' || row.审核意见 || Object.entries(projected).some(([k, v]) => String(row[k] ?? '').replace(/\r\n/g, '\n') !== String(v))) changes.push({ id, row })
+    active.push(model)
+  }
+  if (!active.length) throw new Error('审核表没有可执行用例')
+  const known = new Set(index.requirements.map((r) => r.id))
+  for (const c of active) if (c.reqs.some((id) => !known.has(id))) throw new Error(`${c.id} 引用了任务以外的需求`)
+  const gaps = index.requirements.filter((r) => !active.some((c) => c.reqs.includes(r.id)))
+  for (const r of gaps) {
+    const decision = review.coverage.find((x) => x.需求编号 === r.id)
+    if (decision?.审核处理 !== '不测试' || !String(decision.原因 || '').trim()) throw new Error(`需求 ${r.id} 没有执行用例；请在需求覆盖对照填写“不测试”和原因，或修订用例`)
+  }
+  return { active, excluded, changes, gaps: gaps.map((r) => ({ id: r.id, reason: review.coverage.find((x) => x.需求编号 === r.id).原因 })) }
+}

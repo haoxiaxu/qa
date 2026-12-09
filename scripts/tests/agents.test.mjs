@@ -29,11 +29,13 @@ test('官方 Planner/Generator 安装后再启用 Healer，定义包含项目契
   }
 })
 test('Planner 任务包冻结需求和用例，缺观察证据不允许进入生成',()=>{
-  const result=run('scripts/agents/workflow.mjs',['plan','--req','REQ-331-01']);assert.equal(result.status,0,result.stderr)
+  const index=JSON.parse(fs.readFileSync(path.join(ROOT,'docs/requirements/index.json')))
+  const req=(index.requirements.find(r=>r.section==='3.3.1')||index.requirements[0]).id
+  const result=run('scripts/agents/workflow.mjs',['plan','--req',req]);assert.equal(result.status,0,result.stderr)
   const dir=result.stdout.split(/\r?\n/)[0].replace('上下文包：','')
   const task=JSON.parse(fs.readFileSync(path.join(dir,'task.json')))
   assert.equal(task.stage,'planner');assert.ok(task.requirements.length);assert.ok(fs.existsSync(task.caseTable.snapshot))
-  const plan={schemaVersion:1,scenarios:[{reqs:['REQ-331-01'],dimension:'positive',title:'取消确认',steps:['打开','取消'],expected:['关闭'],observed:[]}]}
+  const plan={schemaVersion:1,scenarios:[{reqs:[req],dimension:'positive',title:'取消确认',steps:['打开','取消'],expected:['关闭'],observed:[]}]}
   fs.writeFileSync(path.join(dir,'plan.json'),JSON.stringify(plan))
   let generated=run('scripts/agents/workflow.mjs',['generate','--batch',dir]);assert.notEqual(generated.status,0)
   plan.scenarios[0].observed=['/achievementfair/detail/fixture，弹窗有取消按钮']

@@ -1,8 +1,45 @@
 # KEC QA 自动化测试工程
 
+## 从需求文档自动测试（推荐入口）
+
+首次使用或换设备，安装 Node 22.18+ 和 Python 3.11+ 后，在本目录运行：
+
+```powershell
+npm run qa:init
+```
+
+初始化会按 `package-lock.json` 安装项目依赖（含固定版本 Codex CLI），创建本项目 `.venv`，安装浏览器到 `.runtime/browsers`。不需要全局安装 CLI，不需要配置个人 Codex 账号。首次填写 `.env` 的被测地址、登录态和 DeepSeek 配置，然后执行 `npm run ai:doctor -- --check-api` 检查模型通道。
+
+```powershell
+# 导入需求、探索页面、生成 Excel，随后自动停在等待审核
+npm run qa:start -- --doc "../科创成果转化集市研发项目1.8.docx" --modules "AI助手,成果集市,成果推广"
+
+# 打开终端输出的 reports/workflows/<任务号>/review.xlsx 审核
+# 审核通过后，执行获批用例、取证、有限修复复测并回写原表
+npm run qa:continue -- --task <任务号> --approved
+
+# 修改步骤/预期或填写审核意见后，重新编译并再次等待审核
+npm run qa:revise -- --task <任务号>
+
+# 查询任务；中断后继续时不需要重新导入文档
+npm run qa:task -- --task <任务号>
+npm run qa:continue -- --task <任务号>
+```
+
+支持 `.docx`、`.txt`、`.md`；文件名没有版本号时传 `--version 1.8`。地址默认读取 `BASE_URL`，也可以在启动时传 `--url`；继续任务不能更换环境或范围。任务独立保存原文、范围划分、规划、审核表、审批快照和每轮报告，不覆盖旧的 1.8.1 用例资产。
+
+用例表是事实源：审核表中的文字改变后，程序会要求重新编译和审核，不能带旧断言直接执行。批准包含表中列出的提交等业务操作，请使用可写的测试环境和测试账号。未覆盖需求、缺少的模块、审核不执行和跳过会明确列在报告中，均不计为通过。Excel 被占用导致回写失败时，关闭后继续任务，只重试回写。
+
+运行器会在用例审核后执行类型检查与测试收集，再进行真实测试。定位/等待最多自动修复一次并保留新旧批次；产品缺陷保持失败。`--no-repair` 可关闭自动修复；`--headed` 可显示执行浏览器。
+
+换设备迁移项目文件、`package-lock.json` 和需要恢复的 `reports/workflows` 任务目录，重新运行 `qa:init` 并单独配置密钥/登录态。不要拷贝 `node_modules`、`.venv` 或 `.runtime` 到不同系统。新流程的检查针对本任务范围，不依赖历史需求索引是否全量覆盖；既有 `qa:run` 和发布门禁继续保留原规则。
+
+以下说明主要面向已有用例资产的维护和旧批次命令。
+
 当前运行要求 Node **22.18+**、Python **3.11+**（`python -m pip install -r requirements-qa.txt`）。
 新增用例采用 schemaVersion 2 统一模型；旧表以兼容模型读取，不自动改写已评审内容。
 Planner／Generator／Healer 的安装、任务入口和修复限制见 [agents/README.md](agents/README.md)。
+框架 AI 使用项目 `.env` 的 DeepSeek Key，`agents:* --execute` 在独立子进程里选择模型，不修改日常 Codex 配置。先用 `npm run ai:doctor` 检查配置。
 
 Playwright + TypeScript。当前维护 **1.8.1**，已接入 AI 助手、成果集市和成果推广 3 个业务模块，
 现有用例包含接口层与界面层。需求中的其它模块仍需补充适配与用例。

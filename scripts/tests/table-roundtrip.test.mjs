@@ -56,6 +56,20 @@ test('原表文字被修改后，导入和回写均拒绝，保留修改',()=>{
   const saved=runPythonJson('scripts/tests/workbook-fixture.py',[target,'inspect'])
   assert.equal(saved.rows.find(r=>r.用例编号==='MARKET-900').预期结果,'人工已修改预期')
 })
+test('残留锁（持有进程已退出）自动清理，连续两次回写都成功',()=>{
+  // 独立目录：不碰前面用例已经写过状态、改过文字的那张表
+  const dir=fs.mkdtempSync(path.join(ROOT,'.tmp-verify/case-stale-'))
+  const x=path.join(dir,'stale.xlsx');fs.copyFileSync(source,x)
+  fs.writeFileSync(x+'.qa.lock','999999') // 不存在的 PID，等价于上次进程被中断
+  const res=path.join(dir,'r.json')
+  fs.writeFileSync(res,JSON.stringify({cases:{'MARKET-001':{result:'PASS',runId:'R-S',durationMs:1}}}))
+  const run=()=>py('scripts/case-table/backfill_xlsx.py',['--xlsx',x,'--results',res,'--run','R-S'])
+  const first=run();assert.equal(first.status,0,first.stderr)
+  // 第二次必须也过：即便本机 unlink 被安全软件拦掉、锁文件删不掉，也要能识别成残留并继续
+  const second=run();assert.equal(second.status,0,second.stderr)
+  const saved=runPythonJson('scripts/tests/workbook-fixture.py',[x,'inspect'])
+  assert.equal(saved.rows.find(r=>r.用例编号==='MARKET-001').执行状态,'PASS')
+})
 test('参数组读取真实参数值，不生成同内容的空参数实例',()=>{
   const make=(key,n)=>({...projectCaseModel(normalizeCaseModel({schemaVersion:2,id:'AI-900',module:'AI 助手',title:'参数化卡片数量',reqs:['REQ-311-01'],tier:'ui',prio:'P1',dimension:'boundary',fingerprint:'REQ-311-01|boundary|param',preconditions:[],inputs:[],steps:[{id:'S1',text:'发送推荐提问'}],expected:[{id:'E1',text:'卡片数量匹配',verifies:'ui.cardCount'}],assert:{type:'ui.cardCount',prompt:'$CORPUS.marketKeyword',exactCards:'$DATA.count'}})),参数组:key,参数数据:JSON.stringify({count:n})})
   const rowsFile=path.join(tmp,'params.json');fs.writeFileSync(rowsFile,JSON.stringify([make('one',1),make('two',2)]))

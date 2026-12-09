@@ -53,7 +53,11 @@ export class OutcomeDetailPage extends BasePage {
 
     this.dialogTitle = this.applyDialog.locator('.view-quote-title')
     this.dialogMessage = this.applyDialog.locator('.view-quote-message')
-    this.dialogRadioGroup = this.applyDialog.locator('[role="radiogroup"]')
+    // 单选组容器：优先显式 role=radiogroup；1.8.1 实测该容器未挂 role，
+    // 退化为「弹窗内包含 radio 的最近容器」，保证 dialogRadioGroupText 能读到组内文案。
+    this.dialogRadioGroup = this.applyDialog
+      .locator('[role="radiogroup"], .el-radio-group, .radio-group, .view-quote-radio')
+      .first()
     // 「是/否」文案中间可能有空格或「·」，统一用正则，避免两处各写一套
     this.dialogYes = this.applyDialog.getByRole('radio', { name: /是\s*·?\s*跨地市转化/ })
     this.dialogNo = this.applyDialog.getByRole('radio', { name: /否\s*·?\s*同地市/ })

@@ -22,6 +22,20 @@ import { fileURLToPath } from 'node:url'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
 
+/**
+ * 子进程的临时目录固定到工程内 `.runtime/tmp`。
+ *
+ * 为什么必须显式指定：openpyxl / zipfile 在写 xlsx 时会用 `tempfile` 落中间文件，
+ * Windows 上拿不到可写的 TEMP 时会退回到**当前工作目录**，于是仓库根目录会累积
+ * 几百个 `openpyxl.xxxxxxxx` 和 8 位随机名文件（每个 4 字节）。工作目录是我们传的
+ * 工程根，所以这个坑每跑一次生成就复现一次。
+ */
+function pythonEnv() {
+  const tmp = path.join(ROOT, '.runtime/tmp')
+  fs.mkdirSync(tmp, { recursive: true })
+  return { ...process.env, PYTHONIOENCODING: 'utf-8', PYTHONUTF8: '1', TEMP: tmp, TMP: tmp, TMPDIR: tmp }
+}
+
 /** 候选解释器：`{ cmd, pre }`，pre 是固定前置参数（如 py -3 的 -3） */
 function candidates() {
   const specs = []
@@ -79,7 +93,7 @@ export function runPython(script, args = [], opts = {}) {
     cwd: ROOT,
     stdio: 'inherit',
     windowsHide: true,
-    env: { ...process.env, PYTHONIOENCODING: 'utf-8', PYTHONUTF8: '1' },
+    env: { ...pythonEnv(), ...(opts.env || {}) },
     ...opts
   })
   if (res.error) throw res.error
@@ -97,7 +111,7 @@ export function runPythonJson(script, args = [], opts = {}) {
     encoding: 'utf8',
     windowsHide: true,
     maxBuffer: 32 * 1024 * 1024,
-    env: { ...process.env, PYTHONIOENCODING: 'utf-8', PYTHONUTF8: '1' },
+    env: { ...pythonEnv(), ...(opts.env || {}) },
     ...opts
   })
   if (res.error) throw res.error

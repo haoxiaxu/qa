@@ -1,0 +1,39 @@
+import path from 'node:path'
+import { pathToFileURL } from 'node:url'
+import { startWorkflow, continueWorkflow, taskDirectory } from './engine.mjs'
+import { read } from './model.mjs'
+
+export function parseArgs(argv) {
+  const [command = 'help', ...rest] = argv
+  const out = { command }
+  for (let i = 0; i < rest.length; i++) {
+    const flag = rest[i]
+    if (['--approved', '--headed', '--no-repair'].includes(flag)) out[flag === '--no-repair' ? 'repair' : flag.slice(2)] = flag !== '--no-repair'
+    else if (['--doc', '--modules', '--task', '--version', '--url'].includes(flag)) {
+      if (!rest[i + 1] || rest[i + 1].startsWith('--')) throw new Error(`${flag} 缺少值`)
+      out[flag.slice(2)] = rest[++i]
+    } else throw new Error(`未知参数 ${flag}`)
+  }
+  if (command === 'start' && (out.approved || out.task)) throw new Error('start 只生成待审核用例，不能同时批准或继续任务')
+  if (['continue', 'revise', 'status'].includes(command) && !out.task) throw new Error('请传 --task <任务编号>')
+  if (command !== 'start' && ['doc', 'modules', 'version', 'url'].some((k) => out[k])) throw new Error('继续任务不能更换文档、版本、范围或环境；请创建新任务')
+  return out
+}
+
+export async function main(argv = process.argv.slice(2)) {
+  const opts = parseArgs(argv)
+  if (opts.command === 'start') return startWorkflow(opts)
+  if (opts.command === 'continue' || opts.command === 'revise') return continueWorkflow({ ...opts, revise: opts.command === 'revise' })
+  if (opts.command === 'status') {
+    const dir = taskDirectory(opts.task), task = read(path.join(dir, 'task.json'))
+    console.log(JSON.stringify({ task: task.id, state: task.state, version: task.version,
+      revision: task.revision, runs: task.runs.map((r) => r.runId), workbook: path.join(dir, 'review.xlsx'),
+      report: path.join(dir, 'report.md'), error: task.error || null }, null, 2))
+    return task
+  }
+  if (opts.command !== 'help') throw new Error(`未知命令 ${opts.command}`)
+  console.log('qa:start -- --doc <需求.docx> [--version 1.8] [--modules "AI助手,成果集市,成果推广"] [--url <被测地址>]\nqa:continue -- --task <任务号> --approved\nqa:revise -- --task <任务号>\nqa:task -- --task <任务号>')
+}
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+  main().catch((error) => { console.error(error.message); process.exitCode = 1 })
+}

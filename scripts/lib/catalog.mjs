@@ -174,11 +174,44 @@ export function orphanCatalogKeys() {
 }
 
 /**
+ * 需求条目的版本归属。
+ *
+ * 以条目自带的 `version` 为准；老索引没有这个字段时，退回编号里的版本段
+ * （REQ-181-xxx → 1.8.1）。两者都取不到返回 null —— 归属不明的条目不能被悄悄排除，
+ * 调用方应当照常把它算进覆盖检查。
+ */
+export function requirementVersion(requirement) {
+  const tagged = String((requirement && requirement.version) || '').trim()
+  if (tagged) return tagged
+  const m = /^REQ-(\d)(\d)(\d)-/.exec(String((requirement && requirement.id) || ''))
+  return m ? `${m[1]}.${m[2]}.${m[3]}` : null
+}
+
+/**
+ * 按版本取需求单元 —— 覆盖检查的分母。
+ *
+ * 需求索引是整份产品文档的累积（当前 1.8.0 的 102 条 + 1.8.1 的 154 条都在里面），
+ * blob 里还混着 1.6/1.7 的章节；而用例表、台账、门禁只维护当前版本。
+ * 拿全量当分母会产出一百多条「无对应用例」的假缺口——它们不是漏测，
+ * 是本轮不维护的历史版本，逼着人去写豁免反而把真实缺口埋掉。
+ */
+export function scopeRequirements(requirementIndex, version) {
+  const all = (requirementIndex && requirementIndex.requirements) || []
+  const wanted = String(version || '').trim()
+  if (!wanted) return all
+  return all.filter((r) => {
+    const tagged = requirementVersion(r)
+    return tagged === null || tagged === wanted
+  })
+}
+
+/**
  * 校验清单本身。
  * @param {object} requirementIndex docs/requirements/index.json 的内容
+ * @param {{ version?: string }} [opts] version 只影响「覆盖」这一项的分母；编号引用仍对全量索引校验
  * @returns {{ problems: string[], warnings: string[] }}
  */
-export function validateCatalog(requirementIndex) {
+export function validateCatalog(requirementIndex, { version } = {}) {
   const problems = []
   const warnings = []
   const known = new Set(requirementIndex.requirements.map((r) => r.id))
@@ -284,9 +317,10 @@ export function validateCatalog(requirementIndex) {
   }
 
   // 需求覆盖：每个单元至少一条用例
+  // 需求覆盖：每个单元至少一条用例。分母按版本收口，否则历史版本的章节会变成假缺口。
   const covered = new Set()
   for (const x of cases) for (const r of x.reqs || []) if (known.has(r)) covered.add(r)
-  for (const r of requirementIndex.requirements) {
+  for (const r of scopeRequirements(requirementIndex, version)) {
     if (!covered.has(r.id)) warnings.push(`${r.id} [${r.section}] 无对应用例：${r.text.slice(0, 50)}`)
   }
 

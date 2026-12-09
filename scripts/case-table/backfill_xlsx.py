@@ -28,12 +28,28 @@ import json
 import os
 import sys
 import hashlib
+import time
 from contextlib import contextmanager
 from copy import copy
 from datetime import datetime
 
 from openpyxl import load_workbook
+from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
 from openpyxl.styles import Alignment, Font, PatternFill
+
+
+def cell_text(value):
+    """Excel 单元格不接受控制字符。
+
+    Playwright 的失败信息里常带 \\x0b、\\x07 这类格式化控制符，直接写入会抛
+    IllegalCharacterError，把整轮回写打断（表现为「Excel 回写失败」，
+    但测试其实已经跑完）。这里统一清掉非法字符，保留换行与制表。
+    """
+    if value is None:
+        return None
+    text = ILLEGAL_CHARACTERS_RE.sub("", str(value))
+    text = "".join(ch for ch in text if ch in "\n\t" or ord(ch) >= 32)
+    return text or None
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 DOCS = os.path.join(ROOT, "docs")
@@ -55,16 +71,105 @@ def definition_hash(path):
     data = json.dumps(rows, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(data.encode("utf-8")).hexdigest()
 
+# 读不出 PID 的锁（空文件、写坏的锁）超过这个时长才当残留：宁可多等，也不抢别人的锁
+LOCK_ASSUME_STALE_SECONDS = 3600
+
+
+def _pid_alive(pid):
+    """PID 是否还在。权限不足一律按「活着」处理——不能因为查不到就抢锁。"""
+    if not pid or pid <= 0:
+        return False
+    if os.name == "nt":
+        import ctypes
+
+        kernel32 = ctypes.windll.kernel32
+        handle = kernel32.OpenProcess(0x1000, False, pid)  # PROCESS_QUERY_LIMITED_INFORMATION
+        if not handle:
+            return kernel32.GetLastError() == 5  # ERROR_ACCESS_DENIED：进程在，只是权限不同
+        try:
+            code = ctypes.c_ulong()
+            return bool(kernel32.GetExitCodeProcess(handle, ctypes.byref(code))) and code.value == 259
+        finally:
+            kernel32.CloseHandle(handle)
+    try:
+        os.kill(pid, 0)
+        return True
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+
+
+def _lock_owner(lock):
+    try:
+        with open(lock, encoding="ascii", errors="ignore") as f:
+            return int((f.read() or "0").strip() or 0)
+    except (OSError, ValueError):
+        return 0
+
+
+def _lock_is_stale(lock):
+    """锁是不是上一次进程中断后留下的。
+
+    判据一：锁里记的 PID 已经不存在。
+    判据二：读不出 PID 时看 mtime，超过 LOCK_ASSUME_STALE_SECONDS 才当残留。
+    """
+    pid = _lock_owner(lock)
+    if pid:
+        return not _pid_alive(pid)
+    try:
+        return time.time() - os.path.getmtime(lock) > LOCK_ASSUME_STALE_SECONDS
+    except OSError:
+        return False
+
+
+def _clear_stale_lock(lock):
+    """把残留锁挪开，再让调用方重新建锁。
+
+    用 os.replace 而不是 os.unlink：本机某些 Windows 环境下 DeleteFile 会被拦掉且不报错
+    （qa-automation/.venv 的 python 就是这样，unlink 返回成功但文件还在），rename 不受影响。
+    挪走时不删原文件而是覆盖上一次的 .stale，最多留一份，不会越积越多。
+    """
+    try:
+        os.replace(lock, lock + ".stale")
+    except OSError as e:
+        raise SystemExit("残留锁清理失败：%s（%s）" % (lock, e))
+    try:
+        os.unlink(lock + ".stale")
+    except OSError:
+        pass  # 删不掉也不影响拿锁，下次覆盖同一份
+
+
 @contextmanager
 def table_lock(path):
     lock = path + ".qa.lock"
-    fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+    fd = None
+    for _ in range(2):
+        try:
+            fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+            break
+        except FileExistsError:
+            pid = _lock_owner(lock)
+            if not _lock_is_stale(lock):
+                raise SystemExit(
+                    "用例表正在被另一个进程写入：%s（PID %s）。稍后重试；确认没有进程在写时可手工删除该锁"
+                    % (os.path.relpath(lock, ROOT), pid or "未知")
+                )
+            print("清理残留锁 %s（PID %s 已退出）" % (os.path.relpath(lock, ROOT), pid or "未知"), file=sys.stderr)
+            _clear_stale_lock(lock)
+    if fd is None:
+        raise SystemExit("两次尝试都没拿到用例表写锁：%s，请稍后重试" % os.path.relpath(lock, ROOT))
     try:
         os.write(fd, str(os.getpid()).encode("ascii"))
         yield
     finally:
         os.close(fd)
-        os.unlink(lock)
+        # 只删自己的锁：万一中途被判定残留并挪走，别把别人新建的锁删掉
+        if _lock_owner(lock) == os.getpid():
+            try:
+                os.unlink(lock)
+            except OSError:
+                pass
 RESULT_STYLE = {
     "PASS": ("C6EFCE", "006100"),
     "FAIL": ("FFC7CE", "9C0006"),
@@ -246,8 +351,8 @@ def apply_results(args, xlsx, cases):
         duration = rec.get("durationMs")
         ws.cell(row=row, column=c_cost).value = int(duration) if duration else None
         evidence = rec.get("evidence") or []
-        ws.cell(row=row, column=c_evidence).value = "；".join(evidence) if evidence else None
-        ws.cell(row=row, column=c_error).value = rec.get("error") or None
+        ws.cell(row=row, column=c_evidence).value = cell_text("；".join(evidence)) if evidence else None
+        ws.cell(row=row, column=c_error).value = cell_text(rec.get("error"))
         for c in (c_evidence, c_error):
             ws.cell(row=row, column=c).alignment = Alignment(wrap_text=True, vertical="top")
 
@@ -256,8 +361,8 @@ def apply_results(args, xlsx, cases):
             hist.append([
                 run_id, cid, state,
                 int(duration) if duration else None,
-                "；".join(evidence) if evidence else None,
-                rec.get("error") or None,
+                cell_text("；".join(evidence)) if evidence else None,
+                cell_text(rec.get("error")),
                 at or now,
             ])
             hist_seen.add((run_id, cid))

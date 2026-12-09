@@ -3,13 +3,15 @@ import path from 'node:path'
 import { createHash } from 'node:crypto'
 import { caseIdOfTitle } from './case-id.mjs'
 export const digest = (data) => createHash('sha256').update(data).digest('hex')
-const ignored = new Set(['node_modules','.git','.codex','.tmp-verify','reports','test-results','logs','log4j2','archive','__pycache__'])
+const ignored = new Set(['node_modules','.git','.codex','.tmp-verify','_tmp','reports','test-results','logs','log4j2','archive','__pycache__','.runtime','.venv','.npm-cache','.playwright-mcp'])
 export function repairBaseline(root) {
   const files={}
   function walk(dir){
     for(const e of fs.readdirSync(dir,{withFileTypes:true})){
       if(ignored.has(e.name)||e.name.startsWith('.env'))continue
       const absolute=path.join(dir,e.name),relative=path.relative(root,absolute).replace(/\\/g,'/')
+      // xlsx 回写/取数属于报告后处理，不参与用例执行，改它不该顶掉审核锚点
+      if(relative.startsWith('scripts/case-table/'))continue
       if(e.isDirectory()){walk(absolute);continue}
       if(e.isSymbolicLink())throw new Error(`修复基线不接受链接：${relative}`)
       if(/\.xlsx$/.test(relative)||/^docs\/(results-|maintainability-report)/.test(relative))continue

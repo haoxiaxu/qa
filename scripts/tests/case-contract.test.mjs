@@ -5,6 +5,7 @@ import { resolveReferences } from '../../src/domain/references.mjs'
 import { validateDraft, FINGERPRINT_RE } from '../ai/lib.mjs'
 import { validateAssertion, assertionRequiresWrite } from '../../config/assert-contract.mjs'
 import { planHash } from '../lib/flow-state.mjs'
+import { scopeRequirements, requirementVersion } from '../lib/catalog.mjs'
 
 export const draft = () => ({
   schemaVersion: 2, module: '成果集市', title: '取消意向确认后停留详情', reqs: ['REQ-331-01'],
@@ -74,6 +75,19 @@ test('写动作自动归类且不能靠省略 requiresWrite 绕过',()=>{
   assert.ok(assertionRequiresWrite({type:'ui.expect',setup:[{action:'click.confirm'}]}))
   assert.ok(assertionRequiresWrite({type:'ui.intentRoute'}))
   assert.equal(assertionRequiresWrite({type:'ui.expect',setup:[{action:'click.cancel'}]}),false)
+})
+test('覆盖检查的分母按版本收口，历史版本不算缺口，版本不明的条目仍要检查',()=>{
+  const index={requirements:[
+    {id:'REQ-180-311-01',version:'1.8.0'},
+    {id:'REQ-181-0178-01',version:'1.8.1'},
+    {id:'REQ-181-0178-02'},
+    {id:'BAD-01'}
+  ]}
+  assert.deepEqual(scopeRequirements(index,'1.8.1').map(r=>r.id),['REQ-181-0178-01','REQ-181-0178-02','BAD-01'])
+  assert.deepEqual(scopeRequirements(index,'1.8.0').map(r=>r.id),['REQ-180-311-01','BAD-01'])
+  assert.equal(scopeRequirements(index).length,4,'不传版本时保持全量，兼容旧调用')
+  assert.equal(requirementVersion({id:'REQ-181-0178-02'}),'1.8.1','缺 version 字段时从编号取')
+  assert.equal(requirementVersion({id:'REQ-1734-01'}),null,'取不到版本归为不明，不能被静默排除')
 })
 test('批次审批哈希绑定用例表来源和定义',()=>{
   const a={version:'1.8.1',caseTable:{source:'a',snapshot:'s',definitionHash:'1'}}

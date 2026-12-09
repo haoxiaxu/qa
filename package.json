@@ -8,9 +8,17 @@
     "node": ">=22.18.0"
   },
   "scripts": {
+    "qa:init": "node scripts/workflow/setup.mjs",
+    "qa:sandbox": "node scripts/workflow/install-sandbox.mjs",
+    "qa:start": "node scripts/workflow/cli.mjs start",
+    "qa:continue": "node scripts/workflow/cli.mjs continue",
+    "qa:revise": "node scripts/workflow/cli.mjs revise",
+    "qa:task": "node scripts/workflow/cli.mjs status",
+    "check:workflow": "node --test scripts/tests/workflow.test.mjs",
     "agents:install": "node scripts/agents/install.mjs",
     "agents:plan": "node scripts/agents/workflow.mjs plan",
     "agents:generate": "node scripts/agents/workflow.mjs generate",
+    "ai:doctor": "node scripts/ai/doctor.mjs",
     "agents:healer:install": "node scripts/agents/install.mjs --with-healer",
     "agents:heal": "node scripts/agents/healer.mjs prepare",
     "agents:heal:verify": "node scripts/agents/healer.mjs verify",
@@ -86,7 +94,9 @@
     "test:watch": "node scripts/run-batch.mjs --headed"
   },
   "devDependencies": {
+    "@openai/codex": "0.174.0",
     "@playwright/test": "^1.65.1",
+    "@types/node": "22.20.7",
     "typescript": "^7.0.2"
   },
   "dependencies": {
