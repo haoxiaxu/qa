@@ -466,8 +466,10 @@ export async function continueWorkflow(options, dependencies = {}) {
     if (task.state === 'SCOPED') {
       await aiStage({ dir, task, ...deps, role: 'planner', stage: 'plan', expect: 'plan.json', instructions:
         `根据 index.json，使用 Playwright MCP 的 planner_setup_page 和现有登录夹具探索被测环境。
+时间预算 15 分钟，先产出再补证据：按「AI助手 → 成果集市 → 成果推广 → 活动详情」各做一次最小可达性确认，每页最多 4 个关键交互，不要逐条需求穷举点击。
 输出 plan.json：{schemaVersion:1,scenarios:[{reqs:["真实需求编号"],dimension:"positive|boundary|exception|permission|idempotent|consistency|tracking|visual",title:"场景",steps:["步骤"],expected:["需求预期"],observed:["页面URL和实际观察/证据路径"]}],discrepancies:[{req:"需求编号",expected:"需求要求",observed:"页面差异/缺少前置"}]}。
-每条选中需求都要有场景。正常、边界、异常、权限、重复提交和持久化按适用性规划。预期以需求为准，产品未实现也不能删除场景；不能提交写操作。页面不可达或登录失败必须明确停止并说明原因，不编造观察。` })
+同一页面、同一入口的需求合并成一个场景，不要求一条需求一个场景，但每条选中需求都必须被某个场景覆盖。正常、边界、异常、权限、重复提交和持久化按适用性规划。预期以需求为准，产品未实现也不能删除场景；不能提交写操作。页面不可达或登录失败必须明确停止并说明原因，不编造观察。
+observed 只写已确认的 URL 和页面事实；未确认的写「未验证：原因」，不要为补证据继续探索。每模块最多留 2 张截图。` })
       validatePlan(read(path.join(dir, 'plan.json')), read(path.join(dir, 'index.json')))
       transition(dir, task, 'PLANNED')
     }
