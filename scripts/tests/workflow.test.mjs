@@ -59,7 +59,8 @@ function fakeExecute(calls, failed = false) {
     return { runId, runDir, results }
   }
 }
-const options = () => ({ doc, modules: '成果集市', url: 'http://127.0.0.1:12345', repair: false })
+// 单元测试没有可访问的被测站点，快照必然不可用；显式声明 --explore 才允许走现场探索。
+const options = () => ({ doc, modules: '成果集市', url: 'http://127.0.0.1:12345', repair: false, explore: true })
 const review = (dir) => runPythonJson('scripts/workflow/artifacts.py', ['review', '--source', path.join(dir, 'review.xlsx')])
 function edit(file, column, value) {
   const p = resolvePython()

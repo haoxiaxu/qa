@@ -51,13 +51,18 @@ export function actionCatalog(root = PROJECT_ROOT) {
     predicates: Object.fromEntries(Object.entries(EXPECT_PREDICATES).map(([k, v]) => [k, v.summary])),
     // 断言解释器的完整签名：名字、层级、必填/可选字段及其取值类型。缺这一份，模型就会
     // 写出「用了 ui.intentDialog 却没给 outcome/action」「expectPrompt 给了 true」这类必然被拒的用例。
-    oracles: Object.fromEntries(Object.entries(ORACLE_TYPES).map(([k, v]) => [k, {
-      tier: v.tier, summary: v.summary,
-      required: Object.fromEntries((v.required || []).map((f) => [f, assertFieldType(f)])),
-      optional: Object.fromEntries((v.optional || []).map((f) => [f, assertFieldType(f)]))
-    }])),
+    // ui.expect 是例外：它的 setup/checks 不是手写字段，而是由 steps[].action 与 expected[].check
+    // 编译出来的（见 src/domain/case-model.mjs）。把 ORACLE_TYPES 里的 required:['checks'] 原样
+    // 交给模型，它会照具名解释器的样子写 assert:{type,checks} 并丢掉步骤 action——
+    // 「步骤 S1 缺少可执行 action + assert 缺少必填字段 checks」这组必然被拒的用例就是这么来的。
+    oracles: Object.fromEntries(Object.entries(ORACLE_TYPES).map(([k, v]) => [k, k === 'ui.expect'
+      ? { tier: v.tier, summary: v.summary, form: 'compiled', assertFields: ['type'],
+        from: { setup: 'steps[].action', checks: 'expected[].check' } }
+      : { tier: v.tier, summary: v.summary,
+        required: Object.fromEntries((v.required || []).map((f) => [f, assertFieldType(f)])),
+        optional: Object.fromEntries((v.optional || []).map((f) => [f, assertFieldType(f)])) }])),
     shapes: {
-      'ui.expect': 'steps 每步带 action（取自 catalog.actions，至少 1 步）；expected 每项 check={ref,pred,value?}，ref 取自 catalog.refs 或 @page，至少 2 条互不相同的 check',
+      'ui.expect': 'assert 里只写 {"type":"ui.expect"}；setup 由 steps[].action 编译、checks 由 expected[].check 编译，不要手写这两个字段。steps 每步必须有 action（取自 catalog.actions），expected 每项必须有 check={ref,pred,value?}，至少 2 条互不相同的 check',
       'named-oracle': 'steps 只写 {id,text}，不带 action/args（解释器自己打开页面）；expected 只写 {id,text,verifies:"<assert.type>"}，不带 check；assert 按 catalog.oracles[type].required 给字段、按 optional 选字段，字段值必须符合括号里的类型'
     }
   }
@@ -137,9 +142,13 @@ export function validatePlan(plan, index) {
   for (const id of known) if (!plan.scenarios.some((s) => s.reqs.includes(id))) throw new Error(`规划遗漏需求 ${id}`)
 }
 
-export function validateCases(file, index) {
+export function validateCases(file, index, options = {}) {
   const cases = [], issues = [], fingerprints = new Set(), titles = new Set(), seq = {}
   const entries = readJsonl(file)
+  // 分批生成时，每一批只对该批场景涉及的需求负责。缺省仍然要求覆盖整份 index——
+  // 最终合并校验必须走缺省分支，否则「少生成一整页需求」会被逐批校验悄悄放过。
+  const required = options.require ? new Set(options.require) : new Set(index.requirements.map((r) => r.id))
+  for (const id of required) if (!index.requirements.some((r) => r.id === id)) throw new Error(`校验范围包含未知需求 ${id}`)
   if (!entries.length) throw new Error('Generator 没有生成用例')
   for (const entry of entries) {
     if (entry.error) { issues.push(entry.error); continue }
@@ -159,7 +168,7 @@ export function validateCases(file, index) {
     seq[c.prefix] = (seq[c.prefix] || 0) + 1
     cases.push({ ...c, id: `${c.prefix}-${String(seq[c.prefix]).padStart(3, '0')}` })
   }
-  for (const r of index.requirements) if (!cases.some((c) => c.reqs.includes(r.id))) issues.push(`需求 ${r.id} 缺少用例`)
+  for (const r of index.requirements) if (required.has(r.id) && !cases.some((c) => c.reqs.includes(r.id))) issues.push(`需求 ${r.id} 缺少用例`)
   if (issues.length) throw new Error(issues.join('\n'))
   return cases
 }

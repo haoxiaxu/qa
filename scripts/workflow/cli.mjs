@@ -8,7 +8,7 @@ export function parseArgs(argv) {
   const out = { command }
   for (let i = 0; i < rest.length; i++) {
     const flag = rest[i]
-    if (['--approved', '--headed', '--no-repair'].includes(flag)) out[flag === '--no-repair' ? 'repair' : flag.slice(2)] = flag !== '--no-repair'
+    if (['--approved', '--headed', '--no-repair', '--explore'].includes(flag)) out[flag === '--no-repair' ? 'repair' : flag.slice(2)] = flag !== '--no-repair'
     else if (['--doc', '--modules', '--task', '--version', '--url'].includes(flag)) {
       if (!rest[i + 1] || rest[i + 1].startsWith('--')) throw new Error(`${flag} 缺少值`)
       out[flag.slice(2)] = rest[++i]
@@ -32,7 +32,7 @@ export async function main(argv = process.argv.slice(2)) {
     return task
   }
   if (opts.command !== 'help') throw new Error(`未知命令 ${opts.command}`)
-  console.log('qa:start -- --doc <需求.docx> [--version 1.8] [--modules "AI助手,成果集市,成果推广"] [--url <被测地址>]\nqa:continue -- --task <任务号> --approved\nqa:revise -- --task <任务号>\nqa:task -- --task <任务号>')
+  console.log('qa:start -- --doc <需求.docx> [--version 1.8] [--modules "AI助手,成果集市,成果推广"] [--url <被测地址>]\nqa:continue -- --task <任务号> --approved\nqa:revise -- --task <任务号>\nqa:task -- --task <任务号>\n快照不可用且确需现场探索时加 --explore（默认直接失败，不静默退回点页面）')
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
   main().catch((error) => { console.error(error.message); process.exitCode = 1 })
