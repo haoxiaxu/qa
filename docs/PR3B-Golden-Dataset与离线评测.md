@@ -13,7 +13,7 @@
 | 评测体系自测（14 条） | `eval/tests/evaluation.test.mjs` |
 | 命令 | `npm run qa:eval`、`npm run check:eval` |
 | CI 门禁 | `.github/workflows/qa-static.yml`「Golden Dataset 离线评测」 |
-| 完整评测报告 | `eval/reports/golden-v1-recorded-v1-*.md` / `.json` |
+| 完整评测报告（交付件） | `docs/评测报告-golden-v1-recorded-v1.md` / `.json`（每次运行的新报告落 `eval/reports/`，不入库） |
 | 使用说明 | `eval/README.md` |
 
 ## 二、数据集设计

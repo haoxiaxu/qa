@@ -1,6 +1,6 @@
 # Golden Dataset 评测报告：golden-v1 / recorded-v1
 
-- 评测时间：2026-12-10T09:32:37.633Z
+- 评测时间：2026-12-10T09:34:35.863Z
 - Prompt 版本：scope@2026-12-10.1、rules@2026-12-10.2、planner@2026-12-10.1、generator@2026-12-10.2（scope@2026-12-10.1+rules@2026-12-10.2+planner@2026-12-10.1+generator@2026-12-10.2）
 - 模型：deepseek / deepseek-flash
 - 数据集指纹：`dea84e8acafa3871…`（12 个样本）

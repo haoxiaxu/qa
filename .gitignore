@@ -1,8 +1,11 @@
 node_modules/
 _tmp/
 state/
-# 只忽略仓库根的批次产物；eval/reports 是评测报告，需要入库
+# 只忽略仓库根的批次产物
 /reports/
+# 评测报告是每次运行生成的产物，不入库；交付用的完整报告固定在 docs/评测报告-*.md
+/eval/reports/*
+!/eval/reports/.gitkeep
 test-results/
 .env
 *.log

@@ -26,7 +26,7 @@ eval/
     outputs/<runId>/<样本>/      记录态候选输出：index / rules / plan / coverage-plan /
                                  coverage-map / models / capability-gaps（+ 可选 results、accepted）
   baselines/approved-v1.json     人工认可的基准（含指标口径版本与署名）
-  reports/                       每次评测的 JSON + Markdown 报告
+  reports/                       每次评测的 JSON + Markdown 报告（生成物，不入库；交付报告在 docs/）
   scripts/normalize.mjs          归一化与人工等价关系匹配
   scripts/metrics.mjs            指标、汇总、硬阻断、PASS 复核
   scripts/evaluate.mjs           命令行入口（对比基准、出报告、退出码）
