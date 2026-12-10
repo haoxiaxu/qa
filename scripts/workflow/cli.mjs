@@ -26,8 +26,16 @@ export async function main(argv = process.argv.slice(2)) {
   if (opts.command === 'continue' || opts.command === 'revise') return continueWorkflow({ ...opts, revise: opts.command === 'revise' })
   if (opts.command === 'status') {
     const dir = taskDirectory(opts.task), task = read(path.join(dir, 'task.json'))
+    // 待签署的排除项：批准前必须先看这个数，否则「表里看着都通过」其实没签排除范围。
+    let pendingExclusions = 0
+    try {
+      const index = read(path.join(dir, 'index.json'))
+      const approved = new Set((task.approval?.exclusions || []).map((item) => item.blockId))
+      pendingExclusions = (index.exclusions || []).filter((item) => !approved.has(item.blockId)).length
+    } catch { /* 索引还没生成 */ }
     console.log(JSON.stringify({ task: task.id, state: task.state, version: task.version,
       revision: task.revision, runs: task.runs.map((r) => r.runId), workbook: path.join(dir, 'review.xlsx'),
+      pendingExclusions, exclusionsConfirmed: task.approval?.exclusions?.length || 0,
       report: path.join(dir, 'report.md'), error: task.error || null }, null, 2))
     return task
   }

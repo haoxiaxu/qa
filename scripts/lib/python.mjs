@@ -17,21 +17,26 @@
  */
 import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
 
 /**
- * 子进程的临时目录固定到工程内 `.runtime/tmp`。
+ * 子进程的临时目录固定到**系统临时目录**下的 `kec-qa-python`。
  *
  * 为什么必须显式指定：openpyxl / zipfile 在写 xlsx 时会用 `tempfile` 落中间文件，
  * Windows 上拿不到可写的 TEMP 时会退回到**当前工作目录**，于是仓库根目录会累积
- * 几百个 `openpyxl.xxxxxxxx` 和 8 位随机名文件（每个 4 字节）。工作目录是我们传的
- * 工程根，所以这个坑每跑一次生成就复现一次。
+ * 几百个 `openpyxl.xxxxxxxx` 和 8 位随机名文件（每个 4 字节）。
+ *
+ * 为什么不再放在工程内 `.runtime/tmp`：某些宿主（沙箱/EDR）会拦截工作区内的大批量删除，
+ * openpyxl 清理中间文件时被判失败，python 进程以 1 退出——回写明明成功，工作流却按失败处理。
+ * 临时文件本来就该落在系统临时目录；要固定到别处时用 QA_PY_TEMP 显式指定。
  */
 function pythonEnv() {
-  const tmp = path.join(ROOT, '.runtime/tmp')
+  const override = String(process.env.QA_PY_TEMP || '').trim()
+  const tmp = override || path.join(os.tmpdir(), 'kec-qa-python')
   fs.mkdirSync(tmp, { recursive: true })
   return { ...process.env, PYTHONIOENCODING: 'utf-8', PYTHONUTF8: '1', TEMP: tmp, TMP: tmp, TMPDIR: tmp }
 }

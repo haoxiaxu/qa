@@ -92,7 +92,8 @@
     "table:check": "node scripts/py-run.mjs scripts/case-table/check_xlsx.py",
     "qa:pipeline": "node scripts/req-index.mjs && node scripts/check-catalog.mjs && node scripts/check-traceability.mjs",
     "req:tables": "node scripts/py-run.mjs scripts/requirements/extract_tables.py",
-    "test:watch": "node scripts/run-batch.mjs --headed"
+    "test:watch": "node scripts/run-batch.mjs --headed",
+    "check:quality": "node --test scripts/tests/ai-quality.test.mjs"
   },
   "devDependencies": {
     "@openai/codex": "0.174.0",

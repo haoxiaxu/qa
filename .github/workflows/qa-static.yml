@@ -41,8 +41,25 @@ jobs:
         run: python -m pip install -r requirements-qa.txt
 
       # 台账校验 + 追溯校验 + 门禁判定单测 + 证据编号单测 + 全量类型检查 + 可维护性体检
+      # （qa:check 的合同模式里已包含 agents / ai-quality 两步，这里再显式列一次，
+      #  避免有人只改 qa-check.mjs 就让新增质量测试悄悄掉出 CI）
       - name: 静态质量链 qa:check
         run: npm run qa:check
+
+      # AI 生产链路的可信度 + 工作流状态机 + 旧表往返：
+      # 全部用替身/临时夹具，不配置 QA_AI_* 密钥，不访问真实 DeepSeek 网关。
+      # 需要 Python 3 + openpyxl（上一段已装），不需要浏览器与被测环境。
+      - name: AI 质量与工作流单测（不调真实模型）
+        env:
+          # 显式关掉任何从仓库 .env 继承网关配置的可能：CI 只跑静态校验。
+          QA_AI_API: ''
+          QA_AI_BASE_URL: ''
+          QA_AI_API_KEY: ''
+          QA_AI_MODEL: ''
+        run: |
+          node --test scripts/tests/ai-quality.test.mjs
+          node --test scripts/tests/workflow.test.mjs
+          node --test scripts/tests/table-roundtrip.test.mjs
 
       # 只收集不执行：能拦住 import 路径错误、fixture 签名漂移、spec 语法问题这类
       # 「本地跑一条才暴露」的低级故障，且不需要浏览器与被测环境。

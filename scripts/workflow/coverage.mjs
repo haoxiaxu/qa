@@ -23,6 +23,10 @@ function checkEntries(scenario, ruleId) {
 
 export function buildCoverage(plan, rules) {
   const scenarios = Array.isArray(plan?.scenarios) ? plan.scenarios : []
+  // 规划阶段显式登记的规则缺口：缺场景不能只写一句「规划漏了」，
+  // 要把 planner 给出的真实原因带进覆盖表，否则审核时看不出到底为什么没场景。
+  const declared = new Map((Array.isArray(plan?.ruleGaps) ? plan.ruleGaps : [])
+    .map((gap) => [String(gap.ruleId || gap.rule || ''), String(gap.reason || '').trim()]))
   const rows = rules.map((rule) => {
     const related = scenarios.filter((scenario) =>
       (Array.isArray(scenario.rules) ? scenario.rules : []).includes(rule.id))
@@ -30,7 +34,7 @@ export function buildCoverage(plan, rules) {
     const executable = checks.filter((item) => item.status === '可执行' && CHECK_RE.test(String(item.check || '')))
     const gap = checks.find((item) => ['缺能力', '缺环境', '待确认'].includes(item.status))
     let status = '缺场景'
-    let reason = '规划阶段没有为这条规则生成场景'
+    let reason = declared.get(String(rule.id)) || '规划阶段没有为这条规则生成场景'
     if (executable.length) {
       status = '可执行'
       reason = ''

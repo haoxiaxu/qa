@@ -47,7 +47,8 @@ def style(ws):
         name = str(col[0].value)
         ws.column_dimensions[col[0].column_letter].width = 52 if name in (
             "测试步骤", "预期结果", "需求原文", "需求摘要", "审核意见",
-            "原文引用", "条件", "预期结果", "所需能力", "原因", "备注") else 24
+            "原文引用", "条件", "预期结果", "所需能力", "原因", "备注",
+            "原文内容", "业务条件", "排除原因", "能力缺口原因") else 24
 
 
 def image_rids(node):
@@ -66,14 +67,20 @@ def image_rids(node):
 
 
 def attach_images(block, node, rels):
-    """把节点里的图片挂到所属原文块；提到图示却没有图片的块显式标 unresolved。"""
+    """把节点里的图片挂到所属原文块；提到图示却没有图片的块显式标 unresolved。
+
+    同时写图片解析状态：导出文件 ≠ 已理解内容。没有 OCR/视觉解析证据时
+    `imageAnalyzed` 保持 False，规则阶段据此禁止 confirmed。
+    """
     rids = image_rids(node)
     if rids:
         refs = []
         for rid in rids:
             target = rels.get(rid, "")
-            refs.append({"relationId": rid, "target": target, "name": os.path.basename(target)})
+            refs.append({"relationId": rid, "target": target, "name": os.path.basename(target),
+                         "analyzed": False, "analysisMethod": "none"})
         block["imageRefs"] = refs
+        block["imageAnalyzed"] = False
     elif FIGURE_WORDS.search(block.get("text", "")):
         block["unresolvedImageRef"] = True
 
@@ -189,6 +196,17 @@ def workbook(payload, target):
     for req in payload["requirements"]:
         ids = [r["用例编号"] for r in payload["rows"] if req["id"] in r["需求出处"].split("、")]
         literal(coverage, [req["id"], req["module"], req["text"], "、".join(ids), "已覆盖" if ids else "缺少用例", "", ""])
+    # 范围排除：每条被排除的原文都必须由人明确确认。留空 = 未确认，正式执行会被阻止。
+    exclusions = payload.get("exclusions") or []
+    if exclusions:
+        ex_sheet = wb.create_sheet("范围排除对照")
+        ex_sheet.append(["原文块编号", "原文内容", "AI判断结果", "排除原因", "人工审核结论", "审核意见"])
+        for item in exclusions:
+            literal(ex_sheet, [item.get("blockId", ""), item.get("text", ""), item.get("decision") or "排除",
+                               item.get("reason", ""), "", ""])
+        ex_validation = DataValidation(type="list", formula1='"确认排除,纳入需求,待确认"')
+        ex_sheet.add_data_validation(ex_validation)
+        ex_validation.add("E2:E%d" % max(2, ex_sheet.max_row))
     notes = wb.create_sheet("范围说明")
     notes.append(["项目", "内容"])
     literal(notes, ["文档版本", payload["version"]])
@@ -216,6 +234,31 @@ def workbook(payload, target):
         for gap in gaps:
             literal(gap_sheet, [gap.get("scenarioId", ""), "、".join(gap.get("ruleIds") or []),
                                 gap.get("kind", ""), gap.get("requiredCapability", ""), gap.get("reason", "")])
+    # 规则验证对照：按真实 scenarioId / fingerprint 关系落表，不按需求编号一拉全关联。
+    trace = payload.get("ruleTrace") or []
+    if trace:
+        trace_sheet = wb.create_sheet("规则验证对照")
+        trace_sheet.append(["规则编号", "需求编号", "原文块编号", "原文引用", "业务条件", "预期结果",
+                            "规则依据", "规则状态", "关联场景", "关联用例", "对应预期 ID", "实际断言标识",
+                            "能力缺口原因", "人工审核结论", "审核意见"])
+        for row in trace:
+            literal(trace_sheet, [row.get("ruleId", ""), row.get("requirementId", ""), row.get("blockId", ""),
+                                  row.get("sourceQuote", ""), row.get("condition", ""), row.get("expected", ""),
+                                  row.get("basis", ""), row.get("ruleStatus", ""), row.get("scenarioIds", ""),
+                                  row.get("caseIds", ""), row.get("expectedIds", ""), row.get("checks", ""),
+                                  row.get("gapReason", ""), "", ""])
+        trace_validation = DataValidation(type="list", formula1='"通过,不通过,接受缺口"')
+        trace_sheet.add_data_validation(trace_validation)
+        trace_validation.add("N2:N%d" % max(2, trace_sheet.max_row))
+    # 图片证据：图片存在但没解析时，依赖它的规则只能是 toConfirm；审核时能看到是哪张图。
+    images = payload.get("imageEvidence") or []
+    if images:
+        image_sheet = wb.create_sheet("图片证据")
+        image_sheet.append(["原文块编号", "图片关系ID", "图片文件名", "视觉解析状态", "关联规则", "说明"])
+        for item in images:
+            literal(image_sheet, [item.get("blockId", ""), item.get("relationId", ""), item.get("name", ""),
+                                  "已解析" if item.get("analyzed") else "未解析",
+                                  "、".join(item.get("ruleIds") or []), item.get("note", "")])
     for sheet in wb:
         style(sheet)
     save(wb, target)
@@ -225,10 +268,14 @@ def workbook(payload, target):
 def review(source):
     wb = load_workbook(source, data_only=False)
     def rows(sheet):
+        if sheet not in wb.sheetnames:
+            return []
         ws = wb[sheet]
         keys = [str(c.value or "") for c in ws[1]]
         return [dict(zip(keys, values)) for values in ws.iter_rows(min_row=2, values_only=True) if any(v is not None for v in values)]
-    result = {"rows": rows("用例总表"), "coverage": rows("需求覆盖对照"), "notes": rows("范围说明")}
+    result = {"rows": rows("用例总表"), "coverage": rows("需求覆盖对照"), "notes": rows("范围说明"),
+              # 新工作表：缺失时返回空数组，由 model.inspectExclusions 判定「未确认」并阻止执行。
+              "exclusions": rows("范围排除对照"), "ruleTrace": rows("规则验证对照")}
     wb.close()
     return result
 

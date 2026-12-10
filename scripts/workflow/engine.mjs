@@ -12,8 +12,9 @@ import { ORACLE_TYPES } from '../../config/oracles.mjs'
 import { EXPECT_PREDICATES } from '../../config/expects.mjs'
 import { referenceProviders, CASE_ENV_KEYS } from '../../src/data/references.mjs'
 import { read, write, digest, modulesOf, documentVersion, buildIndex, validatePlan, validateCases, workbookRows, inspectReview, actionCatalog } from './model.mjs'
-import { validateRules, ruleIdOf, blocksOf, requirementSource } from './rules.mjs'
+import { validateRules, blocksOf, requirementSource, normalizeRuleBatch, imageEvidenceOf } from './rules.mjs'
 import { buildCoverage, validateCoverage } from './coverage.mjs'
+import { buildCoverageMap, validateCoverageMap, ruleTraceRows, validateRuleScenarios, validateCapabilityOwnership } from './trace.mjs'
 import { collectRepairEvidence } from './repair-evidence.mjs'
 import { executeTask, makeConfig, backfillTask, workflowEnvironment, verifyFileHash } from './execution.mjs'
 import { collectSnapshots } from './snapshots.mjs'
@@ -181,10 +182,13 @@ export function lock(dir) {
 function runtimeHash() {
   return digest(Object.fromEntries(Object.entries(repairBaseline(ROOT)).map(([name, item]) => [name, item.hash])))
 }
-function immutableHashes(dir) {
-  // rules.json 参与审批绑定：规则被改写后，按旧规则生成的用例不应继续执行。
+/** 审批绑定的文件哈希（导出给质量测试用：证明覆盖映射确实在保护范围内）。 */
+export function immutableHashes(dir) {
+  // 规则、覆盖计划、覆盖率映射、能力缺口都参与审批绑定：
+  // 它们任何一个被改写，都说明「批准的用例集合」已经不等于「当时看到的追溯关系」。
   // 文件不存在时跳过（单测替身与历史任务没有规则阶段），保持向后兼容。
-  return Object.fromEntries(['document.json', 'index.json', 'rules.json', 'plan.json']
+  return Object.fromEntries(['document.json', 'index.json', 'rules.json', 'plan.json',
+    'coverage-plan.json', 'coverage-map.json', 'capability-gaps.json']
     .filter((f) => fs.existsSync(path.join(dir, f)))
     .map((f) => [f, digest(fs.readFileSync(path.join(dir, f)))]))
 }
@@ -431,13 +435,13 @@ async function scopeBatch({ chat, dir, task, slice, n, total }) {
 /** 规划阶段直连规则：页面事实只能来自脚本采集的快照，不再让模型自己开浏览器。 */
 const PLAN_RULES = `你是测试场景规划器，只根据业务规则、需求清单与页面快照产出 plan.json。只输出一个 JSON 对象，不要解释、不要 Markdown 代码块。
 硬约束：
-1. 每条规则必须落到至少一个场景，并出现在该场景的 checks 里；不许漏规则、不许用清单之外的规则或需求编号。
+1. 每条规则必须落到至少一个场景，并出现在该场景的 checks 里；确实无法规划的规则写进 ruleGaps 并说明原因。不许漏规则、不许用清单之外的规则或需求编号。
 2. 相同前置条件、相同操作路径、能够同时核对的结果才可合并；不同选择、角色、异常条件和状态分支分别生成场景。不得为了减少用例数把「选择是/选择否」「有权限/无权限」合进一个场景。
 3. 每条规则的检查必须写明 check（解释器或子检查名）与 status：可执行/缺能力/缺环境/待确认。缺能力或待确认必须在 reason 写清原因，不能写成可执行。
 4. observed 只能引用 pages 里给出的 url/title/headings/buttons/links/inputs/dialogs/text，或写「未验证：快照未覆盖 <具体原因>」；不许编造页面事实，不许现场点页面。
 5. status 非 ok 的页面一律在 observed 里写「未验证：快照不可达 <key>（<reason>）」，并把该页记进 discrepancies；不能因为页面缺失就删掉规则对应的场景。
 6. 预期以规则原文为准，产品未实现也不能删场景；不提交写操作。dimension 取 positive/boundary/exception/permission/idempotent/consistency/tracking/visual 之一。`
-const PLAN_SCHEMA = `输出 {"schemaVersion":1,"scenarios":[{"id":"SCENE-001","reqs":["需求编号"],"rules":["RULE-..."],"dimension":"positive","title":"场景","conditions":{"role":"admin|viewer","sample":"样本","state":"前置状态","channel":"无|邮件"},"steps":["步骤"],"expected":["规则预期"],"observed":["页面URL和实际观察/或『未验证：…』"],"checks":[{"ruleId":"RULE-...","check":"ui.intentRoute.route","status":"可执行|缺能力|缺环境|待确认","reason":"非可执行时必填"}]}],"discrepancies":[{"req":"需求编号","rule":"规则编号","expected":"规则要求","observed":"页面差异/缺少前置"}]}`
+const PLAN_SCHEMA = `输出 {"schemaVersion":1,"scenarios":[{"id":"SCENE-001","reqs":["需求编号"],"rules":["RULE-..."],"dimension":"positive","title":"场景","conditions":{"role":"admin|viewer","sample":"样本","state":"前置状态","channel":"无|邮件"},"steps":["步骤"],"expected":["规则预期"],"observed":["页面URL和实际观察/或『未验证：…』"],"checks":[{"ruleId":"RULE-...","check":"ui.intentRoute.route","status":"可执行|缺能力|缺环境|待确认","reason":"非可执行时必填"}]}],"ruleGaps":[{"ruleId":"RULE-...","reason":"确实无法规划场景的原因"}],"discrepancies":[{"req":"需求编号","rule":"规则编号","expected":"规则要求","observed":"页面差异/缺少前置"}]}`
 
 /** 页面事实：可用页读 <key>.json 的紧凑摘要，不可用页保留状态与原因。 */
 function planPageFacts(dir, snapshot, snapshotError) {
@@ -525,10 +529,17 @@ async function planBatch({ chat, dir, requirements, rules, facts, n, total }) {
       }
       for (const id of expect) if (!covered.has(id)) throw new Error(`规划遗漏需求 ${id}`)
       if (knownRules.size) {
-        for (const rule of batchRules) if (!coveredRules.has(rule.id)) throw new Error(`规则 ${rule.id} 没有对应场景`)
+        // 规则可以不落到场景，但必须显式登记缺口（ruleGaps），不能靠「覆盖表自动算缺场景」蒙混。
+        const declared = new Map((Array.isArray(data.ruleGaps) ? data.ruleGaps : []).map((gap) => [String(gap?.ruleId || ''), gap]))
+        for (const rule of batchRules) {
+          if (coveredRules.has(rule.id)) continue
+          const gap = declared.get(rule.id)
+          if (!gap || !String(gap.reason || '').trim()) throw new Error(`规则 ${rule.id} 没有对应场景，且未在 ruleGaps 说明原因`)
+        }
       }
       console.log(`[workflow] 规划批次 ${n}/${total} 通过（${data.scenarios.length} 个场景，${elapsed(startedAt)}）`)
-      return { scenarios: data.scenarios, discrepancies: data.discrepancies || [] }
+      return { scenarios: data.scenarios, discrepancies: data.discrepancies || [],
+        ruleGaps: (Array.isArray(data.ruleGaps) ? data.ruleGaps : []).filter((gap) => gap && String(gap.ruleId || '').trim() && String(gap.reason || '').trim()) }
     } catch (e) {
       issue = e.message
       console.log(`[workflow] 规划批次 ${n}/${total} 第 ${attempt} 轮未通过（${elapsed(startedAt)}）：${issue.split('\n')[0].slice(0, 160)}`)
@@ -564,7 +575,12 @@ export async function directPlan({ chat, dir, index, snapshot, snapshotError, ru
       observed: `快照不可达：${f.key}（${f.module || '未归属'}）${f.reason || f.entry || '未采集'}` })),
     ...results.flatMap((r) => r.discrepancies || [])
   ]
-  const plan = { schemaVersion: 1, scenarios, discrepancies }
+  const plannedRules = new Set(scenarios.flatMap((scenario) => scenario.rules || []))
+  const ruleGaps = results.flatMap((r) => (r.ruleGaps || []).map((gap) => ({
+    ruleId: String(gap.ruleId), requirementId: String(gap.requirementId || ''),
+    reason: String(gap.reason || '').trim()
+  }))).filter((gap) => !plannedRules.has(gap.ruleId))
+  const plan = { schemaVersion: 1, scenarios, ruleGaps, discrepancies }
   write(path.join(dir, 'plan.json'), plan)
   let coverage = null
   if (rules.length) {
@@ -608,10 +624,14 @@ async function rulesBatch({ chat, dir, requirements, blocks, ownedBy, n, total }
     sources: requirementSource(requirement, blocks).map((source) => ({
       blockId: source.blockId, text: String(source.text).slice(0, 2000),
       imageRefs: source.imageRefs.map((ref) => ({ relationId: ref.relationId, name: ref.name })),
-      unresolvedImageRef: source.unresolvedImageRef
+      unresolvedImageRef: source.unresolvedImageRef,
+      // 显式告诉模型「图片有没有被读过」，避免它因为看到文件名就当内容已知。
+      imageAnalyzed: Boolean(source.imageAnalyzed),
+      imageNote: source.imageRefs.length && !source.imageAnalyzed ? '图片仅导出文件，未做 OCR/视觉解析，依赖图片的规则必须标 toConfirm' : ''
     }))
   }))
-  const expect = new Set(requirements.map((requirement) => requirement.id))
+  const requirementIds = requirements.map((requirement) => requirement.id)
+  const byId = new Map(blocks.map((block) => [block.id, block]))
   let issue = ''
   for (let attempt = 1; attempt <= 2; attempt++) {
     const startedAt = Date.now()
@@ -624,39 +644,24 @@ async function rulesBatch({ chat, dir, requirements, blocks, ownedBy, n, total }
           { role: 'user', content: `${issue ? `上一轮未通过：${issue}\n\n` : ''}需求（${input.length} 条）：\n${JSON.stringify(input)}\n\n输出 ${'{"rules":[...]}'}，只覆盖本批需求。` }
         ]
       })
-      const raw = parseRulesJson(typeof result === 'string' ? result : result.content)
-      const covered = new Set()
-      const perBlock = new Map()
-      const batch = []
-      for (const rule of raw) {
-        const sourceBlock = String(rule?.sourceBlock || '').trim()
-        const requirementId = ownedBy.get(sourceBlock)
-        if (!requirementId) throw new Error(`规则引用了不属于本批需求的原文块 ${sourceBlock || '(空)'}`)
-        if (!expect.has(requirementId)) throw new Error(`规则越批引用了 ${requirementId}`)
-        const condition = String(rule.condition || '').trim()
-        const expected = String(rule.expected || '').trim()
-        if (!condition || !expected) throw new Error(`规则 ${sourceBlock} 缺少 condition/expected`)
-        const seq = (perBlock.get(sourceBlock) || 0) + 1
-        perBlock.set(sourceBlock, seq)
-        const basis = rule.basis === 'inference' ? 'inference' : 'requirement'
-        batch.push({
-          id: ruleIdOf(sourceBlock, seq), requirementId, sourceBlock,
-          sourceQuote: String(rule.sourceQuote || '').trim(), condition, expected, basis,
-          status: ['confirmed', 'toConfirm', 'risk'].includes(rule.status)
-            ? rule.status : (basis === 'inference' ? 'toConfirm' : 'confirmed'),
-          reason: String(rule.reason || '').trim()
-        })
-        covered.add(requirementId)
-      }
-      for (const requirement of requirements) {
-        if (!covered.has(requirement.id)) throw new Error(`需求 ${requirement.id} 没有拆出规则`)
-      }
+      const text = typeof result === 'string' ? result : result.content
+      // 原始输出先落盘：校验失败时能复盘「模型到底写了什么」，而不是只剩一条被改写过的错误。
+      const rawDir = path.join(dir, 'rules-raw')
+      fs.mkdirSync(rawDir, { recursive: true })
+      fs.writeFileSync(path.join(rawDir, `rules-${n}-a${attempt}.txt`), String(text ?? ''))
+      const raw = parseRulesJson(text)
+      // 严格校验：缺 basis/status、inference+confirmed、sourceQuote 不在原文，一律整批拒绝。
+      // 不再用默认值把不完整的输出补成 confirmed。
+      const batch = normalizeRuleBatch(raw, { requirementIds, ownedBy, blocks: byId })
       console.log(`[workflow] 规则批次 ${n}/${total} 通过（${batch.length} 条规则，${elapsed(startedAt)}）`)
       return batch
     } catch (e) {
       issue = e.message
+      const rawDir = path.join(dir, 'rules-raw')
+      fs.mkdirSync(rawDir, { recursive: true })
+      write(path.join(rawDir, `rules-${n}-a${attempt}.errors.json`), { at: stamp(), attempt, error: issue })
       console.log(`[workflow] 规则批次 ${n}/${total} 第 ${attempt} 轮未通过（${elapsed(startedAt)}）：${issue.split('\n')[0].slice(0, 160)}`)
-      if (attempt === 2) throw new Error(`规则阶段第 ${n}/${total} 批两轮未通过：${issue}`)
+      if (attempt === 2) throw new Error(`规则阶段第 ${n}/${total} 批两轮未通过：${issue}\n原始输出与校验错误见 ${path.relative(dir, path.join(dir, 'rules-raw'))}`)
     }
   }
   return []
@@ -687,6 +692,20 @@ export async function directRuleExtraction({ chat, dir, document, index }) {
   validateRules({ rules }, document, index)
   const unresolved = Array.isArray(document.unresolvedImages) ? document.unresolvedImages : []
   if (unresolved.length) write(path.join(dir, 'unresolved-images.json'), { items: unresolved })
+  // 图片证据单列：哪些块有图、图有没有被真正解析、哪些规则因此只能是 toConfirm。
+  // 这份文件是审核 Excel「图片证据」页的数据源，也是「图片未解析不能 confirmed」的现场凭证。
+  const images = (document.blocks || []).filter((block) => (block.imageRefs || []).length || block.unresolvedImageRef)
+    .map((block) => {
+      const evidence = imageEvidenceOf(block)
+      return {
+        blockId: block.id, hasImage: evidence.hasImage, analyzed: evidence.analyzed, unresolved: evidence.unresolved,
+        refs: evidence.refs,
+        ruleIds: rules.filter((rule) => rule.sourceBlock === block.id).map((rule) => rule.id),
+        note: evidence.unresolved ? '正文提到图示但没有内嵌图片，需补充截图或明确规则'
+          : evidence.analyzed ? '已完成视觉解析' : '图片仅导出文件，未做 OCR/视觉解析；依赖它的规则不能标 confirmed'
+      }
+    })
+  write(path.join(dir, 'image-evidence.json'), { schemaVersion: 1, items: images })
   console.log(`[workflow] 规则拆解：${rules.length} 条（confirmed ${rules.filter((r) => r.status === 'confirmed').length} / `
     + `toConfirm ${rules.filter((r) => r.status === 'toConfirm').length} / risk ${rules.filter((r) => r.status === 'risk').length}）`
     + `${unresolved.length ? `；未解析图示 ${unresolved.length} 处` : ''}`)
@@ -909,18 +928,31 @@ export async function generateWorkbook(dir, task, deps, revision = false) {
 
   const modulePages = { AI: ['assistant'], MARKET: ['market', 'detail'], PROMOTION: ['promotion', 'activity'] }
   // 只带本批相关模块的能力契约：契约固定成本从 10KB 降到与页面数相关。
+  //
+  // 旧实现过滤后为空就**回退到整份 catalog**：于是「本批模块没有可自动化页面」时，
+  // 模型会拿到别的模块的 action/ref，写出看起来能跑、实际跨页面乱点的用例。
+  // 现在没有匹配能力就返回空能力集，并记录 requiredCapability，由生成阶段直接落成缺口。
   const catalogFor = (batch) => {
     const modules = new Set(batch.flatMap((scenario) => (scenario.reqs || [])
       .map((id) => index.requirements.find((requirement) => requirement.id === id)?.prefix)).filter(Boolean))
     const pages = new Set([...modules].flatMap((module) => modulePages[module] || []))
-    if (!pages.size) return catalog
+    if (!pages.size) {
+      return { catalog: { ...catalog, pages: [], refs: [], actions: [] }, pages: [], missingPages: [], requiredCapability: 'module:未归属需求' }
+    }
     const filtered = {
       ...catalog,
       pages: catalog.pages.filter((page) => pages.has(page)),
       refs: catalog.refs.filter((ref) => pages.has(ref.page)),
       actions: catalog.actions.filter((action) => pages.has(action.page))
     }
-    return filtered.refs.length && filtered.actions.length ? filtered : catalog
+    if (filtered.refs.length && filtered.actions.length) return { catalog: filtered, pages: [...pages], missingPages: [], requiredCapability: '' }
+    const missingPages = [...pages].filter((page) => !catalog.pages.includes(page))
+    return {
+      catalog: filtered,
+      pages: [...pages],
+      missingPages: missingPages.length ? missingPages : [...pages],
+      requiredCapability: `page:${missingPages.length ? missingPages.join('|') : [...pages].join('|')}`
+    }
   }
 
   // 先把所有批次的输入与缓存键算好：并发 worker 只读这些文件，不再互相写共享 draft。
@@ -929,7 +961,12 @@ export async function generateWorkbook(dir, task, deps, revision = false) {
     const reqIds = [...new Set(batch.flatMap((scenario) => scenario.reqs || []))]
     const requireFile = path.join(generateDir, `batch-${n}.reqs.json`)
     write(requireFile, reqIds)
-    const batchCatalog = catalogFor(batch)
+    const capability = catalogFor(batch)
+    const batchCatalog = capability.catalog
+    // 能力目录单独落盘：最终追溯校验要知道「这批用例被允许用哪些 action/ref」。
+    write(path.join(generateDir, `batch-${n}.catalog.json`), { pages: capability.pages, refs: batchCatalog.refs.map((ref) => ref.ref),
+      actions: batchCatalog.actions.map((action) => action.action), missingPages: capability.missingPages,
+      requiredCapability: capability.requiredCapability })
     const requirements = index.requirements.filter((requirement) => reqIds.includes(requirement.id))
     const batchRules = rules.filter((rule) => reqIds.includes(rule.requirementId))
     write(path.join(generateDir, `batch-${n}.input.json`), {
@@ -940,7 +977,7 @@ export async function generateWorkbook(dir, task, deps, revision = false) {
     })
     const inputHash = digest({ version: 2, promptVersion: PROMPT_VERSION, model: modelKey,
       reqIds, requirements, rules: batchRules, scenarios: batch, catalog: batchCatalog, feedback })
-    return { n, batch, reqIds, requireFile, inputHash }
+    return { n, batch, reqIds, requireFile, inputHash, capability }
   })
 
   // 截断后分段生成的结果按段合并回一个批次文件，后续校验/缓存口径不变。
@@ -963,15 +1000,33 @@ export async function generateWorkbook(dir, task, deps, revision = false) {
     write(path.join(generateDir, `batch-${n}.map.json`), { mapping })
   }
 
-  const processBatch = async ({ n, batch, reqIds, requireFile, inputHash }) => {
+  const processBatch = async ({ n, batch, reqIds, requireFile, inputHash, capability }) => {
     const gapsPath = path.join(generateDir, `batch-${n}.gaps.json`)
     const checksPath = path.join(generateDir, `batch-${n}.checks.jsonl`)
+    const mapPath = path.join(generateDir, `batch-${n}.map.json`)
     const contextPath = path.join(generateDir, `batch-${n}.context.json`)
     const batchDraft = path.join(generateDir, `batch-${n}.draft.jsonl`)
     const batchModels = path.join(generateDir, `batch-${n}.models.json`)
     const contextFor = (batchGaps, batchChecks) => {
       write(contextPath, { coverage, scenarios: batch, gaps: batchGaps, checks: batchChecks })
       return contextPath
+    }
+    // 本批页面在能力目录里连一个动作/元素都没有：直接落缺口，不调模型。
+    // 旧实现会回退到整份 catalog，让模型拿别的页面的能力硬生生写出一条「能跑」的用例。
+    if (capability?.requiredCapability) {
+      const batchGaps = batch.map((scenario) => ({
+        scenarioId: scenario.id, ruleIds: [...new Set(scenario.rules || [])], kind: 'missingCapability',
+        requiredCapability: capability.requiredCapability,
+        reason: `本批页面（${(capability.missingPages.length ? capability.missingPages : capability.pages).join('、') || '未归属'}）没有可用的动作/元素契约，不能生成可执行用例`
+      }))
+      fs.writeFileSync(batchDraft, '')
+      write(gapsPath, { gaps: batchGaps })
+      fs.writeFileSync(checksPath, '')
+      write(mapPath, { mapping: [] })
+      const check = spawnSync(process.execPath, ['scripts/workflow/validate.mjs', dir, requireFile, contextFor(batchGaps, []), batchDraft, batchModels], { cwd: ROOT, env, encoding: 'utf8', windowsHide: true, maxBuffer: 8 * 1024 * 1024 })
+      if (check.status !== 0) throw new Error(check.stderr || check.stdout || '能力缺口校验失败')
+      console.log(`[workflow] 用例批次 ${n}/${batches.length} 没有匹配能力（${capability.requiredCapability}），${batch.length} 个场景全部记缺口`)
+      return { n, chunk: '', gaps: batchGaps, checks: [], capability }
     }
     const reuse = revision ? null : cachedBatch(generateDir, n, inputHash)
     if (reuse) {
@@ -1030,6 +1085,9 @@ ${revision ? '按 input.json 的 reviewFeedback 落实审核意见，保持未�
         const result = spawnSync(process.execPath, ['scripts/workflow/validate.mjs', dir, requireFile, contextFor(batchGaps, batchChecks), batchDraft, batchModels], { cwd: ROOT, env, encoding: 'utf8', windowsHide: true, maxBuffer: 8 * 1024 * 1024 })
         if (result.error) throw result.error
         if (result.status !== 0) throw new Error(result.stderr || result.stdout || '草稿校验失败')
+        // 结构校验过了不代表「页面归属」对：模型可能引用别的模块的 action/ref。
+        // 在记账之前用本批能力目录卡一次，避免跨页面引用混进下一阶段。
+        if (fs.existsSync(batchModels) && capability) validateCapabilityOwnership(read(batchModels), capability.catalog, { allowedPages: capability.pages })
         // 只有真正通过校验的批次才记账；输入/输出哈希分开存，任一侧变化都不复用。
         write(path.join(generateDir, `batch-${n}.ok.json`), {
           inputHash,
@@ -1070,8 +1128,42 @@ ${revision ? '按 input.json 的 reviewFeedback 落实审核意见，保持未�
 
   // 缺口与检查映射先落盘，最终校验和 Excel 都读它；缺口不计通过，但必须可见。
   write(path.join(dir, 'capability-gaps.json'), { schemaVersion: 1, gaps: capabilityGaps })
+  // 先把「场景 → 用例」映射算出来，再跑最终校验：coverage-map 必须在校验**之前**参与，
+  // 而不是校验通过后补写一份「看起来对」的映射。
+  const mapping = []
+  for (let n = 1; n <= batches.length; n++) {
+    const file = path.join(generateDir, `batch-${n}.map.json`)
+    if (fs.existsSync(file)) mapping.push(...(read(file).mapping || []))
+  }
+  let prevalidated = []
+  const structuralContext = path.join(dir, 'validate-context-structural.json')
+  write(structuralContext, { coverage, scenarios, gaps: capabilityGaps, checks: allChecks })
+  try {
+    const result = spawnSync(process.execPath, ['scripts/workflow/validate.mjs', dir, '', structuralContext], { cwd: ROOT, env, encoding: 'utf8', windowsHide: true, maxBuffer: 8 * 1024 * 1024 })
+    if (result.error) throw result.error
+    if (result.status !== 0) throw new Error(result.stderr || result.stdout || '草稿校验失败')
+    prevalidated = read(path.join(dir, 'models.validated.json'))
+  } catch (e) {
+    write(path.join(dir, 'validation-issues.json'), { error: e.message })
+    throw new Error(`AI 草稿合并后校验未通过：\n${e.message}`)
+  }
+  const coverageMap = buildCoverageMap({ cases: prevalidated, mapping, checks: allChecks })
+  // 追溯链校验：每个预期 ID 都必须对应真实断言，场景要么有用例要么有缺口。
+  if (coverage) {
+    try {
+      validateCoverageMap(coverageMap, { cases: prevalidated, plan, rules, gaps: capabilityGaps, requirements: index.requirements })
+      const ruleGaps = validateRuleScenarios(plan, rules)
+      if (ruleGaps.length) throw new Error(ruleGaps.join('\n'))
+    } catch (e) {
+      write(path.join(dir, 'trace-issues.json'), { error: e.message, at: stamp() })
+      throw new Error(e.message)
+    }
+  }
+  // 没有规则阶段（历史任务/单测替身）时不产出覆盖率映射，保持原有三次调用链。
+  if (coverage) write(path.join(dir, 'coverage-map.json'), coverageMap)
+  // 带上 maps 再跑一次：用例必须有场景来源，且只能引用所属场景的需求。
   const finalContext = path.join(dir, 'validate-context.json')
-  write(finalContext, { coverage, scenarios, gaps: capabilityGaps, checks: allChecks })
+  write(finalContext, { coverage, scenarios, gaps: capabilityGaps, checks: allChecks, maps: coverage ? coverageMap : null })
   let cases
   try {
     const result = spawnSync(process.execPath, ['scripts/workflow/validate.mjs', dir, '', finalContext], { cwd: ROOT, env, encoding: 'utf8', windowsHide: true, maxBuffer: 8 * 1024 * 1024 })
@@ -1083,20 +1175,6 @@ ${revision ? '按 input.json 的 reviewFeedback 落实审核意见，保持未�
     throw new Error(`AI 草稿合并后校验未通过：\n${e.message}`)
   }
   write(path.join(dir, 'models.json'), cases)
-  // 用例编号在合并阶段才分配，这里按 fingerprint 把「场景 → 预期 → 检查」落到编号上。
-  // 任务级映射先跑起来；要写进统一模型时，需同步 case-model / 投影 / 读取器（见修改清单第 4 项）。
-  if (coverage) {
-    const mapping = []
-    for (let n = 1; n <= batches.length; n++) {
-      const file = path.join(generateDir, `batch-${n}.map.json`)
-      if (fs.existsSync(file)) mapping.push(...(read(file).mapping || []))
-    }
-    const scenarioOf = new Map(mapping.map((item) => [item.fingerprint, item.scenarioId]))
-    const checksOf = new Map(allChecks.map((item) => [item.fingerprint, item.checks || {}]))
-    write(path.join(dir, 'coverage-map.json'), Object.fromEntries(cases.map((c) => [c.id, {
-      scenarioId: scenarioOf.get(c.fingerprint) || '', checks: checksOf.get(c.fingerprint) || {}
-    }])))
-  }
   // 评审前先给一份覆盖摘要：条数、优先级分布、需求覆盖率和缺口。
   const byPrio = cases.reduce((m, c) => ({ ...m, [c.prio]: (m[c.prio] || 0) + 1 }), {})
   const covered = new Set(cases.flatMap((c) => c.reqs || []))
@@ -1114,8 +1192,21 @@ ${revision ? '按 input.json 的 reviewFeedback 落实审核意见，保持未�
   const ruleNotes = rules.filter((rule) => rule.status !== 'confirmed')
     .map((rule) => `规则 ${rule.id}（${rule.status}）：${rule.condition} → ${rule.expected}${rule.reason ? `（${rule.reason}）` : ''}`)
   const gapNotes = capabilityGaps.map((gap) => `能力缺口 ${gap.scenarioId}：${gap.requiredCapability}（规则 ${(gap.ruleIds || []).join('、')}）`)
+  const imageEvidence = (() => {
+    const file = path.join(dir, 'image-evidence.json')
+    if (!fs.existsSync(file)) return []
+    const items = read(file).items || []
+    return items.flatMap((item) => (item.refs && item.refs.length ? item.refs : [{ relationId: '', name: '' }])
+      .map((ref) => ({ blockId: item.blockId, relationId: ref.relationId, name: ref.name,
+        analyzed: item.analyzed, ruleIds: item.ruleIds, note: item.note })))
+  })()
+  // 规则验证对照：按 scenarioId/fingerprint 生成，不按需求编号整片关联。
+  const trace = coverage ? ruleTraceRows({ rules, plan, coveragePlan: coverage, coverageMap, gaps: capabilityGaps,
+    cases, requirements: index.requirements }) : []
+  write(path.join(dir, 'rule-trace.json'), { schemaVersion: 1, rows: trace })
   write(path.join(dir, 'workbook-data.json'), { version: task.version, requirements: index.requirements,
-    rules, gaps: capabilityGaps, rows: workbookRows(cases, index),
+    exclusions: index.exclusions || [], rules, gaps: capabilityGaps, rows: workbookRows(cases, index),
+    ruleTrace: trace, imageEvidence,
     notes: [...index.notes, ...ruleNotes, ...gapNotes, ...(plan.discrepancies || []).map((d) => JSON.stringify(d))] })
   runPythonJson(ARTIFACTS, ['workbook', '--source', path.join(dir, 'workbook-data.json'), '--target', workbook])
   task.revision++
@@ -1207,6 +1298,7 @@ function summary(dir, task) {
   const capabilityGaps = fs.existsSync(gapFile) ? read(gapFile).gaps || [] : []
   lines.push('', '## 覆盖缺口', '', ...index.notes.map((n) => `- ${n}`), ...task.approval.gaps.map((g) => `- ${g.id}：${g.reason}`),
     ...capabilityGaps.map((gap) => `- 能力缺口 ${gap.scenarioId}：${gap.requiredCapability}（规则 ${(gap.ruleIds || []).join('、')}，不计通过）`),
+    ...(task.approval.exclusions || []).map((item) => `- 排除 ${item.blockId}：${item.reason}（人工已确认）`),
     ...task.approval.excluded.map((c) => `- ${c.id}：审核不执行，${c.reason}`), ...results.errors.map((e) => `- 执行完整性：${e}`))
   fs.writeFileSync(path.join(dir, 'report.md'), lines.join('\n') + '\n')
   write(path.join(dir, 'summary.json'), { state, counts, gaps: task.approval.gaps,
@@ -1345,6 +1437,7 @@ export async function continueWorkflow(options, dependencies = {}) {
       task.approval = { at: stamp(), revision: task.revision, tableHash: digest(fs.readFileSync(table)),
         inputs: task.reviewInputs, runtimeHash: task.reviewRuntimeHash,
         models: inspected.active, excluded: inspected.excluded, gaps: inspected.gaps,
+        exclusions: inspected.exclusions,
         targetHash: digest({ version: task.version, modules: task.modules, baseUrl: task.baseUrl }) }
       write(path.join(dir, `approval-r${task.revision}.json`), task.approval)
       transition(dir, task, 'APPROVED')
@@ -1360,6 +1453,17 @@ export async function continueWorkflow(options, dependencies = {}) {
       transition(dir, task, 'EXECUTING')
       const run = await deps.execute({ task, dir, cases, env })
       task.runs.push(run)
+      // 每个批次留一份当时的追溯快照：规则/映射后续再改，历史批次也能说明
+      // 「当时这条用例来自哪个场景、哪条规则、哪个断言」。批次只追加，不覆盖。
+      const mapFile = path.join(dir, 'coverage-map.json')
+      if (fs.existsSync(mapFile)) {
+        write(path.join(dir, run.runDir, 'traceability.json'), {
+          at: stamp(), runId: run.runId, approvalRevision: task.approval.revision,
+          cases: read(mapFile).cases || {},
+          exclusions: task.approval.exclusions || [],
+          gaps: task.approval.gaps || []
+        })
+      }
       const tally = Object.values(run.results?.cases || {}).reduce((m, c) => ({ ...m, [c.result]: (m[c.result] || 0) + 1 }), {})
       console.log(`[workflow] 执行完成：PASS ${tally.PASS || 0} / FAIL ${tally.FAIL || 0} / SKIP ${tally.SKIP || 0}`
         + `；报告 ${path.join(dir, run.runDir, 'html/index.html')}`)

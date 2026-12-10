@@ -199,6 +199,12 @@ function main() {
     { name: 'evidence-unit', ...nodeStep('evidence-unit', 'scripts/evidence-unit.mjs') },
     // 端到端链路的状态机/审批哈希是纯函数，单独单测，避免流程改造把「审批绑错计划」这类问题带进发布
     { name: 'flow-unit', ...nodeStep('flow-unit', 'scripts/flow-unit.mjs') },
+    // 官方 Planner/Generator/Healer 虽已降级为可选工具，它们的契约（不越过生产链路、
+    // 不改产品代码）仍要有一条自动检查；以前它只在 npm run check:agents 里，没人记得跑。
+    { name: 'agents', ...nodeStep('agents', 'scripts/tests/agents.test.mjs') },
+    // AI 生产链路的可信度校验：规则的依据/状态必须显式、图片未解析不能确认、
+    // 排除项必须人工签署、场景↔用例↔断言必须闭环、缺口不能计成 PASS。
+    { name: 'ai-quality', ...nodeStep('ai-quality', 'scripts/tests/ai-quality.test.mjs') },
     { name: 'case-contract', ...nodeStep('case-contract', 'scripts/run-contract-tests.mjs') },
     tscStep()
   ]

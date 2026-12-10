@@ -31,7 +31,7 @@ function fakeAgent(calls) {
       write(path.join(dir, 'scope.json'), { blocks: document.blocks.map((b, i) => ({ id: b.id, module: i ? 'MARKET' : null, reason: '章节标题' })) })
     } else if (args.instructions.includes('输出 plan.json')) {
       const index = read(path.join(dir, 'index.json'))
-      write(path.join(dir, 'plan.json'), { schemaVersion: 1, scenarios: index.requirements.map((r) => ({ title: '取消确认',
+      write(path.join(dir, 'plan.json'), { schemaVersion: 1, scenarios: index.requirements.map((r, i) => ({ id: `SCENE-${String(i + 1).padStart(3, '0')}`, title: '取消确认',
         reqs: [r.id], dimension: 'positive', steps: ['打开', '取消'], expected: ['弹窗关闭'], observed: ['测试模拟观察，仅用于工作流单元测试'] })), discrepancies: [] })
     } else if (args.role === 'generator') {
       // 生成阶段按批产出：每批写 generate/batch-N.jsonl，由工作流合并校验。
@@ -68,6 +68,13 @@ function edit(file, column, value) {
   const p = resolvePython()
   // openpyxl 会写中间文件；不指定 TEMP 时 Windows 上退回到 cwd，仓库根就会攒出随机名垃圾。
   const r = spawnSync(p.cmd, [...p.pre, 'scripts/tests/workbook-fixture.py', file, 'edit', 'MARKET-001', column, value],
+    { cwd: ROOT, encoding: 'utf8', env: { ...process.env, TEMP: temp, TMP: temp, TMPDIR: temp } })
+  assert.equal(r.status, 0, r.stderr)
+}
+// 范围排除是人工签署项：即使只是「章节标题」这类自动排除，也必须在表里被明确确认。
+function confirmExclusions(file, decision = '确认排除') {
+  const p = resolvePython()
+  const r = spawnSync(p.cmd, [...p.pre, 'scripts/tests/workbook-fixture.py', file, 'confirm-exclusions', decision],
     { cwd: ROOT, encoding: 'utf8', env: { ...process.env, TEMP: temp, TMP: temp, TMPDIR: temp } })
   assert.equal(r.status, 0, r.stderr)
 }
@@ -118,6 +125,7 @@ test('全流程停在审核点，重复继续不执行；批准冻结用例后�
   assert.equal(review(dir).rows[0].执行状态, '未执行')
   await continueWorkflow({ task: task.id }, deps)
   assert.equal(calls.includes('execute'), false)
+  confirmExclusions(path.join(dir, 'review.xlsx'))
   const result = await continueWorkflow({ task: task.id, approved: true }, deps)
   assert.equal(result.state, 'COMPLETED')
   assert.equal(review(dir).rows[0].执行状态, 'PASS')
@@ -142,6 +150,7 @@ test('审核修改预期后重新编译并再次暂停，不执行旧模型', as
 test('结果回写失败时保留批次并可重试，不重复执行测试', async () => {
   const calls = [], deps = { agent: fakeAgent(calls), execute: fakeExecute(calls), backfill: () => { throw new Error('模拟 Excel 被占用') } }
   const task = await startWorkflow(options(), deps)
+  confirmExclusions(path.join(taskDirectory(task.id), 'review.xlsx'))
   await assert.rejects(continueWorkflow({ task: task.id, approved: true }, deps), /Excel 被占用/)
   const failed = read(path.join(taskDirectory(task.id), 'task.json'))
   assert.equal(failed.resumeStage, 'SYNCING')
@@ -152,6 +161,7 @@ test('结果回写失败时保留批次并可重试，不重复执行测试', as
 test('真实失败保留 FAIL；没有定位修复时不冒充修复成功', async () => {
   const calls = [], deps = { agent: fakeAgent(calls), execute: fakeExecute(calls, true) }
   const task = await startWorkflow({ ...options(), repair: true }, deps)
+  confirmExclusions(path.join(taskDirectory(task.id), 'review.xlsx'))
   const result = await continueWorkflow({ task: task.id, approved: true }, deps)
   assert.equal(result.state, 'COMPLETED_WITH_FAILURES')
   assert.equal(result.runs.length, 1)
@@ -165,6 +175,7 @@ test('需求或已批准表被改写时阻止执行', async () => {
   const index = read(path.join(dir, 'index.json'))
   index.requirements[0].text = '审批前篡改需求'
   write(path.join(dir, 'index.json'), index)
+  confirmExclusions(path.join(dir, 'review.xlsx'))
   await assert.rejects(continueWorkflow({ task: task.id, approved: true }, deps), /绑定文件已变化/)
   assert.equal(calls.includes('execute'), false)
 })

@@ -10,6 +10,7 @@ import { UI_REFS, UI_ACTION_NAMES, UI_WRITE_ACTIONS } from '../../config/ui-cont
 import { EXPECT_PREDICATES } from '../../config/expects.mjs'
 import { ORACLE_TYPES } from '../../config/oracles.mjs'
 import { weakAssertion } from './coverage.mjs'
+import { validateRuleScenarios } from './trace.mjs'
 
 const PROJECT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 
@@ -163,7 +164,13 @@ export function validatePlan(plan, index, { rules = [] } = {}) {
   if (plan.schemaVersion !== 1 || !Array.isArray(plan.scenarios) || !plan.scenarios.length) throw new Error('Planner 未输出有效的 plan.json')
   const known = new Set(index.requirements.map((r) => r.id))
   const knownRules = new Set(rules.map((rule) => rule.id))
+  // 场景 ID 必须唯一：缺口与用例都按 scenarioId 绑定，重号会把两条用例的错误信息串到一起。
+  const scenarioIds = new Set()
   for (const s of plan.scenarios) {
+    const id = String(s.id || '').trim()
+    if (!id) throw new Error(`场景「${s.title || '(无标题)'}」缺少 id`)
+    if (scenarioIds.has(id)) throw new Error(`场景 id 重复：${id}`)
+    scenarioIds.add(id)
     if (!s.title || !Array.isArray(s.reqs) || !s.reqs.length || s.reqs.some((r) => !known.has(r))) throw new Error('规划场景缺少标题或使用未知需求')
     for (const k of ['steps', 'expected', 'observed']) if (!Array.isArray(s[k]) || !s[k].length || s[k].some((x) => typeof x !== 'string' || !x.trim())) throw new Error(`规划场景缺少 ${k}，必须保留真实页面观察和需求预期`)
     if (knownRules.size) {
@@ -172,8 +179,10 @@ export function validatePlan(plan, index, { rules = [] } = {}) {
     }
   }
   for (const id of known) if (!plan.scenarios.some((s) => s.reqs.includes(id))) throw new Error(`规划遗漏需求 ${id}`)
-  if (knownRules.size) for (const rule of rules) {
-    if (!plan.scenarios.some((s) => (s.rules || []).includes(rule.id))) throw new Error(`规划遗漏规则 ${rule.id}`)
+  // 每条规则要么落到场景，要么在 plan.ruleGaps 里明确登记缺口——不能静默漏掉。
+  if (knownRules.size) {
+    const problems = validateRuleScenarios(plan, rules)
+    if (problems.length) throw new Error(problems.join('\n'))
   }
 }
 
@@ -185,7 +194,7 @@ export function validateCases(file, index, options = {}) {
   // 最终合并校验必须走缺省分支，否则「少生成一整页需求」会被逐批校验悄悄放过。
   const required = options.require ? new Set(options.require) : new Set(index.requirements.map((r) => r.id))
   for (const id of required) if (!index.requirements.some((r) => r.id === id)) throw new Error(`校验范围包含未知需求 ${id}`)
-  if (!entries.length) throw new Error('Generator 没有生成用例')
+  if (!entries.length && !(Array.isArray(options.gaps) && options.gaps.length)) throw new Error('Generator 没有生成用例')
   for (const entry of entries) {
     if (entry.error) { issues.push(entry.error); continue }
     // Task ownership comes from reviewed source selection, not the repository's historical chapter map.
@@ -268,6 +277,25 @@ export function validateCases(file, index, options = {}) {
       }
     }
   }
+  // 场景级校验：用例必须有场景来源，且只能引用所属场景的需求。
+  // coverage-map 在这里参与校验（不再是「校验完再生成」），缺映射的用例一律拒绝。
+  const maps = options.maps
+  const scenarioList = Array.isArray(options.scenarios) ? options.scenarios : []
+  if (maps && maps.cases) {
+    const scenarioById = new Map(scenarioList.map((scenario) => [scenario.id, scenario]))
+    for (const c of cases) {
+      if (options.require && !c.reqs.some((id) => required.has(id))) continue
+      const entry = maps.cases[c.id]
+      if (!entry) { issues.push(`${c.id}：coverage-map 没有这条用例的映射，无法证明场景来源`); continue }
+      const scenarioId = String(entry.scenarioId || '').trim()
+      if (!scenarioId) { issues.push(`${c.id}：coverage-map 没有 scenarioId，用例没有场景来源`); continue }
+      const scenario = scenarioById.get(scenarioId)
+      if (!scenario) { issues.push(`${c.id}：映射到不存在的场景 ${scenarioId}`); continue }
+      for (const id of c.reqs) {
+        if (!(scenario.reqs || []).includes(id)) issues.push(`${c.id}：需求 ${id} 不在场景 ${scenarioId} 的范围内`)
+      }
+    }
+  }
   if (issues.length) throw new Error(issues.join('\n'))
   return cases
 }
@@ -277,6 +305,53 @@ export function workbookRows(cases, index) {
     需求摘要: c.reqs.map((id) => index.requirements.find((r) => r.id === id)?.text || '').join('\n'),
     写操作: assertionRequiresWrite(c.assert) ? '是' : '以步骤为准',
     执行状态: '未执行', 参数组: '', 备注: c.fingerprint }))
+}
+
+/**
+ * 范围排除审核：索引里的每一条排除都必须被人工明确确认。
+ *
+ * 为什么不能自动确认：排除项决定「这段原文不作为验收依据」。索引阶段的自动排除
+ * （章节标题、模板字段）只是规则推断，不等于业务确认；漏掉一条需求原文，
+ * 后面所有追溯链都会「证明得很完整」，但证明的是一份不完整的需求。
+ *
+ * 三种处置：
+ *   确认排除 → 允许继续，记录审核意见；
+ *   纳入需求 → 不允许静默继续，必须重新划分范围（重新生成索引）；
+ *   空/其他 → 阻止正式执行。
+ */
+export function inspectExclusions(review, index) {
+  const expected = Array.isArray(index?.exclusions) ? index.exclusions : []
+  if (!expected.length) return { rows: [], confirmed: [], skipped: 0 }
+  const rows = Array.isArray(review?.exclusions) ? review.exclusions : []
+  if (!rows.length) throw new Error('审核表的「范围排除对照」为空：范围排除项必须逐条人工确认')
+  const byId = new Map()
+  for (const row of rows) {
+    const blockId = String(row?.['原文块编号'] || '').trim()
+    if (blockId) byId.set(blockId, row)
+  }
+  const problems = []
+  const confirmed = []
+  for (const item of expected) {
+    const row = byId.get(item.blockId)
+    if (!row) { problems.push(`${item.blockId} 没有出现在「范围排除对照」中`); continue }
+    const decision = String(row['人工审核结论'] || '').trim()
+    if (decision === '纳入需求') {
+      problems.push(`${item.blockId} 被判定为应纳入需求：必须重新调整需求范围（重新划分范围/重新 qa:start）后再生成用例，不能静默忽略`)
+      continue
+    }
+    if (decision !== '确认排除') {
+      problems.push(`${item.blockId} 的排除结论为「${decision || '空'}」，必须明确选择「确认排除」后才能正式执行`)
+      continue
+    }
+    confirmed.push({ blockId: item.blockId, reason: String(row['审核意见'] || '').trim() || item.reason })
+  }
+  const known = new Set(expected.map((item) => item.blockId))
+  for (const blockId of byId.keys()) {
+    if (!known.has(blockId)) problems.push(`范围排除对照出现索引之外的原文块 ${blockId}（表与索引不一致）`)
+  }
+  if (problems.length) throw new Error(`范围排除审核未通过：\n${problems.join('\n')}`)
+  return { rows: expected.map((item) => ({ blockId: item.blockId, text: item.text, reason: item.reason,
+    decision: '确认排除', opinion: confirmed.find((c) => c.blockId === item.blockId)?.reason || '' })), confirmed }
 }
 
 export function inspectReview(review, index) {
@@ -303,5 +378,15 @@ export function inspectReview(review, index) {
     const decision = review.coverage.find((x) => x.需求编号 === r.id)
     if (decision?.审核处理 !== '不测试' || !String(decision.原因 || '').trim()) throw new Error(`需求 ${r.id} 没有执行用例；请在需求覆盖对照填写“不测试”和原因，或修订用例`)
   }
-  return { active, excluded, changes, gaps: gaps.map((r) => ({ id: r.id, reason: review.coverage.find((x) => x.需求编号 === r.id).原因 })) }
+  // 检出修改时先回到重编译，不在这里判排除项：否则「改了一条预期」会被排除确认卡住，
+  // 而重编译后生成的又是一张新的待确认表。排除项只在真正批准时签署。
+  if (changes.length) {
+    return { active, excluded, changes, gaps: gaps.map((r) => ({ id: r.id, reason: review.coverage.find((x) => x.需求编号 === r.id).原因 })),
+      exclusions: [], exclusionRows: [] }
+  }
+  // 排除项未确认时不能进入正式执行；这一步在批准时做，而不是生成时做——
+  // 生成阶段的任务是「把缺口摆出来」，批准阶段才是「人签字」。
+  const exclusionReview = inspectExclusions(review, index)
+  return { active, excluded, changes, gaps: gaps.map((r) => ({ id: r.id, reason: review.coverage.find((x) => x.需求编号 === r.id).原因 })),
+    exclusions: exclusionReview.confirmed, exclusionRows: exclusionReview.rows }
 }
