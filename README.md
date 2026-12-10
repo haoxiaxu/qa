@@ -67,6 +67,33 @@ Playwright 官方 Planner / Generator / Healer 已调整为**可选的辅助开�
 
 安装、任务包生成与验收细则见 [agents/README.md](agents/README.md)。`agents:* --execute` 与 `--explore` 已停用（传 `--execute` 会明确报错，仅保留上下文包生成）；框架 AI 需要 `QA_AI_API=chat_completions`，先用 `npm run ai:doctor` 检查配置。
 
+### 需求变更驱动的回归（第五阶段）
+
+需求从 1.8.1 升到 1.9.0 时，**不重新生成全部用例**，也不因为旧用例曾经 PASS 就继续当它有效：
+
+```bash
+# 1) 冻结需求基线（可重复执行；同内容不会新增版本）
+npm run change:snapshot -- --task <任务号> --version 1.8.1
+
+# 2) 新版本产生 index/rules/evidence 后，做差异与影响分析
+npm run change:diff -- --from 1.8.1 --to 1.9.0 --task <1.9.0 任务号>
+#    生成 docs/requirement-governance/changes/<变更编号>/（manifest / 影响图 / 审核表）
+npm run change:review -- --change <变更编号>
+
+# 3) 资产状态、失效/重复识别与复用建议
+npm run asset:report -- --change <变更编号> --task <新任务> --previous-task <旧任务>
+npm run asset:review -- --workbook docs/requirement-governance/assets/测试资产健康度.xlsx
+
+# 4) 回归计划、审批与执行（执行仍走 qa:continue）
+npm run regression:plan -- --change <变更编号> --task <新任务> [--previous-task <旧任务>]
+npm run regression:review -- --plan <计划编号> --role QA-值班 --note "已复核断言"
+npm run qa:continue -- --task <任务号> --regression <计划编号>
+```
+
+每一步都会停在人工签署：变更结论逐条确认、资产状态逐条复核、回归计划逐条批准。
+计划外用例保持 `NOT_RUN`，未审核的变更不能缩小回归范围。详见
+[PR5A](docs/PR5A-需求版本与影响分析.md) / [PR5B](docs/PR5B-测试资产治理.md) / [PR5C](docs/PR5C-回归测试编排.md)。
+
 Playwright + TypeScript。当前维护 **1.8.1**，已接入 AI 助手、成果集市和成果推广 3 个业务模块，
 现有用例包含接口层与界面层。需求中的其它模块仍需补充适配与用例。
 
@@ -273,6 +300,9 @@ config/
   case-catalog.mjs  首次建表种子与运行时取用例的兼容入口
 docs/
   requirements/   需求原文与机器索引
+  requirement-governance/
+                  需求版本快照（versions/）、变更记录（changes/）、
+                  资产状态与健康度（assets/）、回归计划与历史（regressions/）
   datasets/       业务语料（ai-keywords.json：问句/关键词，换环境只改这里）
   测试流程说明.md   编号规则与整条链路（最新）
   requirement-waivers.json  需求豁免登记（未覆盖必须写明理由，否则溯源红）

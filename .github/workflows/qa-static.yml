@@ -82,6 +82,11 @@ jobs:
           node --test scripts/tests/evidence.test.mjs
           node --test scripts/tests/workflow.test.mjs
           node --test scripts/tests/table-roundtrip.test.mjs
+          # 第五阶段：需求版本/差异/影响、资产治理、回归编排。全部用合成夹具，
+          # 不依赖 1.9.0 文档、不调用模型、不执行用例。
+          node --test scripts/tests/change-analysis.test.mjs
+          node --test scripts/tests/asset-governance.test.mjs
+          node --test scripts/tests/regression-planning.test.mjs
 
       # 只收集不执行：能拦住 import 路径错误、fixture 签名漂移、spec 语法问题这类
       # 「本地跑一条才暴露」的低级故障，且不需要浏览器与被测环境。
