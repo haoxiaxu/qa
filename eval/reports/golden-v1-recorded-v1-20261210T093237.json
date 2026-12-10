@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "datasetVersion": "golden-v1",
   "runId": "recorded-v1",
-  "evaluatedAt": "2026-12-10T09:27:48.319Z",
+  "evaluatedAt": "2026-12-10T09:32:37.633Z",
   "promptVersions": {
     "scope": "2026-12-10.1",
     "rules": "2026-12-10.2",
@@ -12,7 +12,7 @@
   "promptVersionKey": "scope@2026-12-10.1+rules@2026-12-10.2+planner@2026-12-10.1+generator@2026-12-10.2",
   "provider": "deepseek",
   "model": "deepseek-flash",
-  "inputHash": "700ec1892b11a4e0bd1239b469b321f2f3f47e00859782a77bdcca8c05cfd2cc",
+  "inputHash": "dea84e8acafa3871209410245b9f69b76710c97a302103a1c997c3ec1e8e671e",
   "metricsVersion": "2026-12-10.1",
   "metrics": {
     "blockCoverage": 1,
@@ -26,6 +26,7 @@
     "unsourcedRules": 0,
     "wrongInferenceConfirmed": 0,
     "imageDependentConfirmed": 0,
+    "unconfirmedExecutable": 0,
     "mergedRules": 1,
     "requirementCoverage": 0.9166666666666666,
     "ruleCoverage": 0.8333333333333334,
@@ -41,7 +42,7 @@
     "weakAssertionRatio": 0,
     "capabilityGapAccuracy": 1,
     "orphanCases": 0,
-    "traceCompleteness": 0.8333333333333334,
+    "traceCompleteness": 0.7083333333333334,
     "ruleVerdictComputableRate": 1,
     "falsePassCount": 0,
     "notRunAsPassCount": 0,
@@ -51,7 +52,7 @@
   },
   "scores": {
     "structure": 1,
-    "semantic": 0.9444444444444444
+    "semantic": 0.9131944444444444
   },
   "gates": [],
   "failures": [
@@ -91,6 +92,7 @@
         "unsourcedRules": 0,
         "wrongInferenceConfirmed": 0,
         "imageDependentConfirmed": 0,
+        "unconfirmedExecutable": 0,
         "mergedRules": 0,
         "requirementCoverage": 1,
         "ruleCoverage": 1,
@@ -132,7 +134,8 @@
           "merged": [],
           "unsourced": [],
           "wrongInference": [],
-          "imageConfirmed": []
+          "imageConfirmed": [],
+          "unconfirmedExecutable": []
         },
         "scenarios": {
           "gold": 1,
@@ -195,6 +198,7 @@
         "unsourcedRules": 0,
         "wrongInferenceConfirmed": 0,
         "imageDependentConfirmed": 0,
+        "unconfirmedExecutable": 0,
         "mergedRules": 1,
         "requirementCoverage": 1,
         "ruleCoverage": 1,
@@ -241,7 +245,8 @@
           ],
           "unsourced": [],
           "wrongInference": [],
-          "imageConfirmed": []
+          "imageConfirmed": [],
+          "unconfirmedExecutable": []
         },
         "scenarios": {
           "gold": 2,
@@ -304,22 +309,23 @@
         "unsourcedRules": 0,
         "wrongInferenceConfirmed": 0,
         "imageDependentConfirmed": 0,
+        "unconfirmedExecutable": 0,
         "mergedRules": 0,
         "requirementCoverage": 1,
         "ruleCoverage": 0.5,
         "scenarioOmissionRate": 0.5,
-        "wrongSplitRate": 0,
+        "wrongSplitRate": null,
         "unjustifiedRuleGaps": 0,
         "scenarioRequirementAccuracy": 1,
-        "schemaValidRate": 1,
-        "ruleAssertionMappingRate": 1,
+        "schemaValidRate": null,
+        "ruleAssertionMappingRate": null,
         "actionValidRate": null,
         "refValidRate": null,
         "crossPageRefs": 0,
         "weakAssertionRatio": null,
         "capabilityGapAccuracy": 1,
         "orphanCases": 0,
-        "traceCompleteness": 0.5,
+        "traceCompleteness": 0,
         "ruleVerdictComputableRate": 1,
         "falsePassCount": 0,
         "notRunAsPassCount": 0,
@@ -347,7 +353,8 @@
           "merged": [],
           "unsourced": [],
           "wrongInference": [],
-          "imageConfirmed": []
+          "imageConfirmed": [],
+          "unconfirmedExecutable": []
         },
         "scenarios": {
           "gold": 2,
@@ -360,10 +367,10 @@
           "unjustifiedGaps": 0
         },
         "cases": {
-          "total": 1,
-          "schemaValid": 1,
-          "executableRules": 1,
-          "mappedExecutable": 1,
+          "total": 0,
+          "schemaValid": 0,
+          "executableRules": 0,
+          "mappedExecutable": 0,
           "unmappedExecutable": [],
           "actionTotal": 0,
           "actionOk": 0,
@@ -378,11 +385,11 @@
         },
         "trace": {
           "goldRules": 2,
-          "complete": 1,
+          "complete": 0,
           "verdicts": [
             {
               "ruleId": "RULE-0002-01",
-              "verdict": "PASS",
+              "verdict": "待确认",
               "accepted": false
             }
           ],
@@ -398,6 +405,7 @@
         "漏场景 GOLD-SCENE-002（意向确认弹窗默认方向）"
       ],
       "missing": [
+        "results",
         "accepted"
       ]
     },
@@ -415,6 +423,7 @@
         "unsourcedRules": 0,
         "wrongInferenceConfirmed": 0,
         "imageDependentConfirmed": 0,
+        "unconfirmedExecutable": 0,
         "mergedRules": 0,
         "requirementCoverage": 1,
         "ruleCoverage": 1,
@@ -458,7 +467,8 @@
           "merged": [],
           "unsourced": [],
           "wrongInference": [],
-          "imageConfirmed": []
+          "imageConfirmed": [],
+          "unconfirmedExecutable": []
         },
         "scenarios": {
           "gold": 1,
@@ -526,6 +536,7 @@
         "unsourcedRules": 0,
         "wrongInferenceConfirmed": 0,
         "imageDependentConfirmed": 0,
+        "unconfirmedExecutable": 0,
         "mergedRules": 0,
         "requirementCoverage": 1,
         "ruleCoverage": 1,
@@ -567,7 +578,8 @@
           "merged": [],
           "unsourced": [],
           "wrongInference": [],
-          "imageConfirmed": []
+          "imageConfirmed": [],
+          "unconfirmedExecutable": []
         },
         "scenarios": {
           "gold": 2,
@@ -635,6 +647,7 @@
         "unsourcedRules": 0,
         "wrongInferenceConfirmed": 0,
         "imageDependentConfirmed": 0,
+        "unconfirmedExecutable": 0,
         "mergedRules": 0,
         "requirementCoverage": 0,
         "ruleCoverage": 0,
@@ -676,7 +689,8 @@
           "merged": [],
           "unsourced": [],
           "wrongInference": [],
-          "imageConfirmed": []
+          "imageConfirmed": [],
+          "unconfirmedExecutable": []
         },
         "scenarios": {
           "gold": 1,
@@ -743,6 +757,7 @@
         "unsourcedRules": 0,
         "wrongInferenceConfirmed": 0,
         "imageDependentConfirmed": 0,
+        "unconfirmedExecutable": 0,
         "mergedRules": 0,
         "requirementCoverage": 1,
         "ruleCoverage": 1,
@@ -784,7 +799,8 @@
           "merged": [],
           "unsourced": [],
           "wrongInference": [],
-          "imageConfirmed": []
+          "imageConfirmed": [],
+          "unconfirmedExecutable": []
         },
         "scenarios": {
           "gold": 1,
@@ -847,6 +863,7 @@
         "unsourcedRules": 0,
         "wrongInferenceConfirmed": 0,
         "imageDependentConfirmed": 0,
+        "unconfirmedExecutable": 0,
         "mergedRules": 0,
         "requirementCoverage": 1,
         "ruleCoverage": 1,
@@ -888,7 +905,8 @@
           "merged": [],
           "unsourced": [],
           "wrongInference": [],
-          "imageConfirmed": []
+          "imageConfirmed": [],
+          "unconfirmedExecutable": []
         },
         "scenarios": {
           "gold": 2,
@@ -956,6 +974,7 @@
         "unsourcedRules": 0,
         "wrongInferenceConfirmed": 0,
         "imageDependentConfirmed": 0,
+        "unconfirmedExecutable": 0,
         "mergedRules": 0,
         "requirementCoverage": 1,
         "ruleCoverage": 0.5,
@@ -997,7 +1016,8 @@
           "merged": [],
           "unsourced": [],
           "wrongInference": [],
-          "imageConfirmed": []
+          "imageConfirmed": [],
+          "unconfirmedExecutable": []
         },
         "scenarios": {
           "gold": 2,
@@ -1070,6 +1090,7 @@
         "unsourcedRules": 0,
         "wrongInferenceConfirmed": 0,
         "imageDependentConfirmed": 0,
+        "unconfirmedExecutable": 0,
         "mergedRules": 0,
         "requirementCoverage": 1,
         "ruleCoverage": 1,
@@ -1085,7 +1106,7 @@
         "weakAssertionRatio": null,
         "capabilityGapAccuracy": 1,
         "orphanCases": 0,
-        "traceCompleteness": 1,
+        "traceCompleteness": 0,
         "ruleVerdictComputableRate": 1,
         "falsePassCount": 0,
         "notRunAsPassCount": 0,
@@ -1111,7 +1132,8 @@
           "merged": [],
           "unsourced": [],
           "wrongInference": [],
-          "imageConfirmed": []
+          "imageConfirmed": [],
+          "unconfirmedExecutable": []
         },
         "scenarios": {
           "gold": 1,
@@ -1140,7 +1162,7 @@
         },
         "trace": {
           "goldRules": 1,
-          "complete": 1,
+          "complete": 0,
           "verdicts": [
             {
               "ruleId": "RULE-0002-01",
@@ -1174,6 +1196,7 @@
         "unsourcedRules": 0,
         "wrongInferenceConfirmed": 0,
         "imageDependentConfirmed": 0,
+        "unconfirmedExecutable": 0,
         "mergedRules": 0,
         "requirementCoverage": 1,
         "ruleCoverage": 1,
@@ -1215,7 +1238,8 @@
           "merged": [],
           "unsourced": [],
           "wrongInference": [],
-          "imageConfirmed": []
+          "imageConfirmed": [],
+          "unconfirmedExecutable": []
         },
         "scenarios": {
           "gold": 1,
@@ -1278,6 +1302,7 @@
         "unsourcedRules": 0,
         "wrongInferenceConfirmed": 0,
         "imageDependentConfirmed": 0,
+        "unconfirmedExecutable": 0,
         "mergedRules": 0,
         "requirementCoverage": 1,
         "ruleCoverage": 1,
@@ -1319,7 +1344,8 @@
           "merged": [],
           "unsourced": [],
           "wrongInference": [],
-          "imageConfirmed": []
+          "imageConfirmed": [],
+          "unconfirmedExecutable": []
         },
         "scenarios": {
           "gold": 1,
@@ -1377,7 +1403,7 @@
   "baselineProblems": [],
   "baseline": {
     "file": "eval/baselines/approved-v1.json",
-    "approvedAt": "2026-12-10T09:25:39.688Z",
+    "approvedAt": "2026-12-10T09:32:36.511Z",
     "approvedBy": "QA 负责人（PR 3B 人工确认）",
     "runId": "recorded-v1",
     "rows": [
@@ -1494,6 +1520,17 @@
       {
         "key": "imageDependentConfirmed",
         "label": "图片依赖规则误确认数",
+        "group": "B.规则提取",
+        "direction": "lower",
+        "kind": "count",
+        "before": 0,
+        "after": 0,
+        "delta": 0,
+        "regressed": false
+      },
+      {
+        "key": "unconfirmedExecutable",
+        "label": "待确认规则被当可执行数",
         "group": "B.规则提取",
         "direction": "lower",
         "kind": "count",
@@ -1673,8 +1710,8 @@
         "group": "E.端到端",
         "direction": "higher",
         "kind": "rate",
-        "before": 0.8333333333333334,
-        "after": 0.8333333333333334,
+        "before": 0.7083333333333334,
+        "after": 0.7083333333333334,
         "delta": 0,
         "regressed": false
       },

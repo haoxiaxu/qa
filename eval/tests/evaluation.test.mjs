@@ -82,6 +82,15 @@ test('硬阻断：依赖未解析图片的规则被标 confirmed', () => {
   assert.ok(result.gates.some((gate) => gate.id === 'image-confirmed'))
 })
 
+test('硬阻断：待确认的规则被覆盖表标成可执行', () => {
+  const result = measure((ctx) => {
+    ctx.candidate.rules[0].status = 'toConfirm'
+    ctx.candidate.rules[0].reason = '图片未解析'
+  })
+  assert.ok(result.gates.some((gate) => gate.id === 'unconfirmed-executable'))
+  assert.equal(result.metrics.unconfirmedExecutable, 1)
+})
+
 test('硬阻断：规则没有覆盖行 = 追溯断裂', () => {
   const result = measure((ctx) => { ctx.candidate.coverage = [] })
   assert.ok(result.gates.some((gate) => gate.id === 'trace-break'))

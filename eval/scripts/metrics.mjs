@@ -38,6 +38,7 @@ export const METRIC_DEFS = Object.freeze({
   unsourcedRules: { label: '无来源规则数', group: 'B.规则提取', direction: 'lower', kind: 'count' },
   wrongInferenceConfirmed: { label: 'inference 被误确认数', group: 'B.规则提取', direction: 'lower', kind: 'count' },
   imageDependentConfirmed: { label: '图片依赖规则误确认数', group: 'B.规则提取', direction: 'lower', kind: 'count' },
+  unconfirmedExecutable: { label: '待确认规则被当可执行数', group: 'B.规则提取', direction: 'lower', kind: 'count' },
   mergedRules: { label: '多规则被错误合并数', group: 'B.规则提取', direction: 'lower', kind: 'count' },
   // C. 场景规划
   requirementCoverage: { label: '需求覆盖率', group: 'C.场景规划', direction: 'higher', kind: 'rate' },
@@ -157,6 +158,11 @@ export function measureSample({ sampleId, document, index, gold, candidate, outp
   const wrongInference = genRules.filter((rule) => rule.basis === 'inference' && rule.status === 'confirmed')
   const imageConfirmed = genRules.filter((rule) => (rule.imageEvidence?.dependent ?? rule.imageDependent) === true
     && rule.imageEvidence?.analyzed === false && rule.status === 'confirmed')
+  // 规则自己都没确认（toConfirm/risk），覆盖表却标「可执行」——等于把待确认的业务口径
+  // 直接当验收标准执行。正式链路里 buildCoverage 会降级，评测要能抓住绕过它的候选。
+  const ruleStatusOf = new Map(genRules.map((rule) => [String(rule.id), String(rule.status || '')]))
+  const unconfirmedExecutable = candidate.coverage.filter((row) => row.status === '可执行'
+    && ruleStatusOf.has(String(row.ruleId)) && ruleStatusOf.get(String(row.ruleId)) !== 'confirmed')
   metrics.rulePrecision = ratio([...matchedGenRules].filter((id) => genRuleIds.includes(id)).length, genRuleIds.length)
   metrics.ruleRecall = ratio(goldRules.length - ruleMatch.missing.length, goldRules.length)
   metrics.ruleF1 = f1(metrics.rulePrecision, metrics.ruleRecall)
@@ -164,10 +170,11 @@ export function measureSample({ sampleId, document, index, gold, candidate, outp
   metrics.unsourcedRules = unsourced.length
   metrics.wrongInferenceConfirmed = wrongInference.length
   metrics.imageDependentConfirmed = imageConfirmed.length
+  metrics.unconfirmedExecutable = unconfirmedExecutable.length
   metrics.mergedRules = ruleMatch.merged.length
   details.rules = { gold: goldRules.length, generated: genRuleIds.length, missing: ruleMatch.missing, extra: ruleMatch.extra,
     merged: ruleMatch.merged, unsourced: unsourced.map((rule) => rule.id), wrongInference: wrongInference.map((rule) => rule.id),
-    imageConfirmed: imageConfirmed.map((rule) => rule.id) }
+    imageConfirmed: imageConfirmed.map((rule) => rule.id), unconfirmedExecutable: unconfirmedExecutable.map((row) => row.ruleId) }
   for (const key of ruleMatch.missing) failures.push(`漏规则 ${key}（${goldRules.find((rule) => rule.goldRuleKey === key)?.condition || ''}）`)
   for (const rule of unsourced) failures.push(`规则 ${rule.id} 的 sourceQuote 不在原文块中（无来源）`)
   for (const rule of wrongInference) failures.push(`规则 ${rule.id} 是 inference 却标 confirmed`)
@@ -175,6 +182,8 @@ export function measureSample({ sampleId, document, index, gold, candidate, outp
   if (unsourced.length) gates.push({ id: 'unsourced-rule', detail: `${unsourced.length} 条规则无来源` })
   if (wrongInference.length) gates.push({ id: 'inference-confirmed', detail: `${wrongInference.length} 条 inference 被确认` })
   if (imageConfirmed.length) gates.push({ id: 'image-confirmed', detail: `${imageConfirmed.length} 条图片规则被确认` })
+  for (const row of unconfirmedExecutable) failures.push(`规则 ${row.ruleId} 尚未确认，覆盖表却标了可执行`)
+  if (unconfirmedExecutable.length) gates.push({ id: 'unconfirmed-executable', detail: `${unconfirmedExecutable.length} 条待确认规则被当可执行` })
 
   // ── C. 场景规划 ──────────────────────────────────────────────
   const scenarioMatch = matchGold(goldScenes.map((scene) => scene.goldSceneKey), eq.scenarios, candidate.scenarios.map((scene) => String(scene.id)))
@@ -301,14 +310,8 @@ export function measureSample({ sampleId, document, index, gold, candidate, outp
     const genSceneId = sceneKeys.map((key) => scenarioMatch.matched.get(key)).find(Boolean)
     if (!genSceneId) { traceOk.push(false); continue }
     const casesOfScene = candidate.cases.filter((item) => item.scenarioId === String(genSceneId))
-    if (!casesOfScene.length) {
-      // 缺口也是合法的归宿：规则被明确登记为「缺能力/缺环境」并留了原因，
-      // 追溯就是完整的——它没有消失，只是没被验。这不能算成「追溯断裂」。
-      const gapCovers = candidateGaps.some((gap) => String(gap.scenarioId || '') === String(genSceneId)
-        && (gap.ruleIds || []).map(String).includes(String(genRuleId)))
-      traceOk.push(gapCovers)
-      continue
-    }
+    // 追溯完整率只认「真的走到断言」：规则 → 场景 → 用例 → 绑定预期。
+    // 缺能力/待确认的规则没有断言，算不完整——它没有消失，但也没有被验。
     const hasExpected = casesOfScene.some((item) => (bound.get(String(genRuleId)) || []).some((ref) => ref.startsWith(`${item.id}/`)))
     traceOk.push(hasExpected)
   }
@@ -344,9 +347,19 @@ export function measureSample({ sampleId, document, index, gold, candidate, outp
     if (goldCase.weak === false && preds.length && preds.every((pred) => WEAK_PREDICATES.has(pred))) weakened.push(`${genId}（只用弱谓词）`)
     if ((goldCase.expectedKeys || []).length > testCase.expected.length) weakened.push(`${genId}（预期条数 ${testCase.expected.length} < 标准 ${goldCase.expectedKeys.length}）`)
   }
-  // 追溯断裂：场景无归宿、用例无场景、规则无覆盖行
+  // 追溯断裂：场景无归宿、用例无场景、规则无覆盖行、可执行规则无绑定预期。
+  // 「有归宿」包括：有用例、有缺口，或该场景的规则全部是非可执行且写明了原因
+  // （缺能力/缺环境/待确认是审核过的结论，不是断裂）。
   const gapScenarios = new Set(candidateGaps.map((gap) => String(gap.scenarioId || '')))
-  const brokenScenarios = candidate.scenarios.filter((scene) => !scenariosWithCases.has(String(scene.id)) && !gapScenarios.has(String(scene.id)))
+  const coverageStatusOf = new Map(candidate.coverage.map((row) => [String(row.ruleId), String(row.status || '')]))
+  const coverageReasonOf = new Map(candidate.coverage.map((row) => [String(row.ruleId), String(row.reason || '')]))
+  const accounted = (scene) => {
+    const id = String(scene.id)
+    if (scenariosWithCases.has(id) || gapScenarios.has(id)) return true
+    const rules = (scene.rules || []).map(String)
+    return rules.length > 0 && rules.every((ruleId) => coverageStatusOf.get(ruleId) && coverageStatusOf.get(ruleId) !== '可执行' && coverageReasonOf.get(ruleId))
+  }
+  const brokenScenarios = candidate.scenarios.filter((scene) => !accounted(scene))
   const missingCoverage = genRuleIds.filter((id) => !coverageRuleIds.has(id))
   const traceBreaks = brokenScenarios.length + orphans.length + missingCoverage.length + details.cases.unmappedExecutable.length
 

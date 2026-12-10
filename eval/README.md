@@ -101,6 +101,8 @@ npm run qa:eval -- --update-baseline --approved-by "姓名"
 | `unsourced-rule` | 规则原文引用不在原文块里（凭空造规则） |
 | `inference-confirmed` | 原文没规定的内容被标成 confirmed |
 | `image-confirmed` | 依赖未解析图片的规则被标成 confirmed |
+| `unconfirmed-executable` | 规则本身未确认（toConfirm/risk），覆盖表却标可执行 |
+| `unconfirmed-executable` | 规则本身未确认（toConfirm/risk），覆盖表却标可执行 |
 | `assertion-mapping` | 可执行规则没有任何预期绑定到它 |
 | `trace-break` | 场景/用例/规则追溯关系断裂 |
 | `false-pass` | 规则被判 PASS 但绑定用例没有真实 PASS |

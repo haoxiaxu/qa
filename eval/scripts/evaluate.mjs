@@ -182,7 +182,8 @@ async function main() {
   }
 
   // Baseline 对比（默认开启）。同一份 run 与基准相同是合法的：用于验证「基准可复现」。
-  if (args.useBaseline && fs.existsSync(path.join(ROOT, args.baseline))) {
+  // 显式重建基准时不做对比：否则「新基准与旧基准不同」会被判成质量回归，退出码 1。
+  if (args.useBaseline && !args.update && fs.existsSync(path.join(ROOT, args.baseline))) {
     const baseline = readJson(path.join(ROOT, args.baseline))
     const compared = compareBaseline(report, baseline)
     report.baseline = { file: args.baseline, approvedAt: baseline.approvedAt, approvedBy: baseline.approvedBy,

@@ -12,7 +12,7 @@
   "promptVersionKey": "scope@2026-12-10.1+rules@2026-12-10.2+planner@2026-12-10.1+generator@2026-12-10.2",
   "provider": "deepseek",
   "model": "deepseek-flash",
-  "inputHash": "700ec1892b11a4e0bd1239b469b321f2f3f47e00859782a77bdcca8c05cfd2cc",
+  "inputHash": "dea84e8acafa3871209410245b9f69b76710c97a302103a1c997c3ec1e8e671e",
   "metrics": {
     "blockCoverage": 1,
     "blockOmissionRate": 0,
@@ -25,6 +25,7 @@
     "unsourcedRules": 0,
     "wrongInferenceConfirmed": 0,
     "imageDependentConfirmed": 0,
+    "unconfirmedExecutable": 0,
     "mergedRules": 1,
     "requirementCoverage": 0.9166666666666666,
     "ruleCoverage": 0.8333333333333334,
@@ -40,7 +41,7 @@
     "weakAssertionRatio": 0,
     "capabilityGapAccuracy": 1,
     "orphanCases": 0,
-    "traceCompleteness": 0.8333333333333334,
+    "traceCompleteness": 0.7083333333333334,
     "ruleVerdictComputableRate": 1,
     "falsePassCount": 0,
     "notRunAsPassCount": 0,
@@ -50,9 +51,9 @@
   },
   "scores": {
     "structure": 1,
-    "semantic": 0.9444444444444444
+    "semantic": 0.9131944444444444
   },
   "approvedBy": "QA 负责人（PR 3B 人工确认）",
-  "approvedAt": "2026-12-10T09:25:39.688Z",
+  "approvedAt": "2026-12-10T09:32:36.511Z",
   "note": "人工认可的基准评测结果；更新必须署名，且不得通过修改指标口径让新版本「看起来更好」。"
 }

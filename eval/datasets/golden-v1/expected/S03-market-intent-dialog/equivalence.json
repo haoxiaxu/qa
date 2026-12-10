@@ -11,9 +11,5 @@
     ],
     "GOLD-SCENE-002": []
   },
-  "cases": {
-    "GOLD-CASE-001": [
-      "MARKET-001"
-    ]
-  }
+  "cases": {}
 }

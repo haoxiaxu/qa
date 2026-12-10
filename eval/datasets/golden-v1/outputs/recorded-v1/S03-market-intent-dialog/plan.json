@@ -24,7 +24,8 @@
         {
           "ruleId": "RULE-0002-01",
           "check": "ui.intentDialog.structure",
-          "status": "可执行"
+          "status": "待确认",
+          "reason": "图片未解析，结构以截图为准"
         }
       ]
     }

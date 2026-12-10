@@ -52,7 +52,7 @@ outputs/<run>/<样本>/  记录态候选输出（真实运行落盘的那几份�
 
 1. **结构分与语义分分开**：`scoreGroups()` 分别给出 `structure`（结构合法率、Action/Ref 合法率）
    与 `semantic`（规则 F1、追溯完整率、映射完整率、场景需求准确率），不合成总分。
-   所有 JSON 校验通过也不会自动得到 100 分——本次实测结构分 100%、语义分 94.4%。
+   所有 JSON 校验通过也不会自动得到 100 分——本次实测结构分 100%、语义分 91.3%。
 2. **比率用样本宏平均，计数求和**：每个样本规则数不同，微平均会让规则多的样本主导分数。
 
 ### 本次实测（`recorded-v1`，12 样本）
@@ -68,12 +68,17 @@ outputs/<run>/<样本>/  记录态候选输出（真实运行落盘的那几份�
 | 用例结构合法率 | 100.0% | 规则到断言映射完整率 | 100.0% |
 | Action / Ref 合法率 | 100.0% / 100.0% | 跨页面引用 | 0 |
 | 弱断言比例 | 0.0% | 缺能力判断准确率 | 100.0% |
-| 追溯完整率 | 83.3% | 规则级结果可计算率 | 100.0% |
+| 待确认规则被当可执行 | 0 | 多规则错误合并 | 1 |
+| 追溯完整率 | 70.8% | 规则级结果可计算率 | 100.0% |
 | 错误 PASS | 0 | 未执行被统计为 PASS | 0 |
 | 人工接受缺口保留率 | 100.0% | 断言削弱 / 追溯断裂 | 0 / 0 |
 
-规则级结论：PASS 13 / GAP 3 / FAIL 1（FAIL 来自 S08 的真实执行结果 FAIL，
-GAP 来自 S06/S09 的缺场景与 S10 的缺能力）。硬阻断 0 项。
+规则级结论：PASS 12 / 待确认 1 / GAP 3 / FAIL 1（FAIL 来自 S08 的真实执行结果 FAIL，
+待确认来自 S03 的图片未解析，GAP 来自 S06/S09 的缺场景与 S10 的缺能力）。硬阻断 0 项。
+
+追溯完整率 70.8% 不是缺陷指标本身的问题：S03（图片待确认）、S06/S09（缺场景）、S10（缺能力）
+四条规则本来就没有走到断言。它们被登记为待确认/缺口，所以不触发「追溯断裂」硬阻断，
+但也不会被算成完整——这正是「缺口不计通过」在评测层的体现。
 
 **这些数字不是满分，是刻意的。** 数据集里留了漏规则、错误合并、漏场景、无理由缺口、
 范围误判，用来证明指标真的在测东西：如果所有指标都是 100%，只能说明数据集太干净或公式没生效。
@@ -82,8 +87,9 @@ GAP 来自 S06/S09 的缺场景与 S10 的缺能力）。硬阻断 0 项。
 
 命中即退出码 1，并在报告与终端列出样本与原因：
 
-`unsourced-rule`、`inference-confirmed`、`image-confirmed`、`assertion-mapping`、
-`trace-break`、`false-pass`、`accepted-gap-as-pass`、`assertion-weakened`、`output-missing`。
+`unsourced-rule`、`inference-confirmed`、`image-confirmed`、`unconfirmed-executable`、
+`assertion-mapping`、`trace-break`、`false-pass`、`accepted-gap-as-pass`、`assertion-weakened`、
+`output-missing`。
 
 每条都有对应反例测试（`eval/tests/evaluation.test.mjs`），例如：
 
@@ -91,6 +97,7 @@ GAP 来自 S06/S09 的缺场景与 S10 的缺能力）。硬阻断 0 项。
 - `basis: inference` 却 `status: confirmed` → `inference-confirmed`；
 - 图片块 `analyzed:false` 且规则 `confirmed` → `image-confirmed`；
 - 多规则场景里第二条规则标了可执行但没有绑定预期 → `assertion-mapping`；
+- 规则自己还是 `toConfirm`，覆盖表却标可执行 → `unconfirmed-executable`；
 - 标准答案两条预期、候选只剩一条弱谓词 → `assertion-weakened`；
 - 人工接受缺口却出现在 PASS 列表 → `accepted-gap-as-pass`；
 - 规则结论 PASS 但绑定用例没跑 → `auditPass` 抓出 `falsePass`。
@@ -117,7 +124,7 @@ Prompt 四元组、`provider/model`、数据集指纹、指标快照、`approved
   ✗ 规则 F1：94.4% → 91.7%
   ✗ 规则遗漏率：4.2% → 8.3%
   ✗ 无来源规则数：0 → 1
-  ✗ 需求到断言追溯完整率：83.3% → 79.2%
+  ✗ 需求到断言追溯完整率：70.8% → 66.7%
 退出码 1
 ```
 
