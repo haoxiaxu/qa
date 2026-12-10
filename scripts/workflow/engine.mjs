@@ -2,8 +2,8 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { spawnSync } from 'node:child_process'
-import { runQaAgent, qaAiEnvironment, qaAiSettings, codexCapabilities, callQaChat } from '../lib/qa-ai.mjs'
-import { RUNTIME_ROOT as ROOT, resolveCodex, runtimeEnvironment } from '../lib/qa-runtime.mjs'
+import { qaAiEnvironment, qaAiSettings, callQaChat } from '../lib/qa-ai.mjs'
+import { RUNTIME_ROOT as ROOT, runtimeEnvironment } from '../lib/qa-runtime.mjs'
 import { runPythonJson } from '../lib/python.mjs'
 import { loadCaseFile } from '../lib/case-source.mjs'
 import { repairBaseline, validateRepairChanges, allowedRepairPath } from '../lib/repair-policy.mjs'
@@ -15,12 +15,18 @@ import { read, write, digest, modulesOf, documentVersion, buildIndex, validatePl
 import { executeTask, makeConfig, backfillTask, workflowEnvironment, verifyFileHash } from './execution.mjs'
 import { collectSnapshots } from './snapshots.mjs'
 
-export const TASKS = path.join(ROOT, 'reports/workflows')
+// 任务根目录。单测把 QA_TASK_ROOT 指到自己的临时目录，否则每跑一次自检就在
+// reports/workflows 里留下一批 baseUrl=127.0.0.1 的空任务，几百个目录分不清真假批次。
+export const tasksRoot = () => path.resolve(String(process.env.QA_TASK_ROOT || '').trim() || path.join(ROOT, 'reports/workflows'))
 // 按阶段的真实预算。原来所有阶段共用一个 15 分钟全局兜底，规划阶段要开浏览器就把
 // 15 分钟全花在点页面上，然后在写 plan.json 之前正好被杀掉——预算给错比不给还糟。
 const SCOPE_BUDGET_MS = Number(process.env.QA_SCOPE_TIMEOUT_MS || 300000)
 const PLAN_BUDGET_MS = Number(process.env.QA_PLAN_TIMEOUT_MS || 360000)
 const EXPLORE_BUDGET_MS = Number(process.env.QA_EXPLORE_TIMEOUT_MS || 480000)
+// 规划阶段直连：index.json 的需求按批喂给模型，每批产出一批场景，避免一份长响应把网关拖悬。
+const PLAN_BATCH = Number(process.env.QA_PLAN_BATCH || 10)
+const PLAN_CALL_TIMEOUT_MS = Number(process.env.QA_PLAN_CALL_TIMEOUT_MS || 120000)
+const PLAN_WORKERS = Number(process.env.QA_PLAN_WORKERS || 3)
 const ARTIFACTS = path.join(ROOT, 'scripts/workflow/artifacts.py')
 const generatorPaths = (p) => /^src\/(pages|capabilities|data)\//.test(p) ||
   /^config\/(ui-contract|oracles|assert-contract|expects|params)\.mjs$/.test(p)
@@ -78,7 +84,7 @@ function transition(dir, task, state, patch = {}) {
 }
 export function taskDirectory(id) {
   if (!/^[\w-]+$/.test(id || '')) throw new Error('任务编号非法')
-  const dir = path.join(TASKS, id)
+  const dir = path.join(tasksRoot(), id)
   if (!fs.existsSync(path.join(dir, 'task.json'))) throw new Error(`找不到任务 ${id}`)
   return dir
 }
@@ -364,6 +370,121 @@ async function scopeBatch({ chat, dir, task, slice, n, total }) {
   return []
 }
 
+/** 规划阶段直连规则：页面事实只能来自脚本采集的快照，不再让模型自己开浏览器。 */
+const PLAN_RULES = `你是测试场景规划器，只根据需求清单与页面快照产出 plan.json。只输出一个 JSON 对象，不要解释、不要 Markdown 代码块。
+硬约束：
+1. 每条需求必须被某个场景覆盖；同一页面、同一入口的需求尽量合并，但不许漏需求、不许用清单之外的需求编号。
+2. observed 只能引用 pages 里给出的 url/title/headings/buttons/links/inputs/dialogs/text，或写「未验证：快照未覆盖 <具体原因>」；不许编造页面事实，不许现场点页面。
+3. status 非 ok 的页面一律在 observed 里写「未验证：快照不可达 <key>（<reason>）」，并把该页记进 discrepancies；不能因为页面缺失就删掉需求对应的场景。
+4. 预期以需求原文为准，产品未实现也不能删场景；不提交写操作。dimension 取 positive/boundary/exception/permission/idempotent/consistency/tracking/visual 之一。`
+const PLAN_SCHEMA = `输出 {"schemaVersion":1,"scenarios":[{"reqs":["需求编号"],"dimension":"positive","title":"场景","steps":["步骤"],"expected":["需求预期"],"observed":["页面URL和实际观察/或『未验证：…』"]}],"discrepancies":[{"req":"需求编号","expected":"需求要求","observed":"页面差异/缺少前置"}]}`
+
+/** 页面事实：可用页读 <key>.json 的紧凑摘要，不可用页保留状态与原因。 */
+function planPageFacts(dir, snapshot, snapshotError) {
+  const pages = Array.isArray(snapshot?.pages) ? snapshot.pages : []
+  const facts = pages.map((p) => {
+    const fact = { key: p.key, module: p.module || '', entry: p.entry || '', url: p.url || '',
+      status: p.status || 'unknown',
+      reason: String(p.reason || '').replace(/\u001b\[[0-9;]*m/g, '').replace(/\s+/g, ' ').trim().slice(0, 180) }
+    if (fact.status !== 'ok') return fact
+    const file = path.join(dir, 'snapshots', `${p.key}.json`)
+    if (!fs.existsSync(file)) return { ...fact, status: 'unavailable', reason: '快照文件缺失' }
+    try {
+      const data = JSON.parse(fs.readFileSync(file, 'utf8'))
+      const cut = (v, max = 700) => Array.isArray(v)
+        ? v.slice(0, 25).map((x) => String(typeof x === 'object' ? JSON.stringify(x) : x).slice(0, 100))
+        : String(v || '').slice(0, max)
+      fact.snapshot = { url: data.url || '', title: cut(data.title, 120), headings: cut(data.headings),
+        buttons: cut(data.buttons), links: cut(data.links), inputs: cut(data.inputs),
+        dialogs: cut(data.dialogs), text: cut(data.text, 1800) }
+      if (!fact.url) fact.url = String(data.url || '')
+    } catch (error) {
+      return { ...fact, status: 'unavailable', reason: `快照解析失败：${error.message}` }
+    }
+    return fact
+  })
+  if (!facts.length && snapshotError) facts.push({ key: 'all', module: '', entry: '', url: '',
+    status: 'unavailable', reason: `快照采集失败：${snapshotError}` })
+  return facts
+}
+
+function parsePlanJson(text) {
+  const stripped = String(text).replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '').trim()
+  const start = stripped.indexOf('{'), end = stripped.lastIndexOf('}')
+  if (start < 0 || end <= start) throw new Error('模型没有返回 JSON 对象')
+  let data
+  try { data = JSON.parse(stripped.slice(start, end + 1)) } catch (error) { throw new Error(`模型返回的 JSON 无法解析：${error.message}`) }
+  if (data.schemaVersion !== 1 || !Array.isArray(data.scenarios) || !data.scenarios.length) throw new Error('模型没有返回有效的 plan 结构')
+  if (data.discrepancies && !Array.isArray(data.discrepancies)) throw new Error('discrepancies 必须是数组')
+  return data
+}
+
+/** 一批需求的场景规划，两轮不过就整批失败。 */
+async function planBatch({ chat, dir, requirements, facts, n, total }) {
+  const expect = requirements.map((r) => r.id)
+  let issue = ''
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    const startedAt = Date.now()
+    console.log(`[workflow] 规划批次 ${n}/${total} 请求中（${requirements.length} 条需求，第 ${attempt} 次）`)
+    try {
+      const result = await chat({
+        role: 'planner', taskDir: dir, label: `plan-${n}-a${attempt}`, timeoutMs: PLAN_CALL_TIMEOUT_MS, retries: 0,
+        messages: [
+          { role: 'system', content: `${PLAN_RULES}\n${PLAN_SCHEMA}\n只输出 JSON，不要解释。` },
+          { role: 'user', content: `${issue ? `上一轮未通过：${issue}\n\n` : ''}需求清单（${requirements.length} 条）：\n${JSON.stringify(requirements)}\n\n页面事实：\n${JSON.stringify(facts)}\n\n只覆盖本批 ${requirements.length} 条需求，输出 ${PLAN_SCHEMA}。` }
+        ]
+      })
+      const data = parsePlanJson(typeof result === 'string' ? result : result.content)
+      const covered = new Set()
+      for (const s of data.scenarios) {
+        if (!s || typeof s.title !== 'string' || !s.title.trim()) throw new Error('场景缺少标题')
+        if (!Array.isArray(s.reqs) || !s.reqs.length || s.reqs.some((id) => !expect.includes(id))) throw new Error('场景缺少 reqs 或使用了本批之外的需求编号')
+        for (const k of ['steps', 'expected', 'observed']) {
+          if (!Array.isArray(s[k]) || !s[k].length || s[k].some((x) => typeof x !== 'string' || !x.trim())) throw new Error(`场景缺少 ${k}，必须是非空字符串数组`)
+        }
+        for (const id of s.reqs) covered.add(id)
+      }
+      for (const id of expect) if (!covered.has(id)) throw new Error(`规划遗漏需求 ${id}`)
+      console.log(`[workflow] 规划批次 ${n}/${total} 通过（${data.scenarios.length} 个场景，${elapsed(startedAt)}）`)
+      return { scenarios: data.scenarios, discrepancies: data.discrepancies || [] }
+    } catch (e) {
+      issue = e.message
+      console.log(`[workflow] 规划批次 ${n}/${total} 第 ${attempt} 轮未通过（${elapsed(startedAt)}）：${issue.split('\n')[0].slice(0, 160)}`)
+      if (attempt === 2) throw new Error(`规划阶段第 ${n}/${total} 批两轮未通过：${issue}`)
+    }
+  }
+  return { scenarios: [], discrepancies: [] }
+}
+
+/** 规划阶段分批直连：需求 → 场景映射是纯文本，不需要浏览器与工具循环。 */
+export async function directPlan({ chat, dir, index, snapshot, snapshotError }) {
+  const requirements = (index.requirements || []).map((r) => ({ id: r.id, module: r.module, section: r.section || '', priority: r.priority || '', text: r.text }))
+  if (!requirements.length) throw new Error('index.json 没有需求，无法规划')
+  const facts = planPageFacts(dir, snapshot, snapshotError)
+  const slices = []
+  for (let i = 0; i < requirements.length; i += PLAN_BATCH) slices.push(requirements.slice(i, i + PLAN_BATCH))
+  const results = new Array(slices.length)
+  let cursor = 0
+  const worker = async () => {
+    while (cursor < slices.length) {
+      const k = cursor++
+      results[k] = await planBatch({ chat, dir, requirements: slices[k], facts, n: k + 1, total: slices.length })
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(PLAN_WORKERS, slices.length) }, worker))
+  const scenarios = results.flatMap((r) => r.scenarios)
+  const unavailable = facts.filter((f) => f.status !== 'ok')
+  const discrepancies = [
+    ...unavailable.map((f) => ({ req: 'SNAPSHOT', expected: `页面 ${f.key} 可访问`,
+      observed: `快照不可达：${f.key}（${f.module || '未归属'}）${f.reason || f.entry || '未采集'}` })),
+    ...results.flatMap((r) => r.discrepancies || [])
+  ]
+  const plan = { schemaVersion: 1, scenarios, discrepancies }
+  write(path.join(dir, 'plan.json'), plan)
+  validatePlan(plan, index)
+  return plan
+}
+
 const repairRules = `你是 UI 自动化测试的失败分析器，只处理「定位与等待」层面的修复。只输出一个 JSON 对象，不要解释、不要 Markdown 代码块。
 输出结构：{"diagnosis":[{"id":"用例编号","kind":"product|case|locator|env","reason":"一句话依据"}],"patches":[{"file":"src/pages/xxx.page.ts","content":"该文件完整的新内容"}],"note":"整体结论"}
 判定口径：
@@ -549,14 +670,9 @@ async function generateWorkbook(dir, task, deps, revision = false) {
       const startedAt = Date.now()
       try {
         if (direct) {
-          try {
-            await directGenerate({ chat, dir, n, batch, attempt, issue, revision })
-          } catch (e) {
-            // 网关不是 chat_completions 时直连不成立，本批回退 codex 执行器，不再反复尝试。
-            if (/直连模式需要 QA_AI_API=chat_completions/.test(e.message)) { direct = false } else throw e
-          }
-        }
-        if (!direct) {
+          await directGenerate({ chat, dir, n, batch, attempt, issue, revision })
+        } else if (agent) {
+          // 单测注入的替身：生产不会走到这里，也不再回退 codex 执行器。
           await aiStage({ dir, task, agent, env, role: 'generator',
             stage: `${revision ? 'revise' : 'generate'}-b${n}${attempt > 1 ? `-a${attempt}` : ''}`, expect: `generate/batch-${n}.jsonl`, instructions:
             `只读任务目录下的 generate/batch-${n}.input.json（本批 ${batch.length} 个场景、对应需求、可执行动作/元素/断言契约与示例），不要读整份 index.json 或 plan.json，也不要打开浏览器——页面事实已由 planner 的 observed 字段给出。
@@ -567,6 +683,8 @@ UI 用例优先 ui.expect，steps 为 id/text/action/args，expected 为 id/text
 可以实现适配器，不能改运行器、夹具、原有 spec、需求或台账。每条用例必须能运行，不得只用泛化「页面可见」替代业务预期。
 ${revision ? '按 input.json 的 reviewFeedback 落实审核意见，保持未修改用例的语义。' : ''}
 写完本批即停止；程序负责合并、校验、编号和生成 Excel。` })
+        } else {
+          throw new Error('框架已全量直连：请在 .env 设置 QA_AI_API=chat_completions（单测可注入 agent 或 chat 替身）')
         }
         const lines = fs.readFileSync(path.join(generateDir, `batch-${n}.jsonl`), 'utf8').split(/\r?\n/).filter((l) => l.trim())
         if (!lines.length) throw new Error(`batch-${n}.jsonl 为空`)
@@ -696,9 +814,15 @@ export async function startWorkflow(options, dependencies = {}) {
   const version = documentVersion(source, options.version), modules = modulesOf(options.modules)
   const base = new URL(options.url || env.BASE_URL || '')
   if (!['http:', 'https:'].includes(base.protocol) || base.username || base.password || base.search || base.hash) throw new Error('被测地址必须为不含凭据或查询参数的 HTTP(S) 基地址')
-  if (!dependencies.agent) { qaAiSettings(env, ROOT); codexCapabilities(resolveCodex(env)) }
+  // 全直连后不再探测 Codex CLI：这里只校验网关配置，且必须是 chat_completions。
+  if (!dependencies.agent) {
+    const settings = qaAiSettings(env, ROOT)
+    if (settings.api !== 'chat_completions') {
+      throw new Error('框架已全量直连：请在 .env 设置 QA_AI_API=chat_completions；responses 模式不再提供 codex 回退')
+    }
+  }
   const id = `${new Date().toISOString().replace(/[-:TZ.]/g, '').slice(0, 14)}-${randomUUID().slice(0, 8)}`
-  const dir = path.join(TASKS, id)
+  const dir = path.join(tasksRoot(), id)
   fs.mkdirSync(dir, { recursive: true })
   const filename = `source${path.extname(source).toLowerCase()}`
   fs.copyFileSync(source, path.join(dir, filename), fs.constants.COPYFILE_EXCL)
@@ -719,8 +843,8 @@ export async function continueWorkflow(options, dependencies = {}) {
   const task = read(path.join(dir, 'task.json'))
   const env = runtimeEnvironment({ ...qaAiEnvironment(), BASE_URL: task.baseUrl, BASE_URL_181: task.baseUrl,
     ALLOW_WRITE: '0', QA_REQUIREMENT_INDEX: path.join(dir, 'index.json') })
-  // 生成阶段是纯文本产出，直连网关即可；注入自定义 agent 的测试场景必须关掉直连，否则会打真实网络。
-  const deps = { agent: dependencies.agent || runQaAgent, execute: dependencies.execute || executeTask, backfill: dependencies.backfill || backfillTask, env,
+  // 生产默认全直连：不再把 runQaAgent 当默认执行器。agent 只保留为单测注入的替身。
+  const deps = { agent: dependencies.agent || null, execute: dependencies.execute || executeTask, backfill: dependencies.backfill || backfillTask, env,
     chat: dependencies.chat !== undefined ? dependencies.chat : (dependencies.agent ? null : callQaChat) }
   try {
     if (task.state === 'FAILED') transition(dir, task, task.resumeStage, { error: null })
@@ -732,34 +856,35 @@ export async function continueWorkflow(options, dependencies = {}) {
       // 实测网关约 20–25 token/s 且非流式，346 行 scope.json（约 20KB）15 分钟都回不来；
       // 切成每批 60 块后每批约 30–60s，且漏块/重复/模块越界仍由 buildIndex 全量把关。
       if (deps.chat) await directScope({ chat: deps.chat, dir, document, task })
-      else await aiStage({ dir, task, ...deps, role: 'planner', stage: 'scope', expect: 'scope.json', timeoutMs: SCOPE_BUDGET_MS, mcp: false, instructions: SCOPE_RULES })
+      else if (deps.agent) await aiStage({ dir, task, ...deps, role: 'planner', stage: 'scope', expect: 'scope.json', timeoutMs: SCOPE_BUDGET_MS, mcp: false, instructions: SCOPE_RULES })
+      else throw new Error('框架已全量直连：请在 .env 设置 QA_AI_API=chat_completions（单测可注入 agent 或 chat 替身）')
       write(path.join(dir, 'index.json'), buildIndex(document, read(path.join(dir, 'scope.json')), task))
       transition(dir, task, 'SCOPED')
     }
     if (task.state === 'SCOPED') {
-      // 先由脚本把页面结构采集下来，再让 planner 只读快照。
-      // 采集不可用时默认直接失败，不再静默退回「现场点页面」：
-      // 那条路一次 88 次 MCP 往返、10–20 分钟，且经常在写 plan.json 之前被预算杀掉，
-      // 用户看到的是「卡住」，事后也分不清是模型在探索还是进程已经废了。
+      // 先由脚本把页面结构采集下来；规划只读快照，不再让模型自己开浏览器。
       let snapshot = null, snapshotError = ''
       try { snapshot = collectSnapshots({ dir, task, env: deps.env }) }
       catch (error) { snapshotError = String(error?.message || error).replace(/\s+/g, ' ').slice(0, 300) }
-      const usable = snapshot?.ok ? (snapshot.pages || []).filter((p) => p.status === 'ok') : []
-      const allowExplore = Boolean(options.explore) || ['1', 'true'].includes(String(env.QA_EXPLORE_FALLBACK || '').toLowerCase())
-      if (!usable.length) {
-        const unavailable = (snapshot?.pages || []).filter((p) => p.status !== 'ok')
-          .map((p) => `${p.key}：${String(p.reason || '未采集').slice(0, 120)}`).join('；')
-        if (!allowExplore) {
-          throw new Error(`页面快照不可用，规划阶段不会退回现场点页面：${snapshotError || unavailable || '没有采集到任何页面'}\n`
-            + `现场见 ${path.join(dir, 'snapshots')}（pages.json 与 collect.log）。修好采集后重跑 qa:continue；\n`
-            + `确需现场探索时加 --explore（或设 QA_EXPLORE_FALLBACK=1），预算 ${Math.round(EXPLORE_BUDGET_MS / 1000)}s，且不保证在预算内写出 plan.json。`)
+      const index = read(path.join(dir, 'index.json'))
+      if (deps.chat) {
+        // 快照不可用不再失败：缺失的页面事实写进 observed「未验证」和 discrepancies，规划照常产出。
+        await directPlan({ chat: deps.chat, dir, index, snapshot, snapshotError })
+      } else if (deps.agent) {
+        // 单测注入的替身，生产不走。保留原提示词，让旧用例继续覆盖 aiStage 的写入守卫。
+        const usable = snapshot?.ok ? (snapshot.pages || []).filter((p) => p.status === 'ok') : []
+        const allowExplore = Boolean(options.explore) || ['1', 'true'].includes(String(env.QA_EXPLORE_FALLBACK || '').toLowerCase())
+        if (!usable.length) {
+          if (!allowExplore) throw new Error(`页面快照不可用：${snapshotError || '没有采集到任何页面'}；单测请传 --explore`)
+          console.warn(`[workflow] 快照不可用（${snapshotError || '没有可用页面'}），单测替身按 --explore 继续`)
         }
-        console.warn(`[workflow] 快照不可用（${snapshotError || unavailable || '没有可用页面'}），按 --explore 退回现场探索，预算 ${Math.round(EXPLORE_BUDGET_MS / 1000)}s`)
+        await aiStage({ dir, task, ...deps, role: 'planner', stage: 'plan', expect: 'plan.json',
+          timeoutMs: usable.length ? PLAN_BUDGET_MS : EXPLORE_BUDGET_MS, mcp: !usable.length,
+          instructions: usable.length ? snapshotPlanPrompt(usable) : explorePlanPrompt(snapshotError) })
+        validatePlan(read(path.join(dir, 'plan.json')), index)
+      } else {
+        throw new Error('框架已全量直连：请在 .env 设置 QA_AI_API=chat_completions（单测可注入 agent 或 chat 替身）')
       }
-      await aiStage({ dir, task, ...deps, role: 'planner', stage: 'plan', expect: 'plan.json',
-        timeoutMs: usable.length ? PLAN_BUDGET_MS : EXPLORE_BUDGET_MS, mcp: !usable.length,
-        instructions: usable.length ? snapshotPlanPrompt(usable) : explorePlanPrompt(snapshotError) })
-      validatePlan(read(path.join(dir, 'plan.json')), read(path.join(dir, 'index.json')))
       const plan = read(path.join(dir, 'plan.json'))
       const planned = new Set(plan.scenarios.flatMap((s) => s.reqs || []))
       console.log(`[workflow] 规划：${plan.scenarios.length} 个场景，覆盖 ${planned.size} 条需求`
@@ -827,7 +952,8 @@ export async function continueWorkflow(options, dependencies = {}) {
         const protectedFiles = { ...immutableHashes(dir), 'approved.xlsx': task.approval.tableHash,
           [`${run.runDir}/results.json`]: digest(fs.readFileSync(path.join(dir, run.runDir, 'results.json'))) }
         transition(dir, task, 'REPAIRING')
-        // 与 generate 同一思路：能用网关直连就不拉起 codex 工具循环，避免 healer 空转挂住。
+        // 全直连：不再拉起 codex 工具循环；agent 只是单测注入的替身。
+        if (!deps.chat && !deps.agent) throw new Error('框架已全量直连：请在 .env 设置 QA_AI_API=chat_completions（单测可注入 agent 或 chat 替身）')
         const repair = deps.chat
           ? await directRepair({ chat: deps.chat, dir, task, run, failed, cases: task.approval.models })
           : await aiStage({ dir, task, ...deps, role: 'healer', stage: 'repair', env: workflowEnvironment(task, dir, env), instructions:

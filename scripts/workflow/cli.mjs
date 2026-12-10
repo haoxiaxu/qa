@@ -32,7 +32,7 @@ export async function main(argv = process.argv.slice(2)) {
     return task
   }
   if (opts.command !== 'help') throw new Error(`未知命令 ${opts.command}`)
-  console.log('qa:start -- --doc <需求.docx> [--version 1.8] [--modules "AI助手,成果集市,成果推广"] [--url <被测地址>]\nqa:continue -- --task <任务号> --approved\nqa:revise -- --task <任务号>\nqa:task -- --task <任务号>\n快照不可用且确需现场探索时加 --explore（默认直接失败，不静默退回点页面）')
+  console.log('qa:start -- --doc <需求.docx> [--version 1.8] [--modules "AI助手,成果集市,成果推广"] [--url <被测地址>]\nqa:continue -- --task <任务号> --approved\nqa:revise -- --task <任务号>\nqa:task -- --task <任务号>\n规划阶段已全直连：页面快照不可用时按需求规划，并在 observed 标注「未验证」、discrepancies 记录不可达页面；--explore 仅为单测替身保留，不再触发现场探索')
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
   main().catch((error) => { console.error(error.message); process.exitCode = 1 })

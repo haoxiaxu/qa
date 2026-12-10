@@ -39,7 +39,7 @@ npm run qa:continue -- --task <任务号>
 当前运行要求 Node **22.18+**、Python **3.11+**（`python -m pip install -r requirements-qa.txt`）。
 新增用例采用 schemaVersion 2 统一模型；旧表以兼容模型读取，不自动改写已评审内容。
 Planner／Generator／Healer 的安装、任务入口和修复限制见 [agents/README.md](agents/README.md)。
-框架 AI 使用项目 `.env` 的 DeepSeek Key，`agents:* --execute` 在独立子进程里选择模型，不修改日常 Codex 配置。先用 `npm run ai:doctor` 检查配置。
+框架 AI 使用项目 `.env` 的 DeepSeek Key，规划／生成／修复四个阶段全部走 `chat_completions` 直连，不再启动 Codex 执行器；`agents:* --execute` 与 `--explore` 已停用（仅保留上下文包生成与单测替身）。需要 `QA_AI_API=chat_completions`。先用 `npm run ai:doctor` 检查配置。
 
 Playwright + TypeScript。当前维护 **1.8.1**，已接入 AI 助手、成果集市和成果推广 3 个业务模块，
 现有用例包含接口层与界面层。需求中的其它模块仍需补充适配与用例。

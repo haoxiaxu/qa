@@ -53,8 +53,16 @@ export function qaAiSettings(env, root = QA_ROOT, { requireKey = true } = {}) {
   return { provider, model, api, baseUrl: baseUrl.href.replace(/\/$/, ''), effort, timeoutMs, sandbox, keyPresent, catalog, catalogModel }
 }
 
+// 同一个可执行文件在一次进程里探测一次就够。原来每个 AI 阶段都跑一遍 `exec --help`，
+// 等于每个阶段多起一个 codex 进程，纯开销。
+const capabilityProbes = new Map()
+
 export function codexCapabilities(executable, spawnImpl = spawnSync) {
   const cli = typeof executable === 'string' ? { cmd: executable, pre: [] } : executable
+  const key = `${cli.cmd}|${(cli.pre || []).join(' ')}`
+  // 注入的 spawnImpl 用于单测，结果不缓存，避免改变调用方观察到的调用次数。
+  const cacheable = spawnImpl === spawnSync
+  if (cacheable && capabilityProbes.has(key)) return capabilityProbes.get(key)
   const home = cli.home || path.join(QA_ROOT, '.runtime/codex')
   fs.mkdirSync(home, { recursive: true })
   const result = spawnImpl(cli.cmd, [...cli.pre, 'exec', '--help'], { encoding: 'utf8', windowsHide: true, env: { ...process.env, CODEX_HOME: home } })
@@ -65,6 +73,7 @@ export function codexCapabilities(executable, spawnImpl = spawnSync) {
   if (result.status !== 0 || !help.includes('--trust') || !help.includes('--config')) {
     throw new Error('当前 Codex CLI 不支持 --trust/--config，请升级后使用框架 AI；不会修改用户全局配置')
   }
+  if (cacheable) capabilityProbes.set(key, true)
   return true
 }
 

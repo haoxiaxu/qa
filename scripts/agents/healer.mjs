@@ -3,7 +3,6 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { repairBaseline, validateRepairChanges, reportCases, verifyRepairReport, digest } from '../lib/repair-policy.mjs'
 import { verifyCaseBinding } from '../lib/case-binding.mjs'
-import { runQaAgent } from '../lib/qa-ai.mjs'
 const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..')
 const args=process.argv.slice(2),command=args[0]
 const option=(name)=>{const i=args.indexOf('--'+name);return i<0?'':args[i+1]||''}
@@ -21,9 +20,9 @@ if(command==='prepare'){
   for(const name of ['results.json','manifest.json','plan.json'])fs.copyFileSync(path.join(runDir,name),path.join(dir,'original-'+name))
   const task={schemaVersion:1,stage:'healer',runId,runDir,failedIds,caseTable:plan.caseTable,baseUrl:plan.baseUrl,version:plan.version,originalEvidence:evidence(runDir),baseline:repairBaseline(ROOT)}
   write(path.join(dir,'task.json'),task)
-  fs.writeFileSync(path.join(dir,'request.md'),`请使用 playwright_test_healer，先读 agents/README.md、agents/policies/healer.md 和本目录 task.json。\n失败编号：${failedIds.join(', ')}\n只能修复页面定位/等待。修复后通过 qa:run 建立独立新批次，并运行：\nnode scripts/agents/healer.mjs verify --batch ${JSON.stringify(dir)} --run <修复后批次>\n`)
+  fs.writeFileSync(path.join(dir,'request.md'),`[已停用] 旧 Codex Healer 上下文包。框架已全量直连，请改用 qa:continue 的修复阶段。\n失败编号：${failedIds.join(', ')}\n`)
   console.log(fs.readFileSync(path.join(dir,'request.md'),'utf8'))
-  if (args.includes('--execute')) await runQaAgent({ role: 'healer', taskDir: dir })
+  if (args.includes('--execute')) throw new Error('agents:heal --execute 已停用：框架已全量直连，请改用 qa:continue 的修复阶段')
 }else if(command==='verify'){
   const dir=path.resolve(ROOT,option('batch')),relative=path.relative(path.join(ROOT,'reports/agents'),dir)
   if(relative.startsWith('..')||path.isAbsolute(relative))throw new Error('修复任务必须位于 reports/agents')

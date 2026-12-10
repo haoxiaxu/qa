@@ -1,7 +1,6 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { runQaAgent } from '../lib/qa-ai.mjs'
 import { loadIndex, currentCases } from '../ai/lib.mjs'
 import { tablePath } from '../lib/case-source.mjs'
 import { UI_REFS, UI_ACTION_NAMES } from '../../config/ui-contract.mjs'
@@ -17,10 +16,10 @@ function fail(message){throw new Error(message)}
 function inside(p){const absolute=path.resolve(ROOT,p),relative=path.relative(ROOT,absolute);if(relative.startsWith('..')||path.isAbsolute(relative))fail('任务目录必须位于工程内');return absolute}
 async function request(dir,role,task){
   fs.writeFileSync(path.join(dir,'task.json'),JSON.stringify(task,null,2)+'\n')
-  fs.writeFileSync(path.join(dir,'request.md'),`请使用 playwright_test_${role} 智能体。\n\n先阅读 agents/README.md 和本目录 task.json，然后遵守 agents/policies/${role}.md。\n工作目录：${ROOT}\n任务目录：${dir}\n`)
-  console.log(`上下文包：${dir}\n请在 Codex 中执行：${fs.readFileSync(path.join(dir,'request.md'),'utf8')}`)
+  fs.writeFileSync(path.join(dir,'request.md'),`[已停用] 旧 Codex 智能体上下文包（${role}）。\n框架已全量直连，请使用 npm run qa:start / qa:continue。\n任务目录：${dir}\n`)
+  console.log(`上下文包：${dir}\n该入口已停用：框架已全量直连，请用 qa:start / qa:continue。`)
   if(args.includes('--execute')){
-    await runQaAgent({ role, taskDir: dir })
+    throw new Error('agents:* --execute 已停用：框架已全量直连。请改用 npm run qa:start -- --doc <需求文档> 与 npm run qa:continue -- --task <任务号>')
   }
 }
 if(command==='plan'){
