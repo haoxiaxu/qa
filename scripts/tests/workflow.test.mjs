@@ -4,8 +4,8 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { RUNTIME_ROOT as ROOT, resolveCodex } from '../lib/qa-runtime.mjs'
-import { startWorkflow, continueWorkflow, taskDirectory, failingCaseIds, foldRunResults } from '../workflow/engine.mjs'
-import { read, write, digest, buildIndex, documentVersion, inspectReview } from '../workflow/model.mjs'
+import { startWorkflow, continueWorkflow, taskDirectory, failingCaseIds, foldRunResults, lock, directPlan } from '../workflow/engine.mjs'
+import { read, write, digest, buildIndex, documentVersion, inspectReview, validatePlan } from '../workflow/model.mjs'
 import { normalizeReport } from '../workflow/execution.mjs'
 import { parseArgs } from '../workflow/cli.mjs'
 import { runPythonJson, resolvePython } from '../lib/python.mjs'
@@ -13,6 +13,8 @@ import { runPythonJson, resolvePython } from '../lib/python.mjs'
 const parent = path.join(ROOT, '.tmp-verify')
 fs.mkdirSync(parent, { recursive: true })
 const temp = fs.mkdtempSync(path.join(parent, 'workflow-'))
+// 自检产生的任务落到临时目录，不再污染 reports/workflows（那里只放真实批次）。
+process.env.QA_TASK_ROOT = path.join(temp, 'workflows')
 const doc = path.join(temp, '需求1.8.txt')
 fs.writeFileSync(doc, '3.2 成果集市\n点击我要应用后支持取消意向确认\n')
 const model = (req) => ({ schemaVersion: 2, module: '成果集市', title: '取消意向确认后停留详情', reqs: [req],
@@ -64,7 +66,9 @@ const options = () => ({ doc, modules: '成果集市', url: 'http://127.0.0.1:12
 const review = (dir) => runPythonJson('scripts/workflow/artifacts.py', ['review', '--source', path.join(dir, 'review.xlsx')])
 function edit(file, column, value) {
   const p = resolvePython()
-  const r = spawnSync(p.cmd, [...p.pre, 'scripts/tests/workbook-fixture.py', file, 'edit', 'MARKET-001', column, value], { cwd: ROOT, encoding: 'utf8' })
+  // openpyxl 会写中间文件；不指定 TEMP 时 Windows 上退回到 cwd，仓库根就会攒出随机名垃圾。
+  const r = spawnSync(p.cmd, [...p.pre, 'scripts/tests/workbook-fixture.py', file, 'edit', 'MARKET-001', column, value],
+    { cwd: ROOT, encoding: 'utf8', env: { ...process.env, TEMP: temp, TMP: temp, TMPDIR: temp } })
   assert.equal(r.status, 0, r.stderr)
 }
 
@@ -189,6 +193,46 @@ test('失败续跑只挑 FAIL 编号，复测结果按批次折叠后不丢首�
   assert.equal(folded['MARKET-003'].result, 'FAIL')
   assert.equal(folded['MARKET-004'].result, 'SKIP')
   assert.equal(Object.keys(folded).length, 4)
+})
+
+test('运行锁识别残留：活进程占用时报错，已退出进程留下时接管并清理', () => {
+  const dir = fs.mkdtempSync(path.join(parent, 'lock-'))
+  const file = path.join(ROOT, '.runtime/locks', `${path.basename(dir)}.lock`)
+  const release = lock(dir)
+  assert.ok(fs.existsSync(file))
+  assert.throws(() => lock(dir), /运行锁（PID \d+ 正在运行）/)
+  release()
+  assert.equal(fs.existsSync(file), false)
+  // Ctrl-C 中断后留下的锁：PID 已退出，下一次必须接管，而不是让人手工删文件
+  fs.writeFileSync(file, JSON.stringify({ pid: 999999, at: new Date().toISOString() }))
+  const second = lock(dir)
+  assert.ok(fs.existsSync(file))
+  second()
+  fs.rmSync(dir, { recursive: true, force: true })
+})
+
+test('规划直连分批：快照不可达也覆盖全部需求，并留下未验证证据', async () => {
+  const dir = fs.mkdtempSync(path.join(parent, 'plan-'))
+  const requirements = Array.from({ length: 12 }, (_, i) => ({ id: `REQ-${i + 1}`, module: '成果集市', section: '3.2', text: `需求 ${i + 1}`, priority: '中' }))
+  const index = { requirements, notes: [] }
+  const snapshot = { pages: [{ key: 'market', module: 'MARKET', entry: '/achievementfair', status: 'unavailable', reason: '连接被拒绝' }] }
+  const calls = []
+  const chat = async ({ messages }) => {
+    const text = messages[messages.length - 1].content
+    const ids = [...text.matchAll(/REQ-\d+/g)].map((m) => m[0])
+    calls.push(ids.length)
+    return { content: JSON.stringify({ schemaVersion: 1,
+      scenarios: ids.map((id) => ({ reqs: [id], dimension: 'positive', title: `场景 ${id}`, steps: ['打开页面'], expected: ['符合需求'],
+        observed: ['未验证：快照不可达 market（连接被拒绝）'] })), discrepancies: [] }) }
+  }
+  const plan = await directPlan({ chat, dir, index, snapshot, snapshotError: '' })
+  assert.equal(calls.length, 2, '12 条需求按每批 10 条切成 2 批')
+  assert.equal(plan.scenarios.length, 12)
+  assert.ok(fs.existsSync(path.join(dir, 'plan.json')))
+  assert.ok(plan.discrepancies.some((d) => /market/.test(d.observed)), '不可达页面要进 discrepancies')
+  assert.ok(plan.scenarios.every((s) => s.observed[0].includes('未验证')))
+  assert.doesNotThrow(() => validatePlan(plan, index))
+  fs.rmSync(dir, { recursive: true, force: true })
 })
 
 test('输入含公式前缀的业务文本写作 Excel 字符串', () => {

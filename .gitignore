@@ -29,3 +29,6 @@ docs/~$*
 
 # Playwright MCP 运行期产物（控制台日志等），不进版本库
 .playwright-mcp/
+
+# openpyxl / zipfile 在仓库根落下的中间文件（TEMP 不可写时才会出现，属工具副作用）
+openpyxl.*

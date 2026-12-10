@@ -14,7 +14,10 @@ fs.mkdirSync(path.join(ROOT,'.tmp-verify'),{recursive:true})
 const tmp=fs.mkdtempSync(path.join(ROOT,'.tmp-verify/case-contract-'))
 const target=path.join(tmp,'original.xlsx')
 const p=resolvePython()
-const py=(script,args=[])=>spawnSync(p.cmd,[...p.pre,path.join(ROOT,script),...args],{cwd:ROOT,encoding:'utf8',env:{...process.env,PYTHONUTF8:'1',PYTHONIOENCODING:'utf-8'}})
+// openpyxl/zipfile 写 xlsx 会落中间文件；Windows 上拿不到可写 TEMP 时它们会堆到当前目录，
+// 于是仓库根会攒出 openpyxl.xxxxxx / 随机名文件。显式把 TEMP 指到用例自己的临时目录。
+const pyEnv={...process.env,PYTHONUTF8:'1',PYTHONIOENCODING:'utf-8',TEMP:tmp,TMP:tmp,TMPDIR:tmp}
+const py=(script,args=[])=>spawnSync(p.cmd,[...p.pre,path.join(ROOT,script),...args],{cwd:ROOT,encoding:'utf8',env:pyEnv})
 const model=normalizeCaseModel({schemaVersion:2,id:'MARKET-900',module:'成果集市',title:'结构化取消验证',reqs:['REQ-331-01'],tier:'ui',prio:'P1',dimension:'positive',fingerprint:'REQ-331-01|positive|roundtrip',preconditions:['已登录'],inputs:[],
   steps:[{id:'S1',text:'打开确认弹窗',action:'open.applyDialog'},{id:'S2',text:'取消',action:'click.cancel'}],expected:[{id:'E1',text:'弹窗关闭',check:{ref:'dialog.root',pred:'hidden'}},{id:'E2',text:'停留详情页',check:{ref:'@page',pred:'urlContains',value:'/achievementfair/detail/'}}],assert:{type:'ui.expect'}})
 const rows=path.join(tmp,'rows.json')
