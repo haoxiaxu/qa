@@ -34,18 +34,34 @@ npm run qa:continue -- --task <任务号>
 
 换设备迁移项目文件、`package-lock.json` 和需要恢复的 `reports/workflows` 任务目录，重新运行 `qa:init` 并单独配置密钥/登录态。不要拷贝 `node_modules`、`.venv` 或 `.runtime` 到不同系统。新流程的检查针对本任务范围，不依赖历史需求索引是否全量覆盖；既有 `qa:run` 和发布门禁继续保留原规则。
 
-以下说明主要面向已有用例资产的维护和旧批次命令。
-
 当前运行要求 Node **22.18+**、Python **3.11+**（`python -m pip install -r requirements-qa.txt`）。
 新增用例采用 schemaVersion 2 统一模型；旧表以兼容模型读取，不自动改写已评审内容。
-Planner／Generator／Healer 的安装、任务入口和修复限制见 [agents/README.md](agents/README.md)。
-框架 AI 使用项目 `.env` 的 DeepSeek Key，规划／生成／修复四个阶段全部走 `chat_completions` 直连，不再启动 Codex 执行器；`agents:* --execute` 与 `--explore` 已停用（仅保留上下文包生成与单测替身）。需要 `QA_AI_API=chat_completions`。先用 `npm run ai:doctor` 检查配置。
+
+先说明正式流程与可选工具的边界，再说明已有用例资产和旧批次命令的维护方式。
+
+## 正式生产流程与可选辅助工具
+
+正式生产入口只有三条命令，AI 阶段走 DeepSeek 直连，唯一的自动失败修复是 Diagnosis Engine + `directRepair`：
+
+| 命令 | 作用 |
+|---|---|
+| `npm run qa:start` | 导入需求、划分范围、规划、生成审核表，停在人工审核 |
+| `npm run qa:continue` | 审核通过后执行、取证、有限修复复测、回写原表 |
+| `npm run qa:revise` | 修改步骤/预期或填写审核意见后重新编译，再次等待审核 |
+
+Playwright 官方 Planner / Generator / Healer 已调整为**可选的辅助开发工具**，不属于正式流程；正式执行不会启动它们（`npm run check:agents` 有静态断言）：
+
+- **Planner**：只用于新业务模块的页面探索和流程摸底，输出 `plan.json` 必须人工确认，不直接生成正式用例，不修改已审核资产。
+- **Generator**：只辅助开发 Page Object、UI Action、Oracle 和测试代码；代码必须进入独立分支，不允许覆盖正式测试代码，且必须通过 tsc、契约检查和 Playwright 测试。
+- **Healer**：默认不参与正式流程，仅在人工确认属于自动化脚本问题后使用（`--reason` 必填）；不允许改预期、删断言、加跳过或改执行结果，修复后必须另跑独立批次并完成审批与回写。
+
+安装、任务包生成与验收细则见 [agents/README.md](agents/README.md)。`agents:* --execute` 与 `--explore` 已停用（传 `--execute` 会明确报错，仅保留上下文包生成）；框架 AI 需要 `QA_AI_API=chat_completions`，先用 `npm run ai:doctor` 检查配置。
 
 Playwright + TypeScript。当前维护 **1.8.1**，已接入 AI 助手、成果集市和成果推广 3 个业务模块，
 现有用例包含接口层与界面层。需求中的其它模块仍需补充适配与用例。
 
-> **只有一个入口**：`npm run qa:run`（执行）、`npm run qa:check`（静态自检）。
-> 编号规则、需求溯源与日常改法见 **[`docs/测试流程说明.md`](docs/测试流程说明.md)**。
+> **正式流程入口**：`npm run qa:start` / `qa:continue` / `qa:revise`。
+> 旧批次仍可用 `npm run qa:run`（执行）、`npm run qa:check`（静态自检）；编号规则、需求溯源与日常改法见 **[`docs/测试流程说明.md`](docs/测试流程说明.md)**。
 
 ---
 
@@ -179,7 +195,7 @@ reports/runs/<RUN_ID>/
 | 两次执行结果对比（新增红/修复/抖动） | `npm run results:diff -- <旧> <新>` |
 | 首次 bootstrap 种子表 | `npm run table:build` |
 | 重建索引并检查需求追溯 | `npm run qa:pipeline` |
-| 智能体规划／生成／修复 | 见 [`agents/README.md`](agents/README.md) |
+| 官方 Agent 辅助开发（可选，非正式流程） | 见 [`agents/README.md`](agents/README.md) |
 | 看 HTML 报告 | `npm run report` |
 | 维护性评分 | `npm run audit:maintainability` |
 

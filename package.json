@@ -15,6 +15,7 @@
     "qa:revise": "node scripts/workflow/cli.mjs revise",
     "qa:task": "node scripts/workflow/cli.mjs status",
     "check:workflow": "node --test scripts/tests/workflow.test.mjs",
+    "check:agents": "node --test scripts/tests/agents.test.mjs",
     "agents:install": "node scripts/agents/install.mjs",
     "agents:plan": "node scripts/agents/workflow.mjs plan",
     "agents:generate": "node scripts/agents/workflow.mjs generate",

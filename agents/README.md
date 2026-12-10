@@ -1,14 +1,101 @@
-# Playwright 智能体接入
+# 官方 Playwright Test Agents（可选辅助开发工具）
 
-新用户优先使用 README 的 `qa:init → qa:start → 审核 review.xlsx → qa:continue --approved` 流程。Codex CLI 已锁定为项目依赖，初始化后从 `node_modules` 启动，运行状态写在项目 `.runtime/codex`；换机器不需要全局安装或依赖个人登录。下述 `agents:*` 是保留的分阶段维护入口。
+Planner / Generator / Healer 是 Playwright 官方的三个 Test Agents。在本工程里它们是**可选的辅助开发工具**：用于新模块摸底、代码辅助开发和人工判定后的脚本修复，**不属于正式测试生产流程**。
 
-框架的 AI 阶段使用项目 `.env` 中的 DeepSeek 配置。Codex CLI 只作为独立工具执行器；`--ignore-user-config` 和显式提供方参数让这些任务不读取日常 Codex 的模型、优先级或插件配置。不会修改 `C:\Users\xuhaoxia\.codex\config.toml`，也不会在 Key 缺失或接口失败时切回 OpenAI。
+正式生产流程只有三条命令：
 
-安装器生成的官方 Codex 定义仍可用于手工调用。框架自动执行时直接加载当前 Playwright 包的官方角色说明和该角色的 MCP 工具，再叠加项目约束；不需要额外创建模型子智能体。
+```powershell
+npm run qa:start      # 导入需求、探索、规划、生成审核表，停在人工审核
+npm run qa:continue   # 审核通过后执行、取证、有限修复复测、回写原表
+npm run qa:revise     # 修改步骤/预期后重新编译并再次等待审核
+```
 
-## 只让测试框架使用 DeepSeek
+正式流程里的 AI 阶段直连 DeepSeek（`QA_AI_API=chat_completions`），失败自动修复只有 **Diagnosis Engine + `directRepair`**。`qa:start` / `qa:continue` / `qa:revise` **不会启动** 这三个官方 Agent；这条约束由 `scripts/tests/agents.test.mjs` 静态断言守住（`npm run check:agents`）。
 
-在项目根目录 `.env` 中填写（不要把 Key 发到聊天或提交仓库）：
+## 两套流程怎么分
+
+| | 正式 QA 生产流程 | 官方 Agent 辅助开发 |
+|---|---|---|
+| 入口 | `qa:start` / `qa:continue` / `qa:revise` | `npm run agents:*` 生成任务包 + 自己的 Agent 客户端 |
+| 模型通道 | DeepSeek 直连（chat_completions） | 官方 Agent 定义 + 项目 MCP（`.codex/agents/*.toml`） |
+| 失败修复 | Diagnosis Engine + `directRepair`（唯一自动修复） | 官方 Healer，人工触发、独立批次验收 |
+| 产出 | 审核表 → 快照 → 执行 → 原表回写 | `plan.json` / `draft.jsonl` / 定位补丁，人工确认后另行采纳 |
+| 触发方式 | 命令驱动，自动跑到审批点 | 全部人工触发，不进入任何自动链路 |
+
+## 三个角色的职责边界
+
+### Planner — 页面探索与流程摸底
+
+- 只用于**新业务模块**的页面探索、流程摸底、能力缺口盘点。
+- 输出 `plan.json`（场景 + 步骤 + 需求预期 + 真实观察证据）**必须人工确认**，证据为空不允许进入生成阶段。
+- 不直接生成正式测试用例，不修改已审核通过的测试资产，不执行写操作（任务包里 `allowWrite: false`）。
+
+### Generator — 代码辅助开发
+
+- 只用于辅助开发 Page Object、UI Action、Oracle、测试代码。
+- 生成代码**必须进入独立分支**，不允许直接覆盖正式测试代码，不允许改已评审的用例定义。
+- 必须通过 `npm run check:types`（tsc）、`npm run check:oracle`（契约注册）、`npm run check:layers` / `check:scope` 等静态检查，并跑过 Playwright 测试才算可用。
+- 草稿仍走 `ai:validate → ai:merge`（默认 dry-run），是否入表由人决定。
+
+### Healer — 人工判定后的脚本修复
+
+- **默认不参与**正式自动化测试流程。
+- 仅在人工确认「属于自动化脚本/定位问题，不是产品缺陷」后使用；`--reason` 是必填项，会写入任务包并作为验收条件。
+- 不允许修改测试预期、删除断言、增加跳过/吞错/强制点击，也不允许修改台账与执行结果；产品缺陷保持 FAIL。
+- 修复后必须另跑一个**独立批次**，该批次要完成审批与回写，原失败用例要真实通过（跳过、预期失败、重试都不算）。
+- 不能与 `directRepair` 并行修复同一批失败用例：检测到正式工作流正在执行/修复同一组用例时，`prepare` 直接拒绝。
+
+## 安装
+
+```powershell
+npm run agents:install                     # Planner + Generator（默认）
+npm run agents:install -- --only healer    # 只装一个角色，三个角色都支持独立安装
+npm run agents:install -- --only planner,generator
+npm run agents:install -- --with-healer    # 三个都装（旧参数，等价于 --only planner,generator,healer）
+npm run agents:install -- --output <目录>  # 装到工程内指定目录（相对工程根）
+```
+
+定义写到 `.codex/agents/playwright_test_{planner,generator,healer}.toml`，安装前会把同名旧定义备份到 `reports/agents/install/<时间戳>/`；未选中的角色只保留官方原始定义在备份目录里，不会被激活。新增或替换定义后需要重新载入项目才能发现。
+
+定义里的 MCP 使用工程内 CLI 与绝对路径配置（`playwright.agents.config.ts`），并通过 `DOTENV_CONFIG_PATH` 读取项目 `.env`，不读取、也不修改用户全局 Codex 配置。安装器还会把 `agents/policies/*.md` 的仓库契约追加进 `developer_instructions`，官方通用示例与项目契约冲突时以仓库契约为准。
+
+## 使用方式（任务包）
+
+```powershell
+# 1) 生成 Planner 任务包：复用某个工作流任务的需求索引与审核表（推荐）
+npm run agents:plan -- --task <工作流任务号> --req REQ-181-331-01
+
+# 或显式指定索引/用例表；都没有时先重建全局索引
+npm run agents:plan -- --index docs/requirements/index.json --table docs/测试用例表-1.8.1-*.xlsx --req REQ-181-331-01
+npm run req:index
+
+# 2) 把任务目录交给 playwright_test_planner，产出 plan.json 后人工确认观察证据
+# 3) 校验规划并生成 Generator 任务包
+npm run agents:generate -- --batch reports/agents/<任务目录>
+
+# 4) 把任务目录交给 playwright_test_generator，草稿按 ai:validate → ai:merge 处理
+npm run ai:validate -- --file reports/agents/<任务目录>/draft.jsonl
+npm run ai:merge -- --file reports/agents/<任务目录>/validated.jsonl    # 默认 dry-run
+```
+
+任务包只冻结输入，不产生结论：
+
+- `task.json`：需求原文、现有用例、能力契约（refs / actions / oracles / predicates / 数据键）、用例表快照绑定、`boundary` 标记（`mode: dev-assist`、`production: false`、`humanConfirmation: true`）。
+- `request.md`：交给官方 Agent 的说明与边界提醒。
+- `cases.xlsx`：任务开始时的用例表快照，`verifyCaseBinding` 会校验源表与快照的 `definitionHash` 一致，防止「探索时看的表」和「生成时用的表」不是一份。
+
+Healer 任务包：
+
+```powershell
+npm run agents:heal -- --run <失败批次> --reason "定位器失效，页面结构变更，非产品缺陷"
+npm run agents:heal:verify -- --batch reports/agents/<修复任务目录> --run <新批次>
+```
+
+`prepare` 会做三件事：冻结原始证据（`original-*.json`）；记录当前工作区基线（只允许 `src/pages/*.ts` 与 `src/fixtures/wait.ts` 变更）；拒绝没有 write 审批的写批次、以及和 `directRepair` 抢同一批用例的任务。`verify` 把结论写到 `repair-verification.json`，任一条件不满足即 `accepted: false` 并退出码 1。
+
+## 模型通道
+
+官方 Agent 定义通过项目 `.env` 取被测地址与登录态；框架侧的 AI 阶段（规划/生成/修复）使用同一份 `.env` 里的 DeepSeek 配置：
 
 ```dotenv
 QA_AI_PROVIDER=deepseek
@@ -17,57 +104,13 @@ DEEPSEEK_BASE_URL=https://api.deepseek.com
 DEEPSEEK_API_KEY=你的真实Key
 ```
 
-`npm run ai:doctor` 只检查本地配置和 CLI 能力，不调用模型。`npm run ai:doctor -- --check-api` 会发起一条最小模型请求，验证 Responses API 连通性。默认项目模型元数据位于 `config/deepseek-models.json`，与全局模型目录分开。
+`npm run ai:doctor` 只查本地配置与连通性，不调用模型；`npm run ai:doctor -- --check-api` 会发一条最小请求。公司网关的写法（`/v1` + `QA_AI_API=chat_completions` + `DEEPSEEK_ALLOW_HTTP=1`）见 README 的「环境变量」一节。任务包不会记录 Key。
 
-### 公司 HTTP / Chat Completions 网关
+## 已停用的参数
 
-公司网关使用自己的模型标识，以网关 `/models` 返回值为准。例如当前网关可配置为：
+- `--execute`：不再启动 Codex 执行器跑任务。`agents:plan --execute` / `agents:generate --execute` / `agents:heal --execute` 会直接报错并提示正确入口，保留该参数只为让旧脚本得到明确提示，而不是静默改变行为。
+- `--explore`：仅保留给单测替身，不再触发现场探索。
 
-```dotenv
-QA_AI_PROVIDER=deepseek
-QA_AI_MODEL=DeepSeek-V4.1-Flash
-DEEPSEEK_BASE_URL=http://36.155.92.159:33301/v1
-QA_AI_API=chat_completions
-DEEPSEEK_ALLOW_HTTP=1
-DEEPSEEK_API_KEY=公司Key
-```
+## 与正式流程共享的部分
 
-`DEEPSEEK_BASE_URL` 推荐填写根路径 `/v1`，也兼容完整 `/v1/chat/completions` 地址；完整地址会自动识别为 Chat 协议。若只填 `/v1`，需显式设置 `QA_AI_API=chat_completions`。非本机 HTTP 地址需要项目级 `DEEPSEEK_ALLOW_HTTP=1`。
-
-Chat 模式会为本次任务启动仅监听本机、需要独立随机令牌的 Responses → Chat 适配服务。它保留命名空间工具、自定义工具、工具结果和图片内容；不支持的会话类型会明确报错。上游使用公司 Key，本地子进程只收到本地令牌。任务结束后关闭服务，不修改日常 Codex 配置。
-
-网关模型别名会使用项目 DeepSeek 能力模板生成任务内的模型元数据，不要求公司别名与官方 `deepseek-flash` 一致。官方 Responses 网关继续使用 `QA_AI_API=responses`，不经过协议适配。
-
-```powershell
-# 规划并探索真实环境，AI 请求使用项目 DeepSeek Key
-npm run agents:plan -- --req REQ-181-331-01 --execute
-
-# 规划完成后，使用输出的任务目录生成用例
-npm run agents:generate -- --batch reports/agents/<任务目录> --execute
-
-# 对失败批次创建并执行 Healer 任务
-npm run agents:heal -- --run <失败批次号> --execute
-```
-
-阶段调用信息记录在任务目录的 `<角色>-runtime.json`，只包含提供方、模型、地址和执行状态，不记录 Key。`QA_AI_TIMEOUT_MS` 默认 900000（15 分钟）；超时会停止任务。原生脚本回归命令 `qa:run` 不调用模型，仍负责平台执行、取证和结果回写。
-
-1. `npm run agents:install` 安装 Planner / Generator。重新载入项目以发现新定义。
-2. `npm run agents:plan -- --req REQ-331-01` 生成包含需求原文、现有用例、能力契约的任务包。把输出请求交给 `playwright_test_planner`；装有 Codex CLI 时可加 `--execute`。
-3. Planner 用真实环境探索并保存 `plan.json`。`npm run agents:generate -- --batch reports/agents/<任务目录>` 校验需求关联和观察证据后生成 Generator 请求。
-4. Generator 输出 schemaVersion 2 草稿，走 `ai:validate → ai:merge --commit` 得到工作簿副本。将 `CASE_TABLE` 设置为该副本，再生成 spec、检查并通过 `qa:run` 执行。
-
-`--execute` 需要支持 `--ignore-user-config` 的本机 Codex CLI；可用 `CODEX_BIN` 指定其可执行文件绝对路径。不加 `--execute` 只生成任务包；将任务包交给日常聊天则会使用该聊天自己的模型，因此要固定用 DeepSeek 时应使用上述框架命令。
-
-`playwright.agents.config.ts` 只用于探索 seed。正式回归仍使用 `playwright.config.ts`，不会把探索算成测试通过。
-
-新模型的步骤和预期是对象数组。ui.expect 从动作和 check 编译执行；具名解释器通过 verifies 明确关联预期，业务语义仍需审核和实测。旧表继续以 schemaVersion 1 适配读取，不自动改写已评审的内容；覆盖维度未知时不从标题猜测。
-
-原表在批次启动时绑定并复制为 `reports/runs/<批次>/cases.xlsx`，执行与结果解析读取快照。回写仅针对绑定原表；定义变化、文件锁冲突和回写错误均保留在可重试阶段。修改结果列不会使定义快照失效。
-
-## Healer（在生成链路就绪后启用）
-
-`npm run agents:healer:install` 安装第三个官方智能体。`npm run agents:heal -- --run <失败批次>` 创建修复任务并冻结原始证据与当前工作区基线；将生成的请求交给 `playwright_test_healer`。
-
-Healer 仅能修改已有页面对象和等待辅助函数；修改测试预期、删除断言、增加跳过、改台账或覆盖原报告会导致验收失败。产品缺陷保持失败。它必须另跑一个 `qa:run` 批次，然后执行 `npm run agents:heal:verify -- --batch <修复任务目录> --run <新批次>`。验收结果保存为 `repair-verification.json`。
-
-完整性校验是修复验收条件，不能代替对新旧定位所指业务对象的审核。原失败证据和修复后证据分批保留，表格执行历史保留两次记录。
+官方 Agent 不引入新的数据库、用例格式或执行框架：用例仍是同一张 xlsx（schemaVersion 2，旧表兼容读取）、同一套断言能力（`config/oracles.mjs` + `src/capabilities/oracles`）、同一套审批冻结与结果回写。官方 Agent 的产出在人工采纳前，对正式流程不产生任何影响。
