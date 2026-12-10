@@ -9,14 +9,17 @@ export function parseArgs(argv) {
   for (let i = 0; i < rest.length; i++) {
     const flag = rest[i]
     if (['--approved', '--headed', '--no-repair', '--explore'].includes(flag)) out[flag === '--no-repair' ? 'repair' : flag.slice(2)] = flag !== '--no-repair'
-    else if (['--doc', '--modules', '--task', '--version', '--url'].includes(flag)) {
+    else if (['--doc', '--modules', '--task', '--version', '--url', '--regression'].includes(flag)) {
       if (!rest[i + 1] || rest[i + 1].startsWith('--')) throw new Error(`${flag} 缺少值`)
       out[flag.slice(2)] = rest[++i]
     } else throw new Error(`未知参数 ${flag}`)
   }
-  if (command === 'start' && (out.approved || out.task)) throw new Error('start 只生成待审核用例，不能同时批准或继续任务')
+  if (command === 'start' && (out.approved || out.task || out.regression)) throw new Error('start 只生成待审核用例，不能同时批准、继续任务或指定回归计划')
+  if (out.regression && !['continue', 'revise'].includes(command)) throw new Error('--regression 只能用于 qa:continue / qa:revise')
+  if (command === 'revise' && out.regression) throw new Error('修订任务不能绑定回归计划；请先完成修订与审批，再用 qa:continue --regression')
   if (['continue', 'revise', 'status'].includes(command) && !out.task) throw new Error('请传 --task <任务编号>')
   if (command !== 'start' && ['doc', 'modules', 'version', 'url'].some((k) => out[k])) throw new Error('继续任务不能更换文档、版本、范围或环境；请创建新任务')
+  if (out.regression && !out.task) throw new Error('--regression 需要同时传 --task <任务号>')
   return out
 }
 

@@ -40,7 +40,7 @@ export function buildChangeReport({ manifest, graph, snapshot, cases = [], histo
   if (!manifest || !graph) throw new Error('需求变更报告需要 change-manifest 与 impact-graph')
   const requirements = new Map((snapshot?.index?.requirements || []).map((req) => [req.id, req]))
   const allCases = new Map((cases || []).map((testCase) => [testCase.id, testCase]))
-  const pageUsage = pageUsageOf(graph)
+  const pageUsage = Object.fromEntries(Object.entries(pageUsageOf(graph)).map(([page, ids]) => [page, ids.length]))
   const reportable = (manifest.changes || []).filter((change) => REPORTABLE_TYPES.includes(change.type))
   const impacts = impactOfChanges(graph, reportable)
   const rows = [], riskList = []

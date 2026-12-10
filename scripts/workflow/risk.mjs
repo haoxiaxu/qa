@@ -40,10 +40,13 @@ export function assessRisk({ change, impact = {}, requirement = null, cases = []
   const text = `${change.oldText || ''} ${change.newText || ''} ${requirement?.text || ''}`
   const ruleCount = (impact.ruleIds || []).length
   const caseCount = (impact.caseIds || []).length
-  const priority = requirement?.priority || (Number(change.confidence) >= 0.9 ? '高' : '中')
+  const priority = requirement?.priority || change.requirementPriority || '中'
   const critical = shared(text)
   const coreHits = core(text)
   const crossModule = Boolean(change.oldModule && change.newModule && change.oldModule !== change.newModule)
+  // 纯位置/编号变化没有改变业务规则，共享页面不能把它抬成 P1。
+  const structural = ['MOVED', 'REORDERED'].includes(change.type)
+    || (change.type === 'RENAMED' && change.businessChange === 'no')
   const pages = [...new Set((impact.pageIds || []))]
   const pageShared = pages.filter((page) => (pageUsage[page] || 0) >= sharedThreshold)
   const writes = cases.filter((testCase) => {
@@ -76,11 +79,12 @@ export function assessRisk({ change, impact = {}, requirement = null, cases = []
   let score = 10
   if (critical.length || (priority === '高' && coreHits.length >= 1)) {
     level = 'P0'; score = 100
-  } else if (crossModule || pageShared.length || factors.sharedCapabilities.length || ruleCount >= 3
-    || caseCount >= 8 || writes.length || failures.some((item) => item.failCount >= 2) || impact.complete === false
+  } else if (!structural && (crossModule || factors.sharedCapabilities.length || ruleCount >= 3
+    || caseCount >= 8 || writes.length || failures.some((item) => item.failCount >= 2) || impact.complete === false)
     // 实质业务变化本身就该至少 P1：改业务条件/预期结果，不能因为「只影响一条用例」被当成 P2。
-    || (change.businessChange === 'yes' && change.changeLevel === 'business')
-    || change.changeLevel === 'evidence') {
+    || (!structural && change.businessChange === 'yes' && change.changeLevel === 'business')
+    || (!structural && change.changeLevel === 'evidence')
+    || ['MERGED', 'SPLIT'].includes(change.type)) {
     level = 'P1'; score = 50
   }
   score += Math.min(ruleCount, 10) + Math.min(caseCount, 10) * 0.5

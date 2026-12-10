@@ -51,6 +51,7 @@ function changeOf({ type, before = null, after = null, businessChange, changeLev
     blockId: before?.blockId || '', newBlockId: after?.blockId || '',
     oldSection: before?.section || '', newSection: after?.section || '',
     oldModule: before?.module || '', newModule: after?.module || '',
+    requirementPriority: after?.priority || before?.priority || '',
     businessChange, changeLevel, confidence, basis, requiresHumanReview, matchedBy,
     oldContentHash: before?.contentHash || '', newContentHash: after?.contentHash || '',
     evidenceChanges: [], review: { decision: '', opinion: '' },

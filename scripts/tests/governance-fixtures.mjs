@@ -30,10 +30,10 @@ const testCase = (id, reqs, { action = 'click.cancel', ref = 'dialog.root' } = {
   id, module: '成果集市', title: `用例 ${id}`, reqs, tier: 'ui', prio: 'P1', dimension: 'positive',
   fingerprint: `${id}|fixture`,
   preconditions: ['已登录'],
-  steps: [{ id: 'S1', text: '打开详情', action: 'open.detail' }, { id: 'S2', text: '执行动作', action }],
+  steps: [{ id: 'S1', text: '打开详情', action: 'open.detail' }, { id: 'S2', text: '执行动作', action, args: { target: id } }],
   expected: [
     { id: 'E1', text: '对话框可见', check: { ref, pred: 'visible' } },
-    { id: 'E2', text: '页面地址正确', check: { ref: '@page', pred: 'urlContains', value: '/detail/' } }
+    { id: 'E2', text: '页面地址正确', check: { ref: '@page', pred: 'urlContains', value: `/detail/${id}` } }
   ],
   assert: { type: 'ui.expect' }
 })

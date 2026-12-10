@@ -231,7 +231,10 @@ export function buildImpactGraph({ snapshot, plan = null, cases = [], coverageMa
           const refKey = addNode('ref', refName, refName, { file: 'src/pages/elements.ts', field: 'UI_ELEMENTS' })
           addEdge(caseKey, refKey, 'observes', { file: 'models.json', field: 'cases[].expected[].check.ref', id: testCase.id })
           const page = refsByName.get(refName)?.page
-          if (page) addEdge(refKey, nodeId('pageObject', page), 'belongsTo', { file: 'elements.ts', field: 'UI_ELEMENTS[].page', id: refName })
+          if (page) {
+            addNode('pageObject', page, page, { file: 'src/pages/elements.ts', field: 'UI_ELEMENTS[].page' })
+            addEdge(refKey, nodeId('pageObject', page), 'belongsTo', { file: 'elements.ts', field: 'UI_ELEMENTS[].page', id: refName })
+          }
         }
       }
       if (check && assertType) checkTypes.set(expected.id, assertType)
@@ -247,7 +250,10 @@ export function buildImpactGraph({ snapshot, plan = null, cases = [], coverageMa
       const actionKey = addNode('action', action, action, { file: 'src/pages/elements.ts', field: 'UI_ACTIONS' })
       addEdge(caseKey, actionKey, 'performs', { file: 'models.json', field: 'cases[].steps[].action', id: testCase.id })
       const page = actionsByName.get(action)?.page
-      if (page) addEdge(actionKey, nodeId('pageObject', page), 'runsOn', { file: 'elements.ts', field: 'UI_ACTIONS[].page', id: action })
+      if (page) {
+        addNode('pageObject', page, page, { file: 'src/pages/elements.ts', field: 'UI_ACTIONS[].page' })
+        addEdge(actionKey, nodeId('pageObject', page), 'runsOn', { file: 'elements.ts', field: 'UI_ACTIONS[].page', id: action })
+      }
       for (const ref of actionsByName.get(action)?.refs || []) {
         if (!refNames.has(ref)) continue
         const refKey = addNode('ref', ref, ref, { file: 'src/pages/elements.ts', field: 'UI_ELEMENTS' })
@@ -261,8 +267,6 @@ export function buildImpactGraph({ snapshot, plan = null, cases = [], coverageMa
       if (!ruleById.has(ruleId)) continue
       addEdge(nodeId('rule', ruleId), nodeId('scenario', gap.scenarioId), 'blockedByGap',
         { file: 'capability-gaps.json', field: 'gaps[].ruleIds', id: gap.scenarioId })
-      addNode('pageObject', `缺口:${gap.requiredCapability || '未说明'}`, gap.requiredCapability || '能力缺口',
-        { file: 'capability-gaps.json', field: 'gaps[].requiredCapability' })
     }
   }
 
@@ -430,6 +434,12 @@ export function brokenReport(graph) {
  * 不能用页面在目录里出现的次数冒充。
  */
 export function pageUsageOf(graph) {
+  const map = pageCasesOf(graph)
+  return Object.fromEntries(Object.entries(map).map(([page, cases]) => [page, cases.length]))
+}
+
+/** 页面对象 → 用例清单：公共页面改动要能点名到每一条受影响用例。 */
+export function pageCasesOf(graph) {
   const { into } = indexGraph(graph)
   const usage = {}
   for (const node of graph.nodes || []) {
@@ -446,7 +456,7 @@ export function pageUsageOf(graph) {
         else queue.push(edge.from)
       }
     }
-    usage[node.key] = caseIds.size
+    usage[node.key] = [...caseIds].sort()
   }
   return usage
 }

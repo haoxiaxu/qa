@@ -108,6 +108,12 @@
     "asset:review": "node scripts/workflow/asset-cli.mjs review",
     "asset:metrics": "node scripts/workflow/asset-cli.mjs metrics",
     "check:assets": "node --test scripts/tests/asset-governance.test.mjs",
+    "regression:plan": "node scripts/workflow/regression-cli.mjs plan",
+    "regression:review": "node scripts/workflow/regression-cli.mjs review",
+    "regression:metrics": "node scripts/workflow/regression-cli.mjs metrics",
+    "regression:status": "node scripts/workflow/regression-cli.mjs status",
+    "regression:list": "node scripts/workflow/regression-cli.mjs list",
+    "check:regression": "node --test scripts/tests/regression-planning.test.mjs",
     "check:eval": "node --test eval/tests/evaluation.test.mjs"
   },
   "devDependencies": {

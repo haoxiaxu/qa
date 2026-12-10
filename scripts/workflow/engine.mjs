@@ -18,6 +18,7 @@ import { buildCoverageMap, validateCoverageMap, ruleTraceRows, ruleVerdicts, tra
 import { collectRepairEvidence } from './repair-evidence.mjs'
 import { promptVersionOf, promptVersionRecord } from './prompt-versions.mjs'
 import { executeTask, makeConfig, backfillTask, workflowEnvironment, verifyFileHash } from './execution.mjs'
+import { loadRegressionPlan, assertPlanExecutable, recordRegressionRun } from './regression-planner.mjs'
 import { collectSnapshots } from './snapshots.mjs'
 import { buildEvidence } from './evidence/extractor.mjs'
 import { validateEvidenceDocument } from './evidence/evidence-validator.mjs'
@@ -640,7 +641,9 @@ function parseRulesJson(text) {
 export async function directEvidenceExtraction({ dir, document, documentHash = '' }) {
   const analysesFile = path.join(dir, 'image-analyses.json')
   const analyses = fs.existsSync(analysesFile) ? read(analysesFile) : {}
-  const settings = qaAiSettings()
+  // 证据阶段只需要供应商/模型信息来探测视觉能力，不发起文本调用，因此不能因为
+  // 没配 Key 就中断整条工作流；这里显式给 env 并关闭 Key 必填校验。
+  const settings = qaAiSettings(qaAiEnvironment(), ROOT, { requireKey: false })
   const provider = String(settings.api || process.env.QA_AI_API || '')
   const model = String(settings.model || process.env.QA_AI_MODEL || '')
   const capability = detectImageCapability({ provider, model, baseUrl: String(settings.baseUrl || process.env.QA_AI_BASE_URL || '') })
@@ -1480,6 +1483,16 @@ export async function startWorkflow(options, dependencies = {}) {
 export async function continueWorkflow(options, dependencies = {}) {
   const dir = taskDirectory(options.task), unlock = lock(dir)
   const task = read(path.join(dir, 'task.json'))
+  // 回归计划只缩小执行范围，不改变生成与审核链；计划必须已批准，且审批指纹未变。
+  if (options.regression) {
+    const plan = loadRegressionPlan(options.regression)
+    assertPlanExecutable(plan, { task: task.approval ? task : null })
+    task.regression = { planId: plan.planId, selectedCaseIds: plan.selectedCaseIds,
+      tableHash: plan.tableHash, approvalRevision: plan.approval.revision }
+    write(path.join(dir, 'task.json'), task)
+    console.log(`[workflow] 回归计划 ${plan.planId}：${plan.scopeLabel}，计划内 ${plan.selectedCaseIds.length} 条；` +
+      `计划外用例保持 NOT_RUN`)
+  }
   const env = runtimeEnvironment({ ...qaAiEnvironment(), BASE_URL: task.baseUrl, BASE_URL_181: task.baseUrl,
     ALLOW_WRITE: '0', QA_REQUIREMENT_INDEX: path.join(dir, 'index.json') })
   // 生产默认全直连：不再把 runQaAgent 当默认执行器。agent 只保留为单测注入的替身。
@@ -1596,12 +1609,38 @@ export async function continueWorkflow(options, dependencies = {}) {
       for (const [f, hash] of Object.entries(task.approval.inputs)) verifyFileHash(path.join(dir, f), hash)
       if (digest({ version: task.version, modules: task.modules, baseUrl: task.baseUrl }) !== task.approval.targetHash) throw new Error('审批后的测试环境或范围已变化，请重新审核')
       if (runtimeHash() !== task.approval.runtimeHash) throw new Error('审批后执行代码发生变化，请重新审核')
-      const cases = task.approval.models
+      let cases = task.approval.models
+      if (task.regression) {
+        // 审批后再核对一次：计划审批与用例表必须仍然对应，不能拿旧计划跑新表。
+        const plan = loadRegressionPlan(task.regression.planId)
+        const ids = assertPlanExecutable(plan, { task })
+        const missing = ids.filter((id) => !cases.some((testCase) => testCase.id === id))
+        if (missing.length) throw new Error(`回归计划 ${plan.planId} 中有 ${missing.length} 条用例不在本任务已批准用例表中：${missing.join('、')}`)
+        const planned = new Set(ids)
+        cases = cases.filter((testCase) => planned.has(testCase.id))
+      }
       console.log(`[workflow] 执行：${cases.length} 条用例，${task.headed ? '有头模式（可以看到浏览器窗口）' : '无头模式'}；`
         + `逐条结果由 Playwright 实时打印，报告与截图在 ${path.join(dir, 'runs')}`)
       transition(dir, task, 'EXECUTING')
       const run = await deps.execute({ task, dir, cases, env })
       task.runs.push(run)
+      if (task.regression) {
+        try {
+          const entry = recordRegressionRun({ planId: task.regression.planId, runId: run.runId, results: run.results,
+            traceability: path.join(dir, run.runDir, 'traceability.json') })
+          if (entry.notRunCaseIds.length || entry.unexpectedCaseIds.length || entry.excludedButExecuted.length) {
+            write(path.join(dir, run.runDir, 'regression-mismatch.json'), {
+              planId: entry.regressionPlanId, notRun: entry.notRunCaseIds,
+              unexpected: entry.unexpectedCaseIds, excludedButExecuted: entry.excludedButExecuted })
+          }
+          console.log(`[workflow] 回归记录：计划内 ${entry.selectedCaseIds.length} 条，实际执行 ${Object.keys(entry.actualResults).length} 条，`
+            + `NOT_RUN ${entry.notRunCaseIds.length} 条`)
+        } catch (error) {
+          // 结果已经产生，记录失败不能把批次判成没跑；错误单独留证据。
+          write(path.join(dir, run.runDir, 'regression-record-error.json'), { error: String(error?.message || error) })
+          console.error(`[workflow] 回归记录失败：${error?.message || error}`)
+        }
+      }
       // 每个批次留一份当时的追溯快照：规则/映射后续再改，历史批次也能说明
       // 「当时这条用例来自哪个场景、哪条规则、哪个断言」。批次只追加，不覆盖。
       const outcome = writeTraceability(dir, task, run)
