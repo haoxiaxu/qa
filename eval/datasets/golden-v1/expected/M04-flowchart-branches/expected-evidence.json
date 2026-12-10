@@ -1,0 +1,17 @@
+{
+  "sampleId": "M04-flowchart-branches",
+  "items": [
+    {
+      "blockId": "B0002",
+      "type": "flowchart",
+      "status": "analyzed",
+      "ocrText": [
+        "开始检索",
+        "命中知识库？",
+        "是：直接回答",
+        "否：转人工"
+      ],
+      "visualDescription": "判定节点后分成两条分支，分别连到直接回答与转人工"
+    }
+  ]
+}

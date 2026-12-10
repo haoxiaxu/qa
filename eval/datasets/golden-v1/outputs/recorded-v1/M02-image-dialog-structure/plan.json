@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "scenarios": [
+    {
+      "id": "SCENE-M02A",
+      "reqs": [
+        "REQ-181-0202-01"
+      ],
+      "rules": [
+        "RULE-0202-01"
+      ],
+      "dimension": "positive",
+      "title": "弹窗标题",
+      "checks": [
+        {
+          "ruleId": "RULE-0202-01",
+          "check": "ui.expect",
+          "status": "待确认",
+          "reason": "以截图为准"
+        }
+      ]
+    },
+    {
+      "id": "SCENE-M02B",
+      "reqs": [
+        "REQ-181-0202-01"
+      ],
+      "rules": [
+        "RULE-0202-02"
+      ],
+      "dimension": "positive",
+      "title": "弹窗选项",
+      "checks": [
+        {
+          "ruleId": "RULE-0202-02",
+          "check": "ui.expect",
+          "status": "待确认",
+          "reason": "以截图为准"
+        }
+      ]
+    }
+  ],
+  "ruleGaps": [],
+  "discrepancies": []
+}

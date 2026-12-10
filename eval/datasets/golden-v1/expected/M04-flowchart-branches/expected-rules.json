@@ -1,0 +1,37 @@
+{
+  "sampleId": "M04-flowchart-branches",
+  "rules": [
+    {
+      "goldRuleKey": "GOLD-RULE-001",
+      "sourceBlock": "B0002",
+      "sourceQuote": "命中知识库则直接回答",
+      "condition": "检索命中知识库",
+      "expected": "直接生成基于知识库的回答",
+      "basis": "requirement",
+      "status": "toConfirm",
+      "imageDependent": true,
+      "expectedScenarioKeys": [
+        "GOLD-SCENE-001"
+      ],
+      "expectedAssertionKeys": [
+        "GOLD-ASSERT-001"
+      ]
+    },
+    {
+      "goldRuleKey": "GOLD-RULE-002",
+      "sourceBlock": "B0002",
+      "sourceQuote": "未命中则转人工",
+      "condition": "检索未命中",
+      "expected": "转人工并提示等待",
+      "basis": "requirement",
+      "status": "toConfirm",
+      "imageDependent": true,
+      "expectedScenarioKeys": [
+        "GOLD-SCENE-002"
+      ],
+      "expectedAssertionKeys": [
+        "GOLD-ASSERT-002"
+      ]
+    }
+  ]
+}

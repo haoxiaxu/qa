@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "rules": [
+    {
+      "id": "RULE-0602-01",
+      "requirementId": "REQ-181-0602-01",
+      "sourceBlock": "B0002",
+      "sourceQuote": "默认选中“技术合作”",
+      "condition": "打开意向确认弹窗",
+      "expected": "默认选中“技术合作”",
+      "basis": "requirement",
+      "status": "toConfirm",
+      "reason": "截图显示默认选中“服务合作”，与正文冲突，待产品确认",
+      "imageDependent": true,
+      "imageEvidence": {
+        "blockId": "B0002",
+        "hasImage": true,
+        "analyzed": true,
+        "unresolved": false,
+        "dependent": true,
+        "declared": true
+      },
+      "evidenceRefs": [
+        {
+          "evidenceId": "EVIDENCE-001",
+          "type": "image",
+          "claim": "服务合作（已选中）"
+        }
+      ]
+    }
+  ]
+}

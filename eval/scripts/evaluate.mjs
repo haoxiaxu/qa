@@ -45,6 +45,7 @@ function parseArgs(argv) {
     else if (arg === '--no-baseline') out.useBaseline = false
     else if (arg === '--update-baseline') out.update = true
     else if (arg === '--approved-by') out.approvedBy = argv[++i]
+    else if (arg === '--acknowledge-pending-gold') out.acknowledgePendingGold = true
     else if (arg === '--format') out.format = argv[++i]
     else if (arg === '--out') out.out = argv[++i]
     else if (arg === '--help' || arg === '-h') out.help = true
@@ -139,11 +140,16 @@ function compareBaseline(current, baseline) {
  * 更新 Baseline 的四道闸门（纯函数，便于负向测试）。
  * 少任何一道，「基准」就会变成「把这次的结果记下来当标准」。
  */
-export function baselineUpdateRefusal({ approvedBy = '', gates = [], partial = false, metadataProblems = [] } = {}) {
+export function baselineUpdateRefusal({ approvedBy = '', gates = [], partial = false, metadataProblems = [],
+  pendingGold = [], acknowledgedPendingGold = false } = {}) {
   if (!approvedBy) return '必须用 --approved-by <姓名> 说明是谁人工确认的（Baseline 不允许无依据覆盖）'
   if (gates.length) return `存在 ${gates.length} 项硬阻断，硬阻断结果不能成为基准`
   if (partial) return '只评测了部分样本，部分样本不能更新全量基准'
   if (metadataProblems.length) return `元数据不完整：${metadataProblems.join('；')}`
+  // 标准答案草案不能直接成为基准：那是「同一个 AI 既出题又判卷」。
+  if (pendingGold.length && !acknowledgedPendingGold) {
+    return `以下样本的标准答案尚未人工复核：${pendingGold.join('、')}；复核后移除 pendingHumanReview，或用 --acknowledge-pending-gold 显式确认已知情`
+  }
   return ''
 }
 
@@ -162,6 +168,9 @@ function markdownReport(report) {
 
   for (const problem of report.baselineProblems) lines.push(`- Baseline：${problem}`)
   for (const problem of report.metadataProblems) lines.push(`- 元数据：${problem}`)
+  if (report.pendingGoldApproval.length) {
+    lines.push(`- **标准答案待人工复核**：${report.pendingGoldApproval.join('、')}（草案，不得直接作为正式基准）`)
+  }
   if (report.baselineContext?.modelChanged) lines.push('- 注意：基准模型与本次不同，指标变化包含模型差异')
   if (report.baselineContext?.promptChanged) lines.push('- 注意：基准 Prompt 组合与本次不同，指标变化包含提示词差异')
   lines.push('')
@@ -215,6 +224,9 @@ async function main() {
   const unknown = sampleIds.filter((id) => !datasetSamples.includes(id))
   if (unknown.length) throw new Error(`数据集里没有这些样本：${unknown.join('、')}`)
   const partial = sampleIds.length !== datasetSamples.length
+  // 数据集可以用「草案标准答案」起步，但草案不能静默变成正式基准。
+  const pendingGold = (Array.isArray(dataset.pendingHumanReview) ? dataset.pendingHumanReview : [])
+    .filter((id) => sampleIds.includes(id))
 
   // 运行清单：模型、Prompt 版本、来源提交都来自这份记录，而不是当前仓库。
   const { manifest, problems: manifestProblems } = loadRunManifest({ root: ROOT, datasetVersion: args.dataset, runId })
@@ -268,6 +280,7 @@ async function main() {
     scores: scoreGroups(metrics),
     sampleIds,
     totalSamples: datasetSamples.length,
+    pendingGoldApproval: pendingGold,
     partial,
     gates,
     failures,
@@ -311,7 +324,8 @@ async function main() {
   if (args.format !== 'json') fs.writeFileSync(mdFile, markdownReport(report) + '\n')
 
   if (args.update) {
-    const refusal = baselineUpdateRefusal({ approvedBy: args.approvedBy, gates, partial, metadataProblems })
+    const refusal = baselineUpdateRefusal({ approvedBy: args.approvedBy, gates, partial, metadataProblems,
+      pendingGold, acknowledgedPendingGold: Boolean(args.acknowledgePendingGold) })
     if (refusal) { console.error(`拒绝更新 Baseline：${refusal}`); return 2 }
     const target = path.join(ROOT, args.baseline)
     fs.mkdirSync(path.dirname(target), { recursive: true })
@@ -328,6 +342,8 @@ async function main() {
       promptVersions: report.promptVersions, promptVersionKey, provider: report.provider, model: report.model,
       sourceCommit: report.sourceCommit, goldDatasetHash: goldHash, candidateRunHash: runHash,
       sampleIds, metrics, metricCoverage, scores: report.scores,
+      pendingGoldApproval: pendingGold,
+      goldAcknowledgement: pendingGold.length && args.acknowledgePendingGold ? 'approved-by 显式确认已知晓草案样本' : '',
       approvedBy: args.approvedBy, approvedAt: new Date().toISOString(), history,
       note: '人工认可的基准评测结果；更新必须署名，且不得通过修改指标口径或缩减样本让新版本「看起来更好」。' }
     fs.writeFileSync(target, JSON.stringify(payload, null, 2) + '\n')
@@ -340,7 +356,7 @@ async function main() {
 
   // 终端摘要
   console.log(`\nGolden Dataset ${report.datasetVersion} / run ${runId}`)
-  console.log(`样本 ${sampleIds.length}/${datasetSamples.length}${partial ? '（部分）' : ''}｜元数据${report.metadataComplete ? '完整' : '不完整'}`)
+  console.log(`样本 ${sampleIds.length}/${datasetSamples.length}${partial ? '（部分）' : ''}｜元数据${report.metadataComplete ? '完整' : '不完整'}${pendingGold.length ? `｜标准答案待复核 ${pendingGold.length}` : ''}`)
   console.log(`结构分 ${fmt(report.scores.structure)}｜语义分 ${fmt(report.scores.semantic)}｜规则 P ${fmt(metrics.rulePrecision)} / R ${fmt(metrics.ruleRecall)} / F1 ${fmt(metrics.ruleF1)}`)
   console.log(`追溯完整率 ${fmt(metrics.traceCompleteness)}｜弱断言 ${fmt(metrics.weakAssertionRatio)}｜规则结论 ${Object.entries(results.flatMap((item) => item.details.trace?.verdicts || []).reduce((acc, row) => ({ ...acc, [row.verdict]: (acc[row.verdict] || 0) + 1 }), {})).map(([k, v]) => `${k} ${v}`).join(' / ')}`)
   if (report.gates.length) {

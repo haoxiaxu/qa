@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "documentHash": "pending",
+  "provider": "openai",
+  "model": "gpt-4o",
+  "promptVersion": "vision@1",
+  "items": [
+    {
+      "evidenceId": "EVIDENCE-002",
+      "blockId": "B0002",
+      "type": "table",
+      "relationId": "",
+      "sourceFile": "",
+      "page": null,
+      "ocrText": [
+        "活动状态：报名中",
+        "报名入口：显示",
+        "活动状态：已结束",
+        "报名入口：隐藏"
+      ],
+      "visualDescription": "3 行 2 列的表格，列名：活动状态、报名入口",
+      "elements": [
+        {
+          "id": "T1-1",
+          "kind": "row",
+          "text": "已结束",
+          "source": "table"
+        },
+        {
+          "id": "T1-2",
+          "kind": "row",
+          "text": "隐藏",
+          "source": "table"
+        }
+      ],
+      "relationships": [],
+      "confidence": 1,
+      "provider": "local",
+      "model": "table-reader",
+      "promptVersion": "table@1",
+      "status": "analyzed"
+    }
+  ]
+}

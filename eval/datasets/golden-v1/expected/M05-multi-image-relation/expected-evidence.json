@@ -1,0 +1,23 @@
+{
+  "sampleId": "M05-multi-image-relation",
+  "items": [
+    {
+      "blockId": "B0002",
+      "type": "image",
+      "status": "analyzed",
+      "ocrText": [
+        "我要应用"
+      ],
+      "visualDescription": "列表卡片右下角按钮"
+    },
+    {
+      "blockId": "B0002",
+      "type": "image",
+      "status": "analyzed",
+      "ocrText": [
+        "我要应用"
+      ],
+      "visualDescription": "详情页顶部主按钮"
+    }
+  ]
+}

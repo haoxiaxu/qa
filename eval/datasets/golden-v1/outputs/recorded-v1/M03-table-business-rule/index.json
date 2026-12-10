@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "version": "1.8.1",
+  "requirements": [
+    {
+      "id": "REQ-181-0302-01",
+      "blockId": "B0002",
+      "version": "1.8.1",
+      "section": "3.2",
+      "module": "成果推广",
+      "prefix": "PROMOTION",
+      "text": "活动状态与报名入口的对应关系见下表",
+      "priority": "高",
+      "context": []
+    }
+  ],
+  "exclusions": [],
+  "notes": []
+}

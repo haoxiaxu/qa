@@ -1,0 +1,16 @@
+{
+  "blocks": [
+    {
+      "id": "B0002",
+      "text": "需求描述 | 活动规则与报名限制见下图",
+      "unresolvedImageRef": true
+    }
+  ],
+  "images": [],
+  "unresolvedImages": [
+    {
+      "blockId": "B0002",
+      "reason": "正文提到图示但没有内嵌图片"
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "blocks": [
+    {
+      "id": "B0002",
+      "text": "需求描述 | 上传成功的附件以气泡形式展示文件名，如下图所示",
+      "imageRefs": [
+        {
+          "relationId": "rIdM08",
+          "name": "attachment-bubble.png",
+          "target": "media/attachment-bubble.png",
+          "exported": true,
+          "analyzed": false,
+          "analysisMethod": "none"
+        }
+      ],
+      "imageAnalyzed": false
+    }
+  ],
+  "images": [
+    {
+      "relationId": "rIdM08",
+      "name": "attachment-bubble.png",
+      "path": "images/attachment-bubble.png"
+    }
+  ],
+  "unresolvedImages": []
+}

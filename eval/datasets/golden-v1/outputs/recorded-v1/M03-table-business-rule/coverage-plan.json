@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "rules": [
+    {
+      "ruleId": "RULE-0302-01",
+      "requirementId": "REQ-181-0302-01",
+      "ruleStatus": "confirmed",
+      "status": "可执行",
+      "reason": "",
+      "scenarioIds": [
+        "SCENE-M03"
+      ],
+      "checks": [
+        "ui.expect"
+      ]
+    }
+  ],
+  "summary": {}
+}

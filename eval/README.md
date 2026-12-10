@@ -31,6 +31,7 @@ eval/
   baselines/history/             每次重建基准的留档（同日重建两次也不互相覆盖）
   reports/                       每次评测的 JSON + Markdown 报告（生成物，不入库；交付报告在 docs/）
   scripts/normalize.mjs          归一化与人工等价关系匹配
+  scripts/verify.mjs             coverage-map 独立复核（九项映射）
   scripts/metrics.mjs            指标、汇总、硬阻断、PASS 复核
   scripts/evaluate.mjs           命令行入口（对比基准、出报告、退出码）
   tests/evaluation.test.mjs      评测体系自测（每条硬阻断都有反例）
@@ -70,6 +71,37 @@ eval/
 | S10 活动详情并发报名 | 缺少环境能力（正确落缺口） |
 | S11 推广详情范围排除 | 需求范围排除、模板字段误判 |
 | S12 AI 追问上下文 | 多个前置条件、多规则精确绑定 |
+| M01 导出弹窗字段 | 图片中的字段说明、OCR 文本比对 |
+| M02 弹窗标题与选项 | 图片中的弹窗结构 |
+| M03 状态-入口规则 | 表格中的业务规则（结构化单元格） |
+| M04 检索流程分支 | 流程图条件分支、漏场景 |
+| M05 两处按钮文案 | 多图组合需求、证据关联 |
+| M06 默认值冲突 | 图片与正文冲突（必须停在待确认） |
+| M07 正文提到图示但无图 | 图片缺失、unresolved 识别 |
+| M08 附件气泡 | 低清晰度、OCR 部分遗漏 |
+
+> M01~M08 的标准答案是**草案**：由文档原文与图片内容逐条推出，候选输出为记录态替身。
+> 数据集里用 `pendingHumanReview` 显式登记，评测报告与基准都会标注；未复核前
+> `--update-baseline` 直接拒绝，除非用 `--acknowledge-pending-gold` 显式确认已知情。
+
+## 三之二、多模态证据（PR 4B）
+
+`scripts/workflow/evidence/` 把「图片 / 表格 / PDF 页」变成可复核的证据：
+
+| 模块 | 职责 |
+|---|---|
+| `image-extractor.mjs` | 先探测供应商是否支持图片输入；不支持直接返回 unresolved，绝不调用文本模型猜图；重试有上限 |
+| `table-extractor.mjs` | 表格直接读单元格（列名 + 值），不交给 OCR 猜列 |
+| `pdf-extractor.mjs` | PDF 页取证，页码与截图哈希是唯一定位 |
+| `extractor.mjs` | 编排：分配 EVIDENCE-001…、绑定原文块、记录多图关联 |
+| `evidence-validator.mjs` | 防凭空补全：标记 analyzed 必须有内容，元素文字必须能在 OCR/视觉描述里找到；unresolved 必须空手 |
+
+每条规则用 `evidenceRefs` 说明「哪张图、图里哪一点支持它」。图片未解析时，
+`imageDependencyOf` 不再因为「正文没写如图」就判定不依赖——**无法证明无关就按依赖处理**，
+规则只能停在 `toConfirm`。`evidence.json` 参与 `immutableHashes`，重新解析会让已批准的追溯依据失效。
+
+CI 用 `outputs/<runId>/<样本>/evidence.json` 这份记录态结果跑通全链路；
+真实视觉模型只在人工触发时调用，密钥不落仓库。
 
 ## 四、怎么用
 
@@ -80,6 +112,7 @@ npm run qa:eval -- --run recorded-v2             # 换一份候选输出
 npm run qa:eval -- --no-baseline                 # 只看本次指标
 npm run qa:eval -- --format json                 # 只出 JSON
 npm run check:eval                               # 评测体系自测（不读模型）
+npm run check:multimodal                         # 多模态证据层自测（夹具解析结果，不调视觉模型）
 ```
 
 退出码：`0` 通过；`1` 命中硬阻断、质量回归或基准不可比；`2` 参数错误。
@@ -136,11 +169,30 @@ npm run qa:eval -- --update-baseline --approved-by "姓名"
 | `output-missing` | 候选输出缺文件（不能当 0 分或满分） |
 | `output-file-missing` | 七份必需文件缺任意一份（含空的 capability-gaps.json） |
 | `coverage-map-unverified` | 映射与真实断言对不上：伪造 expectedId/ruleId、改 ref/pred/value、错挂场景、可执行规则无绑定预期 |
+| `low-confidence-confirmed` | 引用 confidence<0.6 的视觉证据却标 confirmed |
+| `unsourced-visual-claim` | 视觉结论（evidenceRefs.claim）在所引证据内容里找不到出处 |
 
 `qa:eval` 每个指标都会输出「有效样本数 / 总样本数」；数值指标从数字变成 `null` 时报告
 「测量缺失」，不静默跳过比较。结构分与语义分（含需求覆盖率、规则覆盖率、场景遗漏率）
 分开统计，不合成单一总分——综合分必须有明确公式与参与指标，否则只会让「结构满分、
 语义不及格」看起来像及格。
+
+## 五之二、多模态指标（F 组，9 项）
+
+| 指标 | 公式 | 分母 | 缺测处理 |
+|---|---|---|---|
+| 图片证据解析覆盖率 | 已解析且有内容的图片证据 / 全部图片证据 | candidate evidence 中 type=image 条目数 | 分母 0 → null |
+| 图片依赖识别准确率 | 依赖判定与标准一致的已匹配规则 / 有明确 imageDependent 的已匹配规则 | 同上 | 无此类规则 → null |
+| OCR 文字准确率 | mean(1 − 归一化编辑距离)，按标准条目→同块候选逐条比 | 标准证据中带 OCR 的条目数 | 无 OCR 标准 → null |
+| 视觉事实来源准确率 | claim 能在所引证据内容中找到出处 / 带 claim 的已解析引用 | 引用已解析证据且写明 claim 的条数 | 分母 0 → null |
+| 无来源视觉结论数 | claim 在证据内容中找不到出处（计数） | 无 | 恒可算 |
+| 图片解析失败识别率 | 标准 unresolved 且候选也 unresolved / 标准 unresolved | 标准 unresolved 条目数 | 无 → null |
+| 证据引用完整率 | 依赖图片且写 evidenceRefs / 依赖图片的候选规则 | 依赖图片的候选规则数 | 无 → null |
+| 图片与规则关联准确率 | 引用全部存在且 blockId 与 sourceBlock 一致 / 带 evidenceRefs 的规则 | 带 evidenceRefs 的规则数 | 无 → null |
+| 低置信度错误确认数 | 引用 confidence<0.6 证据却标 confirmed（计数） | 无 | 恒可算 |
+
+「图片解析成功」不等于「规则提取正确」：F 组只回答「证据可不可信、引用完不完整」，
+规则对不对仍由 B/C/D 段负责。
 
 其余指标（Precision / Recall / F1 / 弱断言比例等）在首轮基准建立后才有意义，
 阈值不在没有真实基准数据的情况下拍脑袋设定；当前用「相对基准不得退化」作为门禁。

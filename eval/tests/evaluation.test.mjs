@@ -10,7 +10,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { normalizeOutput, matchGold, readJson, loadRunManifest } from '../scripts/normalize.mjs'
-import { measureSample, auditPass, aggregate, aggregateWithCoverage, METRICS_VERSION } from '../scripts/metrics.mjs'
+import { measureSample, auditPass, aggregate, aggregateWithCoverage, METRIC_DEFS, METRICS_VERSION } from '../scripts/metrics.mjs'
 import { compareBaseline, goldDatasetHash, candidateRunHash, baselineUpdateRefusal } from '../scripts/evaluate.mjs'
 import { actionCatalog } from '../../scripts/workflow/model.mjs'
 
@@ -238,7 +238,7 @@ test('Golden Dataset：默认运行无硬阻断，且指标不是「全 100 分�
     const outRead = (file) => readJson(path.join(DATASET, 'outputs', dataset.defaultRun, sample.id, file), { optional: true })
     const raw = { index: outRead('index.json'), rules: outRead('rules.json'), plan: outRead('plan.json'), coverage: outRead('coverage-plan.json'),
       coverageMap: outRead('coverage-map.json'), models: outRead('models.json'), gaps: outRead('capability-gaps.json'),
-      results: outRead('results.json'), accepted: outRead('accepted.json') }
+      evidence: outRead('evidence.json'), results: outRead('results.json'), accepted: outRead('accepted.json') }
     return measureSample({ sampleId: sample.id, document: read('document.json'), index: read('index.json'),
       gold: { rules: goldRead('expected-rules.json'), plan: goldRead('expected-plan.json'), cases: goldRead('expected-cases.json'),
         gaps: goldRead('expected-gaps.json'), equivalence: goldRead('equivalence.json') },
@@ -469,4 +469,75 @@ test('运行清单与基准记录可追溯到模型与 Prompt 组合', () => {
   assert.ok(Array.isArray(baseline.history), 'Baseline 必须保留历史记录')
   assert.ok(baseline.history.length >= 1)
   assert.ok(baseline.history[0].metricsVersion, '历史条目要写明当时的口径版本')
+})
+
+// ── PR 4B / B6-B7：多模态样本与指标 ─────────────────────────────
+
+test('Golden Dataset 至少 20 个样本，其中不少于 8 个多模态样本', () => {
+  const dataset = readJson(path.join(DATASET, 'dataset.json'))
+  assert.ok(dataset.samples.length >= 20, `样本数 ${dataset.samples.length} < 20`)
+  const multimodal = dataset.multimodalSamples || []
+  assert.ok(multimodal.length >= 8, `多模态样本 ${multimodal.length} < 8`)
+  assert.deepEqual([...multimodal].sort(), [...(dataset.pendingHumanReview || [])].sort(),
+    '草案标准答案必须在数据集里显式登记，不能静默当成已确认')
+})
+
+test('每个多模态样本都有证据标准答案、候选 evidence.json 与规则 evidenceRefs', () => {
+  const dataset = readJson(path.join(DATASET, 'dataset.json'))
+  for (const id of dataset.multimodalSamples || []) {
+    const goldEvidence = readJson(path.join(DATASET, 'expected', id, 'expected-evidence.json'))
+    assert.ok(goldEvidence.items.length > 0, `${id} 缺少证据标准答案`)
+    const rules = readJson(path.join(DATASET, 'expected', id, 'expected-rules.json')).rules
+    // 表格样本依赖的是结构化单元格，不标 imageDependent，但必须引用证据。
+    assert.ok(rules.some((rule) => rule.imageDependent === true || (rule.evidenceRefs || []).length),
+      `${id} 没有任何视觉/表格证据引用`)
+    const evidence = readJson(path.join(DATASET, 'outputs', dataset.defaultRun, id, 'evidence.json'))
+    assert.ok(evidence.items.length > 0, `${id} 候选输出没有 evidence.json`)
+    const candidateRules = readJson(path.join(DATASET, 'outputs', dataset.defaultRun, id, 'rules.json')).rules
+    assert.ok(candidateRules.some((rule) => (rule.evidenceRefs || []).length), `${id} 的候选规则没有引用任何证据`)
+    // 证据引用必须指向真实存在的证据编号
+    const ids = new Set(evidence.items.map((item) => item.evidenceId))
+    for (const rule of candidateRules) for (const ref of rule.evidenceRefs || []) {
+      assert.ok(ids.has(ref.evidenceId), `${id} 规则 ${rule.id} 引用了不存在的证据 ${ref.evidenceId}`)
+    }
+  }
+})
+
+test('多模态指标在默认运行上可算，且不是「全 100 分」', () => {
+  const dataset = readJson(path.join(DATASET, 'dataset.json'))
+  const results = dataset.samples.filter((sample) => (dataset.multimodalSamples || []).includes(sample.id)).map((sample) => {
+    const read = (file) => readJson(path.join(DATASET, 'cases', sample.id, file))
+    const goldRead = (file) => readJson(path.join(DATASET, 'expected', sample.id, file), { optional: true })
+    const outRead = (file) => readJson(path.join(DATASET, 'outputs', dataset.defaultRun, sample.id, file), { optional: true })
+    const raw = { index: outRead('index.json'), rules: outRead('rules.json'), plan: outRead('plan.json'), coverage: outRead('coverage-plan.json'),
+      coverageMap: outRead('coverage-map.json'), models: outRead('models.json'), gaps: outRead('capability-gaps.json'),
+      evidence: outRead('evidence.json'), results: outRead('results.json'), accepted: outRead('accepted.json') }
+    return measureSample({ sampleId: sample.id, document: read('document.json'), index: read('index.json'),
+      gold: { rules: goldRead('expected-rules.json'), plan: goldRead('expected-plan.json'), cases: goldRead('expected-cases.json'),
+        gaps: goldRead('expected-gaps.json'), equivalence: goldRead('equivalence.json'), evidence: goldRead('expected-evidence.json') },
+      candidate: normalizeOutput(raw), output: raw, catalog })
+  })
+  const metrics = aggregate(results)
+  for (const key of ['imageEvidenceCoverage', 'imageDependencyAccuracy', 'ocrTextAccuracy', 'visualFactSourceAccuracy',
+    'imageAnalysisFailureDetectionRate', 'evidenceRefCompleteness', 'imageRuleLinkAccuracy']) {
+    assert.ok(typeof metrics[key] === 'number', `${key} 应当可算，实际 ${metrics[key]}`)
+  }
+  assert.ok(metrics.imageEvidenceCoverage < 1, '样本里故意留了缺图/低清晰度，覆盖率不该是 1')
+  assert.ok(metrics.ocrTextAccuracy < 1, 'OCR 故意漏字，准确率不该是 1')
+})
+
+test('指标台账为每个多模态指标写明公式与分母', () => {
+  const multimodal = Object.entries(METRIC_DEFS).filter(([, def]) => def.group === 'F.多模态')
+  assert.equal(multimodal.length, 9)
+  for (const [key, def] of multimodal) {
+    assert.ok(def.formula && def.denominator, `${key} 缺少公式或分母说明`)
+  }
+})
+
+test('基准记录草案标准答案与显式确认状态', () => {
+  const baseline = readJson(path.join(ROOT, 'eval/baselines/approved-v1.json'))
+  assert.ok(Array.isArray(baseline.pendingGoldApproval))
+  assert.ok(baseline.pendingGoldApproval.length >= 8)
+  assert.match(baseline.goldAcknowledgement, /显式确认/)
+  assert.equal(baseline.sampleIds.length, 20)
 })

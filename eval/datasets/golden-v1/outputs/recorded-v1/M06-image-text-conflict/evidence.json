@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "documentHash": "pending",
+  "provider": "openai",
+  "model": "gpt-4o",
+  "promptVersion": "vision@1",
+  "items": [
+    {
+      "evidenceId": "EVIDENCE-001",
+      "blockId": "B0002",
+      "type": "image",
+      "relationId": "rIdM06",
+      "sourceFile": "default-option.png",
+      "page": null,
+      "ocrText": [
+        "服务合作（已选中）"
+      ],
+      "visualDescription": "截图中服务合作被选中",
+      "elements": [
+        {
+          "id": "EL-01",
+          "kind": "option",
+          "text": "服务合作",
+          "source": "ocr"
+        }
+      ],
+      "relationships": [],
+      "confidence": 0.88,
+      "provider": "openai",
+      "model": "gpt-4o",
+      "promptVersion": "vision@1",
+      "status": "analyzed"
+    }
+  ]
+}

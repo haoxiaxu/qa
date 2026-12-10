@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "rules": [
+    {
+      "ruleId": "RULE-0402-01",
+      "requirementId": "REQ-181-0402-01",
+      "ruleStatus": "toConfirm",
+      "status": "待确认",
+      "reason": "分支细节待确认",
+      "scenarioIds": [
+        "SCENE-M04A"
+      ],
+      "checks": []
+    },
+    {
+      "ruleId": "RULE-0402-02",
+      "requirementId": "REQ-181-0402-01",
+      "ruleStatus": "toConfirm",
+      "status": "待确认",
+      "reason": "流程图未解析出稳定的分支判定条件，待补充",
+      "scenarioIds": [],
+      "checks": []
+    }
+  ],
+  "summary": {}
+}

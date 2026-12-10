@@ -69,10 +69,50 @@ export const METRIC_DEFS = Object.freeze({
   notRunAsPassCount: { label: '未执行被统计为 PASS 数', group: 'E.端到端', direction: 'lower', kind: 'count' },
   acceptedGapPreservedRate: { label: '人工接受缺口保留率', group: 'E.端到端', direction: 'higher', kind: 'rate' },
   weakenedAssertions: { label: '断言被静默削弱数', group: 'E.端到端', direction: 'lower', kind: 'count' },
-  traceBreaks: { label: '追溯关系断裂数', group: 'E.端到端', direction: 'lower', kind: 'count' }
+  traceBreaks: { label: '追溯关系断裂数', group: 'E.端到端', direction: 'lower', kind: 'count' },
+  // F. 多模态证据（PR 4B）。每个指标都写明公式与分母，缺测时返回 null 而不是 0。
+  imageEvidenceCoverage: { label: '图片证据解析覆盖率', group: 'F.多模态', direction: 'higher', kind: 'rate',
+    formula: '已解析且有内容的图片证据 / 全部图片证据（含缺图 unresolved）', denominator: 'candidate evidence 中 type=image 的条目数' },
+  imageDependencyAccuracy: { label: '图片依赖识别准确率', group: 'F.多模态', direction: 'higher', kind: 'rate',
+    formula: '依赖判定与标准答案一致的已匹配规则数 / 有明确 imageDependent 的已匹配规则数', denominator: 'gold 规则中标注了 imageDependent 且被匹配到的条数' },
+  ocrTextAccuracy: { label: 'OCR 文字准确率', group: 'F.多模态', direction: 'higher', kind: 'rate',
+    formula: 'mean(1 - 归一化编辑距离)，按「标准证据条目 → 同块候选证据」逐条比较；缺对应候选记 0', denominator: 'gold evidence 中带 OCR 文本的条目数' },
+  visualFactSourceAccuracy: { label: '视觉事实来源准确率', group: 'F.多模态', direction: 'higher', kind: 'rate',
+    formula: 'claim 能在所引证据的 OCR/视觉描述/元素中找到出处的条数 / 全部带 claim 的 evidenceRefs', denominator: '候选规则 evidenceRefs 中写明 claim 的条数' },
+  unsourcedVisualConclusions: { label: '无来源视觉结论数', group: 'F.多模态', direction: 'lower', kind: 'count',
+    formula: 'claim 在所引证据内容中找不到出处的条数', denominator: '计数（无分母）' },
+  imageAnalysisFailureDetectionRate: { label: '图片解析失败识别率', group: 'F.多模态', direction: 'higher', kind: 'rate',
+    formula: '标准答案标记为 unresolved 的图片证据中，候选也标 unresolved 的条数 / 标准 unresolved 条数', denominator: 'gold evidence 中 status=unresolved 的条目数' },
+  evidenceRefCompleteness: { label: '证据引用完整率', group: 'F.多模态', direction: 'higher', kind: 'rate',
+    formula: '依赖图片且写了 evidenceRefs 的候选规则数 / 依赖图片的候选规则数', denominator: '候选规则中 imageDependent=true 的条数' },
+  imageRuleLinkAccuracy: { label: '图片与规则关联准确率', group: 'F.多模态', direction: 'higher', kind: 'rate',
+    formula: 'evidenceRefs 全部存在且证据 blockId 与规则 sourceBlock 一致的规则数 / 带 evidenceRefs 的候选规则数', denominator: '候选规则中带 evidenceRefs 的条数' },
+  lowConfidenceConfirmedCount: { label: '低置信度错误确认数', group: 'F.多模态', direction: 'lower', kind: 'count',
+    formula: '引用了 confidence<0.6 的证据却标 confirmed 的规则数', denominator: '计数（无分母）' }
 })
 
 const ratio = (numerator, denominator) => (denominator > 0 ? numerator / denominator : null)
+
+/** 归一化编辑距离：OCR 不做「整段相等」判定，否则错一个字和错半页一个分。 */
+export function textAccuracy(expected, actual) {
+  const a = String(expected ?? '').replace(/[\s\u3000]+/g, '')
+  const b = String(actual ?? '').replace(/[\s\u3000]+/g, '')
+  if (!a && !b) return 1
+  if (!a || !b) return 0
+  const rows = a.length + 1
+  const cols = b.length + 1
+  let prev = Array.from({ length: cols }, (_, j) => j)
+  for (let i = 1; i < rows; i++) {
+    const cur = [i]
+    for (let j = 1; j < cols; j++) {
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1))
+    }
+    prev = cur
+  }
+  return 1 - prev[cols - 1] / Math.max(a.length, b.length)
+}
+
+const LOW_CONFIDENCE = 0.6
 const f1 = (precision, recall) => (precision === null || recall === null || precision + recall === 0 ? 0 : (2 * precision * recall) / (precision + recall))
 
 /** 候选文件 → normalizeOutput 里的键。缺文件必须在硬阻断里点名，而不是悄悄当成空数组。 */
@@ -346,6 +386,101 @@ export function measureSample({ sampleId, document, index, gold, candidate, outp
   if (details.cases.unmappedExecutable.length) {
     gates.push({ id: 'assertion-mapping', detail: `${details.cases.unmappedExecutable.length} 条可执行规则没有绑定预期` })
   }
+
+  // ── F. 多模态证据 ────────────────────────────────────────────
+  // 注意口径：图片「解析成功」不等于规则提取正确。这里只回答「证据本身可不可信、
+  // 引用是否完整、有没有拿低置信度结果直接确认」，规则对不对仍由 B/C/D 段负责。
+  const goldEvidenceItems = Array.isArray(gold.evidence?.items) ? gold.evidence.items : []
+  const candidateEvidenceItems = Array.isArray(candidate.evidence?.items) ? candidate.evidence.items : []
+  const imageItems = candidateEvidenceItems.filter((item) => String(item.type || '') === 'image')
+  const analyzedImages = imageItems.filter((item) => item.status === 'analyzed'
+    && (((item.ocrText || []).join('').trim()) || String(item.visualDescription || '').trim() || (item.elements || []).length))
+  metrics.imageEvidenceCoverage = imageItems.length ? ratio(analyzedImages.length, imageItems.length) : null
+
+  const evidenceById = new Map(candidateEvidenceItems.map((item) => [String(item.evidenceId), item]))
+  const corpusOf = (item) => `${(item?.ocrText || []).join('')}${item?.visualDescription || ''}${(item?.elements || []).map((element) => element.text).join('')}`
+    .replace(/[\s\u3000]+/g, '')
+  const refsOf = (rule) => (Array.isArray(rule?.evidenceRefs) ? rule.evidenceRefs : [])
+  const claims = []
+  const pendingClaims = []
+  for (const rule of genRules) {
+    for (const ref of refsOf(rule)) {
+      const item = evidenceById.get(String(ref.evidenceId))
+      const claim = String(ref.claim || '')
+      if (!claim.trim()) continue
+      // 引用未解析证据的 claim 是「待确认的问题」，不是「视觉结论」：
+      // 既不能算有来源，也不该算无来源结论——它本来就没有可核对的图片内容。
+      if (item && item.status !== 'analyzed') { pendingClaims.push({ ruleId: String(rule.id), evidenceId: String(ref.evidenceId) }); continue }
+      const sourced = Boolean(item) && corpusOf(item).includes(claim.replace(/[\s\u3000]+/g, ''))
+      claims.push({ ruleId: String(rule.id), evidenceId: String(ref.evidenceId), sourced })
+    }
+  }
+  metrics.visualFactSourceAccuracy = claims.length ? ratio(claims.filter((item) => item.sourced).length, claims.length) : null
+  metrics.unsourcedVisualConclusions = claims.filter((item) => !item.sourced).length
+
+  // 图片依赖识别：只对「标准答案明确标注了 imageDependent 且规则被匹配上」的样本计分。
+  const dependencyPairs = []
+  for (const [goldKey, genId] of ruleMatch.matched) {
+    const goldRule = goldRules.find((rule) => rule.goldRuleKey === goldKey)
+    if (!goldRule || typeof goldRule.imageDependent !== 'boolean') continue
+    const genRule = genRules.find((rule) => String(rule.id) === String(genId))
+    if (!genRule) continue
+    dependencyPairs.push({ expected: goldRule.imageDependent, actual: Boolean(genRule.imageEvidence?.dependent ?? genRule.imageDependent) })
+  }
+  metrics.imageDependencyAccuracy = dependencyPairs.length
+    ? ratio(dependencyPairs.filter((item) => item.expected === item.actual).length, dependencyPairs.length) : null
+
+  const goldWithOcr = goldEvidenceItems.filter((item) => (item.ocrText || []).some((line) => String(line).trim()))
+  const ocrScores = goldWithOcr.map((goldItem) => {
+    const match = candidateEvidenceItems.find((item) => String(item.blockId) === String(goldItem.blockId)
+      && String(item.type) === String(goldItem.type || 'image'))
+    return match ? textAccuracy((goldItem.ocrText || []).join(''), (match.ocrText || []).join('')) : 0
+  })
+  metrics.ocrTextAccuracy = ocrScores.length ? ocrScores.reduce((a, b) => a + b, 0) / ocrScores.length : null
+
+  const goldUnresolved = goldEvidenceItems.filter((item) => String(item.status) === 'unresolved')
+  const detected = goldUnresolved.filter((goldItem) => {
+    const match = candidateEvidenceItems.find((item) => String(item.blockId) === String(goldItem.blockId)
+      && String(item.type) === String(goldItem.type || 'image'))
+    return match && String(match.status) === 'unresolved'
+  })
+  metrics.imageAnalysisFailureDetectionRate = goldUnresolved.length ? ratio(detected.length, goldUnresolved.length) : null
+
+  const imageDependentRules = genRules.filter((rule) => Boolean(rule.imageEvidence?.dependent ?? rule.imageDependent))
+  metrics.evidenceRefCompleteness = imageDependentRules.length
+    ? ratio(imageDependentRules.filter((rule) => refsOf(rule).length > 0).length, imageDependentRules.length) : null
+
+  const linkedRules = genRules.filter((rule) => refsOf(rule).length)
+  const wellLinked = linkedRules.filter((rule) => refsOf(rule).every((ref) => {
+    const item = evidenceById.get(String(ref.evidenceId))
+    return item && String(item.blockId) === String(rule.sourceBlock)
+  }))
+  metrics.imageRuleLinkAccuracy = linkedRules.length ? ratio(wellLinked.length, linkedRules.length) : null
+
+  const lowConfidenceConfirmed = genRules.filter((rule) => {
+    if (String(rule.status) !== 'confirmed') return false
+    return refsOf(rule).some((ref) => {
+      const item = evidenceById.get(String(ref.evidenceId))
+      return item && (item.lowConfidence === true || (typeof item.confidence === 'number' && item.confidence < LOW_CONFIDENCE))
+    })
+  })
+  metrics.lowConfidenceConfirmedCount = lowConfidenceConfirmed.length
+
+  details.multimodal = {
+    imageItems: imageItems.length, analyzedImages: analyzedImages.length,
+    claims: claims.length, unsourcedClaims: claims.filter((item) => !item.sourced).map((item) => `${item.ruleId}/${item.evidenceId}`),
+    pendingClaims: pendingClaims.length,
+    dependencyPairs: dependencyPairs.length, dependencyMismatch: dependencyPairs.filter((item) => item.expected !== item.actual).length,
+    goldOcrItems: goldWithOcr.length, goldUnresolved: goldUnresolved.length, detectedUnresolved: detected.length,
+    imageDependentRules: imageDependentRules.length, linkedRules: linkedRules.length, wellLinked: wellLinked.length,
+    lowConfidenceConfirmed: lowConfidenceConfirmed.map((rule) => rule.id)
+  }
+  for (const rule of lowConfidenceConfirmed) failures.push(`规则 ${rule.id} 引用了低置信度视觉证据却标 confirmed`)
+  for (const item of claims.filter((entry) => !entry.sourced)) {
+    failures.push(`规则 ${item.ruleId} 的视觉结论（证据 ${item.evidenceId}）在证据内容里找不到出处`)
+  }
+  if (lowConfidenceConfirmed.length) gates.push({ id: 'low-confidence-confirmed', detail: `${lowConfidenceConfirmed.length} 条规则引用低置信度证据仍标 confirmed` })
+  if (claims.filter((entry) => !entry.sourced).length) gates.push({ id: 'unsourced-visual-claim', detail: `${claims.filter((entry) => !entry.sourced).length} 条视觉结论没有来源` })
 
   // ── E. 端到端 ────────────────────────────────────────────────
   const caseMatch = matchGold(goldCases.map((item) => item.goldCaseKey), eq.cases, candidate.cases.map((item) => item.id))

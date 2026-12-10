@@ -1,0 +1,27 @@
+{
+  "blocks": [
+    {
+      "id": "B0002",
+      "text": "需求描述 | 点击“我要应用”弹出意向确认弹窗，弹窗如上，标题为“选择合作方式”，含技术合作/服务合作两个选项",
+      "imageRefs": [
+        {
+          "relationId": "rIdM02",
+          "name": "intent-dialog.png",
+          "target": "media/intent-dialog.png",
+          "exported": true,
+          "analyzed": false,
+          "analysisMethod": "none"
+        }
+      ],
+      "imageAnalyzed": false
+    }
+  ],
+  "images": [
+    {
+      "relationId": "rIdM02",
+      "name": "intent-dialog.png",
+      "path": "images/intent-dialog.png"
+    }
+  ],
+  "unresolvedImages": []
+}

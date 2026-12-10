@@ -86,7 +86,9 @@ export function loadSample({ root, datasetVersion, sampleId, runId }) {
     plan: readJson(path.join(goldDir, 'expected-plan.json')),
     cases: readJson(path.join(goldDir, 'expected-cases.json')),
     gaps: readJson(path.join(goldDir, 'expected-gaps.json')),
-    equivalence: readJson(path.join(goldDir, 'equivalence.json'))
+    equivalence: readJson(path.join(goldDir, 'equivalence.json')),
+    // 多模态样本的人工证据标准答案（OCR 文本、应判 unresolved 的图片）。纯文本样本没有这份文件。
+    evidence: readJson(path.join(goldDir, 'expected-evidence.json'), { optional: true })
   }
   const output = {
     // 范围划分结果也属于候选产出：cases/<id>/index.json 是人工确认的标准答案，
@@ -158,7 +160,9 @@ export function normalizeOutput(output = {}) {
   })
   return { rules, scenarios: plan, ruleGaps: Array.isArray(output.plan?.ruleGaps) ? output.plan.ruleGaps : [],
     coverage, mapCases, cases, gaps, results: output.results?.cases || {}, accepted: output.accepted?.accepted || {},
-    models }
+    models,
+    // 证据缺失时不是空数组而是 null：空数组会被读成「一张图都没有」，从而把覆盖率算成 null 或满分。
+    evidence: output.evidence && Array.isArray(output.evidence.items) ? output.evidence : null }
 }
 
 /**

@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "rules": [
+    {
+      "ruleId": "RULE-0202-01",
+      "requirementId": "REQ-181-0202-01",
+      "ruleStatus": "toConfirm",
+      "status": "待确认",
+      "reason": "以截图为准",
+      "scenarioIds": [
+        "SCENE-M02A"
+      ],
+      "checks": []
+    },
+    {
+      "ruleId": "RULE-0202-02",
+      "requirementId": "REQ-181-0202-01",
+      "ruleStatus": "toConfirm",
+      "status": "待确认",
+      "reason": "以截图为准",
+      "scenarioIds": [
+        "SCENE-M02B"
+      ],
+      "checks": []
+    }
+  ],
+  "summary": {}
+}

@@ -1,0 +1,21 @@
+{
+  "sampleId": "M05-multi-image-relation",
+  "rules": [
+    {
+      "goldRuleKey": "GOLD-RULE-001",
+      "sourceBlock": "B0002",
+      "sourceQuote": "列表页与详情页的“我要应用”按钮文案必须一致，两处截图如下",
+      "condition": "分别打开列表页与详情页",
+      "expected": "两处按钮文案均为“我要应用”",
+      "basis": "requirement",
+      "status": "toConfirm",
+      "imageDependent": true,
+      "expectedScenarioKeys": [
+        "GOLD-SCENE-001"
+      ],
+      "expectedAssertionKeys": [
+        "GOLD-ASSERT-001"
+      ]
+    }
+  ]
+}

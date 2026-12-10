@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "documentHash": "pending",
+  "provider": "openai",
+  "model": "gpt-4o",
+  "promptVersion": "vision@1",
+  "items": [
+    {
+      "evidenceId": "EVIDENCE-001",
+      "blockId": "B0002",
+      "type": "image",
+      "relationId": "",
+      "sourceFile": "",
+      "page": null,
+      "status": "unresolved",
+      "reason": "正文提到图示但没有内嵌图片，需补充截图",
+      "ocrText": [],
+      "visualDescription": "",
+      "elements": [],
+      "relationships": [],
+      "origin": "missing-image"
+    }
+  ]
+}

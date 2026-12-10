@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "rules": [
+    {
+      "id": "RULE-0502-01",
+      "requirementId": "REQ-181-0502-01",
+      "sourceBlock": "B0002",
+      "sourceQuote": "列表页与详情页的“我要应用”按钮文案必须一致，两处截图如下",
+      "condition": "分别打开列表页与详情页",
+      "expected": "两处按钮文案均为“我要应用”",
+      "basis": "requirement",
+      "status": "toConfirm",
+      "reason": "文案以两处截图为准",
+      "imageDependent": true,
+      "imageEvidence": {
+        "blockId": "B0002",
+        "hasImage": true,
+        "analyzed": true,
+        "unresolved": false,
+        "dependent": true,
+        "declared": true
+      },
+      "evidenceRefs": [
+        {
+          "evidenceId": "EVIDENCE-001",
+          "type": "image",
+          "claim": "我要应用"
+        },
+        {
+          "evidenceId": "EVIDENCE-002",
+          "type": "image",
+          "claim": "我要应用"
+        }
+      ]
+    }
+  ]
+}

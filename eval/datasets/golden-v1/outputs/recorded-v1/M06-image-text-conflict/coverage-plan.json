@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "rules": [
+    {
+      "ruleId": "RULE-0602-01",
+      "requirementId": "REQ-181-0602-01",
+      "ruleStatus": "toConfirm",
+      "status": "待确认",
+      "reason": "图文冲突待确认",
+      "scenarioIds": [
+        "SCENE-M06"
+      ],
+      "checks": []
+    }
+  ],
+  "summary": {}
+}

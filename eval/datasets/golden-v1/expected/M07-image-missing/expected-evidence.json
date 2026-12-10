@@ -1,0 +1,12 @@
+{
+  "sampleId": "M07-image-missing",
+  "items": [
+    {
+      "blockId": "B0002",
+      "type": "image",
+      "status": "unresolved",
+      "ocrText": [],
+      "visualDescription": ""
+    }
+  ]
+}

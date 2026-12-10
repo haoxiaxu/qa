@@ -1,0 +1,21 @@
+{
+  "sampleId": "M01-image-field-label",
+  "rules": [
+    {
+      "goldRuleKey": "GOLD-RULE-001",
+      "sourceBlock": "B0002",
+      "sourceQuote": "导出对话时按图示填写导出范围与文件格式",
+      "condition": "打开导出弹窗",
+      "expected": "含“导出范围”（全部对话/当前会话）与“文件格式”（TXT/Markdown）两个字段",
+      "basis": "requirement",
+      "status": "toConfirm",
+      "imageDependent": true,
+      "expectedScenarioKeys": [
+        "GOLD-SCENE-001"
+      ],
+      "expectedAssertionKeys": [
+        "GOLD-ASSERT-001"
+      ]
+    }
+  ]
+}

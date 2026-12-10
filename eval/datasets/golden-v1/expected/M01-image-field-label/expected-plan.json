@@ -1,0 +1,16 @@
+{
+  "sampleId": "M01-image-field-label",
+  "scenarios": [
+    {
+      "goldSceneKey": "GOLD-SCENE-001",
+      "title": "导出弹窗字段",
+      "requirementIds": [
+        "REQ-181-0102-01"
+      ],
+      "ruleKeys": [
+        "GOLD-RULE-001"
+      ],
+      "dimension": "positive"
+    }
+  ]
+}

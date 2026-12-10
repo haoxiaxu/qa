@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "scenarios": [
+    {
+      "id": "SCENE-M06",
+      "reqs": [
+        "REQ-181-0602-01"
+      ],
+      "rules": [
+        "RULE-0602-01"
+      ],
+      "dimension": "boundary",
+      "title": "默认选中项",
+      "checks": [
+        {
+          "ruleId": "RULE-0602-01",
+          "check": "ui.expect",
+          "status": "待确认",
+          "reason": "图文冲突待确认"
+        }
+      ]
+    }
+  ],
+  "ruleGaps": [],
+  "discrepancies": []
+}

@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "rules": [
+    {
+      "id": "RULE-0302-01",
+      "requirementId": "REQ-181-0302-01",
+      "sourceBlock": "B0002",
+      "sourceQuote": "活动状态与报名入口的对应关系见下表",
+      "condition": "活动状态为“已结束”",
+      "expected": "报名入口隐藏",
+      "basis": "requirement",
+      "status": "confirmed",
+      "imageDependent": false,
+      "imageEvidence": {
+        "blockId": "B0002",
+        "hasImage": false,
+        "analyzed": true,
+        "unresolved": false,
+        "dependent": false,
+        "declared": false
+      },
+      "evidenceRefs": [
+        {
+          "evidenceId": "EVIDENCE-002",
+          "type": "table",
+          "claim": "活动状态：已结束"
+        }
+      ]
+    }
+  ]
+}

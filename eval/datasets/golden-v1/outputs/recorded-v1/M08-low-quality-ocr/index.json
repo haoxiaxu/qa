@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "version": "1.8.1",
+  "requirements": [
+    {
+      "id": "REQ-181-0802-01",
+      "blockId": "B0002",
+      "version": "1.8.1",
+      "section": "3.2",
+      "module": "AI助手",
+      "prefix": "AI",
+      "text": "上传成功的附件以气泡形式展示文件名，如下图所示",
+      "priority": "高",
+      "context": []
+    }
+  ],
+  "exclusions": [],
+  "notes": []
+}

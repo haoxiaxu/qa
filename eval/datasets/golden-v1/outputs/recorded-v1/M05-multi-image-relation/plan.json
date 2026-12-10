@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "scenarios": [
+    {
+      "id": "SCENE-M05",
+      "reqs": [
+        "REQ-181-0502-01"
+      ],
+      "rules": [
+        "RULE-0502-01"
+      ],
+      "dimension": "positive",
+      "title": "两处按钮文案一致",
+      "checks": [
+        {
+          "ruleId": "RULE-0502-01",
+          "check": "ui.expect",
+          "status": "待确认",
+          "reason": "文案待确认"
+        }
+      ]
+    }
+  ],
+  "ruleGaps": [],
+  "discrepancies": []
+}

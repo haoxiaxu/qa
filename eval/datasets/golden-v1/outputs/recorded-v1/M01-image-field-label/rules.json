@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "rules": [
+    {
+      "id": "RULE-0102-01",
+      "requirementId": "REQ-181-0102-01",
+      "sourceBlock": "B0002",
+      "sourceQuote": "导出对话时按图示填写导出范围与文件格式",
+      "condition": "打开导出弹窗",
+      "expected": "含导出范围与文件格式两个字段",
+      "basis": "requirement",
+      "status": "toConfirm",
+      "reason": "字段取值以截图为准，待产品确认",
+      "imageDependent": true,
+      "imageEvidence": {
+        "blockId": "B0002",
+        "hasImage": true,
+        "analyzed": true,
+        "unresolved": false,
+        "dependent": true,
+        "declared": true
+      },
+      "evidenceRefs": [
+        {
+          "evidenceId": "EVIDENCE-001",
+          "type": "image",
+          "claim": "导出范围：全部对话 / 当前会话"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "documentHash": "pending",
+  "provider": "openai",
+  "model": "gpt-4o",
+  "promptVersion": "vision@1",
+  "items": [
+    {
+      "evidenceId": "EVIDENCE-001",
+      "blockId": "B0002",
+      "type": "image",
+      "relationId": "rIdM08",
+      "sourceFile": "attachment-bubble.png",
+      "page": null,
+      "ocrText": [
+        "附件：需求.docx"
+      ],
+      "visualDescription": "聊天气泡中的附件卡片，文字模糊",
+      "elements": [
+        {
+          "id": "EL-01",
+          "kind": "text",
+          "text": "附件：需求.docx",
+          "source": "ocr"
+        }
+      ],
+      "relationships": [],
+      "confidence": 0.55,
+      "provider": "openai",
+      "model": "gpt-4o",
+      "promptVersion": "vision@1",
+      "status": "analyzed",
+      "lowConfidence": true
+    }
+  ]
+}

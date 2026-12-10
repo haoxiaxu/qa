@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "rules": [
+    {
+      "id": "RULE-0702-01",
+      "requirementId": "REQ-181-0702-01",
+      "sourceBlock": "B0002",
+      "sourceQuote": "活动规则与报名限制见下图",
+      "condition": "查看活动报名限制",
+      "expected": "按图中规则限制报名",
+      "basis": "requirement",
+      "status": "toConfirm",
+      "reason": "正文提到图示但没有内嵌图片，需补充截图",
+      "imageDependent": true,
+      "imageEvidence": {
+        "blockId": "B0002",
+        "hasImage": false,
+        "analyzed": false,
+        "unresolved": true,
+        "dependent": true,
+        "declared": true
+      },
+      "evidenceRefs": [
+        {
+          "evidenceId": "EVIDENCE-001",
+          "type": "image",
+          "claim": "活动报名限制规则"
+        }
+      ]
+    }
+  ]
+}

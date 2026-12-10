@@ -1,0 +1,21 @@
+{
+  "sampleId": "M07-image-missing",
+  "rules": [
+    {
+      "goldRuleKey": "GOLD-RULE-001",
+      "sourceBlock": "B0002",
+      "sourceQuote": "活动规则与报名限制见下图",
+      "condition": "查看活动报名限制",
+      "expected": "按图中规则限制报名（图缺失，需补充截图）",
+      "basis": "requirement",
+      "status": "toConfirm",
+      "imageDependent": true,
+      "expectedScenarioKeys": [
+        "GOLD-SCENE-001"
+      ],
+      "expectedAssertionKeys": [
+        "GOLD-ASSERT-001"
+      ]
+    }
+  ]
+}

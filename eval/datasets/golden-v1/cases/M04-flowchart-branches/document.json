@@ -1,0 +1,27 @@
+{
+  "blocks": [
+    {
+      "id": "B0002",
+      "text": "需求描述 | 知识库检索流程如下图，命中知识库则直接回答，未命中则转人工",
+      "imageRefs": [
+        {
+          "relationId": "rIdM04",
+          "name": "retrieval-flow.png",
+          "target": "media/retrieval-flow.png",
+          "exported": true,
+          "analyzed": false,
+          "analysisMethod": "none"
+        }
+      ],
+      "imageAnalyzed": false
+    }
+  ],
+  "images": [
+    {
+      "relationId": "rIdM04",
+      "name": "retrieval-flow.png",
+      "path": "images/retrieval-flow.png"
+    }
+  ],
+  "unresolvedImages": []
+}

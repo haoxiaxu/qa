@@ -252,7 +252,8 @@ export function validateRuleScenarios(plan, rules = []) {
  * 关键点：预期只挂到它**声明所属**的规则上。多规则场景里，一条用例的 E1/E2 可能分别验两条
  * 规则；旧实现把 E1、E2 同时挂给两条规则，看上去「每条规则都有预期」，实际谁都没被验。
  */
-export function ruleTraceRows({ rules = [], plan, coveragePlan, coverageMap, gaps = [], cases = [], requirements = [] } = {}) {
+export function ruleTraceRows({ rules = [], plan, coveragePlan, coverageMap, gaps = [], cases = [], requirements = [], evidence = null } = {}) {
+  const evidenceById = new Map(((evidence?.items) || []).map((item) => [text(item.evidenceId), item]))
   const requirementOf = new Map((requirements || []).map((requirement) => [text(requirement.id), requirement]))
   const caseById = new Map((cases || []).map((testCase) => [testCase.id, testCase]))
   const scenarioById = new Map((plan?.scenarios || []).map((scenario) => [text(scenario.id), scenario]))
@@ -298,6 +299,12 @@ export function ruleTraceRows({ rules = [], plan, coveragePlan, coverageMap, gap
     const requirement = requirementOf.get(text(rule.requirementId)) || {}
     const gap = gapOfRule.get(text(rule.id))
     const image = rule.imageEvidence || {}
+    const evidenceRefs = Array.isArray(rule.evidenceRefs) ? rule.evidenceRefs : []
+    const evidenceItems = evidenceRefs.map((ref) => ({ ref, item: evidenceById.get(text(ref.evidenceId)) || null }))
+    const unresolvedEvidence = evidenceRefs.length
+      ? evidenceItems.some(({ item }) => !item || text(item.status) !== 'analyzed')
+      : false
+    const confidences = evidenceItems.map(({ item }) => item?.confidence).filter((value) => typeof value === 'number')
     return {
       ruleId: text(rule.id), requirementId: text(rule.requirementId), blockId: text(rule.sourceBlock),
       sourceQuote: text(rule.sourceQuote), condition: text(rule.condition), expected: text(rule.expected),
@@ -314,6 +321,12 @@ export function ruleTraceRows({ rules = [], plan, coveragePlan, coverageMap, gap
       imageDependent: Boolean(image.dependent ?? rule.imageDependent),
       imageAnalyzed: image.analyzed !== false,
       gapReason: gap ? `${gap.requiredCapability || ''}${gap.reason ? `：${gap.reason}` : ''}` : '',
+      // 证据引用：规则来自哪张图 / 哪个表格，置信度多少，是否有未解析的视觉内容。
+      evidenceIds: evidenceRefs.map((ref) => text(ref.evidenceId)).join('、'),
+      evidenceTypes: [...new Set(evidenceRefs.map((ref) => text(ref.type)).filter(Boolean))].join('、'),
+      evidenceClaim: evidenceRefs.map((ref) => text(ref.claim)).filter(Boolean).join('；'),
+      evidenceConfidence: confidences.length ? Math.min(...confidences) : null,
+      unresolvedEvidence,
       requirementText: text(requirement.text),
       reason: text(rule.reason)
     }
@@ -329,7 +342,11 @@ export function ruleTraceRows({ rules = [], plan, coveragePlan, coverageMap, gap
  *   - FAIL：至少一条绑定用例真实失败，或部分通过、部分未执行（没有跑齐就不能签字）。
  * 人工接受缺口只额外记录 accepted，不改变实际覆盖状态。
  */
-export function ruleVerdict({ status, mappingStatus = 'mapped', reason = '', caseIds = [], results = {}, accepted = false } = {}) {
+export function ruleVerdict({ status, mappingStatus = 'mapped', unresolvedEvidence = false, reason = '', caseIds = [], results = {}, accepted = false } = {}) {
+  if (unresolvedEvidence) {
+    // 视觉依据没解析出来，规则就不能自动 confirmed / PASS：先补证据或人工确认。
+    return { verdict: '待确认', reason: text(reason) || '依赖未解析的视觉证据，需人工确认', accepted: Boolean(accepted) }
+  }
   if (text(status) !== '可执行') {
     return { verdict: text(status) === '待确认' ? '待确认' : 'GAP', reason: text(reason) || text(status) || '未说明原因', accepted: Boolean(accepted) }
   }
@@ -370,7 +387,8 @@ export function ruleVerdicts({ trace = [], coverage = null, results = {}, accept
     const caseIds = text(row.caseIds) ? text(row.caseIds).split('、').filter(Boolean) : []
     const mappingStatus = text(row.mappingStatus) || 'unmapped'
     const verdict = ruleVerdict({
-      status, mappingStatus, reason: text(coverageRow.reason) || text(row.gapReason),
+      status, mappingStatus, unresolvedEvidence: Boolean(row.unresolvedEvidence),
+      reason: text(coverageRow.reason) || text(row.gapReason),
       caseIds, results, accepted: Boolean(accepted[ruleId])
     })
     return {
@@ -378,6 +396,8 @@ export function ruleVerdicts({ trace = [], coverage = null, results = {}, accept
       coverageStatus: status, mappingStatus,
       expectedIds: text(row.expectedIds), caseIds: caseIds.join('、'),
       imageDependent: Boolean(row.imageDependent), imageAnalyzed: row.imageAnalyzed !== false,
+      evidenceIds: text(row.evidenceIds), evidenceConfidence: row.evidenceConfidence ?? null,
+      unresolvedEvidence: Boolean(row.unresolvedEvidence),
       ...verdict
     }
   })

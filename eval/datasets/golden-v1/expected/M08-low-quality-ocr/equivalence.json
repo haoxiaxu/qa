@@ -1,0 +1,13 @@
+{
+  "rules": {
+    "GOLD-RULE-001": [
+      "RULE-0802-01"
+    ]
+  },
+  "scenarios": {
+    "GOLD-SCENE-001": [
+      "SCENE-M08"
+    ]
+  },
+  "cases": {}
+}

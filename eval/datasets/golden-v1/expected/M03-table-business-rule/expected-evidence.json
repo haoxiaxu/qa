@@ -1,0 +1,15 @@
+{
+  "sampleId": "M03-table-business-rule",
+  "items": [
+    {
+      "blockId": "B0002",
+      "type": "table",
+      "status": "analyzed",
+      "ocrText": [
+        "活动状态：已结束",
+        "报名入口：隐藏"
+      ],
+      "visualDescription": "3 行 2 列的表格，列名：活动状态、报名入口"
+    }
+  ]
+}

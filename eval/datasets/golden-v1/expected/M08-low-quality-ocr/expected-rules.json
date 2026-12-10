@@ -1,0 +1,21 @@
+{
+  "sampleId": "M08-low-quality-ocr",
+  "rules": [
+    {
+      "goldRuleKey": "GOLD-RULE-001",
+      "sourceBlock": "B0002",
+      "sourceQuote": "以气泡形式展示文件名",
+      "condition": "上传附件成功后",
+      "expected": "气泡中显示“需求说明.docx”，点击可下载",
+      "basis": "requirement",
+      "status": "toConfirm",
+      "imageDependent": true,
+      "expectedScenarioKeys": [
+        "GOLD-SCENE-001"
+      ],
+      "expectedAssertionKeys": [
+        "GOLD-ASSERT-001"
+      ]
+    }
+  ]
+}

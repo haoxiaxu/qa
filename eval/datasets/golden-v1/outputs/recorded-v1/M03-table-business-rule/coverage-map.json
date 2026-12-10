@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "cases": {
+    "PROMOTION-M03-001": {
+      "scenarioId": "SCENE-M03",
+      "assertType": "ui.expect",
+      "expected": {
+        "E1": {
+          "check": "ui.expect",
+          "ref": "activity.entry",
+          "pred": "hidden",
+          "ruleId": "RULE-0302-01"
+        }
+      }
+    }
+  }
+}

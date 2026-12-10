@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "documentHash": "pending",
+  "provider": "openai",
+  "model": "gpt-4o",
+  "promptVersion": "vision@1",
+  "items": [
+    {
+      "evidenceId": "EVIDENCE-001",
+      "blockId": "B0002",
+      "type": "flowchart",
+      "relationId": "rIdM04",
+      "sourceFile": "retrieval-flow.png",
+      "page": null,
+      "ocrText": [
+        "开始检索",
+        "命中知识库？",
+        "是：直接回答",
+        "否：转人工"
+      ],
+      "visualDescription": "判定节点分出两条分支：直接回答 / 转人工",
+      "elements": [
+        {
+          "id": "N1",
+          "kind": "node",
+          "text": "命中知识库？",
+          "source": "ocr"
+        },
+        {
+          "id": "N2",
+          "kind": "node",
+          "text": "是：直接回答",
+          "source": "ocr"
+        },
+        {
+          "id": "N3",
+          "kind": "node",
+          "text": "否：转人工",
+          "source": "ocr"
+        }
+      ],
+      "relationships": [
+        {
+          "from": "N1",
+          "to": "N2",
+          "kind": "yes"
+        },
+        {
+          "from": "N1",
+          "to": "N3",
+          "kind": "no"
+        }
+      ],
+      "confidence": 0.94,
+      "provider": "openai",
+      "model": "gpt-4o",
+      "promptVersion": "vision@1",
+      "status": "analyzed"
+    }
+  ]
+}

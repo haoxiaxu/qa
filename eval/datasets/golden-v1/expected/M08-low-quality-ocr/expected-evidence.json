@@ -1,0 +1,15 @@
+{
+  "sampleId": "M08-low-quality-ocr",
+  "items": [
+    {
+      "blockId": "B0002",
+      "type": "image",
+      "status": "analyzed",
+      "ocrText": [
+        "附件：需求说明.docx",
+        "点击下载"
+      ],
+      "visualDescription": "聊天气泡中一个附件卡片"
+    }
+  ]
+}

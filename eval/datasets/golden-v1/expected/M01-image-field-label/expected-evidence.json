@@ -1,0 +1,15 @@
+{
+  "sampleId": "M01-image-field-label",
+  "items": [
+    {
+      "blockId": "B0002",
+      "type": "image",
+      "status": "analyzed",
+      "ocrText": [
+        "导出范围：全部对话 / 当前会话",
+        "文件格式：TXT / Markdown"
+      ],
+      "visualDescription": "导出设置弹窗，两个下拉/单选字段与确定按钮"
+    }
+  ]
+}

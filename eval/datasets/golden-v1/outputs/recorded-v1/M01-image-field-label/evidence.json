@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "documentHash": "pending",
+  "provider": "openai",
+  "model": "gpt-4o",
+  "promptVersion": "vision@1",
+  "items": [
+    {
+      "evidenceId": "EVIDENCE-001",
+      "blockId": "B0002",
+      "type": "image",
+      "relationId": "rIdM01",
+      "sourceFile": "export-dialog.png",
+      "page": null,
+      "ocrText": [
+        "导出范围：全部对话 / 当前会话",
+        "文件格式：TXT / Markdown"
+      ],
+      "visualDescription": "导出设置弹窗，两个字段与确定按钮",
+      "elements": [
+        {
+          "id": "EL-01",
+          "kind": "field",
+          "text": "导出范围",
+          "source": "ocr"
+        },
+        {
+          "id": "EL-02",
+          "kind": "field",
+          "text": "文件格式",
+          "source": "ocr"
+        }
+      ],
+      "relationships": [],
+      "confidence": 0.94,
+      "provider": "openai",
+      "model": "gpt-4o",
+      "promptVersion": "vision@1",
+      "status": "analyzed"
+    }
+  ]
+}

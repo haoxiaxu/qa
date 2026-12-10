@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "scenarios": [
+    {
+      "id": "SCENE-M04A",
+      "reqs": [
+        "REQ-181-0402-01"
+      ],
+      "rules": [
+        "RULE-0402-01"
+      ],
+      "dimension": "positive",
+      "title": "命中分支",
+      "checks": [
+        {
+          "ruleId": "RULE-0402-01",
+          "check": "ui.expect",
+          "status": "待确认",
+          "reason": "分支细节待确认"
+        }
+      ]
+    }
+  ],
+  "ruleGaps": [
+    {
+      "ruleId": "RULE-0402-02",
+      "requirementId": "REQ-181-0402-01",
+      "reason": "流程图未解析出稳定的分支判定条件，待补充"
+    }
+  ],
+  "discrepancies": []
+}

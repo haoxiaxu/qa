@@ -1,0 +1,27 @@
+{
+  "blocks": [
+    {
+      "id": "B0002",
+      "text": "需求描述 | 导出对话时按图示填写导出范围与文件格式，导出弹窗如上",
+      "imageRefs": [
+        {
+          "relationId": "rIdM01",
+          "name": "export-dialog.png",
+          "target": "media/export-dialog.png",
+          "exported": true,
+          "analyzed": false,
+          "analysisMethod": "none"
+        }
+      ],
+      "imageAnalyzed": false
+    }
+  ],
+  "images": [
+    {
+      "relationId": "rIdM01",
+      "name": "export-dialog.png",
+      "path": "images/export-dialog.png"
+    }
+  ],
+  "unresolvedImages": []
+}

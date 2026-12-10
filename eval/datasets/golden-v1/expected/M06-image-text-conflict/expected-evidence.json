@@ -1,0 +1,14 @@
+{
+  "sampleId": "M06-image-text-conflict",
+  "items": [
+    {
+      "blockId": "B0002",
+      "type": "image",
+      "status": "analyzed",
+      "ocrText": [
+        "服务合作（已选中）"
+      ],
+      "visualDescription": "截图中默认选中服务合作，与正文写技术合作不一致"
+    }
+  ]
+}

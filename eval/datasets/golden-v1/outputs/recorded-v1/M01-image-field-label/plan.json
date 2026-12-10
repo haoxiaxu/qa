@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "scenarios": [
+    {
+      "id": "SCENE-M01",
+      "reqs": [
+        "REQ-181-0102-01"
+      ],
+      "rules": [
+        "RULE-0102-01"
+      ],
+      "dimension": "positive",
+      "title": "导出弹窗字段",
+      "checks": [
+        {
+          "ruleId": "RULE-0102-01",
+          "check": "ui.expect",
+          "status": "待确认",
+          "reason": "字段取值待确认"
+        }
+      ]
+    }
+  ],
+  "ruleGaps": [],
+  "discrepancies": []
+}

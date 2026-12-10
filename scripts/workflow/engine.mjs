@@ -12,13 +12,16 @@ import { ORACLE_TYPES } from '../../config/oracles.mjs'
 import { EXPECT_PREDICATES } from '../../config/expects.mjs'
 import { referenceProviders, CASE_ENV_KEYS } from '../../src/data/references.mjs'
 import { read, write, digest, modulesOf, documentVersion, buildIndex, validatePlan, validateCases, workbookRows, inspectReview, actionCatalog } from './model.mjs'
-import { validateRules, blocksOf, requirementSource, normalizeRuleBatch, imageEvidenceOf } from './rules.mjs'
+import { validateRules, blocksOf, requirementSource, normalizeRuleBatch } from './rules.mjs'
 import { buildCoverage, validateCoverage } from './coverage.mjs'
 import { buildCoverageMap, validateCoverageMap, ruleTraceRows, ruleVerdicts, traceSummary, validateRuleScenarios, validateCapabilityOwnership } from './trace.mjs'
 import { collectRepairEvidence } from './repair-evidence.mjs'
 import { promptVersionOf, promptVersionRecord } from './prompt-versions.mjs'
 import { executeTask, makeConfig, backfillTask, workflowEnvironment, verifyFileHash } from './execution.mjs'
 import { collectSnapshots } from './snapshots.mjs'
+import { buildEvidence } from './evidence/extractor.mjs'
+import { validateEvidenceDocument } from './evidence/evidence-validator.mjs'
+import { detectImageCapability } from './evidence/image-extractor.mjs'
 
 // 任务根目录。单测把 QA_TASK_ROOT 指到自己的临时目录，否则每跑一次自检就在
 // reports/workflows 里留下一批 baseUrl=127.0.0.1 的空任务，几百个目录分不清真假批次。
@@ -188,8 +191,10 @@ export function immutableHashes(dir) {
   // 规则、覆盖计划、覆盖率映射、能力缺口、规则验证对照都参与审批绑定：
   // 它们任何一个被改写，都说明「批准的用例集合」已经不等于「当时看到的追溯关系」。
   // 文件不存在时跳过（单测替身与历史任务没有规则阶段），保持向后兼容。
+  // evidence.json 与图片文件也参与绑定：重新解析图片会换证据内容，已批准的追溯依据随之失效。
   return Object.fromEntries(['document.json', 'index.json', 'rules.json', 'plan.json',
-    'coverage-plan.json', 'coverage-map.json', 'capability-gaps.json', 'rule-trace.json', 'image-evidence.json']
+    'coverage-plan.json', 'coverage-map.json', 'capability-gaps.json', 'rule-trace.json',
+    'image-evidence.json', 'evidence.json']
     .filter((f) => fs.existsSync(path.join(dir, f)))
     .map((f) => [f, digest(fs.readFileSync(path.join(dir, f)))]))
 }
@@ -602,14 +607,17 @@ export async function directPlan({ chat, dir, index, snapshot, snapshotError, ru
 
 /** 规则拆解规则：输出「一条规则 = 一个条件 + 一个可核对结果」，不写步骤和断言实现。 */
 const RULES_RULES = `你是需求规则拆解器，只把需求原文拆成可独立验证的业务规则。只输出一个 JSON 对象，不要解释、不要 Markdown 代码块。
-输出 {"rules":[{"sourceBlock":"B0178","sourceQuote":"原文中的连续片段","condition":"触发条件","expected":"可核对的结果","basis":"requirement|inference","status":"confirmed|toConfirm|risk","reason":"非 confirmed 时说明原因","imageDependent":false}]}
+输出 {"rules":[{"sourceBlock":"B0178","sourceQuote":"原文中的连续片段","condition":"触发条件","expected":"可核对的结果","basis":"requirement|inference","status":"confirmed|toConfirm|risk","reason":"非 confirmed 时说明原因","imageDependent":false,"evidenceRefs":[{"evidenceId":"EVIDENCE-001","type":"image","claim":"图中支持这条规则的那句话或那个控件"}]}]}
 硬约束：
 1. 每条需求至少一条规则；sourceBlock 必须是该需求正文块或其前置/后置条件块，sourceQuote 必须逐字来自该块，不能改写。
 2. 一条规则只写一个条件和一个可核对结果。「选择是/选择否」「不同角色」「异常/失败」「重复提交/持久化」分别成条，不得合并。
 3. 原文没有规定的默认值、必选校验、重复提交行为，basis=inference 且 status=toConfirm 或 risk，不能写 confirmed。
 4. 依赖「如图/弹窗如上/见截图」的规则，如果输入没有给出图片内容或该块标了 unresolvedImageRef，必须标 toConfirm，reason 写「图片未解析」。
-5. 每条规则必须显式给 imageDependent（true/false）：这条规则的结果是否只能从图片里看出来（默认值、选项、按钮文案、布局等）。sources 里 imageAnalyzed=false 或 unresolvedImageRef=true 时，声明 false 会被程序当作「用声明绕过图片证据」拒绝。
-6. 不写测试步骤、不写断言实现、不引用清单之外的需求编号。`
+5. 每条规则必须显式给 imageDependent（true/false）：这条规则的结果是否只能从图片里看出来（默认值、选项、按钮文案、布局等）。
+   块里有图但未解析时，程序一律按「依赖图片」处理：声明 false 会被当作「用声明绕过图片证据」拒绝。
+6. 依赖图片的规则必须写 evidenceRefs：evidenceId 只能取自输入里的 evidence 列表，claim 必须逐字来自该证据的 ocrText / visualDescription / elements。
+   无法给出出处就不要造，改标 toConfirm 并写 reason。
+7. 不写测试步骤、不写断言实现、不引用清单之外的需求编号。`
 
 function parseRulesJson(text) {
   const stripped = String(text).replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '').trim()
@@ -622,19 +630,71 @@ function parseRulesJson(text) {
 }
 
 /** 一批需求的规则拆解，两轮不过就整批失败（与 scope/plan 的批次口径一致）。 */
-async function rulesBatch({ chat, dir, requirements, blocks, ownedBy, n, total }) {
+/**
+ * 证据阶段：在拆规则之前把图片 / 表格 / PDF 页解析成 evidence.json。
+ *
+ * 视觉能力先探测再调用：当前默认模型是纯文本，硬塞图片只会得到「看起来很合理」的编造。
+ * 记录态解析结果（image-analyses.json）优先，CI 与离线复现都不碰网络；
+ * 没有解析结果时，图片保持 unresolved，依赖它的规则只能停在 toConfirm。
+ */
+export async function directEvidenceExtraction({ dir, document, documentHash = '' }) {
+  const analysesFile = path.join(dir, 'image-analyses.json')
+  const analyses = fs.existsSync(analysesFile) ? read(analysesFile) : {}
+  const settings = qaAiSettings()
+  const provider = String(settings.api || process.env.QA_AI_API || '')
+  const model = String(settings.model || process.env.QA_AI_MODEL || '')
+  const capability = detectImageCapability({ provider, model, baseUrl: String(settings.baseUrl || process.env.QA_AI_BASE_URL || '') })
+  const imageFiles = {}
+  for (const image of document.images || []) {
+    const rel = String(image.path || (image.name ? `images/${image.name}` : ''))
+    if (!rel) continue
+    const file = path.isAbsolute(rel) ? rel : path.join(dir, rel)
+    if (!fs.existsSync(file)) continue
+    const relationId = String(image.relationId || image.name || '')
+    if (!relationId) continue
+    imageFiles[relationId] = { buffer: fs.readFileSync(file), path: file, name: image.name || path.basename(file) }
+  }
+  const evidence = await buildEvidence({
+    document, analyses, capability, provider, model,
+    promptVersion: promptVersionOf('rules'), documentHash, imageFiles
+  })
+  const problems = validateEvidenceDocument(evidence, { document })
+  write(path.join(dir, 'evidence.json'), evidence)
+  const analyzed = evidence.items.filter((item) => item.status === 'analyzed').length
+  console.log(`[workflow] 证据提取：${evidence.items.length} 条（已解析 ${analyzed} / 未解析 ${evidence.items.length - analyzed}）`
+    + `${capability.supported ? '' : `；视觉能力：${capability.reason}`}`
+    + `${problems.length ? `；证据校验问题 ${problems.length} 条` : ''}`)
+  if (problems.length) write(path.join(dir, 'evidence-problems.json'), { at: stamp(), problems })
+  return { evidence, problems, capability }
+}
+
+async function rulesBatch({ chat, dir, requirements, blocks, ownedBy, evidence = null, n, total }) {
+  // 证据按原文块索引：模型看到的是「EVIDENCE-001 里写了什么」，不是「这里有一张图」。
+  const evidenceOf = (blockId) => (evidence?.items || []).filter((item) => String(item.blockId) === String(blockId))
   const input = requirements.map((requirement) => ({
     id: requirement.id, blockId: requirement.blockId, text: requirement.text,
     context: requirement.context || [],
     // 图片只给路径与是否已解析，不把二进制塞进请求；未解析的图必须让模型标 toConfirm。
-    sources: requirementSource(requirement, blocks).map((source) => ({
-      blockId: source.blockId, text: String(source.text).slice(0, 2000),
-      imageRefs: source.imageRefs.map((ref) => ({ relationId: ref.relationId, name: ref.name })),
-      unresolvedImageRef: source.unresolvedImageRef,
-      // 显式告诉模型「图片有没有被读过」，避免它因为看到文件名就当内容已知。
-      imageAnalyzed: Boolean(source.imageAnalyzed),
-      imageNote: source.imageRefs.length && !source.imageAnalyzed ? '图片仅导出文件，未做 OCR/视觉解析，依赖图片的规则必须标 toConfirm' : ''
-    }))
+    sources: requirementSource(requirement, blocks).map((source) => {
+      const items = evidenceOf(source.blockId)
+      const analyzed = items.some((item) => item.status === 'analyzed')
+      return {
+        blockId: source.blockId, text: String(source.text).slice(0, 2000),
+        imageRefs: source.imageRefs.map((ref) => ({ relationId: ref.relationId, name: ref.name })),
+        unresolvedImageRef: source.unresolvedImageRef,
+        // 显式告诉模型「图片有没有被读过」，避免它因为看到文件名就当内容已知。
+        imageAnalyzed: analyzed,
+        imageNote: source.imageRefs.length && !analyzed ? '图片仅导出文件，未做 OCR/视觉解析，依赖图片的规则必须标 toConfirm' : ''
+      }
+    }),
+    // 该需求的证据清单：规则要用 evidenceRefs 指回这些编号，claim 必须逐字来自内容。
+    evidence: (requirement.context || []).reduce((acc, ctx) => acc.concat(evidenceOf(ctx.blockId)), evidenceOf(requirement.blockId))
+      .map((item) => ({
+        evidenceId: item.evidenceId, type: item.type, status: item.status,
+        ocrText: (item.ocrText || []).slice(0, 20), visualDescription: item.visualDescription || '',
+        elements: (item.elements || []).map((element) => element.text).slice(0, 20),
+        confidence: item.confidence, reason: item.reason || ''
+      }))
   }))
   const requirementIds = requirements.map((requirement) => requirement.id)
   const byId = new Map(blocks.map((block) => [block.id, block]))
@@ -658,7 +718,7 @@ async function rulesBatch({ chat, dir, requirements, blocks, ownedBy, n, total }
       const raw = parseRulesJson(text)
       // 严格校验：缺 basis/status、inference+confirmed、sourceQuote 不在原文，一律整批拒绝。
       // 不再用默认值把不完整的输出补成 confirmed。
-      const batch = normalizeRuleBatch(raw, { requirementIds, ownedBy, blocks: byId })
+      const batch = normalizeRuleBatch(raw, { requirementIds, ownedBy, blocks: byId, evidence })
       console.log(`[workflow] 规则批次 ${n}/${total} 通过（${batch.length} 条规则，${elapsed(startedAt)}）`)
       return batch
     } catch (e) {
@@ -680,6 +740,8 @@ export async function directRuleExtraction({ chat, dir, document, index }) {
   const blocks = document.blocks || []
   const ownedBy = new Map()
   for (const requirement of requirements) for (const id of blocksOf(requirement)) ownedBy.set(id, requirement.id)
+  // 先出证据，再拆规则：规则要能引用 evidenceId，而不是自己描述「图里长什么样」。
+  const { evidence } = await directEvidenceExtraction({ dir, document, documentHash: digest(document) })
   const slices = []
   for (let i = 0; i < requirements.length; i += RULES_BATCH) slices.push(requirements.slice(i, i + RULES_BATCH))
   const results = new Array(slices.length)
@@ -688,29 +750,31 @@ export async function directRuleExtraction({ chat, dir, document, index }) {
     while (cursor < slices.length) {
       const k = cursor++
       results[k] = await rulesBatch({
-        chat, dir, requirements: slices[k], blocks, ownedBy, n: k + 1, total: slices.length
+        chat, dir, requirements: slices[k], blocks, ownedBy, evidence, n: k + 1, total: slices.length
       })
     }
   }
   await Promise.all(Array.from({ length: Math.min(RULES_WORKERS, slices.length) }, worker))
   const rules = results.flat()
   write(path.join(dir, 'rules.json'), { schemaVersion: 1, rules, generatedAt: stamp() })
-  validateRules({ rules }, document, index)
+  validateRules({ rules }, document, index, evidence)
   const unresolved = Array.isArray(document.unresolvedImages) ? document.unresolvedImages : []
   if (unresolved.length) write(path.join(dir, 'unresolved-images.json'), { items: unresolved })
-  // 图片证据单列：哪些块有图、图有没有被真正解析、哪些规则因此只能是 toConfirm。
-  // 这份文件是审核 Excel「图片证据」页的数据源，也是「图片未解析不能 confirmed」的现场凭证。
-  const images = (document.blocks || []).filter((block) => (block.imageRefs || []).length || block.unresolvedImageRef)
-    .map((block) => {
-      const evidence = imageEvidenceOf(block)
-      return {
-        blockId: block.id, hasImage: evidence.hasImage, analyzed: evidence.analyzed, unresolved: evidence.unresolved,
-        refs: evidence.refs,
-        ruleIds: rules.filter((rule) => rule.sourceBlock === block.id).map((rule) => rule.id),
-        note: evidence.unresolved ? '正文提到图示但没有内嵌图片，需补充截图或明确规则'
-          : evidence.analyzed ? '已完成视觉解析' : '图片仅导出文件，未做 OCR/视觉解析；依赖它的规则不能标 confirmed'
-      }
-    })
+  // 图片证据单列：从 evidence.json 派生，保证审核表与规则校验看到同一个「解析状态」。
+  // 旧实现按 block.imageRefs 重算一遍，会和真实证据打架（证据已解析、审核表写未解析）。
+  const images = (evidence?.items || []).filter((item) => item.type === 'image').map((item) => ({
+    blockId: item.blockId,
+    evidenceId: item.evidenceId,
+    hasImage: item.origin !== 'missing-image',
+    analyzed: item.status === 'analyzed',
+    unresolved: item.status !== 'analyzed',
+    refs: item.relationId ? [{ relationId: item.relationId, name: item.sourceFile || '', analyzed: item.status === 'analyzed' }] : [],
+    ruleIds: rules.filter((rule) => rule.sourceBlock === item.blockId).map((rule) => rule.id),
+    note: item.status === 'analyzed'
+      ? `已完成视觉解析（${item.model || 'vision'}，置信度 ${item.confidence}）`
+      : item.origin === 'missing-image' ? '正文提到图示但没有内嵌图片，需补充截图或明确规则'
+        : `图片未解析：${item.reason || '未配置视觉能力'}；依赖它的规则不能标 confirmed`
+  }))
   write(path.join(dir, 'image-evidence.json'), { schemaVersion: 1, items: images })
   console.log(`[workflow] 规则拆解：${rules.length} 条（confirmed ${rules.filter((r) => r.status === 'confirmed').length} / `
     + `toConfirm ${rules.filter((r) => r.status === 'toConfirm').length} / risk ${rules.filter((r) => r.status === 'risk').length}）`
@@ -1213,9 +1277,14 @@ ${revision ? '按 input.json 的 reviewFeedback 落实审核意见，保持未�
   const trace = coverage ? ruleTraceRows({ rules, plan, coveragePlan: coverage, coverageMap, gaps: capabilityGaps,
     cases, requirements: index.requirements }) : []
   write(path.join(dir, 'rule-trace.json'), { schemaVersion: 1, rows: trace })
+  const evidenceItems = (() => {
+    const file = path.join(dir, 'evidence.json')
+    if (!fs.existsSync(file)) return []
+    return read(file).items || []
+  })()
   write(path.join(dir, 'workbook-data.json'), { version: task.version, requirements: index.requirements,
     exclusions: index.exclusions || [], rules, gaps: capabilityGaps, rows: workbookRows(cases, index),
-    ruleTrace: trace, imageEvidence,
+    ruleTrace: trace, imageEvidence, evidence: evidenceItems,
     notes: [...index.notes, ...ruleNotes, ...gapNotes, ...(plan.discrepancies || []).map((d) => JSON.stringify(d))] })
   runPythonJson(ARTIFACTS, ['workbook', '--source', path.join(dir, 'workbook-data.json'), '--target', workbook])
   task.revision++
@@ -1494,7 +1563,9 @@ export async function continueWorkflow(options, dependencies = {}) {
         transition(dir, task, 'REVISING')
         await generateWorkbook(dir, task, deps, true); return task
       }
-      inspected = inspectReview(review, index, { ruleTrace })
+      const evidenceFile = path.join(dir, 'evidence.json')
+      const evidence = fs.existsSync(evidenceFile) ? read(evidenceFile) : null
+      inspected = inspectReview(review, index, { ruleTrace, evidence })
       if (inspected.changes.length) {
         write(path.join(dir, 'review-feedback.json'), review)
         transition(dir, task, 'REVISING')
@@ -1508,6 +1579,7 @@ export async function continueWorkflow(options, dependencies = {}) {
       fs.copyFileSync(table, path.join(dir, 'approved.xlsx'))
       task.approval = { at: stamp(), revision: task.revision, tableHash: digest(fs.readFileSync(table)),
         inputs: task.reviewInputs, runtimeHash: task.reviewRuntimeHash,
+        evidenceReview: inspected.evidenceReview ? inspected.evidenceReview.confirmed : [],
         models: inspected.active, excluded: inspected.excluded, gaps: inspected.gaps,
         exclusions: inspected.exclusions,
         // 规则级人工结论随审批一起冻结：之后规则/映射再改，审批哈希会失效；

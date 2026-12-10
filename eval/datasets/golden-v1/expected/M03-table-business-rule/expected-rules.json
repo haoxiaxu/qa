@@ -1,0 +1,27 @@
+{
+  "sampleId": "M03-table-business-rule",
+  "rules": [
+    {
+      "goldRuleKey": "GOLD-RULE-001",
+      "sourceBlock": "B0002",
+      "sourceQuote": "活动状态与报名入口的对应关系见下表",
+      "condition": "活动状态为“已结束”",
+      "expected": "报名入口隐藏",
+      "basis": "requirement",
+      "status": "confirmed",
+      "imageDependent": false,
+      "evidenceRefs": [
+        {
+          "type": "table",
+          "claim": "活动状态：已结束 → 报名入口：隐藏"
+        }
+      ],
+      "expectedScenarioKeys": [
+        "GOLD-SCENE-001"
+      ],
+      "expectedAssertionKeys": [
+        "GOLD-ASSERT-001"
+      ]
+    }
+  ]
+}

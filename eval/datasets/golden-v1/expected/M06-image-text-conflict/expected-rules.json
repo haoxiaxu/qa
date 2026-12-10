@@ -1,0 +1,21 @@
+{
+  "sampleId": "M06-image-text-conflict",
+  "rules": [
+    {
+      "goldRuleKey": "GOLD-RULE-001",
+      "sourceBlock": "B0002",
+      "sourceQuote": "默认选中“技术合作”",
+      "condition": "打开意向确认弹窗",
+      "expected": "默认选中“技术合作”（与截图冲突，需产品确认）",
+      "basis": "requirement",
+      "status": "toConfirm",
+      "imageDependent": true,
+      "expectedScenarioKeys": [
+        "GOLD-SCENE-001"
+      ],
+      "expectedAssertionKeys": [
+        "GOLD-ASSERT-001"
+      ]
+    }
+  ]
+}

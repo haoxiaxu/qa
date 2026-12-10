@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "rules": [
+    {
+      "id": "RULE-0202-01",
+      "requirementId": "REQ-181-0202-01",
+      "sourceBlock": "B0002",
+      "sourceQuote": "标题为“选择合作方式”",
+      "condition": "打开意向确认弹窗",
+      "expected": "标题为“选择合作方式”",
+      "basis": "requirement",
+      "status": "toConfirm",
+      "reason": "以截图为准",
+      "imageDependent": true,
+      "imageEvidence": {
+        "blockId": "B0002",
+        "hasImage": true,
+        "analyzed": true,
+        "unresolved": false,
+        "dependent": true,
+        "declared": true
+      },
+      "evidenceRefs": [
+        {
+          "evidenceId": "EVIDENCE-002",
+          "type": "image",
+          "claim": "选择合作方式"
+        }
+      ]
+    },
+    {
+      "id": "RULE-0202-02",
+      "requirementId": "REQ-181-0202-01",
+      "sourceBlock": "B0002",
+      "sourceQuote": "含技术合作/服务合作两个选项",
+      "condition": "打开意向确认弹窗",
+      "expected": "含技术合作、服务合作两个选项",
+      "basis": "requirement",
+      "status": "toConfirm",
+      "reason": "以截图为准",
+      "imageDependent": true,
+      "imageEvidence": {
+        "blockId": "B0002",
+        "hasImage": true,
+        "analyzed": true,
+        "unresolved": false,
+        "dependent": true,
+        "declared": true
+      },
+      "evidenceRefs": [
+        {
+          "evidenceId": "EVIDENCE-003",
+          "type": "image",
+          "claim": "技术合作"
+        }
+      ]
+    }
+  ]
+}

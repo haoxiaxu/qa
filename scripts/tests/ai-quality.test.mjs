@@ -238,7 +238,8 @@ test('图片依赖不能靠声明绕过：原文提到图示却没有内嵌图�
 test('规则声明依赖图片且未解析：confirmed 被拒绝，toConfirm 通过并记录声明来源', () => {
   const imageBlock = { id: 'B0001', text: '点击“我要应用”后弹出意向确认', imageRefs: [{ relationId: 'rId3', name: 'b.png', exported: true }] }
   const context = { requirementIds: ['REQ-1'], ownedBy: new Map([['B0001', 'REQ-1']]), blocks: [imageBlock] }
-  assert.throws(() => normalizeRuleBatch([ruleOf({ imageDependent: true })], context), /声明依赖图片/)
+  // 有图未解析一律按依赖处理（PR 4B 收紧），不再依赖「如图」关键词
+  assert.throws(() => normalizeRuleBatch([ruleOf({ imageDependent: true })], context), /图片未解析/)
   const ok = normalizeRuleBatch([ruleOf({ imageDependent: true, status: 'toConfirm', reason: '图片未解析' })], context)
   assert.equal(ok[0].imageEvidence.dependent, true)
   assert.equal(ok[0].imageEvidence.declared, true)

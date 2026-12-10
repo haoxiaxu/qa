@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "scenarios": [
+    {
+      "id": "SCENE-M08",
+      "reqs": [
+        "REQ-181-0802-01"
+      ],
+      "rules": [
+        "RULE-0802-01"
+      ],
+      "dimension": "positive",
+      "title": "附件气泡文件名",
+      "checks": [
+        {
+          "ruleId": "RULE-0802-01",
+          "check": "ui.expect",
+          "status": "待确认",
+          "reason": "清晰度低"
+        }
+      ]
+    }
+  ],
+  "ruleGaps": [],
+  "discrepancies": []
+}

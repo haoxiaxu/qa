@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "scenarios": [
+    {
+      "id": "SCENE-M03",
+      "reqs": [
+        "REQ-181-0302-01"
+      ],
+      "rules": [
+        "RULE-0302-01"
+      ],
+      "dimension": "boundary",
+      "title": "已结束活动隐藏报名入口",
+      "checks": [
+        {
+          "ruleId": "RULE-0302-01",
+          "check": "ui.expect",
+          "status": "可执行"
+        }
+      ]
+    }
+  ],
+  "ruleGaps": [],
+  "discrepancies": []
+}

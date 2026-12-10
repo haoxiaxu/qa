@@ -175,6 +175,139 @@
       "scenarios": 1,
       "cases": 1,
       "gaps": 0
+    },
+    {
+      "id": "M01-image-field-label",
+      "title": "AI助手：导出弹窗字段说明（图片字段）",
+      "module": "AI",
+      "covers": [
+        "AI助手",
+        "图片字段说明",
+        "多模态证据"
+      ],
+      "rules": 1,
+      "scenarios": 1,
+      "cases": 0,
+      "gaps": 0
+    },
+    {
+      "id": "M02-image-dialog-structure",
+      "title": "成果集市：弹窗标题与选项（图片结构）",
+      "module": "MARKET",
+      "covers": [
+        "成果集市",
+        "弹窗结构",
+        "多模态证据"
+      ],
+      "rules": 2,
+      "scenarios": 2,
+      "cases": 0,
+      "gaps": 0
+    },
+    {
+      "id": "M03-table-business-rule",
+      "title": "成果推广：表格里的状态-入口规则",
+      "module": "PROMOTION",
+      "covers": [
+        "成果推广",
+        "表格规则",
+        "多模态证据"
+      ],
+      "rules": 1,
+      "scenarios": 1,
+      "cases": 1,
+      "gaps": 0
+    },
+    {
+      "id": "M04-flowchart-branches",
+      "title": "AI助手：流程图的两个分支",
+      "module": "AI",
+      "covers": [
+        "AI助手",
+        "流程图分支",
+        "多模态证据"
+      ],
+      "rules": 2,
+      "scenarios": 2,
+      "cases": 0,
+      "gaps": 0
+    },
+    {
+      "id": "M05-multi-image-relation",
+      "title": "成果集市：两处按钮文案一致（多图组合）",
+      "module": "MARKET",
+      "covers": [
+        "成果集市",
+        "多图关联",
+        "多模态证据"
+      ],
+      "rules": 1,
+      "scenarios": 1,
+      "cases": 0,
+      "gaps": 0
+    },
+    {
+      "id": "M06-image-text-conflict",
+      "title": "成果集市：正文默认值与截图冲突",
+      "module": "MARKET",
+      "covers": [
+        "成果集市",
+        "图文冲突",
+        "多模态证据"
+      ],
+      "rules": 1,
+      "scenarios": 1,
+      "cases": 0,
+      "gaps": 0
+    },
+    {
+      "id": "M07-image-missing",
+      "title": "成果推广：正文提到图示但没有图",
+      "module": "PROMOTION",
+      "covers": [
+        "成果推广",
+        "图片缺失",
+        "多模态证据"
+      ],
+      "rules": 1,
+      "scenarios": 1,
+      "cases": 0,
+      "gaps": 0
+    },
+    {
+      "id": "M08-low-quality-ocr",
+      "title": "AI助手：低清晰度截图的 OCR 遗漏",
+      "module": "AI",
+      "covers": [
+        "AI助手",
+        "低清晰度",
+        "OCR 遗漏"
+      ],
+      "rules": 1,
+      "scenarios": 1,
+      "cases": 0,
+      "gaps": 0
     }
-  ]
+  ],
+  "multimodalSamples": [
+    "M01-image-field-label",
+    "M02-image-dialog-structure",
+    "M03-table-business-rule",
+    "M04-flowchart-branches",
+    "M05-multi-image-relation",
+    "M06-image-text-conflict",
+    "M07-image-missing",
+    "M08-low-quality-ocr"
+  ],
+  "pendingHumanReview": [
+    "M01-image-field-label",
+    "M02-image-dialog-structure",
+    "M03-table-business-rule",
+    "M04-flowchart-branches",
+    "M05-multi-image-relation",
+    "M06-image-text-conflict",
+    "M07-image-missing",
+    "M08-low-quality-ocr"
+  ],
+  "authoringNote": "M01~M08 为标准答案草案：解析内容与规则由文档原文/图片内容逐条推出，候选输出为记录态替身。草案必须由人工复核并写 approvedBy 后，才能作为正式基准；未复核前评测会在报告与基准记录里显式标注。"
 }

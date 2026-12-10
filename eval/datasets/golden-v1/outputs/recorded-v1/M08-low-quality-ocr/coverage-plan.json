@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "rules": [
+    {
+      "ruleId": "RULE-0802-01",
+      "requirementId": "REQ-181-0802-01",
+      "ruleStatus": "toConfirm",
+      "status": "待确认",
+      "reason": "清晰度低",
+      "scenarioIds": [
+        "SCENE-M08"
+      ],
+      "checks": []
+    }
+  ],
+  "summary": {}
+}

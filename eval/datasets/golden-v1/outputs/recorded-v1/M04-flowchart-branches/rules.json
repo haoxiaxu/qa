@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "rules": [
+    {
+      "id": "RULE-0402-01",
+      "requirementId": "REQ-181-0402-01",
+      "sourceBlock": "B0002",
+      "sourceQuote": "命中知识库则直接回答",
+      "condition": "检索命中知识库",
+      "expected": "直接回答",
+      "basis": "requirement",
+      "status": "toConfirm",
+      "reason": "分支细节以流程图为准",
+      "imageDependent": true,
+      "imageEvidence": {
+        "blockId": "B0002",
+        "hasImage": true,
+        "analyzed": true,
+        "unresolved": false,
+        "dependent": true,
+        "declared": true
+      },
+      "evidenceRefs": [
+        {
+          "evidenceId": "EVIDENCE-001",
+          "type": "flowchart",
+          "claim": "命中知识库？"
+        }
+      ]
+    },
+    {
+      "id": "RULE-0402-02",
+      "requirementId": "REQ-181-0402-01",
+      "sourceBlock": "B0002",
+      "sourceQuote": "未命中则转人工",
+      "condition": "检索未命中",
+      "expected": "转人工",
+      "basis": "requirement",
+      "status": "toConfirm",
+      "reason": "分支细节以流程图为准",
+      "imageDependent": true,
+      "imageEvidence": {
+        "blockId": "B0002",
+        "hasImage": true,
+        "analyzed": true,
+        "unresolved": false,
+        "dependent": true,
+        "declared": true
+      },
+      "evidenceRefs": [
+        {
+          "evidenceId": "EVIDENCE-001",
+          "type": "flowchart",
+          "claim": "否：转人工"
+        }
+      ]
+    }
+  ]
+}

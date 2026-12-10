@@ -1,0 +1,40 @@
+{
+  "blocks": [
+    {
+      "id": "B0002",
+      "text": "需求描述 | 列表页与详情页的“我要应用”按钮文案必须一致，两处截图如下",
+      "imageRefs": [
+        {
+          "relationId": "rIdM05A",
+          "name": "list-button.png",
+          "target": "media/list-button.png",
+          "exported": true,
+          "analyzed": false,
+          "analysisMethod": "none"
+        },
+        {
+          "relationId": "rIdM05B",
+          "name": "detail-button.png",
+          "target": "media/detail-button.png",
+          "exported": true,
+          "analyzed": false,
+          "analysisMethod": "none"
+        }
+      ],
+      "imageAnalyzed": false
+    }
+  ],
+  "images": [
+    {
+      "relationId": "rIdM05A",
+      "name": "list-button.png",
+      "path": "images/list-button.png"
+    },
+    {
+      "relationId": "rIdM05B",
+      "name": "detail-button.png",
+      "path": "images/detail-button.png"
+    }
+  ],
+  "unresolvedImages": []
+}

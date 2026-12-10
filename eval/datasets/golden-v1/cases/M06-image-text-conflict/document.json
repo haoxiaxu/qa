@@ -1,0 +1,27 @@
+{
+  "blocks": [
+    {
+      "id": "B0002",
+      "text": "需求描述 | 方向单选组默认选中“技术合作”，弹窗如下图",
+      "imageRefs": [
+        {
+          "relationId": "rIdM06",
+          "name": "default-option.png",
+          "target": "media/default-option.png",
+          "exported": true,
+          "analyzed": false,
+          "analysisMethod": "none"
+        }
+      ],
+      "imageAnalyzed": false
+    }
+  ],
+  "images": [
+    {
+      "relationId": "rIdM06",
+      "name": "default-option.png",
+      "path": "images/default-option.png"
+    }
+  ],
+  "unresolvedImages": []
+}

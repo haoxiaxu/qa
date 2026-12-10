@@ -13,6 +13,6 @@
   "sourceCommit": "cd1a1d9",
   "catalogHash": "",
   "createdAt": "2026-12-10T09:37:44Z",
-  "candidateRunHash": "2ad7ed4e1573512e9530da3c318027a2a2b9dd8a362dc7e50c944415c60a04c3",
-  "note": "记录态候选输出：由真实运行产出后落盘，不含密钥。评测只读这份清单，不从当前仓库推断模型与 Prompt 版本。"
+  "candidateRunHash": "1be7aa713ed058d946a35fc2cd0f54c94e8916f6a0090fb2f14b37a207ce732b",
+  "note": "记录态候选输出：由真实运行产出后落盘，不含密钥。评测只读这份清单，不从当前仓库推断模型与 Prompt 版本。（PR 4B 追加 8 个多模态样本后重算答卷指纹）"
 }

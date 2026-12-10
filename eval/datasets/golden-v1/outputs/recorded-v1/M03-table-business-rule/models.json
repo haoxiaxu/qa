@@ -1,0 +1,29 @@
+[
+  {
+    "id": "PROMOTION-M03-001",
+    "module": "成果推广",
+    "reqs": [
+      "REQ-181-0302-01"
+    ],
+    "assert": {
+      "type": "ui.expect"
+    },
+    "steps": [
+      {
+        "id": "S1",
+        "text": "打开已结束活动详情",
+        "action": "open.activityDetail"
+      }
+    ],
+    "expected": [
+      {
+        "id": "E1",
+        "text": "报名入口隐藏",
+        "check": {
+          "ref": "activity.entry",
+          "pred": "hidden"
+        }
+      }
+    ]
+  }
+]

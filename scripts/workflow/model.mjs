@@ -456,6 +456,33 @@ export function inspectRuleTrace(review, traceRows = []) {
     opinion: decisions.find((d) => d.ruleId === item.ruleId)?.opinion || '' })), decisions, accepted }
 }
 
+/**
+ * 多模态证据签署（PR 4B）。
+ *
+ * 已解析的视觉证据必须由人勾选「通过 / 不通过 / 待补充证据」。空着等于没人看过：
+ * 一条依赖图片的规则就这样被当成验收依据，正是本阶段要堵的口子。
+ * 「待补充证据」不是通过——它把规则留在待确认，直到证据补齐。
+ */
+export function inspectEvidence(review, evidence = null) {
+  const rows = Array.isArray(review?.multimodal) ? review.multimodal : []
+  if (!rows.length) return { rows: [], confirmed: [] }
+  const decisions = []
+  const problems = []
+  for (const row of rows) {
+    const id = String(row?.证据编号 || '').trim()
+    if (!id) continue
+    const decision = String(row?.人工审核结论 || '').trim()
+    const note = String(row?.审核意见 || '').trim()
+    if (!decision) problems.push(`证据 ${id} 未填写人工审核结论`)
+    else if (decision === '不通过') problems.push(`证据 ${id} 人工判定不通过：${note || '(未写原因)'}`)
+    else if (decision === '待补充证据') problems.push(`证据 ${id} 待补充证据，不能作为正式验收依据`)
+    else if (decision !== '通过') problems.push(`证据 ${id} 的人工审核结论非法：${decision}`)
+    decisions.push({ evidenceId: id, decision, note })
+  }
+  if (problems.length) throw new Error(`多模态证据审核未通过：\n${problems.join('\n')}`)
+  return { rows: decisions, confirmed: decisions.filter((row) => row.decision === '通过').map((row) => row.evidenceId) }
+}
+
 export function inspectReview(review, index, options = {}) {
   const active = [], excluded = [], changes = [], ids = new Set()
   for (const row of review.rows) {
@@ -490,6 +517,7 @@ export function inspectReview(review, index, options = {}) {
   // 生成阶段的任务是「把缺口摆出来」，批准阶段才是「人签字」。
   const exclusionReview = inspectExclusions(review, index)
   const ruleReview = inspectRuleTrace(review, options.ruleTrace)
+  const evidenceReview = inspectEvidence(review, options.evidence)
   return { active, excluded, changes, gaps: gaps.map((r) => ({ id: r.id, reason: review.coverage.find((x) => x.需求编号 === r.id).原因 })),
-    exclusions: exclusionReview.confirmed, exclusionRows: exclusionReview.rows, ruleReview }
+    exclusions: exclusionReview.confirmed, exclusionRows: exclusionReview.rows, ruleReview, evidenceReview }
 }

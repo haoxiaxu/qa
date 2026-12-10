@@ -1,0 +1,37 @@
+{
+  "sampleId": "M02-image-dialog-structure",
+  "rules": [
+    {
+      "goldRuleKey": "GOLD-RULE-001",
+      "sourceBlock": "B0002",
+      "sourceQuote": "标题为“选择合作方式”",
+      "condition": "打开意向确认弹窗",
+      "expected": "弹窗标题为“选择合作方式”",
+      "basis": "requirement",
+      "status": "toConfirm",
+      "imageDependent": true,
+      "expectedScenarioKeys": [
+        "GOLD-SCENE-001"
+      ],
+      "expectedAssertionKeys": [
+        "GOLD-ASSERT-001"
+      ]
+    },
+    {
+      "goldRuleKey": "GOLD-RULE-002",
+      "sourceBlock": "B0002",
+      "sourceQuote": "含技术合作/服务合作两个选项",
+      "condition": "打开意向确认弹窗",
+      "expected": "含技术合作、服务合作两个单选选项",
+      "basis": "requirement",
+      "status": "toConfirm",
+      "imageDependent": true,
+      "expectedScenarioKeys": [
+        "GOLD-SCENE-002"
+      ],
+      "expectedAssertionKeys": [
+        "GOLD-ASSERT-002"
+      ]
+    }
+  ]
+}

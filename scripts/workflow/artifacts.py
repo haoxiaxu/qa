@@ -255,6 +255,29 @@ def workbook(payload, target):
         trace_validation = DataValidation(type="list", formula1='"通过,不通过,接受缺口"')
         trace_sheet.add_data_validation(trace_validation)
         trace_validation.add("Q2:Q%d" % max(2, trace_sheet.max_row))
+    # 多模态证据对照（PR 4B）：图片 / 表格 / PDF 页的 OCR 与视觉描述、对应规则、解析状态与置信度。
+    # 「未确认的视觉证据不能作为正式验收依据」——这一页是签字的地方，不是参考资料。
+    evidence = payload.get("evidence") or []
+    if evidence:
+        mm_sheet = wb.create_sheet("多模态证据对照")
+        mm_sheet.append(["原文块编号", "图片编号", "证据编号", "证据类型", "OCR 内容", "视觉描述",
+                         "对应业务规则", "解析状态", "置信度", "人工审核结论", "审核意见"])
+        rules = payload.get("rules") or []
+        for item in evidence:
+            eid = item.get("evidenceId", "")
+            owners = [rule.get("id", "") for rule in rules
+                      if any(ref.get("evidenceId") == eid for ref in (rule.get("evidenceRefs") or []))]
+            if not owners:
+                owners = [rule.get("id", "") for rule in rules if rule.get("sourceBlock") == item.get("blockId")]
+            confidence = item.get("confidence")
+            literal(mm_sheet, [item.get("blockId", ""), item.get("relationId", "") or item.get("sourceFile", ""),
+                               eid, item.get("type", ""), "\n".join(item.get("ocrText") or []),
+                               item.get("visualDescription", ""), "、".join(owners),
+                               "已解析" if item.get("status") == "analyzed" else "未解析",
+                               "" if confidence is None else round(float(confidence), 2), "", ""])
+        mm_validation = DataValidation(type="list", formula1='"通过,不通过,待补充证据"')
+        mm_sheet.add_data_validation(mm_validation)
+        mm_validation.add("J2:J%d" % max(2, mm_sheet.max_row))
     # 图片证据：图片存在但没解析时，依赖它的规则只能是 toConfirm；审核时能看到是哪张图。
     images = payload.get("imageEvidence") or []
     if images:
@@ -280,7 +303,9 @@ def review(source):
         return [dict(zip(keys, values)) for values in ws.iter_rows(min_row=2, values_only=True) if any(v is not None for v in values)]
     result = {"rows": rows("用例总表"), "coverage": rows("需求覆盖对照"), "notes": rows("范围说明"),
               # 新工作表：缺失时返回空数组，由 model.inspectExclusions 判定「未确认」并阻止执行。
-              "exclusions": rows("范围排除对照"), "ruleTrace": rows("规则验证对照")}
+              "exclusions": rows("范围排除对照"), "ruleTrace": rows("规则验证对照"),
+              # PR 4B：多模态证据签署页。缺失时返回空数组，不改变旧任务的批准流程。
+              "multimodal": rows("多模态证据对照")}
     wb.close()
     return result
 

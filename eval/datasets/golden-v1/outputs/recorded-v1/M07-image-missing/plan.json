@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "scenarios": [
+    {
+      "id": "SCENE-M07",
+      "reqs": [
+        "REQ-181-0702-01"
+      ],
+      "rules": [
+        "RULE-0702-01"
+      ],
+      "dimension": "boundary",
+      "title": "活动报名限制",
+      "checks": [
+        {
+          "ruleId": "RULE-0702-01",
+          "check": "ui.expect",
+          "status": "待确认",
+          "reason": "缺图"
+        }
+      ]
+    }
+  ],
+  "ruleGaps": [],
+  "discrepancies": []
+}

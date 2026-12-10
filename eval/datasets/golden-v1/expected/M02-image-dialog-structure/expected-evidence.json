@@ -1,0 +1,18 @@
+{
+  "sampleId": "M02-image-dialog-structure",
+  "items": [
+    {
+      "blockId": "B0002",
+      "type": "image",
+      "status": "analyzed",
+      "ocrText": [
+        "选择合作方式",
+        "技术合作",
+        "服务合作",
+        "确认",
+        "取消"
+      ],
+      "visualDescription": "模态弹窗：标题、两个单选项、确认与取消按钮"
+    }
+  ]
+}

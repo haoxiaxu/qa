@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "rules": [
+    {
+      "ruleId": "RULE-0702-01",
+      "requirementId": "REQ-181-0702-01",
+      "ruleStatus": "toConfirm",
+      "status": "待确认",
+      "reason": "缺图",
+      "scenarioIds": [
+        "SCENE-M07"
+      ],
+      "checks": []
+    }
+  ],
+  "summary": {}
+}

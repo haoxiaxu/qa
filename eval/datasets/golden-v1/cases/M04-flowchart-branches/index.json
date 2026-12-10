@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "version": "1.8.1",
+  "requirements": [
+    {
+      "id": "REQ-181-0402-01",
+      "blockId": "B0002",
+      "version": "1.8.1",
+      "section": "3.2",
+      "module": "AI助手",
+      "prefix": "AI",
+      "text": "知识库检索流程如下图，命中知识库则直接回答，未命中则转人工",
+      "priority": "高",
+      "context": []
+    }
+  ],
+  "exclusions": [],
+  "notes": []
+}

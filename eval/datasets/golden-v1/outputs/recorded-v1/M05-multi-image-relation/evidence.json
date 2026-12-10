@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "documentHash": "pending",
+  "provider": "openai",
+  "model": "gpt-4o",
+  "promptVersion": "vision@1",
+  "items": [
+    {
+      "evidenceId": "EVIDENCE-001",
+      "blockId": "B0002",
+      "type": "image",
+      "relationId": "rIdM05A",
+      "sourceFile": "list-button.png",
+      "page": null,
+      "ocrText": [
+        "我要应用"
+      ],
+      "visualDescription": "列表卡片按钮",
+      "elements": [],
+      "relationships": [],
+      "confidence": 0.94,
+      "provider": "openai",
+      "model": "gpt-4o",
+      "promptVersion": "vision@1",
+      "status": "analyzed"
+    },
+    {
+      "evidenceId": "EVIDENCE-002",
+      "blockId": "B0002",
+      "type": "image",
+      "relationId": "rIdM05B",
+      "sourceFile": "detail-button.png",
+      "page": null,
+      "ocrText": [
+        "我要应用"
+      ],
+      "visualDescription": "详情页主按钮",
+      "elements": [],
+      "relationships": [],
+      "confidence": 0.94,
+      "provider": "openai",
+      "model": "gpt-4o",
+      "promptVersion": "vision@1",
+      "status": "analyzed",
+      "relatedEvidenceIds": [
+        "EVIDENCE-001"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,82 @@
+{
+  "schemaVersion": 1,
+  "documentHash": "pending",
+  "provider": "openai",
+  "model": "gpt-4o",
+  "promptVersion": "vision@1",
+  "items": [
+    {
+      "evidenceId": "EVIDENCE-001",
+      "blockId": "B0002",
+      "type": "image",
+      "relationId": "rIdM02",
+      "sourceFile": "intent-dialog.png",
+      "page": null,
+      "ocrText": [
+        "选择合作方式",
+        "技术合作",
+        "服务合作"
+      ],
+      "visualDescription": "意向确认弹窗，标题与两个单选项",
+      "elements": [
+        {
+          "id": "EL-01",
+          "kind": "text",
+          "text": "选择合作方式",
+          "source": "ocr"
+        },
+        {
+          "id": "EL-02",
+          "kind": "option",
+          "text": "技术合作",
+          "source": "ocr"
+        }
+      ],
+      "relationships": [],
+      "confidence": 0.94,
+      "provider": "openai",
+      "model": "gpt-4o",
+      "promptVersion": "vision@1",
+      "status": "analyzed"
+    },
+    {
+      "evidenceId": "EVIDENCE-002",
+      "blockId": "B0002",
+      "type": "image",
+      "relationId": "rIdM02",
+      "sourceFile": "intent-dialog.png",
+      "page": null,
+      "ocrText": [
+        "选择合作方式"
+      ],
+      "visualDescription": "标题文本",
+      "elements": [],
+      "relationships": [],
+      "confidence": 0.94,
+      "provider": "openai",
+      "model": "gpt-4o",
+      "promptVersion": "vision@1",
+      "status": "analyzed"
+    },
+    {
+      "evidenceId": "EVIDENCE-003",
+      "blockId": "B0002",
+      "type": "image",
+      "relationId": "rIdM02",
+      "sourceFile": "intent-dialog.png",
+      "page": null,
+      "ocrText": [
+        "技术合作",
+        "服务合作"
+      ],
+      "visualDescription": "两个单选项",
+      "elements": [],
+      "relationships": [],
+      "confidence": 0.94,
+      "provider": "openai",
+      "model": "gpt-4o",
+      "promptVersion": "vision@1",
+      "status": "analyzed"
+    }
+  ]
+}
