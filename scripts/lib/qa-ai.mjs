@@ -1,5 +1,6 @@
 import fs from 'node:fs'
 import path from 'node:path'
+import { randomUUID, createHash } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import { spawnSync, spawn } from 'node:child_process'
 import dotenv from 'dotenv'
@@ -272,6 +273,8 @@ export async function runQaAgent({ role, taskDir, root = QA_ROOT, inherited = pr
  * 反复读 `src/pages/*.ts` 与 `config/*.mjs` 找动作签名，这正是 generate 慢到几十分钟的主因。
  * 直连后上下文完全由批次输入决定，超时和重试也由工作流自己控制。
  */
+const digestText = (value) => createHash('sha256').update(String(value)).digest('hex')
+
 export async function callQaChat({ role = 'generator', taskDir, root = QA_ROOT, inherited = process.env, messages,
   timeoutMs = 180000, retries = 1, label = '' } = {}) {
   const env = qaAiEnvironment(root, inherited)
@@ -281,9 +284,24 @@ export async function callQaChat({ role = 'generator', taskDir, root = QA_ROOT, 
   }
   const apiKey = String(env.DEEPSEEK_API_KEY || '').trim()
   const endpoint = `${settings.baseUrl}/chat/completions`
-  const startedAt = new Date().toISOString()
-  const record = { role, mode: 'direct', label, endpoint, provider: settings.provider, model: settings.model, state: 'RUNNING', startedAt }
+  const beganAt = Date.now()
+  const callId = `${label || role}-${randomUUID().slice(0, 8)}`
+  const record = {
+    role, mode: 'direct', callId, label, endpoint, provider: settings.provider, model: settings.model,
+    state: 'RUNNING', startedAt: new Date(beganAt).toISOString(), inputHash: digestText(JSON.stringify(messages))
+  }
+  const logDir = taskDir ? path.join(taskDir, 'ai/calls') : ''
+  // 成功和失败都落盘：之前只在失败时写 `role-direct.json`，成功路径没有耗时/token，
+  // 事后无法回答「这一批到底花了多久、重试了几次、是不是被截断」。
+  const persist = () => {
+    record.finishedAt = new Date().toISOString()
+    record.durationMs = Date.now() - beganAt
+    if (!logDir) return
+    fs.mkdirSync(logDir, { recursive: true })
+    fs.writeFileSync(path.join(logDir, `${callId}.json`), JSON.stringify(record, null, 2) + '\n')
+  }
   let lastError
+  let finishReason = ''
   for (let attempt = 0; attempt <= retries; attempt += 1) {
     const controller = new AbortController()
     const timer = setTimeout(() => controller.abort(), timeoutMs)
@@ -302,21 +320,26 @@ export async function callQaChat({ role = 'generator', taskDir, root = QA_ROOT, 
       if (!response.ok) throw new Error(`网关返回 ${response.status}：${raw.replace(/\s+/g, ' ').slice(0, 300)}`)
       let data
       try { data = JSON.parse(raw) } catch { throw new Error(`网关返回的不是 JSON：${raw.slice(0, 200)}`) }
-      const content = data?.choices?.[0]?.message?.content
+      const choice = data?.choices?.[0]
+      const content = choice?.message?.content
+      finishReason = String(choice?.finish_reason || '')
       if (typeof content !== 'string' || !content.trim()) throw new Error('网关返回空内容')
       record.state = 'COMPLETED'
-      record.finishedAt = new Date().toISOString()
       record.usage = data.usage || null
       record.attempts = attempt + 1
-      return { content, usage: data.usage || null, record }
+      record.finishReason = finishReason
+      record.outputHash = digestText(content)
+      persist()
+      return { content, usage: data.usage || null, record, finishReason }
     } catch (error) {
       lastError = error?.name === 'AbortError' ? new Error(`直连调用超时（${Math.round(timeoutMs / 1000)}s）`) : error
+      record.retryReasons = [...(record.retryReasons || []), String(lastError?.message || lastError)]
       if (attempt < retries) await new Promise((resolve) => setTimeout(resolve, 2000))
     } finally { clearTimeout(timer) }
   }
   record.state = 'FAILED'
-  record.finishedAt = new Date().toISOString()
   record.error = String(lastError?.message || lastError)
-  if (taskDir) fs.writeFileSync(path.join(taskDir, `${role}-direct.json`), JSON.stringify(record, null, 2) + '\n')
+  record.attempts = retries + 1
+  persist()
   throw lastError instanceof Error ? lastError : new Error(String(lastError))
 }

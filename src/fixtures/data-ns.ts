@@ -15,10 +15,32 @@
  * 需要清理时按 `QA-` 前缀在库内检索即可；后续产品提供删除接口后，可在 cleanup 回调里补。
  */
 
+import fs from 'node:fs'
+import path from 'node:path'
+
 let seq = 0
 
 function sanitize(value: string): string {
   return value.replace(/[^\w-]/g, '').slice(0, 24) || 'run'
+}
+
+/**
+ * 记录本轮写操作实际产生/指向的业务实体。
+ *
+ * 产品没有删除接口（见文件头说明），因此「清理」只能靠事后按记录检索；
+ * 先把 URL/ID 落盘，至少能回答「这次跑创建了哪些实体」，不会假定环境自动恢复。
+ * 写盘失败不改变用例结论：取证是旁路，不能把通过变成失败。
+ */
+export function recordEntity(kind: string, id: string, meta: Record<string, unknown> = {}): void {
+  try {
+    const run = sanitize(process.env.PW_RUN_ID || `local-${Date.now()}`)
+    const dir = path.join('reports', 'local', run)
+    fs.mkdirSync(dir, { recursive: true })
+    fs.appendFileSync(path.join(dir, 'created-entities.jsonl'),
+      JSON.stringify({ at: new Date().toISOString(), run, kind, id, ...meta }) + '\n')
+  } catch {
+    /* 取证旁路，失败不影响判定 */
+  }
 }
 
 /** 当前用例数据的命名前缀，例如 QA-20261203-101010-w1-3 */

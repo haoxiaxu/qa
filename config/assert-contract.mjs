@@ -16,6 +16,7 @@ const positiveNumbers = new Set(['minCards','maxLines','exactCards','timeoutMs',
 export function assertFieldType(name) {
   if (name === 'outcome') return 'normal|crossCity'
   if (name === 'action') return 'apply|quote'
+  if (name === 'targetModule') return 'transfer|opportunity'
   if (name === 'expectRadioGroup') return 'string（单选组名称）'
   if (name === 'optionTexts') return '{yes:string,no:string}'
   if (name === 'expectPreset') return 'boolean|string'
@@ -85,6 +86,7 @@ export function validateAssertion(spec) {
   }
   if (spec.outcome !== undefined && !['normal','crossCity'].includes(spec.outcome)) errors.push('outcome 必须为 normal/crossCity')
   if (spec.action !== undefined && !['apply','quote'].includes(spec.action)) errors.push('action 必须为 apply/quote')
+  if (spec.targetModule !== undefined && !['transfer','opportunity'].includes(spec.targetModule)) errors.push('targetModule 必须为 transfer/opportunity')
   if (spec.choice !== undefined && !['yes','no','close','cancel'].includes(spec.choice)) errors.push('choice 不合法')
   return errors
 }

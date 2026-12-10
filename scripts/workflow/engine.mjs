@@ -12,6 +12,9 @@ import { ORACLE_TYPES } from '../../config/oracles.mjs'
 import { EXPECT_PREDICATES } from '../../config/expects.mjs'
 import { referenceProviders, CASE_ENV_KEYS } from '../../src/data/references.mjs'
 import { read, write, digest, modulesOf, documentVersion, buildIndex, validatePlan, validateCases, workbookRows, inspectReview, actionCatalog } from './model.mjs'
+import { validateRules, ruleIdOf, blocksOf, requirementSource } from './rules.mjs'
+import { buildCoverage, validateCoverage } from './coverage.mjs'
+import { collectRepairEvidence } from './repair-evidence.mjs'
 import { executeTask, makeConfig, backfillTask, workflowEnvironment, verifyFileHash } from './execution.mjs'
 import { collectSnapshots } from './snapshots.mjs'
 
@@ -28,6 +31,10 @@ const PLAN_BATCH = Number(process.env.QA_PLAN_BATCH || 10)
 const PLAN_CALL_TIMEOUT_MS = Number(process.env.QA_PLAN_CALL_TIMEOUT_MS || 120000)
 const PLAN_WORKERS = Number(process.env.QA_PLAN_WORKERS || 3)
 const ARTIFACTS = path.join(ROOT, 'scripts/workflow/artifacts.py')
+// 规则拆解按需求块分批：一条需求拆成多条规则属于正常情况，批越小越不容易被截断。
+const RULES_BATCH = Number(process.env.QA_RULES_BATCH || 10)
+const RULES_WORKERS = Number(process.env.QA_RULES_WORKERS || 3)
+const RULES_CALL_TIMEOUT_MS = Number(process.env.QA_RULES_CALL_TIMEOUT_MS || 120000)
 const generatorPaths = (p) => /^src\/(pages|capabilities|data)\//.test(p) ||
   /^config\/(ui-contract|oracles|assert-contract|expects|params)\.mjs$/.test(p)
 const stamp = () => new Date().toISOString()
@@ -55,7 +62,7 @@ const common = `你是执行器，不是对话助手。任何一条没有工具�
 不要结束、重启或 kill 任何 node、playwright、chrome 进程——那会杀掉你自己的浏览器工具，后续工具调用会报 Transport closed。`
 
 const PLAN_SHAPE = `输出 plan.json：{schemaVersion:1,scenarios:[{reqs:["真实需求编号"],dimension:"positive|boundary|exception|permission|idempotent|consistency|tracking|visual",title:"场景",steps:["步骤"],expected:["需求预期"],observed:["页面URL和实际观察/证据路径"]}],discrepancies:[{req:"需求编号",expected:"需求要求",observed:"页面差异/缺少前置"}]}。
-同一页面、同一入口的需求合并成一个场景，不要求一条需求一个场景，但每条选中需求都必须被某个场景覆盖。正常、边界、异常、权限、重复提交和持久化按适用性规划。预期以需求为准，产品未实现也不能删除场景；不能提交写操作。
+相同前置条件、相同操作路径、能够同时核对的结果才可合并成一个场景；不同选择、角色、异常条件和状态分支分别生成场景。不要求一条需求一个场景，但每条选中需求都必须被某个场景覆盖。正常、边界、异常、权限、重复提交和持久化按适用性规划。预期以需求为准，产品未实现也不能删除场景；不能提交写操作。
 先把 plan.json 写出来：每确认一个页面就整体重写一次（允许暂时只有部分场景），最后再补 discrepancies。不要等全部页面看完才落盘——本阶段是按时间预算执行的，超时被杀时磁盘上已有的内容才是唯一能保住的东西。`
 
 /** 快照模式：页面事实已经落盘，规划只做「需求 → 场景」的匹配，不开浏览器。 */
@@ -175,7 +182,11 @@ function runtimeHash() {
   return digest(Object.fromEntries(Object.entries(repairBaseline(ROOT)).map(([name, item]) => [name, item.hash])))
 }
 function immutableHashes(dir) {
-  return Object.fromEntries(['document.json', 'index.json', 'plan.json'].map((f) => [f, digest(fs.readFileSync(path.join(dir, f)))]))
+  // rules.json 参与审批绑定：规则被改写后，按旧规则生成的用例不应继续执行。
+  // 文件不存在时跳过（单测替身与历史任务没有规则阶段），保持向后兼容。
+  return Object.fromEntries(['document.json', 'index.json', 'rules.json', 'plan.json']
+    .filter((f) => fs.existsSync(path.join(dir, f)))
+    .map((f) => [f, digest(fs.readFileSync(path.join(dir, f)))]))
 }
 
 async function aiStage({ dir, task, role, stage, instructions, agent, env, expect: artifact, timeoutMs, mcp }) {
@@ -247,9 +258,9 @@ const directRules = `你是测试用例生成器，一次只处理一批场景�
 1. reqs 只能填 requirements 里出现的 id，一条都不许编；requirements 里每个 id 在本批至少被一条用例覆盖。
 2. steps[].action 只能是 contract.catalog.actions 里的 action；该动作 args 为空时不要给 args。不要使用 catalog 中 write:true 的动作（会写真实数据），除非该场景明确要求提交。
 3. ui.expect 的 check.ref 只能是 contract.catalog.refs 里的 ref 或 @page；pred 只能是 contract.catalog.predicates 的键，需要取值的一并给 value。
-4. 断言写可机检的事实（可见性、文本、数量、URL），不要写「符合需求」「体验良好」这类判断。
-5. fingerprint 唯一，格式「需求编号|dimension|关键词」，同批内不得重复。
-6. catalog 之外没有的动作、元素、解释器一律不许出现；能力不够就换一个能表达的断言，不要编造名字。`
+4. 断言写可机检的事实（可见性、文本、数量、URL），但不得用「弹窗关闭/页面可见/出现成功提示」替代业务结果；规则要求「创建了正确类型的记录」，就必须给出能核对类型或记录的检查。
+5. 每条用例必须给 scenarioId（本批场景 id）与 checks：{预期 id → 检查标识}。检查标识用 assert.type，或它的子检查（如 ui.intentRoute.route / ui.intentRoute.pageAnchor）。fingerprint 唯一，格式「需求编号|dimension|关键词」，同批内不得重复。
+6. catalog 之外没有的动作、元素、解释器一律不许出现。现有能力无法表达时，把该场景写进 gaps（kind=missingCapability，写清 requiredCapability 与 ruleIds），不得替换成较弱检查，也不许编造名字。`
 
 function parseCaseJson(text) {
   const stripped = String(text).replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '').trim()
@@ -259,23 +270,70 @@ function parseCaseJson(text) {
   let data
   try { data = JSON.parse(stripped.slice(start, end + 1)) } catch (error) { throw new Error(`模型返回的 JSON 无法解析：${error.message}`) }
   const cases = Array.isArray(data) ? data : data.cases
-  if (!Array.isArray(cases) || !cases.length) throw new Error('模型返回的 JSON 没有 cases 数组')
-  return cases
+  const gaps = Array.isArray(data) ? [] : (data.gaps || [])
+  if (!Array.isArray(cases)) throw new Error('模型返回的 JSON 没有 cases 数组')
+  if (!Array.isArray(gaps)) throw new Error('模型返回的 gaps 必须是数组')
+  if (!cases.length && !gaps.length) throw new Error('模型既没有给出用例，也没有给出能力缺口')
+  return { cases, gaps }
 }
 
 /** 直连网关写一批用例：一次 HTTP 一次生成，前后不夹任何工具调用。 */
-async function directGenerate({ chat, dir, n, batch, attempt, issue }) {
-  const input = fs.readFileSync(path.join(dir, 'generate', `batch-${n}.input.json`), 'utf8')
+async function directGenerate({ chat, dir, n, batch, attempt, issue, part = '' }) {
+  const tag = `batch-${n}${part}`
+  const inputFile = path.join(dir, 'generate', `batch-${n}.input.json`)
+  // 分段重试时只送该段场景，避免截断后原样重发同一份超长输入。
+  const baseInput = fs.readFileSync(inputFile, 'utf8')
+  const input = part ? JSON.stringify({ ...JSON.parse(baseInput), scenarios: batch }) : baseInput
   const result = await chat({
-    role: 'generator', taskDir: dir, label: `batch-${n}-a${attempt}`,
+    role: 'generator', taskDir: dir, label: `${tag}-a${attempt}`, retries: 0,
     messages: [
       { role: 'system', content: directRules },
-      { role: 'user', content: `${issue ? `上一轮未通过校验，请修正后重出：\n${String(issue).slice(0, 1500)}\n\n` : ''}输入：\n${input}\n\n输出 {"cases":[...]}，长度必须等于 ${batch.length}，顺序与 scenarios 一致。` }
+      { role: 'user', content: `${issue ? `上一轮未通过校验，请修正后重出：\n${String(issue).slice(0, 1500)}\n\n` : ''}输入：\n${input}\n\n`
+        + '输出 {"cases":[...],"gaps":[...]}。每个场景必须出现在 cases 或 gaps 中，并用 scenarioId 标注；不要为凑数生成弱断言。' }
     ]
   })
-  const cases = parseCaseJson(typeof result === 'string' ? result : result.content)
-  fs.writeFileSync(path.join(dir, 'generate', `batch-${n}.jsonl`), cases.map((c) => JSON.stringify(c)).join('\n') + '\n')
-  return cases.length
+  if (result && typeof result === 'object' && result.finishReason === 'length') {
+    const error = new Error(`模型输出被截断（finish_reason=length，${batch.length} 个场景）`)
+    error.truncated = true
+    throw error
+  }
+  const { cases, gaps } = parseCaseJson(typeof result === 'string' ? result : result.content)
+  const scenarioIds = new Set(batch.map((scenario) => scenario.id).filter(Boolean))
+  const seen = new Map()
+  const clean = [], checks = [], mapping = []
+  for (const item of cases) {
+    if (!item || typeof item !== 'object') throw new Error('cases 里有非对象用例')
+    const scenarioId = String(item.scenarioId || '').trim()
+    if (!scenarioId || !scenarioIds.has(scenarioId)) {
+      throw new Error(`用例「${item.title || '(无标题)'}」缺少合法的 scenarioId（应为本批场景 id）`)
+    }
+    if (seen.has(scenarioId)) throw new Error(`场景 ${scenarioId} 既生成了多条用例或同时给了缺口；拆场景请回到规划阶段`)
+    seen.set(scenarioId, 'case')
+    if (item.checks !== undefined) {
+      if (!item.checks || typeof item.checks !== 'object' || Array.isArray(item.checks)) {
+        throw new Error(`用例「${item.title || '(无标题)'}」的 checks 必须是 {预期id: 检查标识}`)
+      }
+      checks.push({ fingerprint: String(item.fingerprint || ''), checks: item.checks })
+    }
+    const { scenarioId: ignoredScenario, checks: ignoredChecks, ...model } = item
+    clean.push(model)
+    mapping.push({ fingerprint: String(item.fingerprint || ''), scenarioId })
+  }
+  for (const gap of gaps) {
+    const scenarioId = String(gap?.scenarioId || '').trim()
+    if (!scenarioId || !scenarioIds.has(scenarioId)) throw new Error('能力缺口缺少合法的 scenarioId')
+    if (seen.has(scenarioId)) throw new Error(`场景 ${scenarioId} 同时出现在用例与缺口里`)
+    seen.set(scenarioId, 'gap')
+    if (!Array.isArray(gap.ruleIds) || !gap.ruleIds.length) throw new Error(`缺口 ${scenarioId} 没有关联规则`)
+    if (String(gap.kind || '') !== 'missingCapability') throw new Error(`缺口 ${scenarioId} 的 kind 必须为 missingCapability`)
+    if (!String(gap.requiredCapability || '').trim()) throw new Error(`缺口 ${scenarioId} 没有写 requiredCapability`)
+  }
+  for (const scenario of batch) if (!seen.has(scenario.id)) throw new Error(`场景 ${scenario.id} 既没有用例也没有缺口`)
+  fs.writeFileSync(path.join(dir, 'generate', `${tag}.jsonl`), clean.map((c) => JSON.stringify(c)).join('\n') + '\n')
+  write(path.join(dir, 'generate', `${tag}.gaps.json`), { gaps })
+  fs.writeFileSync(path.join(dir, 'generate', `${tag}.checks.jsonl`), checks.map((c) => JSON.stringify(c)).join('\n') + '\n')
+  write(path.join(dir, 'generate', `${tag}.map.json`), { mapping })
+  return { cases: clean.length, gaps: gaps.length }
 }
 
 const SCOPE_RULES = `读取原文块，判断每一块是否属于本任务选中的页面需求。输出 scope.json：{blocks:[{id:"B0001",module:"AI|MARKET|PROMOTION|null",priority:"高|中",reason:"排除时必填"}]}。
@@ -371,13 +429,15 @@ async function scopeBatch({ chat, dir, task, slice, n, total }) {
 }
 
 /** 规划阶段直连规则：页面事实只能来自脚本采集的快照，不再让模型自己开浏览器。 */
-const PLAN_RULES = `你是测试场景规划器，只根据需求清单与页面快照产出 plan.json。只输出一个 JSON 对象，不要解释、不要 Markdown 代码块。
+const PLAN_RULES = `你是测试场景规划器，只根据业务规则、需求清单与页面快照产出 plan.json。只输出一个 JSON 对象，不要解释、不要 Markdown 代码块。
 硬约束：
-1. 每条需求必须被某个场景覆盖；同一页面、同一入口的需求尽量合并，但不许漏需求、不许用清单之外的需求编号。
-2. observed 只能引用 pages 里给出的 url/title/headings/buttons/links/inputs/dialogs/text，或写「未验证：快照未覆盖 <具体原因>」；不许编造页面事实，不许现场点页面。
-3. status 非 ok 的页面一律在 observed 里写「未验证：快照不可达 <key>（<reason>）」，并把该页记进 discrepancies；不能因为页面缺失就删掉需求对应的场景。
-4. 预期以需求原文为准，产品未实现也不能删场景；不提交写操作。dimension 取 positive/boundary/exception/permission/idempotent/consistency/tracking/visual 之一。`
-const PLAN_SCHEMA = `输出 {"schemaVersion":1,"scenarios":[{"reqs":["需求编号"],"dimension":"positive","title":"场景","steps":["步骤"],"expected":["需求预期"],"observed":["页面URL和实际观察/或『未验证：…』"]}],"discrepancies":[{"req":"需求编号","expected":"需求要求","observed":"页面差异/缺少前置"}]}`
+1. 每条规则必须落到至少一个场景，并出现在该场景的 checks 里；不许漏规则、不许用清单之外的规则或需求编号。
+2. 相同前置条件、相同操作路径、能够同时核对的结果才可合并；不同选择、角色、异常条件和状态分支分别生成场景。不得为了减少用例数把「选择是/选择否」「有权限/无权限」合进一个场景。
+3. 每条规则的检查必须写明 check（解释器或子检查名）与 status：可执行/缺能力/缺环境/待确认。缺能力或待确认必须在 reason 写清原因，不能写成可执行。
+4. observed 只能引用 pages 里给出的 url/title/headings/buttons/links/inputs/dialogs/text，或写「未验证：快照未覆盖 <具体原因>」；不许编造页面事实，不许现场点页面。
+5. status 非 ok 的页面一律在 observed 里写「未验证：快照不可达 <key>（<reason>）」，并把该页记进 discrepancies；不能因为页面缺失就删掉规则对应的场景。
+6. 预期以规则原文为准，产品未实现也不能删场景；不提交写操作。dimension 取 positive/boundary/exception/permission/idempotent/consistency/tracking/visual 之一。`
+const PLAN_SCHEMA = `输出 {"schemaVersion":1,"scenarios":[{"id":"SCENE-001","reqs":["需求编号"],"rules":["RULE-..."],"dimension":"positive","title":"场景","conditions":{"role":"admin|viewer","sample":"样本","state":"前置状态","channel":"无|邮件"},"steps":["步骤"],"expected":["规则预期"],"observed":["页面URL和实际观察/或『未验证：…』"],"checks":[{"ruleId":"RULE-...","check":"ui.intentRoute.route","status":"可执行|缺能力|缺环境|待确认","reason":"非可执行时必填"}]}],"discrepancies":[{"req":"需求编号","rule":"规则编号","expected":"规则要求","observed":"页面差异/缺少前置"}]}`
 
 /** 页面事实：可用页读 <key>.json 的紧凑摘要，不可用页保留状态与原因。 */
 function planPageFacts(dir, snapshot, snapshotError) {
@@ -420,31 +480,53 @@ function parsePlanJson(text) {
 }
 
 /** 一批需求的场景规划，两轮不过就整批失败。 */
-async function planBatch({ chat, dir, requirements, facts, n, total }) {
+async function planBatch({ chat, dir, requirements, rules, facts, n, total }) {
   const expect = requirements.map((r) => r.id)
+  const batchRules = (rules || []).filter((rule) => expect.includes(rule.requirementId))
+  const knownRules = new Set(batchRules.map((rule) => rule.id))
   let issue = ''
   for (let attempt = 1; attempt <= 2; attempt++) {
     const startedAt = Date.now()
-    console.log(`[workflow] 规划批次 ${n}/${total} 请求中（${requirements.length} 条需求，第 ${attempt} 次）`)
+    console.log(`[workflow] 规划批次 ${n}/${total} 请求中（${requirements.length} 条需求、${batchRules.length} 条规则，第 ${attempt} 次）`)
     try {
       const result = await chat({
         role: 'planner', taskDir: dir, label: `plan-${n}-a${attempt}`, timeoutMs: PLAN_CALL_TIMEOUT_MS, retries: 0,
         messages: [
           { role: 'system', content: `${PLAN_RULES}\n${PLAN_SCHEMA}\n只输出 JSON，不要解释。` },
-          { role: 'user', content: `${issue ? `上一轮未通过：${issue}\n\n` : ''}需求清单（${requirements.length} 条）：\n${JSON.stringify(requirements)}\n\n页面事实：\n${JSON.stringify(facts)}\n\n只覆盖本批 ${requirements.length} 条需求，输出 ${PLAN_SCHEMA}。` }
+          { role: 'user', content: `${issue ? `上一轮未通过：${issue}\n\n` : ''}需求清单（${requirements.length} 条）：\n${JSON.stringify(requirements)}\n\n`
+            + `业务规则（${batchRules.length} 条，必须逐条落到场景与 checks）：\n${JSON.stringify(batchRules)}\n\n`
+            + `页面事实：\n${JSON.stringify(facts)}\n\n只覆盖本批需求与规则，输出 ${PLAN_SCHEMA}。` }
         ]
       })
       const data = parsePlanJson(typeof result === 'string' ? result : result.content)
       const covered = new Set()
+      const coveredRules = new Set()
       for (const s of data.scenarios) {
         if (!s || typeof s.title !== 'string' || !s.title.trim()) throw new Error('场景缺少标题')
+        if (s.id !== undefined && (typeof s.id !== 'string' || !s.id.trim())) throw new Error('场景 id 必须是非空字符串')
         if (!Array.isArray(s.reqs) || !s.reqs.length || s.reqs.some((id) => !expect.includes(id))) throw new Error('场景缺少 reqs 或使用了本批之外的需求编号')
         for (const k of ['steps', 'expected', 'observed']) {
           if (!Array.isArray(s[k]) || !s[k].length || s[k].some((x) => typeof x !== 'string' || !x.trim())) throw new Error(`场景缺少 ${k}，必须是非空字符串数组`)
         }
+        // 有规则时必须逐条落到 checks；没有规则（单测替身）保持旧结构兼容。
+        if (knownRules.size) {
+          if (!Array.isArray(s.rules) || !s.rules.length) throw new Error(`场景「${s.title}」缺少 rules`)
+          if (s.rules.some((id) => !knownRules.has(id))) throw new Error(`场景「${s.title}」使用了本批之外的规则`)
+          if (!Array.isArray(s.checks) || !s.checks.length) throw new Error(`场景「${s.title}」缺少 checks，不能用预期文本代替检查`)
+          for (const check of s.checks) {
+            if (!check || !knownRules.has(check.ruleId)) throw new Error(`场景「${s.title}」的检查绑定了未知规则`)
+            if (!['可执行', '缺能力', '缺环境', '待确认'].includes(check.status)) throw new Error(`场景「${s.title}」的检查状态非法：${check.status}`)
+            if (check.status !== '可执行' && !String(check.reason || '').trim()) throw new Error(`场景「${s.title}」的 ${check.status} 检查缺少原因`)
+            if (!/^(ui|api)\.[A-Za-z0-9]+(?:\.[A-Za-z0-9]+)?$/.test(String(check.check || ''))) throw new Error(`场景「${s.title}」的检查名不合法：${check.check}`)
+          }
+          for (const id of s.rules) coveredRules.add(id)
+        }
         for (const id of s.reqs) covered.add(id)
       }
       for (const id of expect) if (!covered.has(id)) throw new Error(`规划遗漏需求 ${id}`)
+      if (knownRules.size) {
+        for (const rule of batchRules) if (!coveredRules.has(rule.id)) throw new Error(`规则 ${rule.id} 没有对应场景`)
+      }
       console.log(`[workflow] 规划批次 ${n}/${total} 通过（${data.scenarios.length} 个场景，${elapsed(startedAt)}）`)
       return { scenarios: data.scenarios, discrepancies: data.discrepancies || [] }
     } catch (e) {
@@ -456,8 +538,8 @@ async function planBatch({ chat, dir, requirements, facts, n, total }) {
   return { scenarios: [], discrepancies: [] }
 }
 
-/** 规划阶段分批直连：需求 → 场景映射是纯文本，不需要浏览器与工具循环。 */
-export async function directPlan({ chat, dir, index, snapshot, snapshotError }) {
+/** 规划阶段分批直连：规则/需求 → 场景映射是纯文本，不需要浏览器与工具循环。 */
+export async function directPlan({ chat, dir, index, snapshot, snapshotError, rules = [] }) {
   const requirements = (index.requirements || []).map((r) => ({ id: r.id, module: r.module, section: r.section || '', priority: r.priority || '', text: r.text }))
   if (!requirements.length) throw new Error('index.json 没有需求，无法规划')
   const facts = planPageFacts(dir, snapshot, snapshotError)
@@ -468,11 +550,14 @@ export async function directPlan({ chat, dir, index, snapshot, snapshotError }) 
   const worker = async () => {
     while (cursor < slices.length) {
       const k = cursor++
-      results[k] = await planBatch({ chat, dir, requirements: slices[k], facts, n: k + 1, total: slices.length })
+      results[k] = await planBatch({ chat, dir, requirements: slices[k], rules, facts, n: k + 1, total: slices.length })
     }
   }
   await Promise.all(Array.from({ length: Math.min(PLAN_WORKERS, slices.length) }, worker))
+  // 场景编号由工作流统一分配：模型给的 id 只作参考，避免跨批次重复。
+  // 场景编号一律由工作流分配：模型给的 id 只作参考，避免跨批次重复导致缺口/用例绑错场景。
   const scenarios = results.flatMap((r) => r.scenarios)
+    .map((scenario, i) => ({ ...scenario, id: `SCENE-${String(i + 1).padStart(3, '0')}` }))
   const unavailable = facts.filter((f) => f.status !== 'ok')
   const discrepancies = [
     ...unavailable.map((f) => ({ req: 'SNAPSHOT', expected: `页面 ${f.key} 可访问`,
@@ -481,17 +566,141 @@ export async function directPlan({ chat, dir, index, snapshot, snapshotError }) 
   ]
   const plan = { schemaVersion: 1, scenarios, discrepancies }
   write(path.join(dir, 'plan.json'), plan)
-  validatePlan(plan, index)
+  let coverage = null
+  if (rules.length) {
+    coverage = buildCoverage(plan, rules)
+    validateCoverage(coverage, rules, plan)
+    write(path.join(dir, 'coverage-plan.json'), coverage)
+    const summary = coverage.summary
+    console.log(`[workflow] 规则覆盖：可执行 ${summary['可执行'] || 0} / 缺能力 ${summary['缺能力'] || 0}`
+      + ` / 缺环境 ${summary['缺环境'] || 0} / 待确认 ${summary['待确认'] || 0} / 缺场景 ${summary['缺场景'] || 0}`)
+  }
+  validatePlan(plan, index, { rules, coverage })
   return plan
 }
 
+/** 规则拆解规则：输出「一条规则 = 一个条件 + 一个可核对结果」，不写步骤和断言实现。 */
+const RULES_RULES = `你是需求规则拆解器，只把需求原文拆成可独立验证的业务规则。只输出一个 JSON 对象，不要解释、不要 Markdown 代码块。
+输出 {"rules":[{"sourceBlock":"B0178","sourceQuote":"原文中的连续片段","condition":"触发条件","expected":"可核对的结果","basis":"requirement|inference","status":"confirmed|toConfirm|risk","reason":"非 confirmed 时说明原因"}]}
+硬约束：
+1. 每条需求至少一条规则；sourceBlock 必须是该需求正文块或其前置/后置条件块，sourceQuote 必须逐字来自该块，不能改写。
+2. 一条规则只写一个条件和一个可核对结果。「选择是/选择否」「不同角色」「异常/失败」「重复提交/持久化」分别成条，不得合并。
+3. 原文没有规定的默认值、必选校验、重复提交行为，basis=inference 且 status=toConfirm 或 risk，不能写 confirmed。
+4. 依赖「如图/弹窗如上/见截图」的规则，如果输入没有给出图片内容或该块标了 unresolvedImageRef，必须标 toConfirm，reason 写「图片未解析」。
+5. 不写测试步骤、不写断言实现、不引用清单之外的需求编号。`
+
+function parseRulesJson(text) {
+  const stripped = String(text).replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '').trim()
+  const start = stripped.indexOf('{'), end = stripped.lastIndexOf('}')
+  if (start < 0 || end <= start) throw new Error('模型没有返回 JSON 对象')
+  let data
+  try { data = JSON.parse(stripped.slice(start, end + 1)) } catch (error) { throw new Error(`模型返回的 JSON 无法解析：${error.message}`) }
+  if (!Array.isArray(data.rules) || !data.rules.length) throw new Error('模型返回的 JSON 没有 rules 数组')
+  return data.rules
+}
+
+/** 一批需求的规则拆解，两轮不过就整批失败（与 scope/plan 的批次口径一致）。 */
+async function rulesBatch({ chat, dir, requirements, blocks, ownedBy, n, total }) {
+  const input = requirements.map((requirement) => ({
+    id: requirement.id, blockId: requirement.blockId, text: requirement.text,
+    context: requirement.context || [],
+    // 图片只给路径与是否已解析，不把二进制塞进请求；未解析的图必须让模型标 toConfirm。
+    sources: requirementSource(requirement, blocks).map((source) => ({
+      blockId: source.blockId, text: String(source.text).slice(0, 2000),
+      imageRefs: source.imageRefs.map((ref) => ({ relationId: ref.relationId, name: ref.name })),
+      unresolvedImageRef: source.unresolvedImageRef
+    }))
+  }))
+  const expect = new Set(requirements.map((requirement) => requirement.id))
+  let issue = ''
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    const startedAt = Date.now()
+    console.log(`[workflow] 规则批次 ${n}/${total} 请求中（${requirements.length} 条需求，第 ${attempt} 次）`)
+    try {
+      const result = await chat({
+        role: 'planner', taskDir: dir, label: `rules-${n}-a${attempt}`, timeoutMs: RULES_CALL_TIMEOUT_MS, retries: 0,
+        messages: [
+          { role: 'system', content: `${RULES_RULES}\n只输出 JSON，不要解释。` },
+          { role: 'user', content: `${issue ? `上一轮未通过：${issue}\n\n` : ''}需求（${input.length} 条）：\n${JSON.stringify(input)}\n\n输出 ${'{"rules":[...]}'}，只覆盖本批需求。` }
+        ]
+      })
+      const raw = parseRulesJson(typeof result === 'string' ? result : result.content)
+      const covered = new Set()
+      const perBlock = new Map()
+      const batch = []
+      for (const rule of raw) {
+        const sourceBlock = String(rule?.sourceBlock || '').trim()
+        const requirementId = ownedBy.get(sourceBlock)
+        if (!requirementId) throw new Error(`规则引用了不属于本批需求的原文块 ${sourceBlock || '(空)'}`)
+        if (!expect.has(requirementId)) throw new Error(`规则越批引用了 ${requirementId}`)
+        const condition = String(rule.condition || '').trim()
+        const expected = String(rule.expected || '').trim()
+        if (!condition || !expected) throw new Error(`规则 ${sourceBlock} 缺少 condition/expected`)
+        const seq = (perBlock.get(sourceBlock) || 0) + 1
+        perBlock.set(sourceBlock, seq)
+        const basis = rule.basis === 'inference' ? 'inference' : 'requirement'
+        batch.push({
+          id: ruleIdOf(sourceBlock, seq), requirementId, sourceBlock,
+          sourceQuote: String(rule.sourceQuote || '').trim(), condition, expected, basis,
+          status: ['confirmed', 'toConfirm', 'risk'].includes(rule.status)
+            ? rule.status : (basis === 'inference' ? 'toConfirm' : 'confirmed'),
+          reason: String(rule.reason || '').trim()
+        })
+        covered.add(requirementId)
+      }
+      for (const requirement of requirements) {
+        if (!covered.has(requirement.id)) throw new Error(`需求 ${requirement.id} 没有拆出规则`)
+      }
+      console.log(`[workflow] 规则批次 ${n}/${total} 通过（${batch.length} 条规则，${elapsed(startedAt)}）`)
+      return batch
+    } catch (e) {
+      issue = e.message
+      console.log(`[workflow] 规则批次 ${n}/${total} 第 ${attempt} 轮未通过（${elapsed(startedAt)}）：${issue.split('\n')[0].slice(0, 160)}`)
+      if (attempt === 2) throw new Error(`规则阶段第 ${n}/${total} 批两轮未通过：${issue}`)
+    }
+  }
+  return []
+}
+
+/** 规则阶段直连：需求 + 前置/后置条件 → 原子规则，不开浏览器。 */
+export async function directRuleExtraction({ chat, dir, document, index }) {
+  const requirements = index.requirements || []
+  if (!requirements.length) throw new Error('index.json 没有需求，无法拆解规则')
+  const blocks = document.blocks || []
+  const ownedBy = new Map()
+  for (const requirement of requirements) for (const id of blocksOf(requirement)) ownedBy.set(id, requirement.id)
+  const slices = []
+  for (let i = 0; i < requirements.length; i += RULES_BATCH) slices.push(requirements.slice(i, i + RULES_BATCH))
+  const results = new Array(slices.length)
+  let cursor = 0
+  const worker = async () => {
+    while (cursor < slices.length) {
+      const k = cursor++
+      results[k] = await rulesBatch({
+        chat, dir, requirements: slices[k], blocks, ownedBy, n: k + 1, total: slices.length
+      })
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(RULES_WORKERS, slices.length) }, worker))
+  const rules = results.flat()
+  write(path.join(dir, 'rules.json'), { schemaVersion: 1, rules, generatedAt: stamp() })
+  validateRules({ rules }, document, index)
+  const unresolved = Array.isArray(document.unresolvedImages) ? document.unresolvedImages : []
+  if (unresolved.length) write(path.join(dir, 'unresolved-images.json'), { items: unresolved })
+  console.log(`[workflow] 规则拆解：${rules.length} 条（confirmed ${rules.filter((r) => r.status === 'confirmed').length} / `
+    + `toConfirm ${rules.filter((r) => r.status === 'toConfirm').length} / risk ${rules.filter((r) => r.status === 'risk').length}）`
+    + `${unresolved.length ? `；未解析图示 ${unresolved.length} 处` : ''}`)
+  return { rules, unresolved }
+}
+
 const repairRules = `你是 UI 自动化测试的失败分析器，只处理「定位与等待」层面的修复。只输出一个 JSON 对象，不要解释、不要 Markdown 代码块。
-输出结构：{"diagnosis":[{"id":"用例编号","kind":"product|case|locator|env","reason":"一句话依据"}],"patches":[{"file":"src/pages/xxx.page.ts","content":"该文件完整的新内容"}],"note":"整体结论"}
+输出结构：{"diagnosis":[{"id":"用例编号","kind":"product|case|automation|environment|unknown","reason":"一句话依据","missing":["证据不足时列出仍缺什么"]}],"patches":[{"file":"src/pages/xxx.page.ts","originalHash":"修复前的文件哈希","replacements":[{"before":"原片段","after":"新片段"}]}],"note":"整体结论"}
 判定口径：
-- locator：页面元素存在，但页对象里的定位表达式过期、歧义、过严（如按完整文案精确匹配、role 用错），换等价定位即可命中。
+- automation：定位/等待/适配器问题（元素存在，但定位表达式过期、歧义、过严，或等待条件写错），补丁只改定位与等待。
 - product：页面确实没有该元素 / 该行为确实缺失（文案对不上也算产品与需求不一致），保留失败，不许改断言迁就。
 - case：断言写的文案或字段与需求文档本身不符，属于用例问题，归给人工改用例，不许在页对象里做兼容。
-- env：缺配置、缺账号、缺邮件通道等环境原因，保留失败。
+- environment：缺配置、缺账号、缺邮件通道、缺数据或写权限，保留失败并写清缺什么。
+- unknown：证据不足；必须写 missing，不要猜。
 硬约束：
 1. patches 只能改 editableFiles 里列出的文件，只能改定位表达式与等待逻辑；不许删改任何 expect/must/should 断言，不许新增 skip/fixme/only、catch、timeout:0、force:true。
 2. patches[].content 必须是该文件修改后的完整内容（会被整体覆盖），不是 diff。
@@ -511,16 +720,33 @@ function parseRepairJson(text) {
   return data
 }
 
-/** 页对象与等待夹具全文：healer 不必读源码，一次请求拿到全部可改内容。 */
-function editableSources() {
-  const dirs = [path.join(ROOT, 'src/pages')]
-  const files = [{ file: 'src/fixtures/wait.ts', content: fs.readFileSync(path.join(ROOT, 'src/fixtures/wait.ts'), 'utf8') }]
-  for (const dir of dirs) {
-    for (const name of fs.readdirSync(dir).filter((n) => n.endsWith('.ts')).sort()) {
-      files.push({ file: `src/pages/${name}`, content: fs.readFileSync(path.join(dir, name), 'utf8') })
-    }
-  }
-  return files
+/** 断言类型/页面声明 → 页对象文件。healer 只该看到失败用例真正依赖的那几个。 */
+const PAGE_FILE = {
+  detail: 'outcome-detail.page.ts', market: 'market.page.ts', promotion: 'promotion.page.ts',
+  assistant: 'ai-assistant.page.ts', activity: 'activity-detail.page.ts'
+}
+
+export function pageKeyOf(testCase) {
+  const declared = String(testCase?.assert?.page || '').trim()
+  if (declared && PAGE_FILE[declared]) return declared
+  const type = String(testCase?.assert?.type || '')
+  if (/^ui\.intent|^ui\.permissionGuard$/.test(type)) return 'detail'
+  if (/^ui\.promotion/.test(type)) return 'promotion'
+  if (/^ui\.(bubbles|copy|composer|bubbleSwitch|sendPreset|cancelPreset|editPreset|historyMenu|entry$|card|loadMore|emptyState|favorite|unfavorite|intent$)/.test(type)) return 'assistant'
+  if (/^ui\.(rankBoard|metricBoard|valueAgree|idempotent|entryButton|dialogFlow|aiAssist|listContract|dialogGuard|permissionEntry|textContract)/.test(type)) return declared || 'market'
+  return 'detail'
+}
+
+/** 本次失败涉及的页对象 + 公共等待夹具；每份带当前哈希，供补丁做精确替换。 */
+function repairSources(cases) {
+  const baseline = repairBaseline(ROOT)
+  const keys = new Set((cases || []).map(pageKeyOf).filter((key) => PAGE_FILE[key]))
+  if (!keys.size) for (const key of Object.keys(PAGE_FILE)) keys.add(key)
+  const files = ['src/fixtures/wait.ts', ...[...keys].map((key) => `src/pages/${PAGE_FILE[key]}`)]
+  return files.filter((file) => fs.existsSync(path.join(ROOT, file))).map((file) => ({
+    file, hash: baseline[file]?.hash || digest(fs.readFileSync(path.join(ROOT, file))),
+    content: fs.readFileSync(path.join(ROOT, file), 'utf8')
+  }))
 }
 
 /**
@@ -535,13 +761,16 @@ export async function directRepair({ chat, dir, task, run, failed, cases }) {
     const plain = String(text || '').replace(/\u001b\[[0-9;]*m/g, '').replace(/\s*\n\s*/g, ' ').trim()
     return plain.length > max ? `${plain.slice(0, max)}…` : plain
   }
-  const failures = (cases || []).filter((c) => failed.includes(c.id)).map((c) => ({
+  const failedCases = (cases || []).filter((c) => failed.includes(c.id))
+  const failures = failedCases.map((c) => ({
     id: c.id, title: c.title, dimension: c.dimension, assertType: c.assert?.type,
     steps: (c.steps || []).map((s) => `${s.id} ${s.text}${s.action ? ` → ${s.action}` : ''}`),
     expected: (c.expected || []).map((e) => `${e.id} ${e.text}`),
     assert: c.assert, error: brief(run.results?.cases?.[c.id]?.error)
   }))
-  const input = { task: { id: task.id, version: task.version }, runId: run.runId, failures, editableFiles: editableSources() }
+  // 现场证据 + 只涉及的页对象；不再把整页对象目录当上下文塞进去。
+  const evidence = collectRepairEvidence({ task, run, cases, failed })
+  const input = { task: { id: task.id, version: task.version }, runId: run.runId, failures, evidence, editableFiles: repairSources(failedCases) }
   const result = await chat({
     role: 'healer', taskDir: dir, label: `repair-${run.runId}`,
     messages: [
@@ -561,7 +790,31 @@ export async function directRepair({ chat, dir, task, run, failed, cases }) {
     if (!allowedRepairPath(rel)) { rejected.push(`${rel || '(空)'}：不在可修复范围`); continue }
     const abs = path.join(ROOT, rel)
     if (!fs.existsSync(abs)) { rejected.push(`${rel}：文件不存在`); continue }
-    fs.writeFileSync(abs, String(patch.content ?? ''))
+    const source = fs.readFileSync(abs, 'utf8')
+    // 补丁基于请求时的文件；磁盘已变说明有人改过，直接拒绝，避免覆盖别人的改动。
+    if (patch.originalHash && digest(source) !== patch.originalHash) {
+      rejected.push(`${rel}：文件已变化（原哈希不匹配）`); continue
+    }
+    // 兼容旧的「整文件 content」格式：仍然写全文，但走同一条越界校验。
+    if (typeof patch.content === 'string' && !Array.isArray(patch.replacements)) {
+      fs.writeFileSync(abs, patch.content)
+      applied.push(rel)
+      continue
+    }
+    let next = source
+    let problem = ''
+    for (const replacement of patch.replacements || []) {
+      const find = String(replacement?.before || '')
+      const replace = String(replacement?.after ?? '')
+      if (!find) { problem = '替换片段为空'; break }
+      const at = next.indexOf(find)
+      if (at < 0) { problem = `片段未命中：${find.slice(0, 60)}`; break }
+      if (at !== next.lastIndexOf(find)) { problem = `片段不唯一：${find.slice(0, 60)}`; break }
+      next = next.slice(0, at) + replace + next.slice(at + find.length)
+    }
+    if (problem) { rejected.push(`${rel}：${problem}`); continue }
+    if (next === source) { rejected.push(`${rel}：补丁没有产生变更`); continue }
+    fs.writeFileSync(abs, next)
     applied.push(rel)
   }
   const after = repairBaseline(ROOT)
@@ -584,28 +837,34 @@ export async function directRepair({ chat, dir, task, run, failed, cases }) {
 }
 
 /**
- * 批次复用的凭据：需求集合 + 产出文本一起哈希。
+ * 批次复用的凭据：输入哈希 + 产出哈希分开存。
  *
- * 只凭「文件存在」复用是不安全的：plan.json 换过、或这一批的 reqs 变了，
- * 旧 jsonl 依然在磁盘上，直接拿来合并就会把上一份需求的用例塞进新表。
- * 签名里带上 reqs，任何一侧变了都算不命中。
+ * 只比「需求编号 + 产出文本」是不够的：需求正文、规则、场景、能力契约、提示词版本、
+ * 模型配置、审核反馈任一变化，旧产出都不该复用。输入哈希由调用方按这些内容算出，
+ * 输出哈希覆盖用例、缺口、检查映射三份产出，缺一份都不命中。
  */
-function batchSignature(reqIds, text) {
-  return digest({ reqs: reqIds, text })
-}
-
-/** 命中返回该批产出文本，否则 null。调用方负责把它拼进 draft 再校验。 */
-function cachedBatch(generateDir, n, reqIds) {
+function cachedBatch(generateDir, n, inputHash) {
   const marker = path.join(generateDir, `batch-${n}.ok.json`)
   const out = path.join(generateDir, `batch-${n}.jsonl`)
   if (!fs.existsSync(marker) || !fs.existsSync(out)) return null
   let record
   try { record = read(marker) } catch { return null }
+  if (!record || record.inputHash !== inputHash) return null
+  const gapsFile = path.join(generateDir, `batch-${n}.gaps.json`)
+  const checksFile = path.join(generateDir, `batch-${n}.checks.jsonl`)
+  // 有规则覆盖时，缺口和检查映射也是产出的一部分：缺任一文件都不能复用旧用例。
+  if (fs.existsSync(path.join(path.dirname(generateDir), 'coverage-plan.json')) && (!fs.existsSync(gapsFile) || !fs.existsSync(checksFile))) return null
   const text = fs.readFileSync(out, 'utf8')
-  return record?.signature === batchSignature(reqIds, text) ? text : null
+  // 与写入端用同一份结构化内容计算：文件是 pretty-print 的，直接哈希原文会永远不命中。
+  const gaps = fs.existsSync(gapsFile) ? read(gapsFile).gaps || [] : []
+  const checks = fs.existsSync(checksFile)
+    ? fs.readFileSync(checksFile, 'utf8').split(/\r?\n/).filter((line) => line.trim()).map((line) => JSON.parse(line))
+    : []
+  const outputHash = digest({ text, gaps, checks })
+  return record.outputHash === outputHash ? text : null
 }
 
-async function generateWorkbook(dir, task, deps, revision = false) {
+export async function generateWorkbook(dir, task, deps, revision = false) {
   const { agent, env, chat } = deps
   const index = read(path.join(dir, 'index.json'))
   const plan = read(path.join(dir, 'plan.json'))
@@ -614,63 +873,137 @@ async function generateWorkbook(dir, task, deps, revision = false) {
   if (!scenarios.length) throw new Error('plan.json 没有场景，无法生成用例')
   // 契约随代码走：每次生成现算一份动作清单，不依赖历史 context.json 里的旧快照。
   const catalog = context.catalog && context.catalog.shapes ? context.catalog : actionCatalog()
+  const rulesFile = path.join(dir, 'rules.json')
+  const rules = fs.existsSync(rulesFile) ? read(rulesFile).rules || [] : []
 
   // 一次只生成一小批：整份 index.json(78KB)+plan.json+context.json 让模型一次读，
   // 再要求它一条消息写出十几条全字段用例，响应过长会直接把网关拖悬（实测 23 分钟零产出）。
   // 切批后每批只喂本批需求与场景，写完立刻校验，失败只重跑这一批。
-  // 6 而不是 3：每批的固定成本是「契约 10KB + 一次模型往返」，与场景数无关；
-  // 3 个场景一批等于把同一份契约多付一倍，31 个场景要 11 次往返。
+  // 6 而不是 3：每批的固定成本是「契约 + 一次模型往返」，与场景数无关。
   const BATCH = 6
   const batches = []
   for (let i = 0; i < scenarios.length; i += BATCH) batches.push(scenarios.slice(i, i + BATCH))
   const generateDir = path.join(dir, 'generate')
+  const coverageFile = path.join(dir, 'coverage-plan.json')
+  const coverage = fs.existsSync(coverageFile) ? read(coverageFile) : null
+  const jsonl = (file) => fs.existsSync(file)
+    ? fs.readFileSync(file, 'utf8').split(/\r?\n/).filter((line) => line.trim()).map((line) => JSON.parse(line))
+    : []
+  // 通过批次的缺口与检查映射：最终合并成 capability-gaps.json 与 coverage-map.json。
+  const capabilityGaps = []
+  const allChecks = []
   fs.mkdirSync(generateDir, { recursive: true })
   const draftPath = path.join(dir, 'draft.jsonl')
   fs.writeFileSync(draftPath, '')
   const feedback = revision && fs.existsSync(path.join(dir, 'review-feedback.json')) ? read(path.join(dir, 'review-feedback.json')) : null
   const failed = []
+  // 有限并发：批与批完全独立，串行只是把网关抖动一段段累加。2 路先跑，稳定后再调大。
+  const GEN_WORKERS = Math.max(1, Number(process.env.QA_GEN_WORKERS || 2))
+  // 提示词版本：任何提示词改动都要 bump，否则旧批次会被错误复用。
+  const PROMPT_VERSION = '2026-12-10.1'
+  let modelKey = 'unknown'
+  try {
+    const settings = qaAiSettings(env, ROOT)
+    modelKey = `${settings.provider}/${settings.model}/${settings.effort}`
+  } catch { /* 单测/未配置密钥时只影响缓存键，不影响生成 */ }
 
-  for (let b = 0; b < batches.length; b++) {
+  const modulePages = { AI: ['assistant'], MARKET: ['market', 'detail'], PROMOTION: ['promotion', 'activity'] }
+  // 只带本批相关模块的能力契约：契约固定成本从 10KB 降到与页面数相关。
+  const catalogFor = (batch) => {
+    const modules = new Set(batch.flatMap((scenario) => (scenario.reqs || [])
+      .map((id) => index.requirements.find((requirement) => requirement.id === id)?.prefix)).filter(Boolean))
+    const pages = new Set([...modules].flatMap((module) => modulePages[module] || []))
+    if (!pages.size) return catalog
+    const filtered = {
+      ...catalog,
+      pages: catalog.pages.filter((page) => pages.has(page)),
+      refs: catalog.refs.filter((ref) => pages.has(ref.page)),
+      actions: catalog.actions.filter((action) => pages.has(action.page))
+    }
+    return filtered.refs.length && filtered.actions.length ? filtered : catalog
+  }
+
+  // 先把所有批次的输入与缓存键算好：并发 worker 只读这些文件，不再互相写共享 draft。
+  const infos = batches.map((batch, b) => {
     const n = b + 1
-    const batch = batches[b]
-    const reqIds = [...new Set(batch.flatMap((s) => s.reqs || []))]
+    const reqIds = [...new Set(batch.flatMap((scenario) => scenario.reqs || []))]
     const requireFile = path.join(generateDir, `batch-${n}.reqs.json`)
     write(requireFile, reqIds)
+    const batchCatalog = catalogFor(batch)
+    const requirements = index.requirements.filter((requirement) => reqIds.includes(requirement.id))
+    const batchRules = rules.filter((rule) => reqIds.includes(rule.requirementId))
     write(path.join(generateDir, `batch-${n}.input.json`), {
-      // 契约放在最前面：它在所有批次里逐字相同，网关的前缀缓存才有机会命中；
-      // 放在需求/场景之后，等于每批都把同一份 10KB 稳定内容当变量重发一遍。
-      // 动作/元素/谓词的唯一权威清单：一页 JSON 直接给出「叫什么、做什么、带什么参数、属于哪个页面、是否写数据」，
-      // 模型不必再翻 src/pages/*.ts 和 config/*.mjs 找签名——这正是之前每批多花几分钟的原因。
-      contract: { catalog, dataKeys: context.dataKeys, example: CASE_EXAMPLE, exampleNamed: CASE_EXAMPLE_NAMED },
+      contract: { catalog: batchCatalog, dataKeys: context.dataKeys, example: CASE_EXAMPLE, exampleNamed: CASE_EXAMPLE_NAMED },
       task: { version: task.version, modules: task.modules },
-      requirements: index.requirements.filter((r) => reqIds.includes(r.id)),
-      scenarios: batch,
+      requirements, scenarios: batch, rules: batchRules,
       ...(feedback ? { reviewFeedback: feedback } : {})
     })
-    // 已通过校验的批次直接复用：失败后重跑只补失败的那一批，不再从第 1 批重来。
-    // 原来一批坏掉就要重跑全部批次，十几分钟和几十万 token 一起作废。
-    const reuse = revision ? null : cachedBatch(generateDir, n, reqIds)
+    const inputHash = digest({ version: 2, promptVersion: PROMPT_VERSION, model: modelKey,
+      reqIds, requirements, rules: batchRules, scenarios: batch, catalog: batchCatalog, feedback })
+    return { n, batch, reqIds, requireFile, inputHash }
+  })
+
+  // 截断后分段生成的结果按段合并回一个批次文件，后续校验/缓存口径不变。
+  const mergeParts = (n, count) => {
+    const cases = [], checks = [], gaps = [], mapping = []
+    for (let i = 1; i <= count; i++) {
+      const tag = `batch-${n}-p${i}`
+      const caseFile = path.join(generateDir, `${tag}.jsonl`)
+      if (fs.existsSync(caseFile)) cases.push(...fs.readFileSync(caseFile, 'utf8').split(/\r?\n/).filter((line) => line.trim()))
+      const checkFile = path.join(generateDir, `${tag}.checks.jsonl`)
+      if (fs.existsSync(checkFile)) checks.push(...fs.readFileSync(checkFile, 'utf8').split(/\r?\n/).filter((line) => line.trim()))
+      const gapFile = path.join(generateDir, `${tag}.gaps.json`)
+      if (fs.existsSync(gapFile)) gaps.push(...(read(gapFile).gaps || []))
+      const mapFile = path.join(generateDir, `${tag}.map.json`)
+      if (fs.existsSync(mapFile)) mapping.push(...(read(mapFile).mapping || []))
+    }
+    fs.writeFileSync(path.join(generateDir, `batch-${n}.jsonl`), cases.length ? cases.join('\n') + '\n' : '')
+    write(path.join(generateDir, `batch-${n}.gaps.json`), { gaps })
+    fs.writeFileSync(path.join(generateDir, `batch-${n}.checks.jsonl`), checks.length ? checks.join('\n') + '\n' : '')
+    write(path.join(generateDir, `batch-${n}.map.json`), { mapping })
+  }
+
+  const processBatch = async ({ n, batch, reqIds, requireFile, inputHash }) => {
+    const gapsPath = path.join(generateDir, `batch-${n}.gaps.json`)
+    const checksPath = path.join(generateDir, `batch-${n}.checks.jsonl`)
+    const contextPath = path.join(generateDir, `batch-${n}.context.json`)
+    const batchDraft = path.join(generateDir, `batch-${n}.draft.jsonl`)
+    const batchModels = path.join(generateDir, `batch-${n}.models.json`)
+    const contextFor = (batchGaps, batchChecks) => {
+      write(contextPath, { coverage, scenarios: batch, gaps: batchGaps, checks: batchChecks })
+      return contextPath
+    }
+    const reuse = revision ? null : cachedBatch(generateDir, n, inputHash)
     if (reuse) {
-      const before = fs.readFileSync(draftPath, 'utf8')
-      fs.writeFileSync(draftPath, before + reuse)
-      const check = spawnSync(process.execPath, ['scripts/workflow/validate.mjs', dir, requireFile], { cwd: ROOT, env, encoding: 'utf8', windowsHide: true, maxBuffer: 8 * 1024 * 1024 })
+      const batchGaps = fs.existsSync(gapsPath) ? read(gapsPath).gaps || [] : []
+      const batchChecks = jsonl(checksPath)
+      fs.writeFileSync(batchDraft, reuse)
+      const check = spawnSync(process.execPath, ['scripts/workflow/validate.mjs', dir, requireFile, contextFor(batchGaps, batchChecks), batchDraft, batchModels], { cwd: ROOT, env, encoding: 'utf8', windowsHide: true, maxBuffer: 8 * 1024 * 1024 })
       if (check.status === 0) {
         console.log(`[workflow] 用例批次 ${n}/${batches.length} 复用上次通过结果，跳过模型调用`)
-        continue
+        return { n, chunk: reuse, gaps: batchGaps, checks: batchChecks, reused: true }
       }
-      fs.writeFileSync(draftPath, before)
       console.log(`[workflow] 用例批次 ${n}/${batches.length} 的旧产出已不适用，重新生成`)
     }
     let issue = ''
-    let done = false
-    let direct = Boolean(chat)
     console.log(`[workflow] 用例批次 ${n}/${batches.length}：${batch.length} 个场景、${reqIds.length} 条需求`)
-    for (let attempt = 1; attempt <= 2 && !done; attempt++) {
-      const before = fs.readFileSync(draftPath, 'utf8')
+    for (let attempt = 1; attempt <= 2; attempt++) {
       const startedAt = Date.now()
       try {
-        if (direct) {
-          await directGenerate({ chat, dir, n, batch, attempt, issue, revision })
+        if (chat) {
+          try {
+            await directGenerate({ chat, dir, n, batch, attempt, issue })
+          } catch (error) {
+            // 截断时把批次对半拆开，缩小输出长度；不原样重发同一份超长输入。
+            if (!error.truncated || batch.length <= 1) throw error
+            const half = Math.ceil(batch.length / 2)
+            const parts = [batch.slice(0, half), batch.slice(half)]
+            for (let i = 0; i < parts.length; i++) {
+              await directGenerate({ chat, dir, n, batch: parts[i], attempt, issue: '', part: `-p${i + 1}` })
+            }
+            mergeParts(n, parts.length)
+            console.log(`[workflow] 用例批次 ${n}/${batches.length} 输出被截断，已拆成 ${parts.length} 段生成`)
+          }
         } else if (agent) {
           // 单测注入的替身：生产不会走到这里，也不再回退 codex 执行器。
           await aiStage({ dir, task, agent, env, role: 'generator',
@@ -686,37 +1019,62 @@ ${revision ? '按 input.json 的 reviewFeedback 落实审核意见，保持未�
         } else {
           throw new Error('框架已全量直连：请在 .env 设置 QA_AI_API=chat_completions（单测可注入 agent 或 chat 替身）')
         }
-        const lines = fs.readFileSync(path.join(generateDir, `batch-${n}.jsonl`), 'utf8').split(/\r?\n/).filter((l) => l.trim())
-        if (!lines.length) throw new Error(`batch-${n}.jsonl 为空`)
-        const chunk = lines.join('\n') + '\n'
-        fs.writeFileSync(draftPath, before + chunk)
-        // 每批只对本批场景负责的需求判「缺少用例」；否则第一批永远缺后面批次的需求，
-        // 两轮重试必然全败——分批生成本身就成了不可能完成的任务。
-        const result = spawnSync(process.execPath, ['scripts/workflow/validate.mjs', dir, requireFile], { cwd: ROOT, env, encoding: 'utf8', windowsHide: true, maxBuffer: 8 * 1024 * 1024 })
+        const lines = fs.readFileSync(path.join(generateDir, `batch-${n}.jsonl`), 'utf8').split(/\r?\n/).filter((line) => line.trim())
+        const batchGaps = fs.existsSync(gapsPath) ? read(gapsPath).gaps || [] : []
+        // 整批都可以是缺口：只要每个场景都有归宿，就不要求「必须有可执行用例」。
+        if (!lines.length && !batchGaps.length) throw new Error(`batch-${n}.jsonl 为空，且没有缺口记录`)
+        const chunk = lines.join('\n') + (lines.length ? '\n' : '')
+        fs.writeFileSync(batchDraft, chunk)
+        const batchChecks = jsonl(checksPath)
+        // 每批只对本批场景负责的需求判「缺少用例」；否则第一批永远缺后面批次的需求。
+        const result = spawnSync(process.execPath, ['scripts/workflow/validate.mjs', dir, requireFile, contextFor(batchGaps, batchChecks), batchDraft, batchModels], { cwd: ROOT, env, encoding: 'utf8', windowsHide: true, maxBuffer: 8 * 1024 * 1024 })
         if (result.error) throw result.error
         if (result.status !== 0) throw new Error(result.stderr || result.stdout || '草稿校验失败')
-        done = true
-        // 只有真正通过校验的批次才记账，失败批次的 jsonl 留着也不会被复用。
-        write(path.join(generateDir, `batch-${n}.ok.json`), { signature: batchSignature(reqIds, chunk), at: stamp() })
+        // 只有真正通过校验的批次才记账；输入/输出哈希分开存，任一侧变化都不复用。
+        write(path.join(generateDir, `batch-${n}.ok.json`), {
+          inputHash,
+          outputHash: digest({ text: chunk, gaps: batchGaps, checks: batchChecks }),
+          at: stamp()
+        })
         console.log(`[workflow] 用例批次 ${n}/${batches.length} 通过（${lines.length} 条，${elapsed(startedAt)}）`)
-        // 直连网关时终端只有「通过」一行，看不到到底生成了什么；这里把每条用例的
-        // 标题/维度/步骤数/预期数打出来，评审前不必先开 Excel 才知道这批写了什么。
         for (const line of lines) console.log(briefCase(line))
+        return { n, chunk, gaps: batchGaps, checks: batchChecks }
       } catch (e) {
         issue = e.message
-        fs.writeFileSync(draftPath, before)
         fs.rmSync(path.join(generateDir, `batch-${n}.ok.json`), { force: true })
         write(path.join(generateDir, `batch-${n}.issues.json`), { attempt, error: issue })
         console.log(`[workflow] 用例批次 ${n}/${batches.length} 第 ${attempt} 轮未通过（${elapsed(startedAt)}）：${issue.split('\n')[0].slice(0, 200)}`)
       }
     }
-    if (!done) failed.push(`第 ${n} 批：${issue}`)
+    return { n, error: issue }
+  }
+
+  // 有限并发：每个 worker 只处理一整个批次，批次之间没有共享写入。
+  let cursor = 0
+  const results = new Array(infos.length)
+  const worker = async () => {
+    while (cursor < infos.length) {
+      const k = cursor++
+      results[k] = await processBatch(infos[k])
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(GEN_WORKERS, infos.length) }, worker))
+  // 按批次顺序合并，保证用例编号与计划顺序一致；失败批次不写入 draft。
+  for (const result of results) {
+    if (result.error) { failed.push(`第 ${result.n} 批：${result.error}`); continue }
+    fs.appendFileSync(draftPath, result.chunk)
+    capabilityGaps.push(...(result.gaps || []))
+    allChecks.push(...(result.checks || []))
   }
   if (failed.length) throw new Error(`以下用例批次两轮校验未通过：\n${failed.join('\n')}\n已通过的 ${batches.length - failed.length} 批已落盘，修好后重新运行只重跑失败批次。`)
 
+  // 缺口与检查映射先落盘，最终校验和 Excel 都读它；缺口不计通过，但必须可见。
+  write(path.join(dir, 'capability-gaps.json'), { schemaVersion: 1, gaps: capabilityGaps })
+  const finalContext = path.join(dir, 'validate-context.json')
+  write(finalContext, { coverage, scenarios, gaps: capabilityGaps, checks: allChecks })
   let cases
   try {
-    const result = spawnSync(process.execPath, ['scripts/workflow/validate.mjs', dir], { cwd: ROOT, env, encoding: 'utf8', windowsHide: true, maxBuffer: 8 * 1024 * 1024 })
+    const result = spawnSync(process.execPath, ['scripts/workflow/validate.mjs', dir, '', finalContext], { cwd: ROOT, env, encoding: 'utf8', windowsHide: true, maxBuffer: 8 * 1024 * 1024 })
     if (result.error) throw result.error
     if (result.status !== 0) throw new Error(result.stderr || result.stdout || '草稿校验失败')
     cases = read(path.join(dir, 'models.validated.json'))
@@ -725,8 +1083,21 @@ ${revision ? '按 input.json 的 reviewFeedback 落实审核意见，保持未�
     throw new Error(`AI 草稿合并后校验未通过：\n${e.message}`)
   }
   write(path.join(dir, 'models.json'), cases)
+  // 用例编号在合并阶段才分配，这里按 fingerprint 把「场景 → 预期 → 检查」落到编号上。
+  // 任务级映射先跑起来；要写进统一模型时，需同步 case-model / 投影 / 读取器（见修改清单第 4 项）。
+  if (coverage) {
+    const mapping = []
+    for (let n = 1; n <= batches.length; n++) {
+      const file = path.join(generateDir, `batch-${n}.map.json`)
+      if (fs.existsSync(file)) mapping.push(...(read(file).mapping || []))
+    }
+    const scenarioOf = new Map(mapping.map((item) => [item.fingerprint, item.scenarioId]))
+    const checksOf = new Map(allChecks.map((item) => [item.fingerprint, item.checks || {}]))
+    write(path.join(dir, 'coverage-map.json'), Object.fromEntries(cases.map((c) => [c.id, {
+      scenarioId: scenarioOf.get(c.fingerprint) || '', checks: checksOf.get(c.fingerprint) || {}
+    }])))
+  }
   // 评审前先给一份覆盖摘要：条数、优先级分布、需求覆盖率和缺口。
-  // 这些数字在 report.md 里也有，但那时已经执行完了——评审要看的是「够不够」。
   const byPrio = cases.reduce((m, c) => ({ ...m, [c.prio]: (m[c.prio] || 0) + 1 }), {})
   const covered = new Set(cases.flatMap((c) => c.reqs || []))
   const gaps = index.requirements.filter((r) => !covered.has(r.id))
@@ -734,10 +1105,18 @@ ${revision ? '按 input.json 的 reviewFeedback 落实审核意见，保持未�
     + `覆盖 ${covered.size}/${index.requirements.length} 条需求`)
   for (const c of cases) console.log(`  ${c.id} [${c.dimension}/${c.prio}] ${c.title}`)
   if (gaps.length) console.log(`[workflow] 未覆盖需求：${gaps.map((r) => r.id).join('、')}`)
+  if (capabilityGaps.length) {
+    console.log(`[workflow] 能力缺口 ${capabilityGaps.length} 个（不计通过）：`
+      + capabilityGaps.map((gap) => `${gap.scenarioId}→${gap.requiredCapability}`).join('、'))
+  }
   const workbook = path.join(dir, 'review.xlsx')
   if (fs.existsSync(workbook)) fs.copyFileSync(workbook, path.join(dir, `review-r${task.revision}.xlsx`), fs.constants.COPYFILE_EXCL)
+  const ruleNotes = rules.filter((rule) => rule.status !== 'confirmed')
+    .map((rule) => `规则 ${rule.id}（${rule.status}）：${rule.condition} → ${rule.expected}${rule.reason ? `（${rule.reason}）` : ''}`)
+  const gapNotes = capabilityGaps.map((gap) => `能力缺口 ${gap.scenarioId}：${gap.requiredCapability}（规则 ${(gap.ruleIds || []).join('、')}）`)
   write(path.join(dir, 'workbook-data.json'), { version: task.version, requirements: index.requirements,
-    rows: workbookRows(cases, index), notes: [...index.notes, ...(read(path.join(dir, 'plan.json')).discrepancies || []).map((d) => JSON.stringify(d))] })
+    rules, gaps: capabilityGaps, rows: workbookRows(cases, index),
+    notes: [...index.notes, ...ruleNotes, ...gapNotes, ...(plan.discrepancies || []).map((d) => JSON.stringify(d))] })
   runPythonJson(ARTIFACTS, ['workbook', '--source', path.join(dir, 'workbook-data.json'), '--target', workbook])
   task.revision++
   task.reviewRuntimeHash = runtimeHash()
@@ -758,6 +1137,21 @@ export function failingCaseIds(results = {}) {
 }
 
 /**
+ * 修复复测范围：改了公共定位/等待，所有依赖它的用例都要复测，不能只跑原来失败的那几条。
+ * 只改 detail 页对象时，原本通过的分流用例也可能被新定位影响——漏掉它们就会把回归问题当已修复。
+ */
+export function relatedCaseIds(cases, changedFiles) {
+  const changed = new Set((changedFiles || []).map((file) => String(file).replace(/\\/g, '/')))
+  if (changed.has('src/fixtures/wait.ts')) return (cases || []).map((c) => c.id)
+  const keys = new Set()
+  for (const file of changed) {
+    const name = path.basename(file)
+    for (const [key, value] of Object.entries(PAGE_FILE)) if (name === value) keys.add(key)
+  }
+  return (cases || []).filter((c) => keys.has(pageKeyOf(c))).map((c) => c.id)
+}
+
+/**
  * 多批次结果折叠：后面的批次覆盖前面同编号的结论。
  *
  * 续跑只执行失败集合，因此最终结论必须把「首轮 PASS + 复测结果」合起来看；
@@ -774,22 +1168,32 @@ function summary(dir, task) {
   const results = { ...run.results, cases: foldRunResults(task.runs) }
   const counts = Object.values(results.cases).reduce((m, c) => ({ ...m, [c.result]: (m[c.result] || 0) + 1 }), {})
   const index = read(path.join(dir, 'index.json'))
-  const hasGaps = index.notes.length || task.approval.gaps.length || task.approval.excluded.length || counts.SKIP || counts.NOT_RUN
+  const hasGaps = index.notes.length || task.approval.gaps.length || task.approval.excluded.length
+    || counts.SKIP || counts.NOT_RUN || counts.BLOCKED
   const state = results.errors.length || counts.FAIL ? 'COMPLETED_WITH_FAILURES' : hasGaps ? 'COMPLETED_WITH_GAPS' : 'COMPLETED'
   const lines = [`# 测试结果：${task.id}`, '', `版本：${task.version}；用例表修订：${task.revision}；状态：${state}`, '',
-    `PASS ${counts.PASS || 0} / FAIL ${counts.FAIL || 0} / SKIP ${counts.SKIP || 0} / 未执行 ${counts.NOT_RUN || 0}`, '',
-    `- 用例及结果：[review.xlsx](review.xlsx)`, `- 原始报告：[HTML](${run.runDir}/html/index.html)`,
+    `PASS ${counts.PASS || 0} / FAIL ${counts.FAIL || 0} / SKIP ${counts.SKIP || 0} / BLOCKED ${counts.BLOCKED || 0} / 未执行 ${counts.NOT_RUN || 0}`, '',
+    `- 用例及结果：[review.xlsx](review.xlsx)`,
+    ...(fs.existsSync(path.join(dir, run.runDir, 'html/index.html')) ? [`- 原始报告：[HTML](${run.runDir}/html/index.html)`] : []),
     `- 批次原始结果：[results.json](${run.runDir}/results.json)`,
     `- 保留 ${task.runs.length} 次测试批次和各批次证据。`,
     ...(run.scope && run.scope.kind === 'failed-only'
-      ? [`- 复测范围：仅 ${run.scope.caseIds.length} 条失败用例（上一批次 ${run.scope.of}），其余沿用历史结论。`]
+      ? [`- 复测范围：${run.scope.caseIds.length} 条（原失败 + 引用变更定位的 ${run.scope.related || 0} 条，上一批次 ${run.scope.of}），其余沿用历史结论。`]
       : []), '', '## 失败或未执行', '']
   // Playwright 的失败信息带 ANSI 颜色码，且整页文本动辄上千行；报告里只保留结论句
   const brief = (text) => {
     const plain = String(text || '').replace(/\u001b\[[0-9;]*m/g, '').replace(/\s*\n\s*/g, ' ').replace(/[ \t]{2,}/g, ' ').trim()
     return plain.length > 320 ? `${plain.slice(0, 320)}…` : plain
   }
-  for (const [id, c] of Object.entries(results.cases)) if (c.result !== 'PASS') lines.push(`- ${id}：${c.result} ${brief(c.error) || '查看原始报告和前置配置'}`)
+  for (const [id, c] of Object.entries(results.cases)) {
+    if (!['PASS', 'BLOCKED'].includes(c.result)) lines.push(`- ${id}：${c.result} ${brief(c.error) || '查看原始报告和前置配置'}`)
+  }
+  // 环境阻塞单列：这些用例根本没执行，不能混进「失败」，也不能算通过。
+  const blockedCases = Object.entries(results.cases).filter(([, c]) => c.result === 'BLOCKED')
+  if (blockedCases.length) {
+    lines.push('', '## 环境阻塞（不计通过）', '')
+    for (const [id, c] of blockedCases) lines.push(`- ${id}：${brief(c.error) || '前置缺失'}`)
+  }
   // healer 直连的归因结论：产品缺陷 / 用例问题 / 定位问题 / 环境问题，是提缺陷单前唯一要看的一栏
   const diagnosisFile = path.join(dir, 'diagnosis.json')
   if (fs.existsSync(diagnosisFile)) {
@@ -799,12 +1203,17 @@ function summary(dir, task) {
       for (const item of diagnosis.diagnosis) lines.push(`- ${item.id}：${item.kind} ${brief(item.reason, 200)}`)
     }
   }
+  const gapFile = path.join(dir, 'capability-gaps.json')
+  const capabilityGaps = fs.existsSync(gapFile) ? read(gapFile).gaps || [] : []
   lines.push('', '## 覆盖缺口', '', ...index.notes.map((n) => `- ${n}`), ...task.approval.gaps.map((g) => `- ${g.id}：${g.reason}`),
+    ...capabilityGaps.map((gap) => `- 能力缺口 ${gap.scenarioId}：${gap.requiredCapability}（规则 ${(gap.ruleIds || []).join('、')}，不计通过）`),
     ...task.approval.excluded.map((c) => `- ${c.id}：审核不执行，${c.reason}`), ...results.errors.map((e) => `- 执行完整性：${e}`))
   fs.writeFileSync(path.join(dir, 'report.md'), lines.join('\n') + '\n')
-  write(path.join(dir, 'summary.json'), { state, counts, gaps: task.approval.gaps, scopeNotes: index.notes, runId: run.runId, errors: results.errors })
+  write(path.join(dir, 'summary.json'), { state, counts, gaps: task.approval.gaps,
+    blocked: blockedCases.map(([id, c]) => ({ id, reason: c.error })), scopeNotes: index.notes, runId: run.runId, errors: results.errors })
   transition(dir, task, state, { error: null })
-  console.log(`\n${state}：PASS ${counts.PASS || 0} / FAIL ${counts.FAIL || 0} / SKIP ${counts.SKIP || 0}\n报告：${path.join(dir, 'report.md')}`)
+  console.log(`\n${state}：PASS ${counts.PASS || 0} / FAIL ${counts.FAIL || 0} / SKIP ${counts.SKIP || 0}`
+    + ` / BLOCKED ${counts.BLOCKED || 0}\n报告：${path.join(dir, 'report.md')}`)
 }
 
 export async function startWorkflow(options, dependencies = {}) {
@@ -830,7 +1239,8 @@ export async function startWorkflow(options, dependencies = {}) {
     sourceFile: filename, sourceName: path.basename(source), sourceHash: digest(fs.readFileSync(source)),
     revision: 0, runs: [], maxRepairs: options.repair === false ? 0 : 1, headed: Boolean(options.headed), createdAt: stamp() }
   write(path.join(dir, 'task.json'), task)
-  write(path.join(dir, 'document.json'), runPythonJson(ARTIFACTS, ['document', '--source', path.join(dir, filename)]))
+  write(path.join(dir, 'document.json'), runPythonJson(ARTIFACTS,
+    ['document', '--source', path.join(dir, filename), '--outdir', path.join(dir, 'source-images')]))
   contextFile(dir)
   makeConfig(dir, dir, { exploration: true })
   console.log(`任务：${id}\n文档：${task.sourceName}｜版本：${version}\n目录：${dir}`)
@@ -862,6 +1272,14 @@ export async function continueWorkflow(options, dependencies = {}) {
       transition(dir, task, 'SCOPED')
     }
     if (task.state === 'SCOPED') {
+      // 规则先行：规划与覆盖校验都按「原子规则」而不是「需求段落」进行。
+      // 单测替身没有 chat，跳过规则阶段，保持原有的三次调用序列。
+      if (deps.chat) {
+        await directRuleExtraction({ chat: deps.chat, dir, document: read(path.join(dir, 'document.json')), index: read(path.join(dir, 'index.json')) })
+      }
+      transition(dir, task, 'RULED')
+    }
+    if (task.state === 'RULED') {
       // 先由脚本把页面结构采集下来；规划只读快照，不再让模型自己开浏览器。
       let snapshot = null, snapshotError = ''
       try { snapshot = collectSnapshots({ dir, task, env: deps.env }) }
@@ -869,7 +1287,9 @@ export async function continueWorkflow(options, dependencies = {}) {
       const index = read(path.join(dir, 'index.json'))
       if (deps.chat) {
         // 快照不可用不再失败：缺失的页面事实写进 observed「未验证」和 discrepancies，规划照常产出。
-        await directPlan({ chat: deps.chat, dir, index, snapshot, snapshotError })
+        const rulesFile = path.join(dir, 'rules.json')
+        const rules = fs.existsSync(rulesFile) ? read(rulesFile).rules : []
+        await directPlan({ chat: deps.chat, dir, index, snapshot, snapshotError, rules })
       } else if (deps.agent) {
         // 单测注入的替身，生产不走。保留原提示词，让旧用例继续覆盖 aiStage 的写入守卫。
         const usable = snapshot?.ok ? (snapshot.pages || []).filter((p) => p.status === 'ok') : []
@@ -888,7 +1308,8 @@ export async function continueWorkflow(options, dependencies = {}) {
       const plan = read(path.join(dir, 'plan.json'))
       const planned = new Set(plan.scenarios.flatMap((s) => s.reqs || []))
       console.log(`[workflow] 规划：${plan.scenarios.length} 个场景，覆盖 ${planned.size} 条需求`
-        + `，页面差异 ${(plan.discrepancies || []).length} 条；页面快照见 ${path.join(dir, 'snapshots')}`)
+        + `，页面差异 ${(plan.discrepancies || []).length} 条；页面快照见 ${path.join(dir, 'snapshots')}`
+        + `${fs.existsSync(path.join(dir, 'coverage-plan.json')) ? `；规则覆盖见 ${path.join(dir, 'coverage-plan.json')}` : ''}`)
       transition(dir, task, 'PLANNED')
     }
     if (task.state === 'PLANNED' || task.state === 'REVISING') {
@@ -965,11 +1386,16 @@ export async function continueWorkflow(options, dependencies = {}) {
           task.approval.runtimeHash = runtimeHash()
           write(path.join(dir, `repair-authorization-${task.runs.length}.json`), { at: stamp(), runtimeHash: task.approval.runtimeHash, protectedFiles })
           transition(dir, task, 'RETESTING')
-          // 只复测失败集合：定位/等待修复不会改变其余用例的前提，整批重来只是重复付时间。
-          const retestCases = task.approval.models.filter((c) => failed.includes(c.id))
-          console.log(`复测：只重跑 ${retestCases.length} 条失败用例（${failed.join('、')}），其余沿用批次 ${run.runId} 的结论`)
+          // 复测范围 = 原失败用例 + 引用了变更页对象/等待函数的所有用例（含原本通过的）。
+          // 只改公共定位却只复测失败项，会把「新定位让原本通过的分流用例失败」漏掉。
+          const related = relatedCaseIds(task.approval.models, repair.changed)
+          const retestIds = [...new Set([...failed, ...related])]
+          const retestCases = task.approval.models.filter((c) => retestIds.includes(c.id))
+          const added = retestIds.length - failed.length
+          console.log(`复测：${retestCases.length} 条（失败 ${failed.length} 条${added ? ` + 引用变更定位的 ${added} 条` : ''}），`
+            + `其余沿用批次 ${run.runId} 的结论`)
           const repaired = await deps.execute({ task, dir, cases: retestCases, env,
-            scope: { kind: 'failed-only', of: run.runId } })
+            scope: { kind: 'failed-only', of: run.runId, related: added } })
           task.runs.push(repaired)
           transition(dir, task, 'SYNCING')
           deps.backfill(dir, repaired)

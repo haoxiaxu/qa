@@ -1,0 +1,78 @@
+/**
+ * 执行前置检查（任务级）。
+ *
+ * 目的不是「多跑一遍检查」，而是把「环境没准备好」从 FAIL 里拆出来：
+ * 缺 VIEWER_TOKEN、缺邮件通道、写操作没开 ALLOW_WRITE，这些都不该被记成产品缺陷。
+ *
+ * 检查口径与运行时夹具保持同一组环境变量（见 src/fixtures/roles.ts、mail.ts、data-ns.ts）：
+ *   admin    → TOKEN（AUTO_LOGIN=1 时允许运行时登录换取）
+ *   provider → PROVIDER_TOKEN
+ *   viewer   → VIEWER_TOKEN（权限类用例，绝不能悄悄用管理员身份）
+ *   mail     → MAIL_ARCHIVE_URL / MAIL_SAMPLE_DIR
+ *   write    → ALLOW_WRITE=1
+ *
+ * 只做静态可判定项；样本可访问性这类需要调接口的，记 warning 并在失败时归 environment，
+ * 不假装已经验证过。
+ */
+import fs from 'node:fs'
+import path from 'node:path'
+import { read, write } from './model.mjs'
+import { assertionRequiresWrite } from '../../config/assert-contract.mjs'
+
+const TOKEN_ENV = { admin: 'TOKEN', provider: 'PROVIDER_TOKEN', viewer: 'VIEWER_TOKEN' }
+const truthy = (value) => ['1', 'true', 'yes'].includes(String(value || '').trim().toLowerCase())
+const token = (env, role) => Boolean(String(env[TOKEN_ENV[role]] || '').trim())
+
+/** 用例的机器可检查依赖：优先读任务级 preflight.json 的声明，否则按断言/前置文本推断。 */
+export function dependenciesOf(testCase, declared = {}) {
+  const type = String(testCase?.assert?.type || '')
+  const text = [
+    ...(testCase?.preconditions || []),
+    ...(testCase?.steps || []).map((step) => step?.text || ''),
+    ...(testCase?.expected || []).map((item) => item?.text || '')
+  ].join(' ')
+  return {
+    identity: declared.identity || (/permission|permissionGuard|permissionEntry/.test(type)
+      || /越权|无权限|普通账号|viewer/i.test(text) ? 'viewer' : 'admin'),
+    channel: declared.channel || (type === 'api.mailLink' ? 'mail' : 'none'),
+    sample: declared.sample || (/crossCity/.test(String(testCase?.assert?.outcome || ''))
+      || /跨地市/.test(text) ? 'crossCity' : 'none'),
+    data: declared.data || (assertionRequiresWrite(testCase?.assert) ? 'write' : 'none')
+  }
+}
+
+/** 执行前判定：返回 { blocked: {caseId: {reasons}}, warnings, checked }。 */
+export function preflight({ dir, cases, env = process.env }) {
+  const declaredFile = path.join(dir, 'preflight.json')
+  const declared = fs.existsSync(declaredFile) ? read(declaredFile) : {}
+  const blocked = {}
+  const warnings = []
+  for (const testCase of cases) {
+    const deps = dependenciesOf(testCase, declared.cases?.[testCase.id] || {})
+    const reasons = []
+    if (deps.identity === 'viewer' && !token(env, 'viewer')) reasons.push('缺少 VIEWER_TOKEN（普通账号）')
+    if (deps.identity === 'admin' && !token(env, 'admin') && !truthy(env.AUTO_LOGIN)) {
+      reasons.push('缺少 TOKEN（管理员账号），且未开启 AUTO_LOGIN')
+    }
+    if (deps.identity === 'provider' && !token(env, 'provider')) reasons.push('缺少 PROVIDER_TOKEN')
+    if (deps.channel === 'mail') {
+      const sampleDir = String(env.MAIL_SAMPLE_DIR || '').trim()
+      const archive = String(env.MAIL_ARCHIVE_URL || '').trim()
+      if (!sampleDir && !archive) reasons.push('缺少邮件通道（MAIL_SAMPLE_DIR / MAIL_ARCHIVE_URL）')
+      else if (!archive) warnings.push(`${testCase.id}：只有离线邮件样本，只能验证解析与链接规则，不能证明真实发信链路`)
+    }
+    if (deps.data === 'write') {
+      if (String(env.ALLOW_WRITE) !== '1') reasons.push('写操作需要 ALLOW_WRITE=1')
+      warnings.push(`${testCase.id}：写操作产生的实体需按 QA- 前缀检索清理（当前无删除接口，不能假定环境自动恢复）`)
+    }
+    if (deps.sample === 'crossCity') {
+      const id = String(env.FIXTURE_CROSS_CITY_OUTCOME_ID || '').trim()
+      if (id && !/^\d{6,}$/.test(id)) reasons.push('FIXTURE_CROSS_CITY_OUTCOME_ID 不是有效记录 ID')
+      warnings.push(`${testCase.id}：跨地市样本可访问性未静态验证，执行失败时按 environment 归因`)
+    }
+    if (reasons.length) blocked[testCase.id] = { reasons, dependencies: deps }
+  }
+  const result = { at: new Date().toISOString(), checked: cases.length, blocked, warnings }
+  write(path.join(dir, 'preflight-result.json'), result)
+  return result
+}

@@ -1,6 +1,0 @@
-{
-  "$comment": "1.8.1 已知跳过台账。条目结构：{ \"id\": \"<用例编号>\", \"category\": \"env|write-guard|not-implemented|locator-drift\", \"reason\": \"...\", \"owner\": \"角色码\", \"since\": \"YYYY-MM-DD\", \"until\": \"可选，解除条件\" }。门禁只豁免登记过的跳过；locator-drift 属于阻断类，必须修掉或显式 --allow-blocking。",
-  "version": "1.8.1",
-  "updatedAt": "2026-12-04",
-  "skips": []
-}

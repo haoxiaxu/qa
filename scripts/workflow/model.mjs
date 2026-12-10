@@ -9,6 +9,7 @@ import { assertionRequiresWrite, assertFieldType } from '../../config/assert-con
 import { UI_REFS, UI_ACTION_NAMES, UI_WRITE_ACTIONS } from '../../config/ui-contract.mjs'
 import { EXPECT_PREDICATES } from '../../config/expects.mjs'
 import { ORACLE_TYPES } from '../../config/oracles.mjs'
+import { weakAssertion } from './coverage.mjs'
 
 const PROJECT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 
@@ -95,6 +96,8 @@ export function documentVersion(file, explicit) {
 
 /** AI selects source blocks; requirement wording always comes from the document itself. */
 const BOILERPLATE_FIELD = /^(优先级|输入\/前置条件|功能描述|输出\/后置条件)\s*\|/
+// 前置/后置条件不是独立需求，但它们是执行用例必需的信息：挂到所属功能下面，不能直接丢弃。
+const CONTEXT_FIELD = /^(输入\/前置条件|输出\/后置条件)\s*\|/
 // docx 取出的章节标题常带编号前缀和页码尾巴（"3.1. AI助手5"），只认裸标题会让它们
 // 被当成需求带进规划，白占场景与生成配额。前后缀都限定在「纯编号/纯页码」，真实
 // 需求文本（"输入/前置条件 | 点击悬浮框AI助手"）不会被吃掉。
@@ -109,24 +112,45 @@ export function buildIndex(document, scope, task) {
   if (!Array.isArray(scope.blocks)) throw new Error('scope.json 缺少 blocks 数组')
   const source = new Map(document.blocks.map((b) => [b.id, b]))
   const seen = new Set(), requirements = [], exclusions = []
-  for (const row of scope.blocks) {
+  // 原文顺序决定「这条前置条件属于哪个功能」：scope 按批次返回，不能假设已经有序。
+  const ordered = [...scope.blocks].sort((a, b) => Number(String(a.id).slice(1)) - Number(String(b.id).slice(1)))
+  let lastRequirement = null
+  const pendingContext = []
+  for (const row of ordered) {
     const block = source.get(row.id)
     if (!block || seen.has(row.id)) throw new Error(`范围划分包含未知或重复原文段落：${row.id}`)
     seen.add(row.id)
     // 标题和模板字段即使被模型选中也不是可测试需求，进排除清单而不是生成空场景。
     if (row.module && isBoilerplateBlock(block.text)) {
+      const match = CONTEXT_FIELD.exec(String(block.text).trim())
+      if (match) {
+        const label = match[1]
+        const text = String(block.text).replace(CONTEXT_FIELD, '').trim()
+        const context = { blockId: row.id, label, text }
+        if (lastRequirement) lastRequirement.context.push(context)
+        else pendingContext.push(context)
+        continue
+      }
       exclusions.push({ blockId: row.id, text: block.text, reason: '章节标题或模板字段，非可测试需求（索引阶段自动排除）' })
       continue
     }
     if (row.module) {
       if (!task.modules.includes(row.module)) throw new Error(`${row.id} 被分配到未选择的模块 ${row.module}`)
-      requirements.push({ id: `REQ-${task.version.replaceAll('.', '')}-${row.id.slice(1)}-01`,
+      const requirement = { id: `REQ-${task.version.replaceAll('.', '')}-${row.id.slice(1)}-01`,
         blockId: row.id, version: task.version, section: block.section, module: MODULES[row.module].name,
-        prefix: row.module, text: block.text, priority: row.priority === '高' ? '高' : '中' })
+        prefix: row.module, text: block.text, priority: row.priority === '高' ? '高' : '中', context: [] }
+      // 前置条件写在功能块之前时，挂给紧随其后的第一条需求，不能丢。
+      if (pendingContext.length) requirement.context.push(...pendingContext.splice(0))
+      requirements.push(requirement)
+      lastRequirement = requirement
     } else {
       if (!String(row.reason || '').trim()) throw new Error(`${row.id} 排除范围必须说明原因`)
       exclusions.push({ blockId: row.id, text: block.text, reason: row.reason })
     }
+  }
+  for (const item of pendingContext) {
+    exclusions.push({ blockId: item.blockId, text: `${item.label} | ${item.text}`,
+      reason: '前置/后置条件没有可挂靠的功能块，需人工确认归属' })
   }
   if (seen.size !== source.size) throw new Error(`范围划分遗漏 ${source.size - seen.size} 段原文，不能静默跳过`)
   if (!requirements.length) throw new Error('文档没有选中模块的需求，请检查范围划分')
@@ -135,17 +159,26 @@ export function buildIndex(document, scope, task) {
   return { schemaVersion: 1, version: task.version, requirements, exclusions, notes }
 }
 
-export function validatePlan(plan, index) {
+export function validatePlan(plan, index, { rules = [] } = {}) {
   if (plan.schemaVersion !== 1 || !Array.isArray(plan.scenarios) || !plan.scenarios.length) throw new Error('Planner 未输出有效的 plan.json')
   const known = new Set(index.requirements.map((r) => r.id))
+  const knownRules = new Set(rules.map((rule) => rule.id))
   for (const s of plan.scenarios) {
     if (!s.title || !Array.isArray(s.reqs) || !s.reqs.length || s.reqs.some((r) => !known.has(r))) throw new Error('规划场景缺少标题或使用未知需求')
     for (const k of ['steps', 'expected', 'observed']) if (!Array.isArray(s[k]) || !s[k].length || s[k].some((x) => typeof x !== 'string' || !x.trim())) throw new Error(`规划场景缺少 ${k}，必须保留真实页面观察和需求预期`)
+    if (knownRules.size) {
+      if (!Array.isArray(s.rules) || !s.rules.length || s.rules.some((id) => !knownRules.has(id))) throw new Error(`场景 ${s.id || s.title} 缺少规则或使用未知规则`)
+      if (!Array.isArray(s.checks) || !s.checks.length || s.checks.some((c) => !c || !knownRules.has(c.ruleId))) throw new Error(`场景 ${s.id || s.title} 的检查没有绑定本任务规则`)
+    }
   }
   for (const id of known) if (!plan.scenarios.some((s) => s.reqs.includes(id))) throw new Error(`规划遗漏需求 ${id}`)
+  if (knownRules.size) for (const rule of rules) {
+    if (!plan.scenarios.some((s) => (s.rules || []).includes(rule.id))) throw new Error(`规划遗漏规则 ${rule.id}`)
+  }
 }
 
 export function validateCases(file, index, options = {}) {
+  const { coverage } = options
   const cases = [], issues = [], fingerprints = new Set(), titles = new Set(), seq = {}
   const entries = readJsonl(file)
   // 分批生成时，每一批只对该批场景涉及的需求负责。缺省仍然要求覆盖整份 index——
@@ -171,7 +204,70 @@ export function validateCases(file, index, options = {}) {
     seq[c.prefix] = (seq[c.prefix] || 0) + 1
     cases.push({ ...c, id: `${c.prefix}-${String(seq[c.prefix]).padStart(3, '0')}` })
   }
-  for (const r of index.requirements) if (required.has(r.id) && !cases.some((c) => c.reqs.includes(r.id))) issues.push(`需求 ${r.id} 缺少用例`)
+  const gaps = Array.isArray(options.gaps) ? options.gaps : []
+  const checksByFp = new Map((options.checks || []).map((item) => [item.fingerprint, item.checks || {}]))
+  const gappedRules = new Set(gaps.flatMap((gap) => gap.ruleIds || []))
+  const scoped = coverage && Array.isArray(coverage.rules)
+    ? coverage.rules.filter((row) => !options.require || required.has(row.requirementId))
+    : []
+  const rulesByReq = new Map()
+  for (const row of scoped) {
+    rulesByReq.set(row.requirementId, [...(rulesByReq.get(row.requirementId) || []), row])
+  }
+  // 缺口记录本身也要可机检：没有 ruleIds 或没有 requiredCapability 的缺口等于「没写清楚」。
+  const knownRuleIds = new Set(scoped.map((row) => row.ruleId))
+  for (const gap of gaps) {
+    if (!String(gap.scenarioId || '').trim()) issues.push('能力缺口缺少 scenarioId')
+    if (!Array.isArray(gap.ruleIds) || !gap.ruleIds.length) issues.push(`场景 ${gap.scenarioId || '(空)'} 的缺口没有关联规则`)
+    for (const ruleId of gap.ruleIds || []) {
+      if (knownRuleIds.size && !knownRuleIds.has(ruleId)) issues.push(`场景 ${gap.scenarioId || '(空)'} 的缺口关联了未知规则 ${ruleId}`)
+    }
+    if (gap.kind !== 'missingCapability') issues.push(`场景 ${gap.scenarioId || '(空)'} 的缺口类型必须为 missingCapability`)
+    if (!String(gap.requiredCapability || '').trim()) issues.push(`场景 ${gap.scenarioId || '(空)'} 的缺口没有写 requiredCapability`)
+  }
+  for (const r of index.requirements) {
+    if (!required.has(r.id) || cases.some((c) => c.reqs.includes(r.id))) continue
+    // 规则全部由缺口承接时，不再要求「必须有可执行用例」；缺口会计入覆盖缺口，不计通过。
+    const rows = rulesByReq.get(r.id) || []
+    const fullyGapped = rows.length > 0 && rows.every((row) => gappedRules.has(row.ruleId))
+    if (!fullyGapped) issues.push(`需求 ${r.id} 缺少用例`)
+  }
+  // 规则级校验：只证明「需求编号被引用」还不够，标了可执行的规则必须真有用例落到它的需求上。
+  if (scoped.length) {
+    for (const row of scoped) {
+      if (row.status === '可执行' && !gappedRules.has(row.ruleId) && !cases.some((c) => c.reqs.includes(row.requirementId))) {
+        issues.push(`规则 ${row.ruleId} 标了可执行，但没有任何用例覆盖需求 ${row.requirementId}`)
+      }
+    }
+    for (const c of cases) {
+      // 分批校验时 draft 里还有前面批次已经通过的用例：只对本批负责的用例做规则归属检查。
+      if (options.require && !c.reqs.some((id) => required.has(id))) continue
+      const rows = scoped.filter((row) => c.reqs.includes(row.requirementId)
+        && row.status === '可执行' && !gappedRules.has(row.ruleId))
+      if (!rows.length) {
+        issues.push(`${c.id}：需求没有对应的可执行业务规则，不能在规则覆盖之外执行`)
+        continue
+      }
+      const mapped = Object.values(checksByFp.get(c.fingerprint) || {})
+      const assertType = String(c.assert?.type || '')
+      for (const row of rows) {
+        for (const check of row.checks || []) {
+          const oracleType = String(check).split('.').slice(0, 2).join('.')
+          if (oracleType === 'ui.expect') {
+            // 声明式断言由多个谓词组成，只要用例本身就是 ui.expect 且给出了映射即可。
+            if (assertType !== 'ui.expect') issues.push(`${c.id}：assert.type=${assertType} 无法执行规则要求的 ${check}`)
+            continue
+          }
+          if (assertType !== oracleType) issues.push(`${c.id}：assert.type=${assertType} 无法执行规则要求的 ${check}`)
+          if (!mapped.includes(check) && !mapped.some((item) => String(item).startsWith(`${check}.`))) {
+            issues.push(`${c.id}：规则 ${row.ruleId} 的检查 ${check} 没有落到任何预期`)
+          }
+        }
+        const weak = weakAssertion(row, c)
+        if (weak) issues.push(`${c.id}：${weak}`)
+      }
+    }
+  }
   if (issues.length) throw new Error(issues.join('\n'))
   return cases
 }

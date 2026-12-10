@@ -6,6 +6,8 @@ import { runPython } from '../lib/python.mjs'
 import { definitionHash } from '../lib/case-binding.mjs'
 import { caseIdOfTitle } from '../lib/case-id.mjs'
 import { read, write, digest } from './model.mjs'
+import { preflight } from './preflight.mjs'
+import { assertionRequiresWrite } from '../../config/assert-contract.mjs'
 
 const jsPath = (file) => file.replaceAll('\\', '/')
 const relativeImport = (dir, file) => {
@@ -19,23 +21,48 @@ export function workflowEnvironment(task, dir, inherited) {
     QA_REQUIREMENT_INDEX: path.join(dir, 'index.json') })
 }
 
-/** All generated tests delegate to the same fixtures and assertion implementations as existing tests. */
-export function generateSpecs(dir, cases) {
-  const target = path.join(dir, 'specs')
-  fs.mkdirSync(target, { recursive: true })
-  const source = [
-    `import { test as uiTest } from ${JSON.stringify(relativeImport(target, path.join(ROOT, 'src/fixtures/ui')))};`,
-    `import { test as apiTest } from ${JSON.stringify(relativeImport(target, path.join(ROOT, 'src/fixtures/api')))};`,
-    `import { caseById } from ${JSON.stringify(relativeImport(target, path.join(ROOT, 'config/case-catalog.mjs')))};`,
-    `import { runUiAssertion, runApiAssertion } from ${JSON.stringify(relativeImport(target, path.join(ROOT, 'src/capabilities')))};`
-  ]
+const SPEC_HEADER = (target) => [
+  `import { test as uiTest } from ${JSON.stringify(relativeImport(target, path.join(ROOT, 'src/fixtures/ui')))};`,
+  `import { test as apiTest } from ${JSON.stringify(relativeImport(target, path.join(ROOT, 'src/fixtures/api')))};`,
+  `import { caseById } from ${JSON.stringify(relativeImport(target, path.join(ROOT, 'config/case-catalog.mjs')))};`,
+  `import { runUiAssertion, runApiAssertion } from ${JSON.stringify(relativeImport(target, path.join(ROOT, 'src/capabilities')))};`
+]
+
+/** 一份 spec 的内容：所有用例都只委托给同一套夹具与解释器。 */
+function specSource(target, cases) {
+  const source = SPEC_HEADER(target)
   for (const c of cases) {
     if (!['ui', 'api'].includes(c.tier)) throw new Error(`${c.id} 的端层 ${c.tier} 暂无本流程执行器，不能当成已执行`)
     const api = c.tier === 'api'
     source.push(`${api ? 'apiTest' : 'uiTest'}(${JSON.stringify(`${c.id} ${c.title} @${c.prio} @${c.tier}`)}, async ({ ${api ? 'api' : 'ui'} }, testInfo) => {`,
       `  await ${api ? 'runApiAssertion(api' : 'runUiAssertion(ui'}, await caseById(${JSON.stringify(c.id)}), testInfo);`, '});')
   }
-  fs.writeFileSync(path.join(target, 'workflow.spec.ts'), source.join('\n') + '\n')
+  return source.join('\n') + '\n'
+}
+
+/**
+ * 生成执行脚本：只读用例拆成多个 spec（Playwright 默认按文件并行），
+ * 写操作集中在一个 spec 里顺序执行。
+ *
+ * 只把 workers 调大没有用：同文件内默认串行（playwright.config 的 fullyParallel=false）。
+ * 读用例之间没有共享状态，才可以拆文件并行；写用例在账号/数据隔离未完成前必须串行。
+ */
+export function generateSpecs(dir, cases) {
+  const target = path.join(dir, 'specs')
+  fs.mkdirSync(target, { recursive: true })
+  // 清掉上一轮生成的 spec：否则上次的用例会残留并被执行，绕过本轮清单。
+  for (const name of fs.readdirSync(target).filter((file) => file.startsWith('workflow-') && file.endsWith('.spec.ts'))) {
+    fs.rmSync(path.join(target, name), { force: true })
+  }
+  const writes = cases.filter((c) => assertionRequiresWrite(c.assert))
+  const reads = cases.filter((c) => !assertionRequiresWrite(c.assert))
+  const CHUNK = 8
+  let part = 0
+  for (let i = 0; i < reads.length; i += CHUNK) {
+    part += 1
+    fs.writeFileSync(path.join(target, `workflow-read-${part}.spec.ts`), specSource(target, reads.slice(i, i + CHUNK)))
+  }
+  if (writes.length) fs.writeFileSync(path.join(target, 'workflow-write.spec.ts'), specSource(target, writes))
 }
 
 export function makeConfig(dir, runDir, { exploration = false } = {}) {
@@ -49,7 +76,9 @@ export function makeConfig(dir, runDir, { exploration = false } = {}) {
   } : {
     testDir: path.join(dir, 'specs'), outputDir: path.join(runDir, 'artifacts'),
     reporter: [['list'], ['json', { outputFile: path.join(runDir, 'results.json') }], ['html', { outputFolder: path.join(runDir, 'html'), open: 'never' }]],
-    workers: 1, retries: 0
+    // 默认单 worker：写用例依赖账号/数据隔离，未验证前不能并发。
+    // 只读用例已拆成多文件，验证隔离后可用 QA_EXEC_WORKERS=2 打开。
+    workers: Math.max(1, Number(process.env.QA_EXEC_WORKERS || 1)), retries: 0
   }
   const config = JSON.stringify(opts)
   fs.writeFileSync(target, `import { defineConfig } from '@playwright/test';\nimport base from ${base};\nconst options = ${config};\nexport default defineConfig({...base, ...options, ${exploration ? '' : "projects: base.projects?.filter(p => ['api','browser'].includes(p.name || '')),"}});\n`)
@@ -69,7 +98,7 @@ export async function command(cmd, args, { env, log, quiet = false } = {}) {
   })
 }
 
-export function normalizeReport(report, cases, runId) {
+export function normalizeReport(report, cases, runId, blocked = {}) {
   const known = new Set(cases.map((c) => c.id)), found = new Map()
   const errors = (report.errors || []).map((e) => e.message || String(e))
   function visit(suite) {
@@ -93,6 +122,12 @@ export function normalizeReport(report, cases, runId) {
   }
   for (const s of report.suites || []) visit(s)
   for (const c of cases) if (!found.has(c.id)) {
+    // 前置缺失的用例没有生成 spec，不算「漏跑」，也不能记成 FAIL；单独记 BLOCKED 并保留原因。
+    if (blocked[c.id]) {
+      found.set(c.id, { result: 'BLOCKED', runId, error: `前置缺失：${blocked[c.id].reasons.join('；')}`,
+        evidence: [], at: new Date().toISOString(), dependencies: blocked[c.id].dependencies })
+      continue
+    }
     errors.push(`${c.id} 没有执行结果`)
     found.set(c.id, { result: 'NOT_RUN', runId, error: '报告缺少该审核用例', evidence: [], at: new Date().toISOString() })
   }
@@ -106,9 +141,20 @@ export function normalizeReport(report, cases, runId) {
  * 只执行失败集合时，报告与汇总必须按批次折叠，不能把这一批当成整体结论。
  */
 export async function executeTask({ task, dir, cases, env, scope = { kind: 'approved' } }) {
-  generateSpecs(dir, cases)
+  // 先判前置：缺账号/通道/写开关的用例不生成 spec，避免把环境问题记成产品失败。
+  const preflightResult = preflight({ dir, cases, env })
+  const runnable = cases.filter((c) => !preflightResult.blocked[c.id])
   const runId = `${Date.now()}-${task.runs.length + 1}`, runDir = path.join(dir, 'runs', runId)
   fs.mkdirSync(runDir, { recursive: true })
+  if (!runnable.length) {
+    const results = normalizeReport({ suites: [] }, cases, runId, preflightResult.blocked)
+    results.exitCode = 0
+    results.scope = { ...scope, caseIds: cases.map((c) => c.id) }
+    results.preflight = preflightResult
+    write(path.join(runDir, 'normalized-results.json'), results)
+    return { runId, runDir: path.relative(dir, runDir), results }
+  }
+  generateSpecs(dir, runnable)
   const config = makeConfig(dir, runDir)
   const runtime = { ...workflowEnvironment(task, dir, env), PW_RUN_ID: `workflow-${task.id}-${runId}` }
   const checks = [['node_modules/typescript/bin/tsc', '--noEmit', '-p', 'tsconfig.json'],
@@ -121,9 +167,10 @@ export async function executeTask({ task, dir, cases, env, scope = { kind: 'appr
   const exitCode = await command(process.execPath, args, { env: runtime, log: path.join(runDir, 'execution.log') })
   const file = path.join(runDir, 'results.json')
   if (!fs.existsSync(file)) throw new Error(`测试未输出结果（${exitCode}），见 ${runDir}/execution.log`)
-  const results = normalizeReport(read(file), cases, runId)
+  const results = normalizeReport(read(file), cases, runId, preflightResult.blocked)
   results.exitCode = exitCode
   results.scope = { ...scope, caseIds: cases.map((c) => c.id) }
+  results.preflight = preflightResult
   if (exitCode && Object.values(results.cases).every((c) => c.result === 'PASS')) results.errors.push(`Playwright 异常退出 ${exitCode}`)
   write(path.join(runDir, 'normalized-results.json'), results)
   return { runId, runDir: path.relative(dir, runDir), results }

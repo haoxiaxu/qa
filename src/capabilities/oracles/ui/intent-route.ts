@@ -1,5 +1,6 @@
 import { expect } from '@playwright/test'
-import { shouldMatch, shouldNotMatch } from '../../assert-strength'
+import { matchesTarget, targetModuleOf, TARGET_MODULES } from '../../../data/routes'
+import { recordEntity } from '../../../fixtures/data-ns'
 import type { UiOraclePages } from '../../oracle-context'
 import type { OracleMeta } from '../index'
 
@@ -14,23 +15,28 @@ import type { OracleMeta } from '../index'
  *   2) 运行时必须 ALLOW_WRITE=1，否则本条**跳过并登记**，绝不静默通过；
  *   3) 跳过原因写进测试报告，避免「以为跑了其实没跑」。
  *
- * 断言口径（本次修正）：分流是**界面行为**，判据是「落地 URL/标题属于哪个模块」。
- * 旧实现把 `applyAndCreate` 的商机创建接口当链路硬断言，但这张用例表里
- * 「创建商机接口返回 code=0」并不属于任何一条预期 —— 接口改路径、改成异步、
- * 或者干脆不返回 JSON，都会让「分流是否正确」这件真正的验证点被掩盖成链路失败。
- * 现在只把创建响应作为**观察到的证据**记录，真正判定交给 URL/标题。
+ * 判据（2026-12-10 修正）：
+ *   旧实现用 `detail.url() !== detail.path` 判「已离开详情页」。完整 URL 与相对路径
+ *   永远不相等，这个等待条件在**完全没有跳转**时也立即通过；随后又拿「完整 URL + 整页文本」
+ *   匹配中文模块名，详情页正文/导航提到目标模块就算到达，提到另一模块就算误入。
+ *
+ *   现在只做三件事：
+ *     1) 记录进入前的 pathname；
+ *     2) 轮询到「路径 + opportunityType」命中 `TARGET_MODULES[target]`（是/否同路径，必须看查询参数），
+ *        并显式确认 pathname 已变化；
+ *     3) 检查目标页独有标题结构（页面对象负责）。
+ *
+ *   `forbidModule` 保留在入参里只为兼容已审核的历史用例表，不再参与判定：
+ *   「没进错模块」由「必须命中目标路由」证明，不需要再对整页文本做否定匹配。
  */
-export const ROUTE_MODULES = {
-  transfer: { path: /transfer|fenzhuan|subsidiary/i, title: /分公司自主成果转化/ },
-  opportunity: { path: /opportunit/i, title: /商机管理/ }
-} as const
-
 export async function intentRoute(
   pages: UiOraclePages,
   spec: {
     outcome: 'normal' | 'crossCity'
     choice: 'yes' | 'no'
-    expectModule: string
+    targetModule?: string
+    expectModule?: string
+    expectRecordId?: string
     forbidModule?: string
     action?: 'apply' | 'quote'
     requiresWrite?: boolean
@@ -39,6 +45,8 @@ export async function intentRoute(
   testInfo?: { skip(cond: boolean, reason: string): void }
 ): Promise<void> {
   const { detail } = pages
+  const targetModule = targetModuleOf(spec)
+  const target = TARGET_MODULES[targetModule]
 
   if (spec.requiresWrite && process.env.ALLOW_WRITE !== '1') {
     const reason = `${meta.id} 是写操作用例（会真实创建商机），需 ALLOW_WRITE=1 且经审批后执行；本次跳过，不计通过`
@@ -47,6 +55,8 @@ export async function intentRoute(
   }
 
   await detail.openIntentDialog(spec.outcome, spec.action ?? 'apply')
+  // 进入弹窗前先记住当前路径：后面用它证明「确实离开了详情页」，而不是拿完整 URL 与相对路径比。
+  const fromPath = detail.pathname()
 
   // 创建商机是分流的前提：先等它真的发生，再判落地。响应内容只记录、不判定。
   const created = await detail.applyAndCreate(spec.choice)
@@ -54,20 +64,34 @@ export async function intentRoute(
     testInfo?.skip(true, `${meta.id} 未观察到创建商机成功响应（HTTP ${created.status}），分流无从验证`)
   }
 
+  // 是/否的 pathname 都是 /detailsBusiness/<id>，必须连 opportunityType 一起判，
+  // 否则「跳到了另一个模块的详情」也会被当成到达。
   await expect
-    .poll(() => detail.url(), { message: `${meta.id} 确定后 20s 内未发生分流跳转`, timeout: 20_000 })
-    .not.toBe(detail.path)
+    .poll(() => matchesTarget(detail.url(), targetModule), {
+      message: `${meta.id} 确定后 20s 内未进入「${target.title}」详情（路径或 opportunityType 不匹配）`,
+      timeout: 20_000
+    })
+    .toBe(true)
 
-  const url = decodeURIComponent(detail.url())
-  const text = await detail.visibleText()
+  // 命中目标模块还不算完：必须证明 pathname 相对进入前发生了变化。
+  await expect(detail.pathname(), `${meta.id} 仍停留在原详情页，未发生分流`).not.toBe(fromPath)
 
-  shouldMatch(url + text, new RegExp(spec.expectModule.replace(/\s+/g, '')), `${meta.id} 落地页不属于「${spec.expectModule}」模块`)
+  await detail.expectModuleAnchor(targetModule)
+  // 写操作产生了业务实体：记录落地地址，便于按 QA- 前缀/批次检索清理（产品无删除接口）。
+  recordEntity('intent-route', detail.url(), { caseId: meta.id, targetModule, choice: spec.choice })
 
-  if (spec.forbidModule) {
-    shouldNotMatch(
-      text.replace(spec.expectModule, ''),
-      new RegExp(spec.forbidModule.replace(/\s+/g, '')),
-      `${meta.id} 误入「${spec.forbidModule}」模块`
-    )
+  // 如果创建接口返回了本次创建的商机，直接用它的 id/类型核对落地页，避免「同模块任意详情」也算通过。
+  const createdId = String(created.body?.data?.id || '').trim()
+  if (createdId) {
+    await expect(detail.pathname(), `${meta.id} 落地页不是本次创建的商机 ${createdId}`).toContain(createdId)
+  }
+  const createdType = Number(created.body?.data?.opportunityType)
+  if (Number.isFinite(createdType)) {
+    expect(createdType, `${meta.id} 新生成商机类型 ${createdType} 与选择「${target.title}」不一致`).toBe(target.opportunityType)
+  }
+
+  if (spec.expectRecordId) {
+    // 记录级核对：URL 必须指向本次创建的那条记录，而不是同模块的任意详情。
+    expect(detail.url(), `${meta.id} 落地页未指向本次创建的记录 ${spec.expectRecordId}`).toContain(String(spec.expectRecordId))
   }
 }

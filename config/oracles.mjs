@@ -161,9 +161,11 @@ export const ORACLE_TYPES = {
   },
   'ui.intentRoute': {
     tier: 'ui',
-    summary: '选择是/否后的模块分流（写操作，需 ALLOW_WRITE + 审批）',
-    required: ['outcome', 'choice', 'expectModule'],
-    optional: ['action', 'forbidModule', 'requiresWrite']
+    summary: '选择是/否后的模块分流：路径 + opportunityType 命中目标模块 + 路径确已变化 + 目标页标题结构（写操作，需 ALLOW_WRITE + 审批）',
+    // 必填只保留「选了什么」；targetModule 在解释器里强制，历史 expectModule 仍可解析，
+    // 这样已审核的历史用例表不会因为注册表收紧而整表失效。
+    required: ['outcome', 'choice'],
+    optional: ['targetModule', 'expectModule', 'expectRecordId', 'action', 'forbidModule', 'requiresWrite']
   },
   'ui.permissionGuard': {
     tier: 'ui',
@@ -306,9 +308,9 @@ export const ORACLE_TYPES = {
   },
   'api.mailLink': {
     tier: 'api',
-    summary: '商机确认邮件链接路由与 recordId 一致性',
+    summary: '商机确认邮件链接路由与 recordId 一致性（recordId 应来自本次执行创建的记录）',
     required: ['route'],
-    optional: ['expectRecordIdMatch', 'forbidRoute', 'timeoutMs']
+    optional: ['recordId', 'expectRecordIdMatch', 'forbidRoute', 'timeoutMs']
   }
 }
 

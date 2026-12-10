@@ -181,12 +181,14 @@ RESULT_STYLE = {
     "PASS": ("C6EFCE", "006100"),
     "FAIL": ("FFC7CE", "9C0006"),
     "SKIP": ("FFEB9C", "9C5700"),
+    "BLOCKED": ("FCE4D6", "833C0B"),
     "未执行": ("EDEDED", "595959"),
 }
 TEXT = {
     "PASS": "PASS",
     "FAIL": "FAIL",
     "SKIP": "SKIP",
+    "BLOCKED": "BLOCKED",
     "NOT_RUN": "未执行",
 }
 

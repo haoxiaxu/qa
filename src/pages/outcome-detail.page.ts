@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page } from '@playwright/test'
 import { FIXTURES } from '../fixtures/samples'
+import { TARGET_MODULES, type TargetModule } from '../data/routes'
 import { BasePage } from './base.page'
 import type { IntentDialogParts } from '../capabilities'
 
@@ -228,6 +229,35 @@ export class OutcomeDetailPage extends BasePage {
   /** 当前 URL（权限类用例要核对是否被重定向） */
   url(): string {
     return this.currentUrl()
+  }
+
+  /** 当前 pathname（分流断言只比较路径，不比较完整 URL） */
+  pathname(): string {
+    return this.currentPath()
+  }
+
+  /**
+   * 目标模块页面锚点：路由命中后，再确认落地页确实是该模块，而不是详情页里提到了模块名。
+   *
+   * 优先找模块容器（data-module）；没有时退到页面标题/面包屑这类**结构位置**，
+   * 仍然不看整页正文——正文里的导航、说明、推荐文案都可能提到别的模块名。
+   */
+  async expectModuleAnchor(module: TargetModule): Promise<void> {
+    const target = TARGET_MODULES[module]
+    const container = this.page.locator(target.anchor)
+    if ((await container.count()) > 0) {
+      // 只有 breadcrumb 存在还不够：必须出现目标模块名，否则「商机管理」页也会有一个面包屑。
+      await expect(
+        container.filter({ hasText: target.title }).first(),
+        `落地页 breadcrumb 未出现「${target.title}」`
+      ).toBeVisible({ timeout: 10_000 })
+      return
+    }
+    const heading = this.page.locator('h1, h2, [role="heading"], .page-title, .el-breadcrumb, [class*="breadcrumb"]')
+    await expect(
+      heading.filter({ hasText: target.title }).first(),
+      `落地页缺少「${target.title}」标题结构；请确认页面锚点后更新 src/data/routes.ts`
+    ).toBeVisible({ timeout: 10_000 })
   }
 
   /**

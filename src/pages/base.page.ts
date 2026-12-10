@@ -42,6 +42,16 @@ export abstract class BasePage {
   }
 
   /**
+   * 当前 pathname：给路由类断言用。
+   *
+   * 分流断言只能比较路径。`page.url()` 是完整地址，拿它和相对路径 `detail.path` 比
+   * 永远不相等——旧实现因此「未跳转也通过」，这正是误报的来源。
+   */
+  currentPath(): string {
+    return new URL(this.page.url()).pathname
+  }
+
+  /**
    * 等 Element UI 的加载遮罩消失。
    * 详情页数据加载期间 `.el-loading-mask` 会盖住按钮，Playwright 的 click 动作会一直
    * 报「intercepts pointer events」。这不是定位器错，也不该用 force:true 硬点；

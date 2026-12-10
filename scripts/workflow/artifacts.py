@@ -10,9 +10,13 @@ from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.worksheet.datavalidation import DataValidation
 
 NS = {"w": "http://schemas.openxmlformats.org/wordprocessingml/2006/main"}
+REL_NS = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
 HEADERS = ["用例编号", "所属模块", "需求出处", "需求摘要", "用例标题", "端层", "优先级", "测试维度",
            "前置条件", "测试步骤", "输入数据", "预期结果", "写操作", "审核结论", "审核意见",
            "执行状态", "执行结果", "缺陷编号", "参数组", "断言定义", "模型定义", "参数数据", "备注"]
+# 「弹窗如上」「如图」这类规则，图里的默认值/选项/提示语才是验收依据；
+# 解析不到图片时必须显式标注待补充，不能让模型按常识补全。
+FIGURE_WORDS = re.compile(r"(如图|如下图|如上图|见图|图示|截图|弹窗如上)")
 
 
 def save(wb, target):
@@ -41,38 +45,85 @@ def style(ws):
             cell.alignment = Alignment(vertical="top", wrap_text=True)
     for col in ws.columns:
         name = str(col[0].value)
-        ws.column_dimensions[col[0].column_letter].width = 52 if name in ("测试步骤", "预期结果", "需求原文", "需求摘要", "审核意见") else 24
+        ws.column_dimensions[col[0].column_letter].width = 52 if name in (
+            "测试步骤", "预期结果", "需求原文", "需求摘要", "审核意见",
+            "原文引用", "条件", "预期结果", "所需能力", "原因", "备注") else 24
 
 
-def document(source):
+def image_rids(node):
+    """收集节点引用的图片关系 id（DrawingML blip 与 VML imagedata 两种写法）。"""
+    rids = []
+    for el in node.iter():
+        if el.tag.endswith("}blip"):
+            rid = el.get("{%s}embed" % REL_NS)
+            if rid:
+                rids.append(rid)
+        elif el.tag.endswith("}imagedata"):
+            rid = el.get("{%s}id" % REL_NS)
+            if rid:
+                rids.append(rid)
+    return list(dict.fromkeys(rids))
+
+
+def attach_images(block, node, rels):
+    """把节点里的图片挂到所属原文块；提到图示却没有图片的块显式标 unresolved。"""
+    rids = image_rids(node)
+    if rids:
+        refs = []
+        for rid in rids:
+            target = rels.get(rid, "")
+            refs.append({"relationId": rid, "target": target, "name": os.path.basename(target)})
+        block["imageRefs"] = refs
+    elif FIGURE_WORDS.search(block.get("text", "")):
+        block["unresolvedImageRef"] = True
+
+
+def document(source, outdir=None):
     ext = os.path.splitext(source)[1].lower()
     blocks = []
     if ext == ".docx":
         with zipfile.ZipFile(source) as archive:
-            root = ET.fromstring(archive.read("word/document.xml"))
-        body = root.find("w:body", NS)
-        for item in body:
-            if item.tag.endswith("}p"):
-                text = "".join(x.text or "" for x in item.findall(".//w:t", NS))
-                if text.strip():
-                    blocks.append({"kind": "paragraph", "text": text.strip()})
-            elif item.tag.endswith("}tbl"):
-                for row in item.findall("w:tr", NS):
-                    cells = ["\n".join("".join(t.text or "" for t in p.findall(".//w:t", NS)) for p in cell.findall(".//w:p", NS)).strip()
-                             for cell in row.findall("w:tc", NS)]
-                    if not any(cells):
+            # 图片关系表：正文里的 r:embed 只有通过它才能落到 word/media/*。
+            rels = {}
+            try:
+                rel_root = ET.fromstring(archive.read("word/_rels/document.xml.rels"))
+                for rel in rel_root:
+                    target = rel.get("Target") or ""
+                    if not target or rel.get("TargetMode") == "External":
                         continue
-                    # 需求描述/补充说明 在一个单元格里用段落存多条需求。整格当一个块会把十几条
-                    # 需求压成一条，Planner 只能规划出一个场景。这里按段落拆开，保留标签列。
-                    label = cells[0].strip()
-                    nested = bool(row.findall(".//w:tbl", NS))
-                    if label in ("需求描述", "补充说明") and len(cells) == 2 and "\n" in cells[1] and not nested:
-                        for line in (x.strip() for x in cells[1].split("\n")):
-                            if line:
-                                blocks.append({"kind": "table-row", "text": " | ".join([label, line] + cells[2:]),
-                                               "cells": [label, line] + cells[2:]})
-                    else:
-                        blocks.append({"kind": "table-row", "text": " | ".join(cells), "cells": cells})
+                    rels[rel.get("Id")] = target
+            except KeyError:
+                rels = {}
+            root = ET.fromstring(archive.read("word/document.xml"))
+            body = root.find("w:body", NS)
+            for item in body:
+                if item.tag.endswith("}p"):
+                    text = "".join(x.text or "" for x in item.findall(".//w:t", NS))
+                    if text.strip():
+                        block = {"kind": "paragraph", "text": text.strip()}
+                        attach_images(block, item, rels)
+                        blocks.append(block)
+                elif item.tag.endswith("}tbl"):
+                    for row in item.findall("w:tr", NS):
+                        cells = ["\n".join("".join(t.text or "" for t in p.findall(".//w:t", NS)) for p in cell.findall(".//w:p", NS)).strip()
+                                 for cell in row.findall("w:tc", NS)]
+                        if not any(cells):
+                            continue
+                        # 需求描述/补充说明 在一个单元格里用段落存多条需求。整格当一个块会把十几条
+                        # 需求压成一条，Planner 只能规划出一个场景。这里按段落拆开，保留标签列。
+                        label = cells[0].strip()
+                        nested = bool(row.findall(".//w:tbl", NS))
+                        if label in ("需求描述", "补充说明") and len(cells) == 2 and "\n" in cells[1] and not nested:
+                            for line in (x.strip() for x in cells[1].split("\n")):
+                                if line:
+                                    block = {"kind": "table-row", "text": " | ".join([label, line] + cells[2:]),
+                                             "cells": [label, line] + cells[2:]}
+                                    attach_images(block, row, rels)
+                                    blocks.append(block)
+                        else:
+                            block = {"kind": "table-row", "text": " | ".join(cells), "cells": cells}
+                            attach_images(block, row, rels)
+                            blocks.append(block)
     elif ext in (".txt", ".md"):
         for line in open(source, encoding="utf-8-sig"):
             if line.strip():
@@ -87,7 +138,37 @@ def document(source):
         if match:
             section = match.group(1)
         block.update(id="B%04d" % n, section=section)
-    return {"blocks": blocks}
+
+    # 图片导出放在 id 分配之后：规则/场景要按 blockId 关联图片，不能只留一个无名文件。
+    images, unresolved = [], []
+    if outdir and ext == ".docx":
+        os.makedirs(outdir, exist_ok=True)
+        with zipfile.ZipFile(source) as archive:
+            for block in blocks:
+                for ref in block.get("imageRefs", []):
+                    target = ref.get("target") or ""
+                    part = target.lstrip("/")
+                    if not part.startswith("word/"):
+                        part = "word/" + part
+                    try:
+                        data = archive.read(part)
+                    except KeyError:
+                        ref["unresolved"] = True
+                        unresolved.append({"blockId": block["id"], "relationId": ref["relationId"],
+                                           "reason": "关系指向的图片部件不存在"})
+                        continue
+                    name = os.path.basename(part)
+                    dest = os.path.join(outdir, name)
+                    with open(dest, "wb") as handle:
+                        handle.write(data)
+                    ref["exported"] = dest
+                    images.append({"name": name, "path": dest, "blockId": block["id"],
+                                   "relationId": ref["relationId"]})
+    for block in blocks:
+        if block.get("unresolvedImageRef"):
+            unresolved.append({"blockId": block["id"],
+                               "reason": "正文提到图示但该块没有内嵌图片，需补充截图或明确规则"})
+    return {"blocks": blocks, "images": images, "unresolvedImages": unresolved}
 
 
 def workbook(payload, target):
@@ -115,6 +196,26 @@ def workbook(payload, target):
     literal(notes, ["不执行", "用例总表选不执行并填写审核意见；未覆盖需求在需求覆盖对照中填写不测试和原因。保留缺口，不计通过。"])
     for note in payload.get("notes", []):
         literal(notes, ["范围缺口", note])
+    # 规则是「用例够不够」的检查依据：审核时先看这张表，再看用例有没有逐条落到检查上。
+    rules = payload.get("rules") or []
+    if rules:
+        rule_sheet = wb.create_sheet("业务规则对照")
+        rule_sheet.append(["规则编号", "需求编号", "原文块", "原文引用", "条件", "预期结果", "依据", "状态", "关联用例", "备注"])
+        for rule in rules:
+            requirement = rule.get("requirementId", "")
+            ids = [row["用例编号"] for row in payload["rows"]
+                   if requirement and requirement in str(row.get("需求出处", "")).split("、")]
+            literal(rule_sheet, [rule.get("id", ""), requirement, rule.get("sourceBlock", ""),
+                                 rule.get("sourceQuote", ""), rule.get("condition", ""), rule.get("expected", ""),
+                                 rule.get("basis", ""), rule.get("status", ""), "、".join(ids), rule.get("reason", "")])
+    # 能力缺口单独一页：这些场景没有可执行用例，不能被算成通过，也不能消失在备注里。
+    gaps = payload.get("gaps") or []
+    if gaps:
+        gap_sheet = wb.create_sheet("能力缺口")
+        gap_sheet.append(["场景", "规则", "类型", "所需能力", "原因"])
+        for gap in gaps:
+            literal(gap_sheet, [gap.get("scenarioId", ""), "、".join(gap.get("ruleIds") or []),
+                                gap.get("kind", ""), gap.get("requiredCapability", ""), gap.get("reason", "")])
     for sheet in wb:
         style(sheet)
     save(wb, target)
@@ -137,9 +238,10 @@ if __name__ == "__main__":
     parser.add_argument("action", choices=["document", "workbook", "review"])
     parser.add_argument("--source", required=True)
     parser.add_argument("--target")
+    parser.add_argument("--outdir", help="document 动作导出内嵌图片的目录")
     args = parser.parse_args()
     if args.action == "document":
-        result = document(args.source)
+        result = document(args.source, args.outdir)
     elif args.action == "review":
         result = review(args.source)
     else:
