@@ -166,10 +166,17 @@ def table_lock(path):
         os.close(fd)
         # 只删自己的锁：万一中途被判定残留并挪走，别把别人新建的锁删掉
         if _lock_owner(lock) == os.getpid():
+            # 与 _clear_stale_lock 同理：本机 unlink 可能返回成功但文件还在，
+            # 先改名再删，删不掉的那份下次会被同名覆盖，不会越积越多。
             try:
-                os.unlink(lock)
+                os.replace(lock, lock + ".stale")
             except OSError:
                 pass
+            else:
+                try:
+                    os.unlink(lock + ".stale")
+                except OSError:
+                    pass
 RESULT_STYLE = {
     "PASS": ("C6EFCE", "006100"),
     "FAIL": ("FFC7CE", "9C0006"),
