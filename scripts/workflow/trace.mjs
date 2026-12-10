@@ -321,22 +321,30 @@ export function ruleTraceRows({ rules = [], plan, coveragePlan, coverageMap, gap
 }
 
 /**
- * 单条规则的结论。只有「可执行 + 有映射用例 + 用例 PASS」才算 PASS。
- * 待确认/缺能力/缺环境/缺场景一律 GAP，人工接受也不改实际覆盖状态，只额外记录 accepted。
- * 一条用例都没跑过（或全是 NOT_RUN）单独记 NOT_RUN：它既不是通过，也不该混进失败率。
+ * 单条规则的结论。只有「可执行 + 映射状态为 mapped + 每条绑定用例真实 PASS」才算 PASS。
+ *
+ * 三种「不存在」必须分开记，不能混成一个失败率：
+ *   - GAP：缺能力/缺环境/缺场景/没有绑定预期——这条规则本来就没有可执行的验证；
+ *   - NOT_RUN：用例没跑，或只跑了 SKIP/BLOCKED——既不是通过，也不是失败；
+ *   - FAIL：至少一条绑定用例真实失败，或部分通过、部分未执行（没有跑齐就不能签字）。
+ * 人工接受缺口只额外记录 accepted，不改变实际覆盖状态。
  */
-export function ruleVerdict({ status, reason = '', caseIds = [], results = {}, accepted = false } = {}) {
+export function ruleVerdict({ status, mappingStatus = 'mapped', reason = '', caseIds = [], results = {}, accepted = false } = {}) {
   if (text(status) !== '可执行') {
     return { verdict: text(status) === '待确认' ? '待确认' : 'GAP', reason: text(reason) || text(status) || '未说明原因', accepted: Boolean(accepted) }
   }
-  if (!caseIds.length) return { verdict: 'GAP', reason: '可执行规则没有落到任何用例', accepted: Boolean(accepted) }
-  const executed = caseIds.filter((id) => ['PASS', 'FAIL', 'SKIP', 'BLOCKED'].includes(text(results?.[id]?.result)))
-  if (!executed.length) {
-    return { verdict: 'NOT_RUN', reason: caseIds.map((id) => `${id}=${text(results?.[id]?.result) || 'NOT_RUN'}`).join('、'), accepted: Boolean(accepted) }
+  if (text(mappingStatus) !== 'mapped') {
+    return { verdict: 'GAP', reason: text(reason) || '规则没有绑定任何真实预期（映射状态 unmapped）', accepted: Boolean(accepted) }
   }
-  const notPassed = caseIds.filter((id) => text(results?.[id]?.result) !== 'PASS')
-  if (notPassed.length) {
-    return { verdict: 'FAIL', reason: notPassed.map((id) => `${id}=${text(results?.[id]?.result) || 'NOT_RUN'}`).join('、'), accepted: false }
+  if (!caseIds.length) return { verdict: 'GAP', reason: '可执行规则没有落到任何用例', accepted: Boolean(accepted) }
+  const resultOf = (id) => text(results?.[id]?.result) || 'NOT_RUN'
+  const statuses = caseIds.map((id) => `${id}=${resultOf(id)}`)
+  if (caseIds.some((id) => resultOf(id) === 'FAIL')) {
+    return { verdict: 'FAIL', reason: statuses.filter((item) => item.endsWith('=FAIL')).join('、'), accepted: false }
+  }
+  // 全部真实 PASS 才通过；PASS + SKIP 也算没跑齐，按未执行处理，不能算通过。
+  if (!caseIds.every((id) => resultOf(id) === 'PASS')) {
+    return { verdict: 'NOT_RUN', reason: statuses.join('、'), accepted: Boolean(accepted) }
   }
   return { verdict: 'PASS', reason: '', accepted: Boolean(accepted) }
 }
@@ -360,13 +368,14 @@ export function ruleVerdicts({ trace = [], coverage = null, results = {}, accept
     const coverageRow = coverageOf.get(ruleId) || {}
     const status = text(coverageRow.status) || '缺场景'
     const caseIds = text(row.caseIds) ? text(row.caseIds).split('、').filter(Boolean) : []
+    const mappingStatus = text(row.mappingStatus) || 'unmapped'
     const verdict = ruleVerdict({
-      status, reason: text(coverageRow.reason) || text(row.gapReason),
+      status, mappingStatus, reason: text(coverageRow.reason) || text(row.gapReason),
       caseIds, results, accepted: Boolean(accepted[ruleId])
     })
     return {
       ruleId, requirementId: text(row.requirementId), condition: text(row.condition), expected: text(row.expected),
-      coverageStatus: status, mappingStatus: text(row.mappingStatus) || 'unmapped',
+      coverageStatus: status, mappingStatus,
       expectedIds: text(row.expectedIds), caseIds: caseIds.join('、'),
       imageDependent: Boolean(row.imageDependent), imageAnalyzed: row.imageAnalyzed !== false,
       ...verdict

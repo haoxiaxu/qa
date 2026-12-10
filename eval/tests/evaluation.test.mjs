@@ -9,9 +9,9 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { normalizeOutput, matchGold, readJson } from '../scripts/normalize.mjs'
-import { measureSample, auditPass, aggregate, METRICS_VERSION } from '../scripts/metrics.mjs'
-import { compareBaseline } from '../scripts/evaluate.mjs'
+import { normalizeOutput, matchGold, readJson, loadRunManifest } from '../scripts/normalize.mjs'
+import { measureSample, auditPass, aggregate, aggregateWithCoverage, METRICS_VERSION } from '../scripts/metrics.mjs'
+import { compareBaseline, goldDatasetHash, candidateRunHash, baselineUpdateRefusal } from '../scripts/evaluate.mjs'
 import { actionCatalog } from '../../scripts/workflow/model.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
@@ -134,13 +134,24 @@ test('错误 PASS 复核：结论说 PASS 但用例没跑过，必须被抓住',
   assert.equal(ok.falsePass.length, 1, '没有绑定用例的 PASS 仍然算错误 PASS')
 })
 
-test('等价关系：一个候选命中多条标准规则记为错误合并，不能只算 Recall', () => {
+test('等价关系：一个候选命中多条标准规则记为错误合并，不能算作任何一条的命中', () => {
   const matched = matchGold(['G1', 'G2'], { G1: ['RULE-1'], G2: ['RULE-1'] }, ['RULE-1'])
-  assert.equal(matched.matched.size, 2)
+  assert.equal(matched.matched.size, 0, '归属不明的候选不能给任何一条标准规则记命中')
   assert.equal(matched.merged.length, 1)
   assert.equal(matched.merged[0].id, 'RULE-1')
+  assert.deepEqual(matched.merged[0].goldKeys, ['G1', 'G2'])
+  assert.deepEqual(matched.missing, ['G1', 'G2'])
+  // 严格一对一：一个候选也只能用一次
+  const oneToOne = matchGold(['G1', 'G2'], { G1: ['RULE-1'], G2: ['RULE-2'] }, ['RULE-1'])
+  assert.equal(oneToOne.matched.size, 1)
+  assert.deepEqual(oneToOne.missing, ['G2'])
   const missing = matchGold(['G1', 'G2'], { G1: ['RULE-1'] }, ['RULE-1'])
   assert.deepEqual(missing.missing, ['G2'])
+  // 一条标准规则对应多个候选：第一个计入命中，其余记重复生成
+  const duplicate = matchGold(['G1'], { G1: ['RULE-1', 'RULE-2'] }, ['RULE-1', 'RULE-2'])
+  assert.equal(duplicate.matched.get('G1'), 'RULE-1')
+  assert.equal(duplicate.duplicates.length, 1)
+  assert.deepEqual(duplicate.duplicates[0].ids, ['RULE-2'])
 })
 
 test('汇总：比率宏平均、计数求和，缺测样本不拉低分母', () => {
@@ -151,17 +162,33 @@ test('汇总：比率宏平均、计数求和，缺测样本不拉低分母', ()
   assert.equal(metrics.actionValidRate, null)
 })
 
-test('Baseline 对比：口径版本不一致时拒绝比较，指标退化能逐条列出', () => {
-  const current = { datasetVersion: 'golden-v1', metrics: { ruleF1: 0.8 } }
-  const drift = compareBaseline(current, { metricsVersion: 'old', datasetVersion: 'golden-v1', metrics: { ruleF1: 0.9 } })
+test('Baseline 对比：口径/指纹/样本清单不一致时拒绝比较，指标退化能逐条列出', () => {
+  const hash = 'a'.repeat(64)
+  const current = { datasetVersion: 'golden-v1', goldDatasetHash: hash, sampleIds: ['S01'], metrics: { ruleF1: 0.8 } }
+  const drift = compareBaseline(current, { metricsVersion: 'old', datasetVersion: 'golden-v1', goldDatasetHash: hash, sampleIds: ['S01'], metrics: { ruleF1: 0.9 } })
   assert.match(drift.problems[0], /口径版本不一致/)
-  const compared = compareBaseline(current, { metricsVersion: METRICS_VERSION, datasetVersion: 'golden-v1', metrics: { ruleF1: 0.9 } })
+  const compared = compareBaseline(current, { metricsVersion: METRICS_VERSION, datasetVersion: 'golden-v1', goldDatasetHash: hash, sampleIds: ['S01'], metrics: { ruleF1: 0.9 } })
   assert.equal(compared.problems.length, 0)
   const regression = compared.rows.find((row) => row.key === 'ruleF1')
   assert.equal(regression.regressed, true)
-  const improved = compareBaseline({ datasetVersion: 'golden-v1', metrics: { unsourcedRules: 0 } },
-    { metricsVersion: METRICS_VERSION, datasetVersion: 'golden-v1', metrics: { unsourcedRules: 2 } })
+  const improved = compareBaseline({ datasetVersion: 'golden-v1', goldDatasetHash: hash, sampleIds: ['S01'], metrics: { unsourcedRules: 0 } },
+    { metricsVersion: METRICS_VERSION, datasetVersion: 'golden-v1', goldDatasetHash: hash, sampleIds: ['S01'], metrics: { unsourcedRules: 2 } })
   assert.equal(improved.rows.find((row) => row.key === 'unsourcedRules').regressed, false)
+})
+
+test('Baseline 边界：题面指纹不一致拒绝比较，部分样本不能与全量基准比', () => {
+  const base = { metricsVersion: METRICS_VERSION, datasetVersion: 'golden-v1', sampleIds: ['S01', 'S02'], goldDatasetHash: 'a'.repeat(64), metrics: { ruleF1: 0.9 } }
+  const changedGold = compareBaseline({ datasetVersion: 'golden-v1', goldDatasetHash: 'b'.repeat(64), sampleIds: ['S01', 'S02'], metrics: { ruleF1: 0.9 } }, base)
+  assert.match(changedGold.problems.join('；'), /题面指纹不一致/)
+  const partial = compareBaseline({ datasetVersion: 'golden-v1', goldDatasetHash: 'a'.repeat(64), sampleIds: ['S01'], metrics: { ruleF1: 0.9 } }, base)
+  assert.match(partial.problems.join('；'), /样本清单不一致/)
+  const noHash = compareBaseline({ datasetVersion: 'golden-v1', sampleIds: ['S01', 'S02'], metrics: { ruleF1: 0.9 } },
+    { ...base, goldDatasetHash: '' })
+  assert.match(noHash.problems.join('；'), /缺少题面指纹/)
+  // 数值指标变成 null：报告测量缺失，不能静默跳过比较
+  const missing = compareBaseline({ datasetVersion: 'golden-v1', goldDatasetHash: 'a'.repeat(64), sampleIds: ['S01', 'S02'], metrics: { ruleF1: null } }, base)
+  assert.equal(missing.measurementGaps.length, 1)
+  assert.equal(missing.measurementGaps[0].key, 'ruleF1')
 })
 
 // ── 数据集完整性：标准答案本身必须自洽，否则评测结论没有意义 ──────────
@@ -223,4 +250,223 @@ test('Golden Dataset：默认运行无硬阻断，且指标不是「全 100 分�
   assert.ok(metrics.ruleRecall < 1, '样本里故意留了漏规则，Recall 不应是 1（否则说明指标没生效）')
   assert.ok(metrics.mergedRules >= 1, '样本里故意留了错误合并，必须被统计出来')
   assert.ok(metrics.traceCompleteness < 1, '样本里故意留了漏场景，追溯完整率不应是 1')
+})
+
+// ── PR 4A：映射独立复核的负向测试 ────────────────────────────────
+// 每一条都是「表面看起来齐了，实际映射不真实」。只按 coverage-map 声明计算，
+// 这些反例都会拿到满分；独立复核必须把它们全部抓出来。
+
+function measureRaw(mutate = () => {}) {
+  const raw = output()
+  const goldCtx = gold()
+  mutate({ raw, gold: goldCtx })
+  const candidate = normalizeOutput(raw)
+  return measureSample({ sampleId: 'T', document: document(), index: index(), gold: goldCtx, candidate, output: raw, catalog })
+}
+
+const gateCodes = (result) => result.details.mappingVerification.counts
+
+test('映射造假：人工增加不存在的预期 E99 必须被硬阻断', () => {
+  const result = measureRaw(({ raw }) => {
+    raw.coverageMap.cases['MARKET-001'].expected.E99 = { check: 'ui.expect', ref: 'dialog.title', pred: 'textEquals', value: '意向确认' }
+  })
+  assert.ok(result.gates.some((gate) => gate.id === 'coverage-map-unverified'))
+  assert.equal(gateCodes(result)['expected-missing'], 1)
+})
+
+test('映射造假：E1 绑定到不存在的规则 E99 必须失败', () => {
+  const result = measureRaw(({ raw }) => { raw.coverageMap.cases['MARKET-001'].expected.E1.ruleId = 'RULE-9999-01' })
+  assert.ok(result.gates.some((gate) => gate.id === 'coverage-map-unverified'))
+  assert.equal(gateCodes(result)['rule-missing'], 1)
+})
+
+test('映射造假：E1 的 ref 被改成其他元素必须失败', () => {
+  const result = measureRaw(({ raw }) => { raw.coverageMap.cases['MARKET-001'].expected.E1.ref = 'dialog.other' })
+  assert.equal(gateCodes(result)['ref-mismatch'], 1)
+})
+
+test('映射造假：pred 被换成更弱的断言必须失败', () => {
+  const result = measureRaw(({ raw }) => { raw.coverageMap.cases['MARKET-001'].expected.E1.pred = 'visible' })
+  assert.equal(gateCodes(result)['pred-mismatch'], 1)
+})
+
+test('映射造假：value 被改掉必须失败（只比 ref/pred 挡不住）', () => {
+  const result = measureRaw(({ raw }) => { raw.coverageMap.cases['MARKET-001'].expected.E1.value = '技术合作' })
+  assert.equal(gateCodes(result)['value-mismatch'], 1)
+})
+
+test('映射造假：ruleId 被改成其他场景的规则必须失败', () => {
+  const result = measureRaw(({ raw }) => {
+    raw.rules.rules.push({ id: 'RULE-0002-01', requirementId: 'REQ-2', sourceBlock: 'B0002', sourceQuote: '另一条',
+      condition: '另一条', expected: '另一个结果', basis: 'requirement', status: 'confirmed' })
+    raw.plan.scenarios.push({ id: 'SCENE-002', reqs: ['REQ-2'], rules: ['RULE-0002-01'], checks: [{ ruleId: 'RULE-0002-01', check: 'ui.expect', status: '可执行' }] })
+    raw.coverage.rules.push({ ruleId: 'RULE-0002-01', requirementId: 'REQ-2', status: '可执行', checks: ['ui.expect'] })
+    raw.coverageMap.cases['MARKET-001'].expected.E1.ruleId = 'RULE-0002-01'
+  })
+  assert.equal(gateCodes(result)['rule-out-of-scenario'], 1)
+})
+
+test('映射造假：规则没有真实预期，coverage-map 却声称已覆盖必须失败', () => {
+  const result = measureRaw(({ raw }) => {
+    raw.rules.rules.push({ id: 'RULE-0001-02', requirementId: 'REQ-1', sourceBlock: 'B0001', sourceQuote: '弹出意向确认',
+      condition: '打开弹窗', expected: '弹窗标题正确', basis: 'requirement', status: 'confirmed' })
+    raw.plan.scenarios[0].rules.push('RULE-0001-02')
+    raw.plan.scenarios[0].checks.push({ ruleId: 'RULE-0001-02', check: 'ui.expect', status: '可执行' })
+    raw.coverage.rules.push({ ruleId: 'RULE-0001-02', requirementId: 'REQ-1', status: '可执行', checks: ['ui.expect'] })
+    // 多规则场景必须显式声明归属：E1 只验规则 01，规则 02 没有任何真实预期
+    raw.coverageMap.cases['MARKET-001'].expected.E1.ruleId = 'RULE-0001-01'
+  })
+  assert.equal(gateCodes(result)['executable-unbound'], 1)
+  assert.ok(result.gates.some((gate) => gate.id === 'coverage-map-unverified'))
+})
+
+test('错误合并不能得到满分：P/R/F1 必须同时下降', () => {
+  const result = measureRaw(({ raw, gold: goldCtx }) => {
+    goldCtx.rules.rules.push({ goldRuleKey: 'G2', sourceBlock: 'B0001', sourceQuote: '点击我要应用',
+      condition: '点击我要应用', expected: '另一条规定', basis: 'requirement', status: 'confirmed',
+      expectedScenarioKeys: ['GS1'], expectedAssertionKeys: ['GA1'] })
+    goldCtx.equivalence.rules.G2 = ['RULE-0001-01']
+  })
+  assert.equal(result.metrics.mergedRules, 1)
+  assert.equal(result.metrics.rulePrecision, 0)
+  assert.equal(result.metrics.ruleRecall, 0)
+  assert.equal(result.metrics.ruleF1, 0)
+})
+
+test('场景合并与用例合并必须被分别发现', () => {
+  const result = measureRaw(({ gold: goldCtx }) => {
+    goldCtx.plan.scenarios.push({ goldSceneKey: 'GS2', title: '另一个场景', requirementIds: ['REQ-1'], ruleKeys: ['G1'] })
+    goldCtx.equivalence.scenarios.GS2 = ['SCENE-001']
+    goldCtx.cases.cases.push({ goldCaseKey: 'GC2', scenarioKey: 'GS2', ruleKeys: ['G1'], expectedKeys: ['GA1'],
+      requirementIds: ['REQ-1'], assertType: 'ui.expect', weak: false })
+    goldCtx.equivalence.cases.GC2 = ['MARKET-001']
+  })
+  assert.equal(result.metrics.mergedScenarios, 1)
+  assert.equal(result.metrics.mergedCases, 1)
+  assert.ok(result.failures.some((item) => item.includes('场景 SCENE-001 被错误合并')))
+  assert.ok(result.failures.some((item) => item.includes('用例 MARKET-001 被错误合并')))
+})
+
+test('ruleCoverage 必须验证「标准规则 → 候选规则 → 候选场景」全链路', () => {
+  // 标准规则映射到候选规则，但候选规则不在任何匹配场景里：场景存在不等于规则被覆盖
+  const result = measureRaw(({ gold: goldCtx, raw }) => {
+    goldCtx.plan.scenarios[0].ruleKeys = ['G1']
+    raw.plan.scenarios[0].rules = []
+  })
+  assert.ok(result.metrics.ruleCoverage < 1, '候选规则没落进场景时，规则覆盖率不能是 1')
+  // 候选规则根本没被匹配上，也不能算覆盖
+  const noRule = measureRaw(({ raw }) => { raw.rules.rules = [] })
+  assert.equal(noRule.metrics.ruleCoverage, 0)
+})
+
+test('capabilityGapAccuracy 不能靠「场景对上」或「规则对上」单边命中', () => {
+  const gapGold = (goldCtx) => {
+    goldCtx.gaps.gaps = [{ goldSceneKey: 'GS1', ruleKeys: ['G1'], kind: 'missingCapability', requiredCapability: 'x' }]
+  }
+  const sameSceneWrongRule = measureRaw(({ gold: goldCtx, raw }) => {
+    gapGold(goldCtx)
+    raw.gaps.gaps = [{ scenarioId: 'SCENE-001', ruleIds: ['RULE-9999-01'], kind: 'missingCapability' }]
+  })
+  assert.equal(sameSceneWrongRule.metrics.capabilityGapAccuracy, 0, '场景对但规则不对，不能算命中')
+  const sameRuleWrongScene = measureRaw(({ gold: goldCtx, raw }) => {
+    gapGold(goldCtx)
+    raw.gaps.gaps = [{ scenarioId: 'SCENE-999', ruleIds: ['RULE-0001-01'], kind: 'missingCapability' }]
+  })
+  assert.equal(sameRuleWrongScene.metrics.capabilityGapAccuracy, 0, '规则对但场景不对，不能算命中')
+  const both = measureRaw(({ gold: goldCtx, raw }) => {
+    gapGold(goldCtx)
+    raw.gaps.gaps = [{ scenarioId: 'SCENE-001', ruleIds: ['RULE-0001-01'], kind: 'missingCapability' }]
+  })
+  assert.equal(both.metrics.capabilityGapAccuracy, 1)
+})
+
+test('缺少必需候选文件必须硬阻断，而不是把缺测算成满分', () => {
+  const result = measureRaw(({ raw }) => { delete raw.gaps })
+  assert.ok(result.gates.some((gate) => gate.id === 'output-file-missing'))
+  assert.deepEqual(result.details.missingFiles, ['capability-gaps.json'])
+})
+
+test('指标分母：每个指标报告实际参与计算的样本数，缺测不能被忽略', () => {
+  const withCoverage = aggregateWithCoverage([
+    { metrics: { ruleF1: 1 } }, { metrics: { ruleF1: null } }, { metrics: { ruleF1: 0 } }
+  ], 3)
+  assert.equal(withCoverage.metrics.ruleF1, 0.5)
+  assert.equal(withCoverage.coverage.ruleF1.measured, 2)
+  assert.equal(withCoverage.coverage.ruleF1.total, 3)
+  assert.equal(withCoverage.coverage.ruleF1.complete, false)
+  assert.equal(withCoverage.coverage.rulePrecision.measured, 0)
+})
+
+// ── PR 4A / A4-A6：指纹、运行清单与样本清单 ─────────────────────
+
+function tempDataset(name = 'ctx') {
+  const root = fs.mkdtempSync(path.join(ROOT, `.tmp-verify/${name}-`))
+  const base = path.join(root, 'eval/datasets/tmp')
+  fs.mkdirSync(path.join(base, 'cases/S01'), { recursive: true })
+  fs.mkdirSync(path.join(base, 'expected/S01'), { recursive: true })
+  fs.mkdirSync(path.join(base, 'outputs/r1/S01'), { recursive: true })
+  fs.writeFileSync(path.join(base, 'dataset.json'), JSON.stringify({ datasetVersion: 'tmp', defaultRun: 'r1', samples: [{ id: 'S01' }] }))
+  fs.writeFileSync(path.join(base, 'cases/S01/document.json'), JSON.stringify({ blocks: [] }))
+  fs.writeFileSync(path.join(base, 'expected/S01/expected-rules.json'), JSON.stringify({ rules: [] }))
+  fs.writeFileSync(path.join(base, 'outputs/r1/S01/rules.json'), JSON.stringify({ rules: [] }))
+  return { root, base }
+}
+
+test('题面指纹只覆盖标准答案与输入：改候选输出不变，改标准答案必须变', () => {
+  const { base } = tempDataset('hash')
+  const before = goldDatasetHash(base)
+  fs.writeFileSync(path.join(base, 'outputs/r1/S01/rules.json'), JSON.stringify({ rules: [{ id: 'X' }] }))
+  assert.equal(goldDatasetHash(base), before, '换一份候选输出不能算换题')
+  fs.writeFileSync(path.join(base, 'expected/S01/expected-rules.json'), JSON.stringify({ rules: [{ goldRuleKey: 'G1' }] }))
+  assert.notEqual(goldDatasetHash(base), before, '改标准答案必须让题面指纹变化')
+})
+
+test('答卷指纹覆盖 run 目录全部文件，但排除 run-manifest.json 自身', () => {
+  const { base } = tempDataset('runhash')
+  const dir = path.join(base, 'outputs/r1')
+  const before = candidateRunHash(base, 'r1')
+  fs.writeFileSync(path.join(dir, 'run-manifest.json'), JSON.stringify({ runId: 'r1' }))
+  assert.equal(candidateRunHash(base, 'r1'), before, '清单自身不能参与指纹，否则永远无法自证')
+  fs.writeFileSync(path.join(dir, 'S01/evidence.json'), JSON.stringify({ items: [] }))
+  assert.notEqual(candidateRunHash(base, 'r1'), before)
+})
+
+test('运行清单：Prompt 版本来自历史记录，缺失或错配时明确标注元数据不完整', () => {
+  const { root, base } = tempDataset('manifest')
+  const dir = path.join(base, 'outputs/r1')
+  fs.writeFileSync(path.join(dir, 'run-manifest.json'), JSON.stringify({
+    schemaVersion: 1, runId: 'r1', datasetVersion: 'tmp', provider: 'deepseek', model: 'deepseek-flash',
+    promptVersions: { scope: '2026-01-01.1', rules: '2026-01-01.2', planner: '2026-01-01.1', generator: '2026-01-01.3' }
+  }))
+  const ok = loadRunManifest({ root, datasetVersion: 'tmp', runId: 'r1' })
+  assert.deepEqual(ok.problems, [])
+  assert.equal(ok.manifest.promptVersions.generator, '2026-01-01.3')
+  const missing = loadRunManifest({ root, datasetVersion: 'tmp', runId: 'r2' })
+  assert.match(missing.problems[0], /缺少运行清单/)
+  fs.writeFileSync(path.join(dir, 'run-manifest.json'), JSON.stringify({
+    schemaVersion: 1, runId: 'r9', datasetVersion: 'tmp', provider: 'deepseek', model: 'm',
+    promptVersions: { scope: 'a', rules: 'b', planner: 'c', generator: 'd' }
+  }))
+  const mismatch = loadRunManifest({ root, datasetVersion: 'tmp', runId: 'r1' })
+  assert.match(mismatch.problems.join('；'), /runId=r9 与目标 run r1 不一致/)
+})
+
+test('Baseline 更新四道闸门：署名、硬阻断、部分样本、元数据缺失都必须拒绝', () => {
+  const clean = { approvedBy: '张三' }
+  assert.equal(baselineUpdateRefusal(clean), '')
+  assert.match(baselineUpdateRefusal({}), /approved-by/)
+  assert.match(baselineUpdateRefusal({ ...clean, gates: [{ id: 'x' }] }), /硬阻断/)
+  assert.match(baselineUpdateRefusal({ ...clean, partial: true }), /部分样本/)
+  assert.match(baselineUpdateRefusal({ ...clean, metadataProblems: ['缺少运行清单'] }), /元数据不完整/)
+})
+
+test('运行清单与基准记录可追溯到模型与 Prompt 组合', () => {
+  const baseline = readJson(path.join(ROOT, 'eval/baselines/approved-v1.json'))
+  assert.equal(baseline.schemaVersion, 2)
+  assert.ok(baseline.goldDatasetHash && baseline.candidateRunHash)
+  assert.deepEqual([...baseline.sampleIds].sort(), [...readJson(path.join(DATASET, 'dataset.json')).samples.map((item) => item.id)].sort())
+  assert.match(baseline.promptVersionKey, /^scope@.+\+rules@.+\+planner@.+\+generator@/)
+  assert.ok(Array.isArray(baseline.history), 'Baseline 必须保留历史记录')
+  assert.ok(baseline.history.length >= 1)
+  assert.ok(baseline.history[0].metricsVersion, '历史条目要写明当时的口径版本')
 })

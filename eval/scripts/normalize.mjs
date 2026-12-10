@@ -10,8 +10,47 @@
  */
 import fs from 'node:fs'
 import path from 'node:path'
+import { createHash } from 'node:crypto'
 
 export const squeeze = (value) => String(value ?? '').replace(/[\s\u3000]+/g, '').trim()
+
+/**
+ * 候选输出的必需文件。缺任何一个都不能进入指标计算——缺 rules.json 会被读成
+ * 「0 条规则」，Precision 分母为 0 直接变 null，报告上看起来只是「未测」，
+ * 实际上是把「没有产出」伪装成「没有错误」。能力缺口同理：没有缺口也要有空数组。
+ *
+ * results.json / accepted.json 不在必需列表里：离线 CI 没有真实执行，
+ * 缺它们按「未执行」和「无人接受缺口」处理，而不是判失败。
+ */
+export const REQUIRED_OUTPUT_FILES = Object.freeze([
+  'index.json', 'rules.json', 'plan.json', 'coverage-plan.json', 'coverage-map.json', 'models.json', 'capability-gaps.json'
+])
+
+/** 数据集指纹与候选输出指纹分开：混成一个，改候选输出也会让「同一份题」被判定为换题。 */
+export function hashFiles(files = []) {
+  return createHash('sha256').update(files.map(([name, buffer]) => {
+    const body = Buffer.isBuffer(buffer) ? buffer : Buffer.from(String(buffer))
+    return `${name}:${createHash('sha256').update(body).digest('hex')}`
+  }).join('\n')).digest('hex')
+}
+
+/** 收集某个目录下的文件（相对路径排序，保证跨机器稳定）。 */
+export function collectFiles(base, { extensions = ['.json'], skip = [] } = {}) {
+  const files = []
+  const walk = (dir) => {
+    if (!fs.existsSync(dir)) return
+    for (const name of fs.readdirSync(dir).sort()) {
+      const full = path.join(dir, name)
+      const rel = path.relative(base, full).replaceAll('\\', '/')
+      if (skip.some((prefix) => rel === prefix || rel.startsWith(`${prefix}/`))) continue
+      const stat = fs.statSync(full)
+      if (stat.isDirectory()) walk(full)
+      else if (!extensions.length || extensions.some((ext) => name.endsWith(ext))) files.push([rel, fs.readFileSync(full)])
+    }
+  }
+  walk(base)
+  return files
+}
 
 export function readJson(file, { optional = false } = {}) {
   if (!fs.existsSync(file)) {
@@ -59,12 +98,39 @@ export function loadSample({ root, datasetVersion, sampleId, runId }) {
     coverageMap: readJson(path.join(outputDir, 'coverage-map.json'), { optional: true }),
     models: readJson(path.join(outputDir, 'models.json'), { optional: true }),
     gaps: readJson(path.join(outputDir, 'capability-gaps.json'), { optional: true }),
+    // 多模态证据：候选输出必须能说清「这条规则出自哪张图/哪段文字」。缺失时按「无证据」处理。
+    evidence: readJson(path.join(outputDir, 'evidence.json'), { optional: true }),
     // 可选：真实执行结果与人工接受缺口。离线 CI 没有它们，规则结论只能是 NOT_RUN。
     results: readJson(path.join(outputDir, 'results.json'), { optional: true }),
     accepted: readJson(path.join(outputDir, 'accepted.json'), { optional: true })
   }
   const missing = Object.entries(output).filter(([, value]) => value === null).map(([key]) => key)
-  return { sampleId, document, index, gold, output, missing, outputDir }
+  const missingFiles = REQUIRED_OUTPUT_FILES.filter((file) => !fs.existsSync(path.join(outputDir, file)))
+  return { sampleId, document, index, gold, output, missing, missingFiles, outputDir }
+}
+
+/**
+ * 运行清单：候选输出是谁、用哪个模型、哪一版 Prompt、从哪个提交跑出来的。
+ *
+ * 以前评测从**当前仓库**读 Prompt 版本，于是「历史输出」被盖上今天的版本号——
+ * 换个模型或改一版提示词，报告里仍然写着同样的来源，事后无法判断指标变化的原因。
+ */
+export function loadRunManifest({ root, datasetVersion, runId }) {
+  const file = path.join(datasetRoot(root, datasetVersion), 'outputs', runId, 'run-manifest.json')
+  if (!fs.existsSync(file)) return { manifest: null, file, problems: [`缺少运行清单 run-manifest.json：无法证明 ${runId} 的模型与 Prompt 版本`] }
+  const manifest = readJson(file)
+  const problems = []
+  for (const field of ['runId', 'datasetVersion', 'provider', 'model', 'promptVersions']) {
+    if (manifest?.[field] === undefined || manifest?.[field] === null || manifest?.[field] === '') problems.push(`运行清单缺少 ${field}`)
+  }
+  for (const stage of ['scope', 'rules', 'planner', 'generator']) {
+    if (!manifest?.promptVersions?.[stage]) problems.push(`运行清单缺少 promptVersions.${stage}`)
+  }
+  if (manifest?.runId && manifest.runId !== runId) problems.push(`运行清单 runId=${manifest.runId} 与目标 run ${runId} 不一致`)
+  if (manifest?.datasetVersion && datasetVersion && manifest.datasetVersion !== datasetVersion) {
+    problems.push(`运行清单 datasetVersion=${manifest.datasetVersion} 与数据集 ${datasetVersion} 不一致`)
+  }
+  return { manifest, file, problems }
 }
 
 /** 归一化候选输出：缺文件时用空结构 + missing 标记，调用方据此报「输出缺失」。 */
@@ -108,21 +174,48 @@ export function invertEquivalence(map = {}) {
   return forward
 }
 
-/** 匹配结果：命中的 gold→gen、未命中的 gold、未被使用的 gen、错误合并。 */
+/**
+ * 严格一对一匹配。
+ *
+ * 旧实现按「标准规则 → 第一个候选」直接命中，同一个候选可以被两条标准规则重复使用。
+ * 于是一条把两条规则合并成一条的输出拿到了 P=1 / R=1 —— 错误合并没有代价，
+ * 而这正是最危险的一类错误：审核表上规则齐全，实际只验了一件事。
+ *
+ * 现在的口径：
+ *   - 一个候选只能作为**一条**标准规则的有效命中；
+ *   - 被多条标准规则同时认领的候选记为「错误合并」，不构成任何一条的有效命中
+ *     （Precision 与 Recall 同时下降，合并无法靠另一条规则补分）；
+ *   - 一条标准规则等价到多个候选时，除第一个外的候选记为「重复生成」。
+ */
 export function matchGold(goldKeys = [], equivalence = {}, genIds = []) {
   const forward = invertEquivalence(equivalence)
   const known = new Set(genIds.map(String))
+  const claims = new Map()
+  for (const goldKey of goldKeys) {
+    for (const id of (forward.get(goldKey) || []).filter((candidate) => known.has(candidate))) {
+      if (!claims.has(id)) claims.set(id, [])
+      claims.get(id).push(goldKey)
+    }
+  }
   const matched = new Map()
   const missing = []
-  const usage = new Map()
+  const duplicates = []
   for (const goldKey of goldKeys) {
     const candidates = (forward.get(goldKey) || []).filter((id) => known.has(id))
     if (!candidates.length) { missing.push(goldKey); continue }
-    matched.set(goldKey, candidates[0])
-    usage.set(candidates[0], (usage.get(candidates[0]) || 0) + 1)
+    if (candidates.length > 1) duplicates.push({ goldKey, ids: candidates.slice(1) })
+    // 唯一认领才算命中：任何被两条以上标准规则认领的候选，归属不明，一律不算。
+    const unique = candidates.filter((id) => (claims.get(id) || []).length === 1)
+    if (unique.length) matched.set(goldKey, unique[0])
+    else missing.push(goldKey)
   }
-  const merged = [...usage.entries()].filter(([, count]) => count > 1).map(([id, count]) => ({ id, goldKeys: count }))
+  const mergedDetail = [...claims.entries()].filter(([, keys]) => keys.length > 1)
+    .map(([id, keys]) => ({ id, goldKeys: keys }))
   const used = new Set(matched.values())
   const extra = [...known].filter((id) => !used.has(id))
-  return { matched, missing, extra, merged }
+  return {
+    matched, missing, extra, duplicates,
+    mergedDetail,
+    merged: mergedDetail.map((item) => ({ id: item.id, goldKeys: item.goldKeys, count: item.goldKeys.length }))
+  }
 }

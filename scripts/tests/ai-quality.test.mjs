@@ -15,7 +15,7 @@ import { normalizeRuleBatch, validateRules } from '../workflow/rules.mjs'
 import { inspectExclusions, inspectReview, inspectRuleTrace, validatePlan } from '../workflow/model.mjs'
 import { projectCaseModel } from '../../src/domain/case-model.mjs'
 import { buildCoverageMap, validateCoverageMap, ruleVerdict, ruleVerdicts, traceSummary, ruleTraceRows, validateCapabilityOwnership, checkMatchesAssert } from '../workflow/trace.mjs'
-import { immutableHashes } from '../workflow/engine.mjs'
+import { immutableHashes, foldRunResults } from '../workflow/engine.mjs'
 import { promptVersionOf, promptVersionRecord, promptVersionKey } from '../workflow/prompt-versions.mjs'
 import { verifyFileHash } from '../workflow/execution.mjs'
 import { write, digest } from '../workflow/model.mjs'
@@ -209,8 +209,9 @@ test('规则缺口不能被计成 PASS', () => {
   assert.equal(gapRow.accepted, true)
   assert.equal(ruleVerdict({ status: '缺场景', reason: '没有场景' }).verdict, 'GAP')
   assert.equal(ruleVerdict({ status: '待确认', reason: '图片未解析' }).verdict, '待确认')
-  // 有映射用例但用例 SKIP/NOT_RUN 也不算通过
-  assert.equal(ruleVerdict({ status: '可执行', caseIds: ['MARKET-001'], results: { 'MARKET-001': { result: 'SKIP' } } }).verdict, 'FAIL')
+  // SKIP/BLOCKED/NOT_RUN 是「未执行」，既不是 FAIL 也不是 PASS（PR 4A / A3）
+  assert.equal(ruleVerdict({ status: '可执行', caseIds: ['MARKET-001'], results: { 'MARKET-001': { result: 'SKIP' } } }).verdict, 'NOT_RUN')
+  assert.equal(ruleVerdict({ status: '可执行', caseIds: ['MARKET-001'], results: { 'MARKET-001': { result: 'BLOCKED' } } }).verdict, 'NOT_RUN')
   assert.equal(ruleVerdict({ status: '可执行', caseIds: ['MARKET-001'], results: { 'MARKET-001': { result: 'PASS' } } }).verdict, 'PASS')
   const summary = traceSummary([gapRow, ruleVerdict({ status: '缺场景' }), ruleVerdict({ status: '可执行', caseIds: ['MARKET-001'], results: {} })])
   assert.equal(summary.PASS, undefined)
@@ -347,7 +348,7 @@ test('可执行规则没有任何绑定预期时拒绝：规则与断言映射�
   assert.throws(() => validateCoverageMap(map, context), /RULE-0001-02 标了可执行.*没有任何预期绑定/)
 })
 
-test('规则级结论：未执行记 NOT_RUN，SKIP 记 FAIL，人工接受缺口不改 GAP', () => {
+test('规则级结论：未执行与 SKIP/BLOCKED 都记 NOT_RUN，真实 FAIL 才记 FAIL，人工接受缺口不改 GAP', () => {
   const trace = [{ ruleId: 'RULE-0001-01', requirementId: 'REQ-1', caseIds: 'MARKET-001', mappingStatus: 'mapped', expectedIds: 'MARKET-001/E1' },
     { ruleId: 'RULE-0001-02', requirementId: 'REQ-1', caseIds: 'MARKET-002', mappingStatus: 'mapped', expectedIds: 'MARKET-002/E1' },
     { ruleId: 'RULE-0001-03', requirementId: 'REQ-1', caseIds: '', mappingStatus: 'unmapped' }]
@@ -355,12 +356,12 @@ test('规则级结论：未执行记 NOT_RUN，SKIP 记 FAIL，人工接受缺�
     { ruleId: 'RULE-0001-03', status: '缺能力', reason: '缺邮件通道' }] }
   const rows = ruleVerdicts({ trace, coverage, results: { 'MARKET-002': { result: 'SKIP' } }, accepted: { 'RULE-0001-03': true } })
   assert.equal(rows[0].verdict, 'NOT_RUN')
-  assert.equal(rows[1].verdict, 'FAIL')
+  assert.equal(rows[1].verdict, 'NOT_RUN', 'SKIP 不得被统计成 FAIL')
   assert.equal(rows[2].verdict, 'GAP')
   assert.equal(rows[2].accepted, true)
   const summary = traceSummary(rows)
   assert.equal(summary.PASS, undefined)
-  assert.deepEqual(summary, { NOT_RUN: 1, FAIL: 1, GAP: 1 })
+  assert.deepEqual(summary, { NOT_RUN: 2, GAP: 1 })
 })
 
 // ── 任务 E'：Prompt 版本四阶段独立（PR 3A）──────────────────────
@@ -431,4 +432,37 @@ test('生成链路：coverage-map 先于最终校验产出，审核表带排除/
   assert.equal(review.ruleTrace[0]['规则编号'], 'RULE-0001-01')
   assert.equal(payload.imageEvidence.length, 1)
   assert.equal(payload.imageEvidence[0].analyzed, false)
+})
+
+// ── PR 4A / A3：规则级结论与历史批次 ────────────────────────────
+
+test('规则级 PASS 需要映射真实且每条用例跑齐', () => {
+  const mapped = { status: '可执行', caseIds: ['A'], mappingStatus: 'mapped', results: { A: { result: 'PASS' } } }
+  assert.equal(ruleVerdict({ ...mapped, mappingStatus: 'unmapped' }).verdict, 'GAP', '映射状态不是 mapped 的规则不能 PASS')
+  assert.equal(ruleVerdict({ ...mapped, caseIds: [] }).verdict, 'GAP', '没有绑定预期的规则不能 PASS')
+  assert.equal(ruleVerdict(mapped).verdict, 'PASS')
+  assert.equal(ruleVerdict({ status: '可执行', mappingStatus: 'mapped', caseIds: ['A', 'B'],
+    results: { A: { result: 'PASS' }, B: { result: 'SKIP' } } }).verdict, 'NOT_RUN', '没有跑齐不能判通过')
+  assert.equal(ruleVerdict({ status: '可执行', mappingStatus: 'mapped', caseIds: ['A', 'B'],
+    results: { A: { result: 'PASS' }, B: { result: 'FAIL' } } }).verdict, 'FAIL', '任一真实 FAIL 即 FAIL')
+  const summary = traceSummary([
+    ruleVerdict(mapped),
+    ruleVerdict({ status: '可执行', caseIds: ['C'], results: { C: { result: 'NOT_RUN' } } }),
+    ruleVerdict({ status: '可执行', caseIds: ['D'], results: { D: { result: 'BLOCKED' } } })
+  ])
+  assert.equal(summary.PASS, 1)
+  assert.equal(summary.NOT_RUN, 2)
+  assert.equal(summary.FAIL, undefined, '未执行不得被统计成 FAIL')
+})
+
+test('历史执行批次不被后续结果覆盖：折叠新批次不影响旧批次快照', () => {
+  const run1 = { runId: '1', results: { cases: { A: { result: 'PASS' } } } }
+  const run2 = { runId: '2', results: { cases: { A: { result: 'FAIL' }, B: { result: 'PASS' } } } }
+  const folded = foldRunResults([run1, run2])
+  assert.equal(folded.A.result, 'FAIL')
+  assert.equal(folded.B.result, 'PASS')
+  // 旧批次本身仍是当时那份结果，没有被折叠写回
+  assert.equal(run1.results.cases.A.result, 'PASS')
+  assert.equal(run1.results.cases.B, undefined)
+  assert.notEqual(folded, run1.results.cases)
 })

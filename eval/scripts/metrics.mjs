@@ -10,11 +10,12 @@
  *   改公式（比如把分母从「全部规则」换成「可执行规则」）能让分数凭空变好看。
  *   METRICS_VERSION 参与 Baseline 对比，口径一变就拒绝比较，必须人工重建基准。
  */
-import { matchGold, squeeze } from './normalize.mjs'
+import { matchGold, squeeze, REQUIRED_OUTPUT_FILES } from './normalize.mjs'
+import { verifyAssertionMappings } from './verify.mjs'
 import { ruleVerdicts } from '../../scripts/workflow/trace.mjs'
 
 /** 指标口径版本：改任何公式都必须 bump，否则 Baseline 对比会静默失真。 */
-export const METRICS_VERSION = '2026-12-10.1'
+export const METRICS_VERSION = '2026-12-11.1'
 
 const WEAK_PREDICATES = new Set(['visible', 'hidden', 'textContains', 'hasText', 'urlContains'])
 const MODULE_PREFIX = { AI助手: 'AI', 成果集市: 'MARKET', 成果推广: 'PROMOTION', AI: 'AI', MARKET: 'MARKET', PROMOTION: 'PROMOTION' }
@@ -40,6 +41,7 @@ export const METRIC_DEFS = Object.freeze({
   imageDependentConfirmed: { label: '图片依赖规则误确认数', group: 'B.规则提取', direction: 'lower', kind: 'count' },
   unconfirmedExecutable: { label: '待确认规则被当可执行数', group: 'B.规则提取', direction: 'lower', kind: 'count' },
   mergedRules: { label: '多规则被错误合并数', group: 'B.规则提取', direction: 'lower', kind: 'count' },
+  duplicateRules: { label: '规则重复生成数', group: 'B.规则提取', direction: 'lower', kind: 'count' },
   // C. 场景规划
   requirementCoverage: { label: '需求覆盖率', group: 'C.场景规划', direction: 'higher', kind: 'rate' },
   ruleCoverage: { label: '规则覆盖率', group: 'C.场景规划', direction: 'higher', kind: 'rate' },
@@ -47,6 +49,8 @@ export const METRIC_DEFS = Object.freeze({
   wrongSplitRate: { label: '错误场景拆分率', group: 'C.场景规划', direction: 'lower', kind: 'rate' },
   unjustifiedRuleGaps: { label: '无理由规则缺口数', group: 'C.场景规划', direction: 'lower', kind: 'count' },
   scenarioRequirementAccuracy: { label: '场景与需求关联准确率', group: 'C.场景规划', direction: 'higher', kind: 'rate' },
+  mergedScenarios: { label: '多场景被错误合并数', group: 'C.场景规划', direction: 'lower', kind: 'count' },
+  duplicateScenarios: { label: '场景重复生成数', group: 'C.场景规划', direction: 'lower', kind: 'count' },
   // D. 用例生成
   schemaValidRate: { label: '用例结构合法率', group: 'D.用例生成', direction: 'higher', kind: 'rate' },
   ruleAssertionMappingRate: { label: '规则到断言映射完整率', group: 'D.用例生成', direction: 'higher', kind: 'rate' },
@@ -56,6 +60,8 @@ export const METRIC_DEFS = Object.freeze({
   weakAssertionRatio: { label: '弱断言比例', group: 'D.用例生成', direction: 'lower', kind: 'rate' },
   capabilityGapAccuracy: { label: '缺能力判断准确率', group: 'D.用例生成', direction: 'higher', kind: 'rate' },
   orphanCases: { label: '无来源用例数', group: 'D.用例生成', direction: 'lower', kind: 'count' },
+  mergedCases: { label: '多用例被错误合并数', group: 'D.用例生成', direction: 'lower', kind: 'count' },
+  duplicateCases: { label: '用例重复生成数', group: 'D.用例生成', direction: 'lower', kind: 'count' },
   // E. 端到端
   traceCompleteness: { label: '需求到断言追溯完整率', group: 'E.端到端', direction: 'higher', kind: 'rate' },
   ruleVerdictComputableRate: { label: '规则级结果可计算率', group: 'E.端到端', direction: 'higher', kind: 'rate' },
@@ -68,6 +74,12 @@ export const METRIC_DEFS = Object.freeze({
 
 const ratio = (numerator, denominator) => (denominator > 0 ? numerator / denominator : null)
 const f1 = (precision, recall) => (precision === null || recall === null || precision + recall === 0 ? 0 : (2 * precision * recall) / (precision + recall))
+
+/** 候选文件 → normalizeOutput 里的键。缺文件必须在硬阻断里点名，而不是悄悄当成空数组。 */
+export const OUTPUT_KEY_OF_FILE = Object.freeze({
+  'index.json': 'index', 'rules.json': 'rules', 'plan.json': 'plan', 'coverage-plan.json': 'coverage',
+  'coverage-map.json': 'coverageMap', 'models.json': 'models', 'capability-gaps.json': 'gaps'
+})
 
 /** 候选侧「规则 → 预期」绑定：显式 ruleId 优先，单规则场景允许隐式归属。 */
 function boundExpecteds(candidate) {
@@ -163,8 +175,8 @@ export function measureSample({ sampleId, document, index, gold, candidate, outp
   const ruleStatusOf = new Map(genRules.map((rule) => [String(rule.id), String(rule.status || '')]))
   const unconfirmedExecutable = candidate.coverage.filter((row) => row.status === '可执行'
     && ruleStatusOf.has(String(row.ruleId)) && ruleStatusOf.get(String(row.ruleId)) !== 'confirmed')
-  metrics.rulePrecision = ratio([...matchedGenRules].filter((id) => genRuleIds.includes(id)).length, genRuleIds.length)
-  metrics.ruleRecall = ratio(goldRules.length - ruleMatch.missing.length, goldRules.length)
+  metrics.rulePrecision = ratio(matchedGenRules.size, genRuleIds.length)
+  metrics.ruleRecall = goldRules.length ? ratio(matchedGenRules.size, goldRules.length) : null
   metrics.ruleF1 = f1(metrics.rulePrecision, metrics.ruleRecall)
   metrics.ruleOmissionRate = goldRules.length ? ratio(ruleMatch.missing.length, goldRules.length) : null
   metrics.unsourcedRules = unsourced.length
@@ -172,10 +184,18 @@ export function measureSample({ sampleId, document, index, gold, candidate, outp
   metrics.imageDependentConfirmed = imageConfirmed.length
   metrics.unconfirmedExecutable = unconfirmedExecutable.length
   metrics.mergedRules = ruleMatch.merged.length
+  metrics.duplicateRules = ruleMatch.duplicates.length
   details.rules = { gold: goldRules.length, generated: genRuleIds.length, missing: ruleMatch.missing, extra: ruleMatch.extra,
-    merged: ruleMatch.merged, unsourced: unsourced.map((rule) => rule.id), wrongInference: wrongInference.map((rule) => rule.id),
+    matched: [...matchedGenRules], merged: ruleMatch.merged, duplicates: ruleMatch.duplicates,
+    unsourced: unsourced.map((rule) => rule.id), wrongInference: wrongInference.map((rule) => rule.id),
     imageConfirmed: imageConfirmed.map((rule) => rule.id), unconfirmedExecutable: unconfirmedExecutable.map((row) => row.ruleId) }
   for (const key of ruleMatch.missing) failures.push(`漏规则 ${key}（${goldRules.find((rule) => rule.goldRuleKey === key)?.condition || ''}）`)
+  for (const item of ruleMatch.merged) {
+    failures.push(`规则 ${item.id} 被错误合并：同时被 ${item.goldKeys.join('、')} 认领，不能算作任何一条的命中`)
+  }
+  if (ruleMatch.duplicates.length) {
+    failures.push(`${ruleMatch.duplicates.length} 条标准规则对应多个候选（重复生成）：${ruleMatch.duplicates.map((item) => `${item.goldKey}→${item.ids.join('/')}`).join('；')}`)
+  }
   for (const rule of unsourced) failures.push(`规则 ${rule.id} 的 sourceQuote 不在原文块中（无来源）`)
   for (const rule of wrongInference) failures.push(`规则 ${rule.id} 是 inference 却标 confirmed`)
   for (const rule of imageConfirmed) failures.push(`规则 ${rule.id} 依赖未解析图片却标 confirmed`)
@@ -189,8 +209,19 @@ export function measureSample({ sampleId, document, index, gold, candidate, outp
   const scenarioMatch = matchGold(goldScenes.map((scene) => scene.goldSceneKey), eq.scenarios, candidate.scenarios.map((scene) => String(scene.id)))
   const coveredReqs = new Set(candidate.scenarios.flatMap((scene) => (scene.reqs || []).map(String)))
   const requirementIds = (index?.requirements || []).map((requirement) => String(requirement.id))
-  const goldRuleOf = new Map(goldRules.map((rule) => [rule.goldRuleKey, rule]))
-  const goldRuleCovered = goldRules.filter((rule) => (rule.expectedScenarioKeys || []).some((key) => scenarioMatch.matched.has(key)))
+  const scenarioById = new Map(candidate.scenarios.map((scene) => [String(scene.id), scene]))
+  // 规则覆盖必须走完整链路：标准规则 → 候选规则 → 该规则所属的候选场景。
+  // 旧口径只看「标准规则的预期场景有没有被匹配上」，候选规则漏了、或被塞进别的场景，
+  // 只要场景存在就记为覆盖——覆盖率和追溯完整率因此同时对不上，却各自都「看起来合理」。
+  const goldRuleCovered = goldRules.filter((rule) => {
+    const genRuleId = ruleMatch.matched.get(rule.goldRuleKey)
+    if (!genRuleId) return false
+    return (rule.expectedScenarioKeys || []).some((key) => {
+      const sceneId = scenarioMatch.matched.get(key)
+      const scene = sceneId ? scenarioById.get(String(sceneId)) : null
+      return Boolean(scene && (scene.rules || []).map(String).includes(String(genRuleId)))
+    })
+  })
   const scenariosWithCases = new Map()
   for (const testCase of candidate.cases) {
     const key = testCase.scenarioId
@@ -214,9 +245,18 @@ export function measureSample({ sampleId, document, index, gold, candidate, outp
   metrics.wrongSplitRate = ratio(wrongSplit.length, scenariosWithCases.size || 0)
   metrics.unjustifiedRuleGaps = unjustifiedGaps.length
   metrics.scenarioRequirementAccuracy = sceneAccuracy.length ? sceneAccuracy.reduce((a, b) => a + b, 0) / sceneAccuracy.length : null
+  metrics.mergedScenarios = scenarioMatch.merged.length
+  metrics.duplicateScenarios = scenarioMatch.duplicates.length
   details.scenarios = { gold: goldScenes.length, generated: candidate.scenarios.length, missing: scenarioMatch.missing,
-    extra: scenarioMatch.extra, wrongSplit: wrongSplit.map(([id]) => id), unjustifiedGaps: unjustifiedGaps.length }
+    extra: scenarioMatch.extra, merged: scenarioMatch.merged, duplicates: scenarioMatch.duplicates,
+    wrongSplit: wrongSplit.map(([id]) => id), unjustifiedGaps: unjustifiedGaps.length }
   for (const key of scenarioMatch.missing) failures.push(`漏场景 ${key}（${goldScenes.find((scene) => scene.goldSceneKey === key)?.title || ''}）`)
+  for (const item of scenarioMatch.merged) {
+    failures.push(`场景 ${item.id} 被错误合并：同时被 ${item.goldKeys.join('、')} 认领`)
+  }
+  if (scenarioMatch.duplicates.length) {
+    failures.push(`${scenarioMatch.duplicates.length} 条标准场景对应多个候选（重复生成）：${scenarioMatch.duplicates.map((item) => `${item.goldKey}→${item.ids.join('/')}`).join('；')}`)
+  }
   for (const [id] of wrongSplit) failures.push(`场景 ${id} 生成了多条用例，应拆场景`)
   for (const gap of unjustifiedGaps) failures.push(`规则缺口 ${gap.ruleId || '(空)'} 没有写原因`)
 
@@ -268,19 +308,26 @@ export function measureSample({ sampleId, document, index, gold, candidate, outp
   const mappedExecutable = executable.filter((row) => (bound.get(String(row.ruleId)) || []).length > 0)
   const orphans = candidate.cases.filter((testCase) => !testCase.reqs.length || !testCase.scenarioId || !scenariosOf.has(testCase.scenarioId))
   for (const testCase of orphans) failures.push(`用例 ${testCase.id} 没有需求来源或场景来源`)
-  // 缺能力判断：gold 缺口是否被候选以缺口形式命中（场景等价 + 规则交集）
+  // 缺能力判断：不能「场景对上」或「规则对上」任一成立就算命中。
+  // 旧口径是 OR，于是把缺口登记到错误场景、或错挂一条同场景的无关规则，都能拿到满分。
+  // 现在要求场景与规则同时成立：要么两者都对上，要么这条缺口根本不该算命中。
   const candidateGaps = candidate.gaps
-  const matchedGaps = goldGaps.filter((gap) => candidateGaps.some((item) => {
-    const sceneIds = eq.scenarios?.[gap.goldSceneKey] || []
-    const sameScene = (item.scenarioId && sceneIds.includes(String(item.scenarioId)))
-    const ruleOverlap = (item.ruleIds || []).some((ruleId) => (eq.rules?.[gap.ruleKeys?.[0]] || []).includes(String(ruleId)))
-    return sameScene || ruleOverlap
-  }))
-  const extraGaps = candidateGaps.filter((item) => !goldGaps.some((gap) => {
-    const sceneIds = eq.scenarios?.[gap.goldSceneKey] || []
-    return (item.scenarioId && sceneIds.includes(String(item.scenarioId)))
-      || (item.ruleIds || []).some((ruleId) => (gap.ruleKeys || []).some((key) => (eq.rules?.[key] || []).includes(String(ruleId))))
-  }))
+  const gapMatches = (gap, item) => {
+    const goldRuleKeys = Array.isArray(gap.ruleKeys) ? gap.ruleKeys : []
+    const mappedRules = goldRuleKeys.flatMap((key) => eq.rules?.[key] || []).map(String)
+    const ruleOk = mappedRules.length
+      ? (item.ruleIds || []).map(String).some((id) => mappedRules.includes(id))
+      : false
+    const sceneKeys = gap.goldSceneKey ? [gap.goldSceneKey] : []
+    const expectedScenes = sceneKeys.map((key) => scenarioMatch.matched.get(key)).filter(Boolean).map(String)
+    const sceneOk = expectedScenes.length
+      ? expectedScenes.includes(String(item.scenarioId || ''))
+      : !String(item.scenarioId || '').trim()
+    // 没有规则可比的缺口（纯环境缺口）只能靠场景对齐，但必须显式对齐，不能凭空算命中。
+    return (goldRuleKeys.length ? ruleOk : true) && sceneOk
+  }
+  const matchedGaps = goldGaps.filter((gap) => candidateGaps.some((item) => gapMatches(gap, item)))
+  const extraGaps = candidateGaps.filter((item) => !goldGaps.some((gap) => gapMatches(gap, item)))
   metrics.schemaValidRate = ratio(schemaValid, candidate.cases.length)
   metrics.ruleAssertionMappingRate = ratio(mappedExecutable.length, executable.length)
   metrics.actionValidRate = ratio(actionOk, actionTotal)
@@ -302,6 +349,12 @@ export function measureSample({ sampleId, document, index, gold, candidate, outp
 
   // ── E. 端到端 ────────────────────────────────────────────────
   const caseMatch = matchGold(goldCases.map((item) => item.goldCaseKey), eq.cases, candidate.cases.map((item) => item.id))
+  metrics.mergedCases = caseMatch.merged.length
+  metrics.duplicateCases = caseMatch.duplicates.length
+  for (const item of caseMatch.merged) failures.push(`用例 ${item.id} 被错误合并：同时被 ${item.goldKeys.join('、')} 认领`)
+  if (caseMatch.duplicates.length) {
+    failures.push(`${caseMatch.duplicates.length} 条标准用例对应多个候选（重复生成）：${caseMatch.duplicates.map((item) => `${item.goldKey}→${item.ids.join('/')}`).join('；')}`)
+  }
   const traceOk = []
   for (const goldRule of goldRules) {
     const genRuleId = ruleMatch.matched.get(goldRule.goldRuleKey)
@@ -386,6 +439,22 @@ export function measureSample({ sampleId, document, index, gold, candidate, outp
     gates.push({ id: 'output-missing', detail: `候选输出缺失：${['rules', 'plan', 'coverageMap', 'models'].filter((key) => !output[key]).join('、')}` })
   }
 
+  // 必需文件统一硬阻断：缺 capability-gaps.json 时，缺口指标的分母凭空变成 0，
+  // 报告上「缺能力判断准确率 100%」——其实一个字都没产出。
+  const missingFiles = Array.isArray(output.missingFiles) && output.missingFiles.length
+    ? output.missingFiles
+    : REQUIRED_OUTPUT_FILES.filter((file) => !output[OUTPUT_KEY_OF_FILE[file]])
+  details.missingFiles = missingFiles
+  if (missingFiles.length) {
+    gates.push({ id: 'output-file-missing', detail: `候选输出缺少必需文件：${missingFiles.join('、')}` })
+  }
+
+  // coverage-map 独立复核：不信候选自己声明的映射，逐字段回到 models.json / rules.json 核对。
+  const mapping = verifyAssertionMappings({ candidate, output })
+  details.mappingVerification = { ok: mapping.ok, problems: mapping.problems, counts: mapping.counts }
+  for (const problem of mapping.problems) failures.push(`断言映射不真实（${problem.code}）：${problem.detail}`)
+  gates.push(...mapping.gates)
+
   return { sampleId, metrics, details, failures, gates }
 }
 
@@ -412,25 +481,55 @@ export function auditPass(verdicts = [], results = {}) {
  * 汇总：比率按**样本宏平均**，计数求和。
  * 为什么不用微平均：每个样本的规则数不同（1~2 条），按分母加权会让「规则多的样本」
  * 主导整体分数，掩盖小样本上的系统性错误。宏平均配合样本明细表，才能看出「哪类需求在退化」。
+ *
+ * 每个指标同时给出「实际参与计算的样本数 / 总样本数」。缺测样本被跳过时，
+ * 分数看起来仍然漂亮——不把分母亮出来，等于允许「少测就高分」。
  */
-export function aggregate(results = []) {
+export function aggregateWithCoverage(results = [], totalSamples = results.length) {
   const metrics = {}
+  const coverage = {}
   for (const key of Object.keys(METRIC_DEFS)) {
     const def = METRIC_DEFS[key]
     const values = results.map((item) => item.metrics?.[key]).filter((value) => typeof value === 'number')
+    coverage[key] = { measured: values.length, total: totalSamples, complete: values.length === totalSamples }
     if (!values.length) { metrics[key] = null; continue }
     metrics[key] = def.kind === 'count' ? values.reduce((a, b) => a + b, 0) : values.reduce((a, b) => a + b, 0) / values.length
   }
-  return metrics
+  return { metrics, coverage }
 }
 
-/** 结构分与语义分：分开算，避免「JSON 全过 = 质量 100」。 */
+export function aggregate(results = []) {
+  return aggregateWithCoverage(results, results.length).metrics
+}
+
+/**
+ * 结构分与语义分：分开算，避免「JSON 全过 = 质量 100」。
+ *
+ * 语义分包含需求覆盖率与规则覆盖率（A6.5），它们和 ruleF1 一样是「越高越好」；
+ * 场景遗漏率方向相反，单列在 semanticDetail 里，不混进平均——把方向相反的指标
+ * 直接算术平均，等于用「漏得更多」去抬高语义分。
+ * 不输出单一综合分：任何把结构分和语义分合成一个数的公式，都会被用来
+ * 让「结构 100 / 语义 40」看起来像 70 分及格。
+ */
+export const STRUCTURE_KEYS = Object.freeze(['schemaValidRate', 'actionValidRate', 'refValidRate'])
+export const SEMANTIC_KEYS = Object.freeze(['ruleF1', 'traceCompleteness', 'ruleAssertionMappingRate',
+  'scenarioRequirementAccuracy', 'requirementCoverage', 'ruleCoverage'])
+export const SEMANTIC_LOWER_KEYS = Object.freeze(['scenarioOmissionRate', 'weakAssertionRatio'])
+
 export function scoreGroups(metrics) {
-  const structureKeys = ['schemaValidRate', 'actionValidRate', 'refValidRate']
-  const semanticKeys = ['ruleF1', 'traceCompleteness', 'ruleAssertionMappingRate', 'scenarioRequirementAccuracy']
   const mean = (keys) => {
     const values = keys.map((key) => metrics[key]).filter((value) => typeof value === 'number')
     return values.length ? values.reduce((a, b) => a + b, 0) / values.length : null
   }
-  return { structure: mean(structureKeys), semantic: mean(semanticKeys) }
+  return {
+    structure: mean(STRUCTURE_KEYS),
+    semantic: mean(SEMANTIC_KEYS),
+    formula: {
+      structure: `mean(${STRUCTURE_KEYS.join(', ')})`,
+      semantic: `mean(${SEMANTIC_KEYS.join(', ')})`,
+      semanticLowerIsBetter: SEMANTIC_LOWER_KEYS,
+      note: '结构分与语义分分开统计，不合成单一总分；方向相反的指标不参与平均。'
+    },
+    semanticDetail: Object.fromEntries([...SEMANTIC_KEYS, ...SEMANTIC_LOWER_KEYS].map((key) => [key, metrics[key] ?? null]))
+  }
 }

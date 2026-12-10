@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "runId": "recorded-v1",
+  "datasetVersion": "golden-v1",
+  "provider": "deepseek",
+  "model": "deepseek-flash",
+  "promptVersions": {
+    "scope": "2026-12-10.1",
+    "rules": "2026-12-10.2",
+    "planner": "2026-12-10.1",
+    "generator": "2026-12-10.2"
+  },
+  "sourceCommit": "cd1a1d9",
+  "catalogHash": "",
+  "createdAt": "2026-12-10T09:37:44Z",
+  "candidateRunHash": "2ad7ed4e1573512e9530da3c318027a2a2b9dd8a362dc7e50c944415c60a04c3",
+  "note": "记录态候选输出：由真实运行产出后落盘，不含密钥。评测只读这份清单，不从当前仓库推断模型与 Prompt 版本。"
+}

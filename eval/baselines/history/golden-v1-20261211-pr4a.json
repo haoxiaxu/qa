@@ -1,0 +1,345 @@
+{
+  "schemaVersion": 2,
+  "datasetVersion": "golden-v1",
+  "runId": "recorded-v1",
+  "metricsVersion": "2026-12-11.1",
+  "promptVersions": {
+    "scope": "2026-12-10.1",
+    "rules": "2026-12-10.2",
+    "planner": "2026-12-10.1",
+    "generator": "2026-12-10.2"
+  },
+  "promptVersionKey": "scope@2026-12-10.1+rules@2026-12-10.2+planner@2026-12-10.1+generator@2026-12-10.2",
+  "provider": "deepseek",
+  "model": "deepseek-flash",
+  "sourceCommit": "cd1a1d9",
+  "goldDatasetHash": "16d0b0128082673b253ab76417abd9c49db6f5039dd70e9e59da0f37738a53d2",
+  "candidateRunHash": "2ad7ed4e1573512e9530da3c318027a2a2b9dd8a362dc7e50c944415c60a04c3",
+  "sampleIds": [
+    "S01-ai-export",
+    "S02-ai-copy",
+    "S03-market-intent-dialog",
+    "S04-market-cancel-intent",
+    "S05-market-intent-route",
+    "S06-market-permission-guard",
+    "S07-market-rank-board",
+    "S08-promotion-list-filter",
+    "S09-promotion-stats",
+    "S10-promotion-activity-capability",
+    "S11-promotion-scope-exclusion",
+    "S12-ai-context-followup"
+  ],
+  "metrics": {
+    "blockCoverage": 1,
+    "blockOmissionRate": 0,
+    "scopeClassificationAccuracy": 0.9722222222222222,
+    "wrongExclusionRate": 0,
+    "rulePrecision": 0.875,
+    "ruleRecall": 0.875,
+    "ruleF1": 0.861111111111111,
+    "ruleOmissionRate": 0.125,
+    "unsourcedRules": 0,
+    "wrongInferenceConfirmed": 0,
+    "imageDependentConfirmed": 0,
+    "unconfirmedExecutable": 0,
+    "mergedRules": 1,
+    "duplicateRules": 0,
+    "requirementCoverage": 0.9166666666666666,
+    "ruleCoverage": 0.75,
+    "scenarioOmissionRate": 0.25,
+    "wrongSplitRate": 0,
+    "unjustifiedRuleGaps": 1,
+    "scenarioRequirementAccuracy": 1,
+    "mergedScenarios": 1,
+    "duplicateScenarios": 0,
+    "schemaValidRate": 1,
+    "ruleAssertionMappingRate": 1,
+    "actionValidRate": 1,
+    "refValidRate": 1,
+    "crossPageRefs": 0,
+    "weakAssertionRatio": 0,
+    "capabilityGapAccuracy": 1,
+    "orphanCases": 0,
+    "mergedCases": 1,
+    "duplicateCases": 0,
+    "traceCompleteness": 0.625,
+    "ruleVerdictComputableRate": 1,
+    "falsePassCount": 0,
+    "notRunAsPassCount": 0,
+    "acceptedGapPreservedRate": 1,
+    "weakenedAssertions": 0,
+    "traceBreaks": 0
+  },
+  "metricCoverage": {
+    "blockCoverage": {
+      "measured": 12,
+      "total": 12,
+      "complete": true
+    },
+    "blockOmissionRate": {
+      "measured": 12,
+      "total": 12,
+      "complete": true
+    },
+    "scopeClassificationAccuracy": {
+      "measured": 12,
+      "total": 12,
+      "complete": true
+    },
+    "wrongExclusionRate": {
+      "measured": 12,
+      "total": 12,
+      "complete": true
+    },
+    "rulePrecision": {
+      "measured": 12,
+      "total": 12,
+      "complete": true
+    },
+    "ruleRecall": {
+      "measured": 12,
+      "total": 12,
+      "complete": true
+    },
+    "ruleF1": {
+      "measured": 12,
+      "total": 12,
+      "complete": true
+    },
+    "ruleOmissionRate": {
+      "measured": 12,
+      "total": 12,
+      "complete": true
+    },
+    "unsourcedRules": {
+      "measured": 12,
+      "total": 12,
+      "complete": true
+    },
+    "wrongInferenceConfirmed": {
+      "measured": 12,
+      "total": 12,
+      "complete": true
+    },
+    "imageDependentConfirmed": {
+      "measured": 12,
+      "total": 12,
+      "complete": true
+    },
+    "unconfirmedExecutable": {
+      "measured": 12,
+      "total": 12,
+      "complete": true
+    },
+    "mergedRules": {
+      "measured": 12,
+      "total": 12,
+      "complete": true
+    },
+    "duplicateRules": {
+      "measured": 12,
+      "total": 12,
+      "complete": true
+    },
+    "requirementCoverage": {
+      "measured": 12,
+      "total": 12,
+      "complete": true
+    },
+    "ruleCoverage": {
+      "measured": 12,
+      "total": 12,
+      "complete": true
+    },
+    "scenarioOmissionRate": {
+      "measured": 12,
+      "total": 12,
+      "complete": true
+    },
+    "wrongSplitRate": {
+      "measured": 9,
+      "total": 12,
+      "complete": false
+    },
+    "unjustifiedRuleGaps": {
+      "measured": 12,
+      "total": 12,
+      "complete": true
+    },
+    "scenarioRequirementAccuracy": {
+      "measured": 10,
+      "total": 12,
+      "complete": false
+    },
+    "mergedScenarios": {
+      "measured": 12,
+      "total": 12,
+      "complete": true
+    },
+    "duplicateScenarios": {
+      "measured": 12,
+      "total": 12,
+      "complete": true
+    },
+    "schemaValidRate": {
+      "measured": 9,
+      "total": 12,
+      "complete": false
+    },
+    "ruleAssertionMappingRate": {
+      "measured": 9,
+      "total": 12,
+      "complete": false
+    },
+    "actionValidRate": {
+      "measured": 1,
+      "total": 12,
+      "complete": false
+    },
+    "refValidRate": {
+      "measured": 1,
+      "total": 12,
+      "complete": false
+    },
+    "crossPageRefs": {
+      "measured": 12,
+      "total": 12,
+      "complete": true
+    },
+    "weakAssertionRatio": {
+      "measured": 1,
+      "total": 12,
+      "complete": false
+    },
+    "capabilityGapAccuracy": {
+      "measured": 12,
+      "total": 12,
+      "complete": true
+    },
+    "orphanCases": {
+      "measured": 12,
+      "total": 12,
+      "complete": true
+    },
+    "mergedCases": {
+      "measured": 12,
+      "total": 12,
+      "complete": true
+    },
+    "duplicateCases": {
+      "measured": 12,
+      "total": 12,
+      "complete": true
+    },
+    "traceCompleteness": {
+      "measured": 12,
+      "total": 12,
+      "complete": true
+    },
+    "ruleVerdictComputableRate": {
+      "measured": 12,
+      "total": 12,
+      "complete": true
+    },
+    "falsePassCount": {
+      "measured": 12,
+      "total": 12,
+      "complete": true
+    },
+    "notRunAsPassCount": {
+      "measured": 12,
+      "total": 12,
+      "complete": true
+    },
+    "acceptedGapPreservedRate": {
+      "measured": 1,
+      "total": 12,
+      "complete": false
+    },
+    "weakenedAssertions": {
+      "measured": 12,
+      "total": 12,
+      "complete": true
+    },
+    "traceBreaks": {
+      "measured": 12,
+      "total": 12,
+      "complete": true
+    }
+  },
+  "scores": {
+    "structure": 1,
+    "semantic": 0.8587962962962963,
+    "formula": {
+      "structure": "mean(schemaValidRate, actionValidRate, refValidRate)",
+      "semantic": "mean(ruleF1, traceCompleteness, ruleAssertionMappingRate, scenarioRequirementAccuracy, requirementCoverage, ruleCoverage)",
+      "semanticLowerIsBetter": [
+        "scenarioOmissionRate",
+        "weakAssertionRatio"
+      ],
+      "note": "结构分与语义分分开统计，不合成单一总分；方向相反的指标不参与平均。"
+    },
+    "semanticDetail": {
+      "ruleF1": 0.861111111111111,
+      "traceCompleteness": 0.625,
+      "ruleAssertionMappingRate": 1,
+      "scenarioRequirementAccuracy": 1,
+      "requirementCoverage": 0.9166666666666666,
+      "ruleCoverage": 0.75,
+      "scenarioOmissionRate": 0.25,
+      "weakAssertionRatio": 0
+    }
+  },
+  "approvedBy": "淮生",
+  "approvedAt": "2026-12-10T10:09:14.880Z",
+  "history": [
+    {
+      "datasetVersion": "golden-v1",
+      "runId": "recorded-v1",
+      "metricsVersion": "2026-12-10.1",
+      "goldDatasetHash": "",
+      "candidateRunHash": "",
+      "sampleIds": [],
+      "approvedBy": "QA 负责人（PR 3B 人工确认）",
+      "approvedAt": "2026-12-10T09:32:36.511Z",
+      "metrics": {
+        "blockCoverage": 1,
+        "blockOmissionRate": 0,
+        "scopeClassificationAccuracy": 0.9722222222222222,
+        "wrongExclusionRate": 0,
+        "rulePrecision": 0.9583333333333334,
+        "ruleRecall": 0.9583333333333334,
+        "ruleF1": 0.9444444444444443,
+        "ruleOmissionRate": 0.041666666666666664,
+        "unsourcedRules": 0,
+        "wrongInferenceConfirmed": 0,
+        "imageDependentConfirmed": 0,
+        "unconfirmedExecutable": 0,
+        "mergedRules": 1,
+        "requirementCoverage": 0.9166666666666666,
+        "ruleCoverage": 0.8333333333333334,
+        "scenarioOmissionRate": 0.16666666666666666,
+        "wrongSplitRate": 0,
+        "unjustifiedRuleGaps": 1,
+        "scenarioRequirementAccuracy": 1,
+        "schemaValidRate": 1,
+        "ruleAssertionMappingRate": 1,
+        "actionValidRate": 1,
+        "refValidRate": 1,
+        "crossPageRefs": 0,
+        "weakAssertionRatio": 0,
+        "capabilityGapAccuracy": 1,
+        "orphanCases": 0,
+        "traceCompleteness": 0.7083333333333334,
+        "ruleVerdictComputableRate": 1,
+        "falsePassCount": 0,
+        "notRunAsPassCount": 0,
+        "acceptedGapPreservedRate": 1,
+        "weakenedAssertions": 0,
+        "traceBreaks": 0
+      },
+      "note": "PR 4A 之前的已批准基准（指标口径 2026-12-10.1），仅作历史留存，不参与当前对比。"
+    }
+  ],
+  "note": "人工认可的基准评测结果；更新必须署名，且不得通过修改指标口径或缩减样本让新版本「看起来更好」。"
+}
