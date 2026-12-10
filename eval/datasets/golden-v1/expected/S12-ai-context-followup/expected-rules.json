@@ -1,0 +1,35 @@
+{
+  "sampleId": "S12-ai-context-followup",
+  "rules": [
+    {
+      "goldRuleKey": "GOLD-RULE-001",
+      "sourceBlock": "B0003",
+      "sourceQuote": "追问时引用上一轮回答的上下文",
+      "condition": "在已有 2 轮对话后追问",
+      "expected": "回答引用上一轮回答的内容",
+      "basis": "requirement",
+      "status": "confirmed",
+      "expectedScenarioKeys": [
+        "GOLD-SCENE-001"
+      ],
+      "expectedAssertionKeys": [
+        "GOLD-ASSERT-001"
+      ]
+    },
+    {
+      "goldRuleKey": "GOLD-RULE-002",
+      "sourceBlock": "B0003",
+      "sourceQuote": "回答末尾标注引用来源",
+      "condition": "追问后查看回答",
+      "expected": "回答末尾列出引用来源",
+      "basis": "requirement",
+      "status": "confirmed",
+      "expectedScenarioKeys": [
+        "GOLD-SCENE-001"
+      ],
+      "expectedAssertionKeys": [
+        "GOLD-ASSERT-002"
+      ]
+    }
+  ]
+}

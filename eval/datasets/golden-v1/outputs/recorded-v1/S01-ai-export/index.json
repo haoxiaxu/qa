@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "version": "1.8.1",
+  "requirements": [
+    {
+      "id": "REQ-181-0002-01",
+      "blockId": "B0002",
+      "version": "1.8.1",
+      "section": "3.1",
+      "module": "AI助手",
+      "prefix": "AI",
+      "text": "历史对话支持导出为 txt 文件，导出文件名包含会话标题与时间戳",
+      "priority": "高",
+      "context": []
+    }
+  ],
+  "exclusions": [
+    {
+      "blockId": "B0001",
+      "text": "3.1 AI助手",
+      "reason": "章节标题或模板字段，非可测试需求（索引阶段自动排除）"
+    }
+  ],
+  "notes": []
+}

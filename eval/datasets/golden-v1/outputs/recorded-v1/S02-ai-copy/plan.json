@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "scenarios": [
+    {
+      "id": "SCENE-001",
+      "reqs": [
+        "REQ-181-0002-01"
+      ],
+      "rules": [
+        "RULE-0002-01"
+      ],
+      "dimension": "positive",
+      "title": "复制回答内容一致",
+      "steps": [
+        "点击复制"
+      ],
+      "expected": [
+        "提示已复制"
+      ],
+      "observed": [
+        "快照：assistant 页可访问"
+      ],
+      "checks": [
+        {
+          "ruleId": "RULE-0002-01",
+          "check": "ui.copy",
+          "status": "可执行"
+        }
+      ]
+    }
+  ],
+  "ruleGaps": [],
+  "discrepancies": []
+}

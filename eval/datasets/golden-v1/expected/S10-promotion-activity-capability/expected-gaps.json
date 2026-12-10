@@ -1,0 +1,14 @@
+{
+  "sampleId": "S10-promotion-activity-capability",
+  "gaps": [
+    {
+      "goldSceneKey": "GOLD-SCENE-001",
+      "ruleKeys": [
+        "GOLD-RULE-001"
+      ],
+      "kind": "missingCapability",
+      "requiredCapability": "account:multi-role",
+      "reason": "缺多角色并发账号与名额重置能力，无法构造并发场景"
+    }
+  ]
+}

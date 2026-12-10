@@ -208,6 +208,8 @@ reports/runs/<RUN_ID>/
 | 官方 Agent 辅助开发（可选，非正式流程） | 见 [`agents/README.md`](agents/README.md) |
 | 看 HTML 报告 | `npm run report` |
 | 维护性评分 | `npm run audit:maintainability` |
+| AI 生成质量离线评测（对比基准） | `npm run qa:eval`（详见 [`eval/README.md`](eval/README.md)） |
+| 评测体系自测（不读模型） | `npm run check:eval` |
 
 ---
 
@@ -275,6 +277,11 @@ docs/
   测试流程说明.md   编号规则与整条链路（最新）
   requirement-waivers.json  需求豁免登记（未覆盖必须写明理由，否则溯源红）
   known-*-1.8.1.json  台账；baseline/1.8.1.json 基线
+eval/              AI 生成质量的离线评测层（Golden Dataset / 指标 / Baseline / 门禁）
+  datasets/        标准答案（expected/）与记录态候选输出（outputs/），样本全部脱敏
+  scripts/         评测引擎：normalize / metrics / evaluate
+  baselines/       人工认可的基准（改基准必须署名）
+  reports/         每次评测的 JSON + Markdown 报告
 reports/runs/     批次产物（不入库）
 ```
 

@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "rules": [
+    {
+      "id": "RULE-0002-01",
+      "requirementId": "REQ-181-0002-01",
+      "sourceBlock": "B0002",
+      "sourceQuote": "未登录用户点击“我要应用”时提示登录",
+      "condition": "未登录点击我要应用",
+      "expected": "提示登录且不弹出意向确认弹窗",
+      "basis": "requirement",
+      "status": "confirmed",
+      "reason": "",
+      "imageDependent": false
+    }
+  ]
+}

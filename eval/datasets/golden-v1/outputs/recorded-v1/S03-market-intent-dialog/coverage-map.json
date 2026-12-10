@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "cases": {
+    "MARKET-001": {
+      "scenarioId": "SCENE-001",
+      "assertType": "ui.intentDialog",
+      "expected": {
+        "E1": {
+          "check": "ui.intentDialog.structure",
+          "verifies": "ui.intentDialog"
+        }
+      }
+    }
+  }
+}

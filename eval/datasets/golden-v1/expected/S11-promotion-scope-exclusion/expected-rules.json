@@ -1,0 +1,20 @@
+{
+  "sampleId": "S11-promotion-scope-exclusion",
+  "rules": [
+    {
+      "goldRuleKey": "GOLD-RULE-001",
+      "sourceBlock": "B0003",
+      "sourceQuote": "推广详情页展示成果来源单位与脱敏后的联系人手机号",
+      "condition": "打开推广详情页",
+      "expected": "展示来源单位且手机号脱敏",
+      "basis": "requirement",
+      "status": "confirmed",
+      "expectedScenarioKeys": [
+        "GOLD-SCENE-001"
+      ],
+      "expectedAssertionKeys": [
+        "GOLD-ASSERT-001"
+      ]
+    }
+  ]
+}

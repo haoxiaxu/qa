@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "version": "1.8.1",
+  "requirements": [
+    {
+      "id": "REQ-181-0002-01",
+      "blockId": "B0002",
+      "version": "1.8.1",
+      "section": "3.3",
+      "module": "成果推广",
+      "prefix": "PROMOTION",
+      "text": "活动详情页支持多角色同时在线报名，报名人数达到上限后自动关闭入口",
+      "priority": "高",
+      "context": []
+    }
+  ],
+  "exclusions": [
+    {
+      "blockId": "B0001",
+      "text": "3.3 成果推广",
+      "reason": "章节标题或模板字段，非可测试需求（索引阶段自动排除）"
+    }
+  ],
+  "notes": []
+}

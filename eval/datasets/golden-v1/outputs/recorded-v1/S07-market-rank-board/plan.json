@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "scenarios": [
+    {
+      "id": "SCENE-001",
+      "reqs": [
+        "REQ-181-0002-01"
+      ],
+      "rules": [
+        "RULE-0002-01"
+      ],
+      "dimension": "boundary",
+      "title": "排行榜 30 秒自动刷新",
+      "steps": [
+        "打开排行榜",
+        "等待 30 秒"
+      ],
+      "expected": [
+        "榜单刷新且降序"
+      ],
+      "observed": [
+        "快照：market 页可访问"
+      ],
+      "checks": [
+        {
+          "ruleId": "RULE-0002-01",
+          "check": "ui.rankBoard",
+          "status": "可执行"
+        }
+      ]
+    }
+  ],
+  "ruleGaps": [],
+  "discrepancies": []
+}

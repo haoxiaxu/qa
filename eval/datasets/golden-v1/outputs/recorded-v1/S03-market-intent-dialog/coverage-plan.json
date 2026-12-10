@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "rules": [
+    {
+      "ruleId": "RULE-0002-01",
+      "requirementId": "REQ-181-0002-01",
+      "status": "可执行",
+      "checks": [
+        "ui.intentDialog.structure"
+      ],
+      "scenarioIds": [
+        "SCENE-001"
+      ],
+      "reason": ""
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "rules": [
+    {
+      "ruleId": "RULE-0002-01",
+      "requirementId": "REQ-181-0002-01",
+      "status": "缺场景",
+      "checks": [],
+      "scenarioIds": [],
+      "reason": "缺未登录态账号，快照无法覆盖，需人工补场景"
+    }
+  ]
+}

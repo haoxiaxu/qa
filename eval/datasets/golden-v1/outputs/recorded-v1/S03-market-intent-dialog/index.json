@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "version": "1.8.1",
+  "requirements": [
+    {
+      "id": "REQ-181-0002-01",
+      "blockId": "B0002",
+      "version": "1.8.1",
+      "section": "3.2",
+      "module": "成果集市",
+      "prefix": "MARKET",
+      "text": "点击“我要应用”弹出意向确认弹窗，弹窗如上，包含方向单选组与确认/取消按钮，默认选中“技术合作”",
+      "priority": "高",
+      "context": []
+    }
+  ],
+  "exclusions": [
+    {
+      "blockId": "B0001",
+      "text": "3.2 成果集市",
+      "reason": "章节标题或模板字段，非可测试需求（索引阶段自动排除）"
+    }
+  ],
+  "notes": []
+}

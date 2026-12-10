@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "rules": [
+    {
+      "id": "RULE-0002-01",
+      "requirementId": "REQ-181-0002-01",
+      "sourceBlock": "B0002",
+      "sourceQuote": "回答气泡支持一键复制",
+      "condition": "点击复制",
+      "expected": "剪贴板内容与回答一致且提示“已复制”，长回答保留换行",
+      "basis": "requirement",
+      "status": "confirmed",
+      "reason": "",
+      "imageDependent": false
+    }
+  ]
+}

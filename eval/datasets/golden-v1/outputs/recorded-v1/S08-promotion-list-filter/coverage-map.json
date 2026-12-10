@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "cases": {
+    "PROMOTION-001": {
+      "scenarioId": "SCENE-001",
+      "assertType": "ui.promotionList",
+      "expected": {
+        "E1": {
+          "check": "ui.promotionList",
+          "verifies": "ui.promotionList"
+        }
+      }
+    },
+    "PROMOTION-002": {
+      "scenarioId": "SCENE-002",
+      "assertType": "ui.promotionList",
+      "expected": {
+        "E1": {
+          "check": "ui.promotionList",
+          "verifies": "ui.promotionList"
+        }
+      }
+    }
+  }
+}

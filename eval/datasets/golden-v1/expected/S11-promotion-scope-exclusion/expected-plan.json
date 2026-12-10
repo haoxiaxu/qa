@@ -1,0 +1,16 @@
+{
+  "sampleId": "S11-promotion-scope-exclusion",
+  "scenarios": [
+    {
+      "goldSceneKey": "GOLD-SCENE-001",
+      "title": "推广详情展示来源单位与脱敏手机号",
+      "requirementIds": [
+        "REQ-181-0003-01"
+      ],
+      "ruleKeys": [
+        "GOLD-RULE-001"
+      ],
+      "dimension": "positive"
+    }
+  ]
+}

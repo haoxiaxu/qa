@@ -1,0 +1,56 @@
+[
+  {
+    "id": "MARKET-001",
+    "module": "成果集市",
+    "title": "取消意向确认后停留详情",
+    "reqs": [
+      "REQ-181-0002-01"
+    ],
+    "tier": "ui",
+    "prio": "P1",
+    "dimension": "positive",
+    "steps": [
+      {
+        "id": "S1",
+        "text": "打开意向确认",
+        "action": "open.applyDialog"
+      },
+      {
+        "id": "S2",
+        "text": "取消",
+        "action": "click.cancel"
+      }
+    ],
+    "expected": [
+      {
+        "id": "E1",
+        "text": "弹窗关闭",
+        "check": {
+          "ref": "dialog.root",
+          "pred": "hidden"
+        }
+      },
+      {
+        "id": "E2",
+        "text": "停留详情",
+        "check": {
+          "ref": "@page",
+          "pred": "urlContains",
+          "value": "/achievementfair/detail/"
+        }
+      },
+      {
+        "id": "E3",
+        "text": "方向单选保持两个",
+        "check": {
+          "ref": "dialog.radios",
+          "pred": "count",
+          "value": 2
+        }
+      }
+    ],
+    "assert": {
+      "type": "ui.expect"
+    }
+  }
+]

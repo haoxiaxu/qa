@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "rules": [
+    {
+      "id": "RULE-0002-01",
+      "requirementId": "REQ-181-0002-01",
+      "sourceBlock": "B0002",
+      "sourceQuote": "统计看板展示曝光量、点击量、转化率",
+      "condition": "打开统计看板",
+      "expected": "三项指标均展示且数值非空",
+      "basis": "requirement",
+      "status": "confirmed",
+      "reason": "",
+      "imageDependent": false
+    },
+    {
+      "id": "RULE-0002-02",
+      "requirementId": "REQ-181-0002-01",
+      "sourceBlock": "B0002",
+      "sourceQuote": "数据每 5 分钟更新",
+      "condition": "等待 5 分钟",
+      "expected": "指标数据更新且时间戳变化",
+      "basis": "requirement",
+      "status": "confirmed",
+      "reason": "",
+      "imageDependent": false
+    }
+  ]
+}

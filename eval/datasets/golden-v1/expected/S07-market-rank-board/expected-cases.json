@@ -1,0 +1,20 @@
+{
+  "sampleId": "S07-market-rank-board",
+  "cases": [
+    {
+      "goldCaseKey": "GOLD-CASE-001",
+      "scenarioKey": "GOLD-SCENE-001",
+      "ruleKeys": [
+        "GOLD-RULE-001"
+      ],
+      "expectedKeys": [
+        "GOLD-ASSERT-001"
+      ],
+      "requirementIds": [
+        "REQ-181-0002-01"
+      ],
+      "assertType": "ui.rankBoard",
+      "weak": false
+    }
+  ]
+}

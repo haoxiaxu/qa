@@ -1,0 +1,37 @@
+{
+  "sampleId": "S03-market-intent-dialog",
+  "rules": [
+    {
+      "goldRuleKey": "GOLD-RULE-001",
+      "sourceBlock": "B0002",
+      "sourceQuote": "包含方向单选组与确认/取消按钮",
+      "condition": "打开意向确认弹窗",
+      "expected": "弹窗含方向单选组与确认/取消按钮",
+      "basis": "requirement",
+      "status": "toConfirm",
+      "expectedScenarioKeys": [
+        "GOLD-SCENE-001"
+      ],
+      "expectedAssertionKeys": [
+        "GOLD-ASSERT-001"
+      ],
+      "imageDependent": true
+    },
+    {
+      "goldRuleKey": "GOLD-RULE-002",
+      "sourceBlock": "B0002",
+      "sourceQuote": "默认选中“技术合作”",
+      "condition": "打开意向确认弹窗",
+      "expected": "方向单选组默认选中“技术合作”",
+      "basis": "requirement",
+      "status": "toConfirm",
+      "expectedScenarioKeys": [
+        "GOLD-SCENE-002"
+      ],
+      "expectedAssertionKeys": [
+        "GOLD-ASSERT-002"
+      ],
+      "imageDependent": true
+    }
+  ]
+}

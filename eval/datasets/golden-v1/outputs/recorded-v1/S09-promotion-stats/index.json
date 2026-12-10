@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "version": "1.8.1",
+  "requirements": [
+    {
+      "id": "REQ-181-0002-01",
+      "blockId": "B0002",
+      "version": "1.8.1",
+      "section": "3.3",
+      "module": "成果推广",
+      "prefix": "PROMOTION",
+      "text": "统计看板展示曝光量、点击量、转化率，数据每 5 分钟更新",
+      "priority": "中",
+      "context": []
+    }
+  ],
+  "exclusions": [
+    {
+      "blockId": "B0001",
+      "text": "3.3 成果推广",
+      "reason": "章节标题或模板字段，非可测试需求（索引阶段自动排除）"
+    }
+  ],
+  "notes": []
+}

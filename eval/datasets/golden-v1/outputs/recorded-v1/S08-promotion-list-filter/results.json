@@ -1,0 +1,10 @@
+{
+  "cases": {
+    "PROMOTION-001": {
+      "result": "PASS"
+    },
+    "PROMOTION-002": {
+      "result": "FAIL"
+    }
+  }
+}

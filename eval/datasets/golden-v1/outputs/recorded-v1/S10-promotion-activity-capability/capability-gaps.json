@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "gaps": [
+    {
+      "scenarioId": "SCENE-001",
+      "ruleIds": [
+        "RULE-0002-01"
+      ],
+      "kind": "missingCapability",
+      "requiredCapability": "account:multi-role",
+      "reason": "缺多角色并发账号与名额重置能力"
+    }
+  ]
+}

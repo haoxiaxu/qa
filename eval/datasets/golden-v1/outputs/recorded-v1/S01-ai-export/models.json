@@ -1,0 +1,29 @@
+[
+  {
+    "id": "AI-001",
+    "module": "AI助手",
+    "title": "导出历史对话生成 txt 文件",
+    "reqs": [
+      "REQ-181-0002-01"
+    ],
+    "tier": "ui",
+    "prio": "P1",
+    "dimension": "positive",
+    "steps": [
+      {
+        "id": "S1",
+        "text": "打开历史对话菜单"
+      }
+    ],
+    "expected": [
+      {
+        "id": "E1",
+        "text": "下载 txt 且文件名含标题与时间戳",
+        "verifies": "ui.historyMenu"
+      }
+    ],
+    "assert": {
+      "type": "ui.historyMenu"
+    }
+  }
+]

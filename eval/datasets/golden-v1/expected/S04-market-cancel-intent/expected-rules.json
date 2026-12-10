@@ -1,0 +1,22 @@
+{
+  "sampleId": "S04-market-cancel-intent",
+  "rules": [
+    {
+      "goldRuleKey": "GOLD-RULE-001",
+      "sourceBlock": "B0002",
+      "sourceQuote": "点取消后停留详情页",
+      "condition": "点击取消",
+      "expected": "弹窗关闭且停留在详情页",
+      "basis": "requirement",
+      "status": "confirmed",
+      "expectedScenarioKeys": [
+        "GOLD-SCENE-001"
+      ],
+      "expectedAssertionKeys": [
+        "GOLD-ASSERT-001",
+        "GOLD-ASSERT-002",
+        "GOLD-ASSERT-003"
+      ]
+    }
+  ]
+}

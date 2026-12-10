@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "rules": [
+    {
+      "ruleId": "RULE-0003-01",
+      "requirementId": "REQ-181-0003-01",
+      "status": "可执行",
+      "checks": [
+        "ui.bubbles"
+      ],
+      "scenarioIds": [
+        "SCENE-001"
+      ],
+      "reason": ""
+    },
+    {
+      "ruleId": "RULE-0003-02",
+      "requirementId": "REQ-181-0003-01",
+      "status": "可执行",
+      "checks": [
+        "ui.bubbles"
+      ],
+      "scenarioIds": [
+        "SCENE-001"
+      ],
+      "reason": ""
+    }
+  ]
+}

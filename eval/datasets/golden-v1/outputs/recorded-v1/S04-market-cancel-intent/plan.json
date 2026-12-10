@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "scenarios": [
+    {
+      "id": "SCENE-001",
+      "reqs": [
+        "REQ-181-0002-01"
+      ],
+      "rules": [
+        "RULE-0002-01",
+        "RULE-0002-02"
+      ],
+      "dimension": "positive",
+      "title": "取消意向确认后停留详情",
+      "steps": [
+        "打开意向确认",
+        "取消"
+      ],
+      "expected": [
+        "弹窗关闭",
+        "停留详情"
+      ],
+      "observed": [
+        "快照：detail 页可访问"
+      ],
+      "checks": [
+        {
+          "ruleId": "RULE-0002-01",
+          "check": "ui.expect",
+          "status": "可执行"
+        },
+        {
+          "ruleId": "RULE-0002-02",
+          "check": "ui.expect",
+          "status": "可执行"
+        }
+      ]
+    }
+  ],
+  "ruleGaps": [],
+  "discrepancies": []
+}

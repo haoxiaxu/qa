@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "scenarios": [
+    {
+      "id": "SCENE-001",
+      "reqs": [
+        "REQ-181-0002-01"
+      ],
+      "rules": [
+        "RULE-0002-01"
+      ],
+      "dimension": "positive",
+      "title": "看板展示三项指标",
+      "steps": [
+        "打开统计看板"
+      ],
+      "expected": [
+        "三项指标展示"
+      ],
+      "observed": [
+        "快照：promotion 页可访问"
+      ],
+      "checks": [
+        {
+          "ruleId": "RULE-0002-01",
+          "check": "ui.promotionStats",
+          "status": "可执行"
+        }
+      ]
+    }
+  ],
+  "ruleGaps": [
+    {
+      "ruleId": "RULE-0002-02",
+      "requirementId": "REQ-181-0002-01",
+      "reason": ""
+    }
+  ],
+  "discrepancies": []
+}

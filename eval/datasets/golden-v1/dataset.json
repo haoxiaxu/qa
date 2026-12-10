@@ -1,0 +1,180 @@
+{
+  "schemaVersion": 1,
+  "datasetVersion": "golden-v1",
+  "createdAt": "2026-12-10",
+  "description": "KEC 1.8 三页面（AI助手 / 成果集市 / 成果推广）代表性需求样本；全部脱敏，标准答案人工确认。",
+  "defaultRun": "recorded-v1",
+  "provider": "deepseek",
+  "model": "deepseek-flash",
+  "promptVersions": {
+    "scope": "2026-12-10.1",
+    "rules": "2026-12-10.2",
+    "planner": "2026-12-10.1",
+    "generator": "2026-12-10.2"
+  },
+  "samples": [
+    {
+      "id": "S01-ai-export",
+      "title": "AI助手：导出历史对话为 txt",
+      "module": "AI",
+      "covers": [
+        "AI助手",
+        "正常流程"
+      ],
+      "rules": 1,
+      "scenarios": 1,
+      "cases": 1,
+      "gaps": 0
+    },
+    {
+      "id": "S02-ai-copy",
+      "title": "AI助手：复制回答与长文本换行",
+      "module": "AI",
+      "covers": [
+        "AI助手",
+        "边界条件",
+        "多规则合并"
+      ],
+      "rules": 2,
+      "scenarios": 2,
+      "cases": 2,
+      "gaps": 0
+    },
+    {
+      "id": "S03-market-intent-dialog",
+      "title": "成果集市：意向确认弹窗结构（图片依赖）",
+      "module": "MARKET",
+      "covers": [
+        "成果集市",
+        "图片依赖",
+        "规则遗漏"
+      ],
+      "rules": 2,
+      "scenarios": 2,
+      "cases": 1,
+      "gaps": 0
+    },
+    {
+      "id": "S04-market-cancel-intent",
+      "title": "成果集市：取消意向确认后停留详情",
+      "module": "MARKET",
+      "covers": [
+        "成果集市",
+        "异常流程",
+        "错误推断"
+      ],
+      "rules": 1,
+      "scenarios": 1,
+      "cases": 1,
+      "gaps": 0
+    },
+    {
+      "id": "S05-market-intent-route",
+      "title": "成果集市：技术类/服务类意向分流",
+      "module": "MARKET",
+      "covers": [
+        "成果集市",
+        "多规则多场景映射"
+      ],
+      "rules": 2,
+      "scenarios": 2,
+      "cases": 2,
+      "gaps": 0
+    },
+    {
+      "id": "S06-market-permission-guard",
+      "title": "成果集市：未登录点击我要应用",
+      "module": "MARKET",
+      "covers": [
+        "成果集市",
+        "权限与角色",
+        "场景遗漏"
+      ],
+      "rules": 1,
+      "scenarios": 1,
+      "cases": 1,
+      "gaps": 0
+    },
+    {
+      "id": "S07-market-rank-board",
+      "title": "成果集市：排行榜自动刷新与排序",
+      "module": "MARKET",
+      "covers": [
+        "成果集市",
+        "正常流程"
+      ],
+      "rules": 1,
+      "scenarios": 1,
+      "cases": 1,
+      "gaps": 0
+    },
+    {
+      "id": "S08-promotion-list-filter",
+      "title": "成果推广：列表按状态筛选",
+      "module": "PROMOTION",
+      "covers": [
+        "成果推广",
+        "正常流程",
+        "多场景"
+      ],
+      "rules": 2,
+      "scenarios": 2,
+      "cases": 2,
+      "gaps": 0
+    },
+    {
+      "id": "S09-promotion-stats",
+      "title": "成果推广：统计看板指标与刷新",
+      "module": "PROMOTION",
+      "covers": [
+        "成果推广",
+        "多规则",
+        "无理由缺口"
+      ],
+      "rules": 2,
+      "scenarios": 2,
+      "cases": 2,
+      "gaps": 0
+    },
+    {
+      "id": "S10-promotion-activity-capability",
+      "title": "成果推广：活动详情多角色报名（缺能力）",
+      "module": "PROMOTION",
+      "covers": [
+        "成果推广",
+        "缺少环境能力"
+      ],
+      "rules": 1,
+      "scenarios": 1,
+      "cases": 0,
+      "gaps": 1
+    },
+    {
+      "id": "S11-promotion-scope-exclusion",
+      "title": "成果推广：范围排除与模板字段",
+      "module": "PROMOTION",
+      "covers": [
+        "成果推广",
+        "需求范围排除"
+      ],
+      "rules": 1,
+      "scenarios": 1,
+      "cases": 1,
+      "gaps": 0
+    },
+    {
+      "id": "S12-ai-context-followup",
+      "title": "AI助手：追问引用上下文与来源标注",
+      "module": "AI",
+      "covers": [
+        "AI助手",
+        "多个前置条件",
+        "多规则精确映射"
+      ],
+      "rules": 2,
+      "scenarios": 1,
+      "cases": 1,
+      "gaps": 0
+    }
+  ]
+}

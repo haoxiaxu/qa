@@ -1,0 +1,35 @@
+{
+  "sampleId": "S05-market-intent-route",
+  "cases": [
+    {
+      "goldCaseKey": "GOLD-CASE-001",
+      "scenarioKey": "GOLD-SCENE-001",
+      "ruleKeys": [
+        "GOLD-RULE-001"
+      ],
+      "expectedKeys": [
+        "GOLD-ASSERT-001"
+      ],
+      "requirementIds": [
+        "REQ-181-0002-01"
+      ],
+      "assertType": "ui.intentRoute",
+      "weak": false
+    },
+    {
+      "goldCaseKey": "GOLD-CASE-002",
+      "scenarioKey": "GOLD-SCENE-002",
+      "ruleKeys": [
+        "GOLD-RULE-002"
+      ],
+      "expectedKeys": [
+        "GOLD-ASSERT-002"
+      ],
+      "requirementIds": [
+        "REQ-181-0002-01"
+      ],
+      "assertType": "ui.intentRoute",
+      "weak": false
+    }
+  ]
+}

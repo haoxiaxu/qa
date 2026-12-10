@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "rules": [
+    {
+      "id": "RULE-0002-01",
+      "requirementId": "REQ-181-0002-01",
+      "sourceBlock": "B0002",
+      "sourceQuote": "技术类成果进入技术合作意向",
+      "condition": "技术类成果点击我要应用并确认",
+      "expected": "创建技术合作类型的意向记录",
+      "basis": "requirement",
+      "status": "confirmed",
+      "reason": "",
+      "imageDependent": false
+    },
+    {
+      "id": "RULE-0002-02",
+      "requirementId": "REQ-181-0002-01",
+      "sourceBlock": "B0002",
+      "sourceQuote": "服务类成果进入服务合作意向",
+      "condition": "服务类成果点击我要应用并确认",
+      "expected": "创建服务合作类型的意向记录",
+      "basis": "requirement",
+      "status": "confirmed",
+      "reason": "",
+      "imageDependent": false
+    }
+  ]
+}

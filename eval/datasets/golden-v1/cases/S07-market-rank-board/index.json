@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "version": "1.8.1",
+  "requirements": [
+    {
+      "id": "REQ-181-0002-01",
+      "blockId": "B0002",
+      "version": "1.8.1",
+      "section": "3.2",
+      "module": "成果集市",
+      "prefix": "MARKET",
+      "text": "排行榜每 30 秒自动刷新，刷新后名次按成交金额降序排列",
+      "priority": "中",
+      "context": []
+    }
+  ],
+  "exclusions": [
+    {
+      "blockId": "B0001",
+      "text": "3.2 成果集市",
+      "reason": "章节标题或模板字段，非可测试需求（索引阶段自动排除）"
+    }
+  ],
+  "notes": []
+}

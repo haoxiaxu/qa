@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "rules": [
+    {
+      "id": "RULE-0002-01",
+      "requirementId": "REQ-181-0002-01",
+      "sourceBlock": "B0002",
+      "sourceQuote": "支持多角色同时在线报名",
+      "condition": "多角色并发报名",
+      "expected": "报名成功且名额扣减正确，达到上限后入口关闭",
+      "basis": "requirement",
+      "status": "confirmed",
+      "reason": "",
+      "imageDependent": false
+    }
+  ]
+}

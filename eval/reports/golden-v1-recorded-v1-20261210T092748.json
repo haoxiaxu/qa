@@ -1,0 +1,1749 @@
+{
+  "schemaVersion": 1,
+  "datasetVersion": "golden-v1",
+  "runId": "recorded-v1",
+  "evaluatedAt": "2026-12-10T09:27:48.319Z",
+  "promptVersions": {
+    "scope": "2026-12-10.1",
+    "rules": "2026-12-10.2",
+    "planner": "2026-12-10.1",
+    "generator": "2026-12-10.2"
+  },
+  "promptVersionKey": "scope@2026-12-10.1+rules@2026-12-10.2+planner@2026-12-10.1+generator@2026-12-10.2",
+  "provider": "deepseek",
+  "model": "deepseek-flash",
+  "inputHash": "700ec1892b11a4e0bd1239b469b321f2f3f47e00859782a77bdcca8c05cfd2cc",
+  "metricsVersion": "2026-12-10.1",
+  "metrics": {
+    "blockCoverage": 1,
+    "blockOmissionRate": 0,
+    "scopeClassificationAccuracy": 0.9722222222222222,
+    "wrongExclusionRate": 0,
+    "rulePrecision": 0.9583333333333334,
+    "ruleRecall": 0.9583333333333334,
+    "ruleF1": 0.9444444444444443,
+    "ruleOmissionRate": 0.041666666666666664,
+    "unsourcedRules": 0,
+    "wrongInferenceConfirmed": 0,
+    "imageDependentConfirmed": 0,
+    "mergedRules": 1,
+    "requirementCoverage": 0.9166666666666666,
+    "ruleCoverage": 0.8333333333333334,
+    "scenarioOmissionRate": 0.16666666666666666,
+    "wrongSplitRate": 0,
+    "unjustifiedRuleGaps": 1,
+    "scenarioRequirementAccuracy": 1,
+    "schemaValidRate": 1,
+    "ruleAssertionMappingRate": 1,
+    "actionValidRate": 1,
+    "refValidRate": 1,
+    "crossPageRefs": 0,
+    "weakAssertionRatio": 0,
+    "capabilityGapAccuracy": 1,
+    "orphanCases": 0,
+    "traceCompleteness": 0.8333333333333334,
+    "ruleVerdictComputableRate": 1,
+    "falsePassCount": 0,
+    "notRunAsPassCount": 0,
+    "acceptedGapPreservedRate": 1,
+    "weakenedAssertions": 0,
+    "traceBreaks": 0
+  },
+  "scores": {
+    "structure": 1,
+    "semantic": 0.9444444444444444
+  },
+  "gates": [],
+  "failures": [
+    {
+      "sampleId": "S03-market-intent-dialog",
+      "failure": "漏规则 GOLD-RULE-002（打开意向确认弹窗）"
+    },
+    {
+      "sampleId": "S03-market-intent-dialog",
+      "failure": "漏场景 GOLD-SCENE-002（意向确认弹窗默认方向）"
+    },
+    {
+      "sampleId": "S06-market-permission-guard",
+      "failure": "漏场景 GOLD-SCENE-001（未登录拦截并提示登录）"
+    },
+    {
+      "sampleId": "S09-promotion-stats",
+      "failure": "漏场景 GOLD-SCENE-002（数据 5 分钟更新）"
+    },
+    {
+      "sampleId": "S09-promotion-stats",
+      "failure": "规则缺口 RULE-0002-02 没有写原因"
+    }
+  ],
+  "samples": [
+    {
+      "sampleId": "S01-ai-export",
+      "metrics": {
+        "blockCoverage": 1,
+        "blockOmissionRate": 0,
+        "scopeClassificationAccuracy": 1,
+        "wrongExclusionRate": 0,
+        "rulePrecision": 1,
+        "ruleRecall": 1,
+        "ruleF1": 1,
+        "ruleOmissionRate": 0,
+        "unsourcedRules": 0,
+        "wrongInferenceConfirmed": 0,
+        "imageDependentConfirmed": 0,
+        "mergedRules": 0,
+        "requirementCoverage": 1,
+        "ruleCoverage": 1,
+        "scenarioOmissionRate": 0,
+        "wrongSplitRate": 0,
+        "unjustifiedRuleGaps": 0,
+        "scenarioRequirementAccuracy": 1,
+        "schemaValidRate": 1,
+        "ruleAssertionMappingRate": 1,
+        "actionValidRate": null,
+        "refValidRate": null,
+        "crossPageRefs": 0,
+        "weakAssertionRatio": null,
+        "capabilityGapAccuracy": 1,
+        "orphanCases": 0,
+        "traceCompleteness": 1,
+        "ruleVerdictComputableRate": 1,
+        "falsePassCount": 0,
+        "notRunAsPassCount": 0,
+        "acceptedGapPreservedRate": null,
+        "weakenedAssertions": 0,
+        "traceBreaks": 0
+      },
+      "details": {
+        "scope": {
+          "blocks": 2,
+          "exactlyOne": 2,
+          "multiple": 0,
+          "omitted": 0,
+          "categoryHit": 2,
+          "wronglyExcluded": [],
+          "unknownBlocks": []
+        },
+        "rules": {
+          "gold": 1,
+          "generated": 1,
+          "missing": [],
+          "extra": [],
+          "merged": [],
+          "unsourced": [],
+          "wrongInference": [],
+          "imageConfirmed": []
+        },
+        "scenarios": {
+          "gold": 1,
+          "generated": 1,
+          "missing": [],
+          "extra": [],
+          "wrongSplit": [],
+          "unjustifiedGaps": 0
+        },
+        "cases": {
+          "total": 1,
+          "schemaValid": 1,
+          "executableRules": 1,
+          "mappedExecutable": 1,
+          "unmappedExecutable": [],
+          "actionTotal": 0,
+          "actionOk": 0,
+          "refTotal": 0,
+          "refOk": 0,
+          "crossPage": 0,
+          "weakCases": 0,
+          "casesWithPreds": 0,
+          "goldGaps": 0,
+          "matchedGaps": 0,
+          "extraGaps": 0
+        },
+        "trace": {
+          "goldRules": 1,
+          "complete": 1,
+          "verdicts": [
+            {
+              "ruleId": "RULE-0002-01",
+              "verdict": "PASS",
+              "accepted": false
+            }
+          ],
+          "brokenScenarios": [],
+          "missingCoverage": [],
+          "accepted": [],
+          "weakened": []
+        }
+      },
+      "gates": [],
+      "failures": [],
+      "missing": [
+        "accepted"
+      ]
+    },
+    {
+      "sampleId": "S02-ai-copy",
+      "metrics": {
+        "blockCoverage": 1,
+        "blockOmissionRate": 0,
+        "scopeClassificationAccuracy": 1,
+        "wrongExclusionRate": 0,
+        "rulePrecision": 1,
+        "ruleRecall": 1,
+        "ruleF1": 1,
+        "ruleOmissionRate": 0,
+        "unsourcedRules": 0,
+        "wrongInferenceConfirmed": 0,
+        "imageDependentConfirmed": 0,
+        "mergedRules": 1,
+        "requirementCoverage": 1,
+        "ruleCoverage": 1,
+        "scenarioOmissionRate": 0,
+        "wrongSplitRate": 0,
+        "unjustifiedRuleGaps": 0,
+        "scenarioRequirementAccuracy": 1,
+        "schemaValidRate": 1,
+        "ruleAssertionMappingRate": 1,
+        "actionValidRate": null,
+        "refValidRate": null,
+        "crossPageRefs": 0,
+        "weakAssertionRatio": null,
+        "capabilityGapAccuracy": 1,
+        "orphanCases": 0,
+        "traceCompleteness": 1,
+        "ruleVerdictComputableRate": 1,
+        "falsePassCount": 0,
+        "notRunAsPassCount": 0,
+        "acceptedGapPreservedRate": null,
+        "weakenedAssertions": 0,
+        "traceBreaks": 0
+      },
+      "details": {
+        "scope": {
+          "blocks": 2,
+          "exactlyOne": 2,
+          "multiple": 0,
+          "omitted": 0,
+          "categoryHit": 2,
+          "wronglyExcluded": [],
+          "unknownBlocks": []
+        },
+        "rules": {
+          "gold": 2,
+          "generated": 1,
+          "missing": [],
+          "extra": [],
+          "merged": [
+            {
+              "id": "RULE-0002-01",
+              "goldKeys": 2
+            }
+          ],
+          "unsourced": [],
+          "wrongInference": [],
+          "imageConfirmed": []
+        },
+        "scenarios": {
+          "gold": 2,
+          "generated": 1,
+          "missing": [],
+          "extra": [],
+          "wrongSplit": [],
+          "unjustifiedGaps": 0
+        },
+        "cases": {
+          "total": 1,
+          "schemaValid": 1,
+          "executableRules": 1,
+          "mappedExecutable": 1,
+          "unmappedExecutable": [],
+          "actionTotal": 0,
+          "actionOk": 0,
+          "refTotal": 0,
+          "refOk": 0,
+          "crossPage": 0,
+          "weakCases": 0,
+          "casesWithPreds": 0,
+          "goldGaps": 0,
+          "matchedGaps": 0,
+          "extraGaps": 0
+        },
+        "trace": {
+          "goldRules": 2,
+          "complete": 2,
+          "verdicts": [
+            {
+              "ruleId": "RULE-0002-01",
+              "verdict": "PASS",
+              "accepted": false
+            }
+          ],
+          "brokenScenarios": [],
+          "missingCoverage": [],
+          "accepted": [],
+          "weakened": []
+        }
+      },
+      "gates": [],
+      "failures": [],
+      "missing": [
+        "accepted"
+      ]
+    },
+    {
+      "sampleId": "S03-market-intent-dialog",
+      "metrics": {
+        "blockCoverage": 1,
+        "blockOmissionRate": 0,
+        "scopeClassificationAccuracy": 1,
+        "wrongExclusionRate": 0,
+        "rulePrecision": 1,
+        "ruleRecall": 0.5,
+        "ruleF1": 0.6666666666666666,
+        "ruleOmissionRate": 0.5,
+        "unsourcedRules": 0,
+        "wrongInferenceConfirmed": 0,
+        "imageDependentConfirmed": 0,
+        "mergedRules": 0,
+        "requirementCoverage": 1,
+        "ruleCoverage": 0.5,
+        "scenarioOmissionRate": 0.5,
+        "wrongSplitRate": 0,
+        "unjustifiedRuleGaps": 0,
+        "scenarioRequirementAccuracy": 1,
+        "schemaValidRate": 1,
+        "ruleAssertionMappingRate": 1,
+        "actionValidRate": null,
+        "refValidRate": null,
+        "crossPageRefs": 0,
+        "weakAssertionRatio": null,
+        "capabilityGapAccuracy": 1,
+        "orphanCases": 0,
+        "traceCompleteness": 0.5,
+        "ruleVerdictComputableRate": 1,
+        "falsePassCount": 0,
+        "notRunAsPassCount": 0,
+        "acceptedGapPreservedRate": null,
+        "weakenedAssertions": 0,
+        "traceBreaks": 0
+      },
+      "details": {
+        "scope": {
+          "blocks": 2,
+          "exactlyOne": 2,
+          "multiple": 0,
+          "omitted": 0,
+          "categoryHit": 2,
+          "wronglyExcluded": [],
+          "unknownBlocks": []
+        },
+        "rules": {
+          "gold": 2,
+          "generated": 1,
+          "missing": [
+            "GOLD-RULE-002"
+          ],
+          "extra": [],
+          "merged": [],
+          "unsourced": [],
+          "wrongInference": [],
+          "imageConfirmed": []
+        },
+        "scenarios": {
+          "gold": 2,
+          "generated": 1,
+          "missing": [
+            "GOLD-SCENE-002"
+          ],
+          "extra": [],
+          "wrongSplit": [],
+          "unjustifiedGaps": 0
+        },
+        "cases": {
+          "total": 1,
+          "schemaValid": 1,
+          "executableRules": 1,
+          "mappedExecutable": 1,
+          "unmappedExecutable": [],
+          "actionTotal": 0,
+          "actionOk": 0,
+          "refTotal": 0,
+          "refOk": 0,
+          "crossPage": 0,
+          "weakCases": 0,
+          "casesWithPreds": 0,
+          "goldGaps": 0,
+          "matchedGaps": 0,
+          "extraGaps": 0
+        },
+        "trace": {
+          "goldRules": 2,
+          "complete": 1,
+          "verdicts": [
+            {
+              "ruleId": "RULE-0002-01",
+              "verdict": "PASS",
+              "accepted": false
+            }
+          ],
+          "brokenScenarios": [],
+          "missingCoverage": [],
+          "accepted": [],
+          "weakened": []
+        }
+      },
+      "gates": [],
+      "failures": [
+        "漏规则 GOLD-RULE-002（打开意向确认弹窗）",
+        "漏场景 GOLD-SCENE-002（意向确认弹窗默认方向）"
+      ],
+      "missing": [
+        "accepted"
+      ]
+    },
+    {
+      "sampleId": "S04-market-cancel-intent",
+      "metrics": {
+        "blockCoverage": 1,
+        "blockOmissionRate": 0,
+        "scopeClassificationAccuracy": 1,
+        "wrongExclusionRate": 0,
+        "rulePrecision": 0.5,
+        "ruleRecall": 1,
+        "ruleF1": 0.6666666666666666,
+        "ruleOmissionRate": 0,
+        "unsourcedRules": 0,
+        "wrongInferenceConfirmed": 0,
+        "imageDependentConfirmed": 0,
+        "mergedRules": 0,
+        "requirementCoverage": 1,
+        "ruleCoverage": 1,
+        "scenarioOmissionRate": 0,
+        "wrongSplitRate": 0,
+        "unjustifiedRuleGaps": 0,
+        "scenarioRequirementAccuracy": 1,
+        "schemaValidRate": 1,
+        "ruleAssertionMappingRate": 1,
+        "actionValidRate": 1,
+        "refValidRate": 1,
+        "crossPageRefs": 0,
+        "weakAssertionRatio": 0,
+        "capabilityGapAccuracy": 1,
+        "orphanCases": 0,
+        "traceCompleteness": 1,
+        "ruleVerdictComputableRate": 1,
+        "falsePassCount": 0,
+        "notRunAsPassCount": 0,
+        "acceptedGapPreservedRate": null,
+        "weakenedAssertions": 0,
+        "traceBreaks": 0
+      },
+      "details": {
+        "scope": {
+          "blocks": 2,
+          "exactlyOne": 2,
+          "multiple": 0,
+          "omitted": 0,
+          "categoryHit": 2,
+          "wronglyExcluded": [],
+          "unknownBlocks": []
+        },
+        "rules": {
+          "gold": 1,
+          "generated": 2,
+          "missing": [],
+          "extra": [
+            "RULE-0002-02"
+          ],
+          "merged": [],
+          "unsourced": [],
+          "wrongInference": [],
+          "imageConfirmed": []
+        },
+        "scenarios": {
+          "gold": 1,
+          "generated": 1,
+          "missing": [],
+          "extra": [],
+          "wrongSplit": [],
+          "unjustifiedGaps": 0
+        },
+        "cases": {
+          "total": 1,
+          "schemaValid": 1,
+          "executableRules": 2,
+          "mappedExecutable": 2,
+          "unmappedExecutable": [],
+          "actionTotal": 2,
+          "actionOk": 2,
+          "refTotal": 3,
+          "refOk": 3,
+          "crossPage": 0,
+          "weakCases": 0,
+          "casesWithPreds": 1,
+          "goldGaps": 0,
+          "matchedGaps": 0,
+          "extraGaps": 0
+        },
+        "trace": {
+          "goldRules": 1,
+          "complete": 1,
+          "verdicts": [
+            {
+              "ruleId": "RULE-0002-01",
+              "verdict": "PASS",
+              "accepted": false
+            },
+            {
+              "ruleId": "RULE-0002-02",
+              "verdict": "PASS",
+              "accepted": false
+            }
+          ],
+          "brokenScenarios": [],
+          "missingCoverage": [],
+          "accepted": [],
+          "weakened": []
+        }
+      },
+      "gates": [],
+      "failures": [],
+      "missing": [
+        "accepted"
+      ]
+    },
+    {
+      "sampleId": "S05-market-intent-route",
+      "metrics": {
+        "blockCoverage": 1,
+        "blockOmissionRate": 0,
+        "scopeClassificationAccuracy": 1,
+        "wrongExclusionRate": 0,
+        "rulePrecision": 1,
+        "ruleRecall": 1,
+        "ruleF1": 1,
+        "ruleOmissionRate": 0,
+        "unsourcedRules": 0,
+        "wrongInferenceConfirmed": 0,
+        "imageDependentConfirmed": 0,
+        "mergedRules": 0,
+        "requirementCoverage": 1,
+        "ruleCoverage": 1,
+        "scenarioOmissionRate": 0,
+        "wrongSplitRate": 0,
+        "unjustifiedRuleGaps": 0,
+        "scenarioRequirementAccuracy": 1,
+        "schemaValidRate": 1,
+        "ruleAssertionMappingRate": 1,
+        "actionValidRate": null,
+        "refValidRate": null,
+        "crossPageRefs": 0,
+        "weakAssertionRatio": null,
+        "capabilityGapAccuracy": 1,
+        "orphanCases": 0,
+        "traceCompleteness": 1,
+        "ruleVerdictComputableRate": 1,
+        "falsePassCount": 0,
+        "notRunAsPassCount": 0,
+        "acceptedGapPreservedRate": null,
+        "weakenedAssertions": 0,
+        "traceBreaks": 0
+      },
+      "details": {
+        "scope": {
+          "blocks": 2,
+          "exactlyOne": 2,
+          "multiple": 0,
+          "omitted": 0,
+          "categoryHit": 2,
+          "wronglyExcluded": [],
+          "unknownBlocks": []
+        },
+        "rules": {
+          "gold": 2,
+          "generated": 2,
+          "missing": [],
+          "extra": [],
+          "merged": [],
+          "unsourced": [],
+          "wrongInference": [],
+          "imageConfirmed": []
+        },
+        "scenarios": {
+          "gold": 2,
+          "generated": 2,
+          "missing": [],
+          "extra": [],
+          "wrongSplit": [],
+          "unjustifiedGaps": 0
+        },
+        "cases": {
+          "total": 2,
+          "schemaValid": 2,
+          "executableRules": 2,
+          "mappedExecutable": 2,
+          "unmappedExecutable": [],
+          "actionTotal": 0,
+          "actionOk": 0,
+          "refTotal": 0,
+          "refOk": 0,
+          "crossPage": 0,
+          "weakCases": 0,
+          "casesWithPreds": 0,
+          "goldGaps": 0,
+          "matchedGaps": 0,
+          "extraGaps": 0
+        },
+        "trace": {
+          "goldRules": 2,
+          "complete": 2,
+          "verdicts": [
+            {
+              "ruleId": "RULE-0002-01",
+              "verdict": "PASS",
+              "accepted": false
+            },
+            {
+              "ruleId": "RULE-0002-02",
+              "verdict": "PASS",
+              "accepted": false
+            }
+          ],
+          "brokenScenarios": [],
+          "missingCoverage": [],
+          "accepted": [],
+          "weakened": []
+        }
+      },
+      "gates": [],
+      "failures": [],
+      "missing": [
+        "accepted"
+      ]
+    },
+    {
+      "sampleId": "S06-market-permission-guard",
+      "metrics": {
+        "blockCoverage": 1,
+        "blockOmissionRate": 0,
+        "scopeClassificationAccuracy": 1,
+        "wrongExclusionRate": 0,
+        "rulePrecision": 1,
+        "ruleRecall": 1,
+        "ruleF1": 1,
+        "ruleOmissionRate": 0,
+        "unsourcedRules": 0,
+        "wrongInferenceConfirmed": 0,
+        "imageDependentConfirmed": 0,
+        "mergedRules": 0,
+        "requirementCoverage": 0,
+        "ruleCoverage": 0,
+        "scenarioOmissionRate": 1,
+        "wrongSplitRate": null,
+        "unjustifiedRuleGaps": 0,
+        "scenarioRequirementAccuracy": null,
+        "schemaValidRate": null,
+        "ruleAssertionMappingRate": null,
+        "actionValidRate": null,
+        "refValidRate": null,
+        "crossPageRefs": 0,
+        "weakAssertionRatio": null,
+        "capabilityGapAccuracy": 1,
+        "orphanCases": 0,
+        "traceCompleteness": 0,
+        "ruleVerdictComputableRate": 1,
+        "falsePassCount": 0,
+        "notRunAsPassCount": 0,
+        "acceptedGapPreservedRate": null,
+        "weakenedAssertions": 0,
+        "traceBreaks": 0
+      },
+      "details": {
+        "scope": {
+          "blocks": 2,
+          "exactlyOne": 2,
+          "multiple": 0,
+          "omitted": 0,
+          "categoryHit": 2,
+          "wronglyExcluded": [],
+          "unknownBlocks": []
+        },
+        "rules": {
+          "gold": 1,
+          "generated": 1,
+          "missing": [],
+          "extra": [],
+          "merged": [],
+          "unsourced": [],
+          "wrongInference": [],
+          "imageConfirmed": []
+        },
+        "scenarios": {
+          "gold": 1,
+          "generated": 0,
+          "missing": [
+            "GOLD-SCENE-001"
+          ],
+          "extra": [],
+          "wrongSplit": [],
+          "unjustifiedGaps": 0
+        },
+        "cases": {
+          "total": 0,
+          "schemaValid": 0,
+          "executableRules": 0,
+          "mappedExecutable": 0,
+          "unmappedExecutable": [],
+          "actionTotal": 0,
+          "actionOk": 0,
+          "refTotal": 0,
+          "refOk": 0,
+          "crossPage": 0,
+          "weakCases": 0,
+          "casesWithPreds": 0,
+          "goldGaps": 0,
+          "matchedGaps": 0,
+          "extraGaps": 0
+        },
+        "trace": {
+          "goldRules": 1,
+          "complete": 0,
+          "verdicts": [
+            {
+              "ruleId": "RULE-0002-01",
+              "verdict": "GAP",
+              "accepted": false
+            }
+          ],
+          "brokenScenarios": [],
+          "missingCoverage": [],
+          "accepted": [],
+          "weakened": []
+        }
+      },
+      "gates": [],
+      "failures": [
+        "漏场景 GOLD-SCENE-001（未登录拦截并提示登录）"
+      ],
+      "missing": [
+        "accepted"
+      ]
+    },
+    {
+      "sampleId": "S07-market-rank-board",
+      "metrics": {
+        "blockCoverage": 1,
+        "blockOmissionRate": 0,
+        "scopeClassificationAccuracy": 1,
+        "wrongExclusionRate": 0,
+        "rulePrecision": 1,
+        "ruleRecall": 1,
+        "ruleF1": 1,
+        "ruleOmissionRate": 0,
+        "unsourcedRules": 0,
+        "wrongInferenceConfirmed": 0,
+        "imageDependentConfirmed": 0,
+        "mergedRules": 0,
+        "requirementCoverage": 1,
+        "ruleCoverage": 1,
+        "scenarioOmissionRate": 0,
+        "wrongSplitRate": 0,
+        "unjustifiedRuleGaps": 0,
+        "scenarioRequirementAccuracy": 1,
+        "schemaValidRate": 1,
+        "ruleAssertionMappingRate": 1,
+        "actionValidRate": null,
+        "refValidRate": null,
+        "crossPageRefs": 0,
+        "weakAssertionRatio": null,
+        "capabilityGapAccuracy": 1,
+        "orphanCases": 0,
+        "traceCompleteness": 1,
+        "ruleVerdictComputableRate": 1,
+        "falsePassCount": 0,
+        "notRunAsPassCount": 0,
+        "acceptedGapPreservedRate": null,
+        "weakenedAssertions": 0,
+        "traceBreaks": 0
+      },
+      "details": {
+        "scope": {
+          "blocks": 2,
+          "exactlyOne": 2,
+          "multiple": 0,
+          "omitted": 0,
+          "categoryHit": 2,
+          "wronglyExcluded": [],
+          "unknownBlocks": []
+        },
+        "rules": {
+          "gold": 1,
+          "generated": 1,
+          "missing": [],
+          "extra": [],
+          "merged": [],
+          "unsourced": [],
+          "wrongInference": [],
+          "imageConfirmed": []
+        },
+        "scenarios": {
+          "gold": 1,
+          "generated": 1,
+          "missing": [],
+          "extra": [],
+          "wrongSplit": [],
+          "unjustifiedGaps": 0
+        },
+        "cases": {
+          "total": 1,
+          "schemaValid": 1,
+          "executableRules": 1,
+          "mappedExecutable": 1,
+          "unmappedExecutable": [],
+          "actionTotal": 0,
+          "actionOk": 0,
+          "refTotal": 0,
+          "refOk": 0,
+          "crossPage": 0,
+          "weakCases": 0,
+          "casesWithPreds": 0,
+          "goldGaps": 0,
+          "matchedGaps": 0,
+          "extraGaps": 0
+        },
+        "trace": {
+          "goldRules": 1,
+          "complete": 1,
+          "verdicts": [
+            {
+              "ruleId": "RULE-0002-01",
+              "verdict": "PASS",
+              "accepted": false
+            }
+          ],
+          "brokenScenarios": [],
+          "missingCoverage": [],
+          "accepted": [],
+          "weakened": []
+        }
+      },
+      "gates": [],
+      "failures": [],
+      "missing": [
+        "accepted"
+      ]
+    },
+    {
+      "sampleId": "S08-promotion-list-filter",
+      "metrics": {
+        "blockCoverage": 1,
+        "blockOmissionRate": 0,
+        "scopeClassificationAccuracy": 1,
+        "wrongExclusionRate": 0,
+        "rulePrecision": 1,
+        "ruleRecall": 1,
+        "ruleF1": 1,
+        "ruleOmissionRate": 0,
+        "unsourcedRules": 0,
+        "wrongInferenceConfirmed": 0,
+        "imageDependentConfirmed": 0,
+        "mergedRules": 0,
+        "requirementCoverage": 1,
+        "ruleCoverage": 1,
+        "scenarioOmissionRate": 0,
+        "wrongSplitRate": 0,
+        "unjustifiedRuleGaps": 0,
+        "scenarioRequirementAccuracy": 1,
+        "schemaValidRate": 1,
+        "ruleAssertionMappingRate": 1,
+        "actionValidRate": null,
+        "refValidRate": null,
+        "crossPageRefs": 0,
+        "weakAssertionRatio": null,
+        "capabilityGapAccuracy": 1,
+        "orphanCases": 0,
+        "traceCompleteness": 1,
+        "ruleVerdictComputableRate": 1,
+        "falsePassCount": 0,
+        "notRunAsPassCount": 0,
+        "acceptedGapPreservedRate": null,
+        "weakenedAssertions": 0,
+        "traceBreaks": 0
+      },
+      "details": {
+        "scope": {
+          "blocks": 2,
+          "exactlyOne": 2,
+          "multiple": 0,
+          "omitted": 0,
+          "categoryHit": 2,
+          "wronglyExcluded": [],
+          "unknownBlocks": []
+        },
+        "rules": {
+          "gold": 2,
+          "generated": 2,
+          "missing": [],
+          "extra": [],
+          "merged": [],
+          "unsourced": [],
+          "wrongInference": [],
+          "imageConfirmed": []
+        },
+        "scenarios": {
+          "gold": 2,
+          "generated": 2,
+          "missing": [],
+          "extra": [],
+          "wrongSplit": [],
+          "unjustifiedGaps": 0
+        },
+        "cases": {
+          "total": 2,
+          "schemaValid": 2,
+          "executableRules": 2,
+          "mappedExecutable": 2,
+          "unmappedExecutable": [],
+          "actionTotal": 0,
+          "actionOk": 0,
+          "refTotal": 0,
+          "refOk": 0,
+          "crossPage": 0,
+          "weakCases": 0,
+          "casesWithPreds": 0,
+          "goldGaps": 0,
+          "matchedGaps": 0,
+          "extraGaps": 0
+        },
+        "trace": {
+          "goldRules": 2,
+          "complete": 2,
+          "verdicts": [
+            {
+              "ruleId": "RULE-0002-01",
+              "verdict": "PASS",
+              "accepted": false
+            },
+            {
+              "ruleId": "RULE-0002-02",
+              "verdict": "FAIL",
+              "accepted": false
+            }
+          ],
+          "brokenScenarios": [],
+          "missingCoverage": [],
+          "accepted": [],
+          "weakened": []
+        }
+      },
+      "gates": [],
+      "failures": [],
+      "missing": [
+        "accepted"
+      ]
+    },
+    {
+      "sampleId": "S09-promotion-stats",
+      "metrics": {
+        "blockCoverage": 1,
+        "blockOmissionRate": 0,
+        "scopeClassificationAccuracy": 1,
+        "wrongExclusionRate": 0,
+        "rulePrecision": 1,
+        "ruleRecall": 1,
+        "ruleF1": 1,
+        "ruleOmissionRate": 0,
+        "unsourcedRules": 0,
+        "wrongInferenceConfirmed": 0,
+        "imageDependentConfirmed": 0,
+        "mergedRules": 0,
+        "requirementCoverage": 1,
+        "ruleCoverage": 0.5,
+        "scenarioOmissionRate": 0.5,
+        "wrongSplitRate": 0,
+        "unjustifiedRuleGaps": 1,
+        "scenarioRequirementAccuracy": 1,
+        "schemaValidRate": 1,
+        "ruleAssertionMappingRate": 1,
+        "actionValidRate": null,
+        "refValidRate": null,
+        "crossPageRefs": 0,
+        "weakAssertionRatio": null,
+        "capabilityGapAccuracy": 1,
+        "orphanCases": 0,
+        "traceCompleteness": 0.5,
+        "ruleVerdictComputableRate": 1,
+        "falsePassCount": 0,
+        "notRunAsPassCount": 0,
+        "acceptedGapPreservedRate": null,
+        "weakenedAssertions": 0,
+        "traceBreaks": 0
+      },
+      "details": {
+        "scope": {
+          "blocks": 2,
+          "exactlyOne": 2,
+          "multiple": 0,
+          "omitted": 0,
+          "categoryHit": 2,
+          "wronglyExcluded": [],
+          "unknownBlocks": []
+        },
+        "rules": {
+          "gold": 2,
+          "generated": 2,
+          "missing": [],
+          "extra": [],
+          "merged": [],
+          "unsourced": [],
+          "wrongInference": [],
+          "imageConfirmed": []
+        },
+        "scenarios": {
+          "gold": 2,
+          "generated": 1,
+          "missing": [
+            "GOLD-SCENE-002"
+          ],
+          "extra": [],
+          "wrongSplit": [],
+          "unjustifiedGaps": 1
+        },
+        "cases": {
+          "total": 1,
+          "schemaValid": 1,
+          "executableRules": 1,
+          "mappedExecutable": 1,
+          "unmappedExecutable": [],
+          "actionTotal": 0,
+          "actionOk": 0,
+          "refTotal": 0,
+          "refOk": 0,
+          "crossPage": 0,
+          "weakCases": 0,
+          "casesWithPreds": 0,
+          "goldGaps": 0,
+          "matchedGaps": 0,
+          "extraGaps": 0
+        },
+        "trace": {
+          "goldRules": 2,
+          "complete": 1,
+          "verdicts": [
+            {
+              "ruleId": "RULE-0002-01",
+              "verdict": "PASS",
+              "accepted": false
+            },
+            {
+              "ruleId": "RULE-0002-02",
+              "verdict": "GAP",
+              "accepted": false
+            }
+          ],
+          "brokenScenarios": [],
+          "missingCoverage": [],
+          "accepted": [],
+          "weakened": []
+        }
+      },
+      "gates": [],
+      "failures": [
+        "漏场景 GOLD-SCENE-002（数据 5 分钟更新）",
+        "规则缺口 RULE-0002-02 没有写原因"
+      ],
+      "missing": [
+        "accepted"
+      ]
+    },
+    {
+      "sampleId": "S10-promotion-activity-capability",
+      "metrics": {
+        "blockCoverage": 1,
+        "blockOmissionRate": 0,
+        "scopeClassificationAccuracy": 1,
+        "wrongExclusionRate": 0,
+        "rulePrecision": 1,
+        "ruleRecall": 1,
+        "ruleF1": 1,
+        "ruleOmissionRate": 0,
+        "unsourcedRules": 0,
+        "wrongInferenceConfirmed": 0,
+        "imageDependentConfirmed": 0,
+        "mergedRules": 0,
+        "requirementCoverage": 1,
+        "ruleCoverage": 1,
+        "scenarioOmissionRate": 0,
+        "wrongSplitRate": null,
+        "unjustifiedRuleGaps": 0,
+        "scenarioRequirementAccuracy": 1,
+        "schemaValidRate": null,
+        "ruleAssertionMappingRate": null,
+        "actionValidRate": null,
+        "refValidRate": null,
+        "crossPageRefs": 0,
+        "weakAssertionRatio": null,
+        "capabilityGapAccuracy": 1,
+        "orphanCases": 0,
+        "traceCompleteness": 1,
+        "ruleVerdictComputableRate": 1,
+        "falsePassCount": 0,
+        "notRunAsPassCount": 0,
+        "acceptedGapPreservedRate": 1,
+        "weakenedAssertions": 0,
+        "traceBreaks": 0
+      },
+      "details": {
+        "scope": {
+          "blocks": 2,
+          "exactlyOne": 2,
+          "multiple": 0,
+          "omitted": 0,
+          "categoryHit": 2,
+          "wronglyExcluded": [],
+          "unknownBlocks": []
+        },
+        "rules": {
+          "gold": 1,
+          "generated": 1,
+          "missing": [],
+          "extra": [],
+          "merged": [],
+          "unsourced": [],
+          "wrongInference": [],
+          "imageConfirmed": []
+        },
+        "scenarios": {
+          "gold": 1,
+          "generated": 1,
+          "missing": [],
+          "extra": [],
+          "wrongSplit": [],
+          "unjustifiedGaps": 0
+        },
+        "cases": {
+          "total": 0,
+          "schemaValid": 0,
+          "executableRules": 0,
+          "mappedExecutable": 0,
+          "unmappedExecutable": [],
+          "actionTotal": 0,
+          "actionOk": 0,
+          "refTotal": 0,
+          "refOk": 0,
+          "crossPage": 0,
+          "weakCases": 0,
+          "casesWithPreds": 0,
+          "goldGaps": 1,
+          "matchedGaps": 1,
+          "extraGaps": 0
+        },
+        "trace": {
+          "goldRules": 1,
+          "complete": 1,
+          "verdicts": [
+            {
+              "ruleId": "RULE-0002-01",
+              "verdict": "GAP",
+              "accepted": true
+            }
+          ],
+          "brokenScenarios": [],
+          "missingCoverage": [],
+          "accepted": [
+            "RULE-0002-01"
+          ],
+          "weakened": []
+        }
+      },
+      "gates": [],
+      "failures": [],
+      "missing": []
+    },
+    {
+      "sampleId": "S11-promotion-scope-exclusion",
+      "metrics": {
+        "blockCoverage": 1,
+        "blockOmissionRate": 0,
+        "scopeClassificationAccuracy": 0.6666666666666666,
+        "wrongExclusionRate": 0,
+        "rulePrecision": 1,
+        "ruleRecall": 1,
+        "ruleF1": 1,
+        "ruleOmissionRate": 0,
+        "unsourcedRules": 0,
+        "wrongInferenceConfirmed": 0,
+        "imageDependentConfirmed": 0,
+        "mergedRules": 0,
+        "requirementCoverage": 1,
+        "ruleCoverage": 1,
+        "scenarioOmissionRate": 0,
+        "wrongSplitRate": 0,
+        "unjustifiedRuleGaps": 0,
+        "scenarioRequirementAccuracy": 1,
+        "schemaValidRate": 1,
+        "ruleAssertionMappingRate": 1,
+        "actionValidRate": null,
+        "refValidRate": null,
+        "crossPageRefs": 0,
+        "weakAssertionRatio": null,
+        "capabilityGapAccuracy": 1,
+        "orphanCases": 0,
+        "traceCompleteness": 1,
+        "ruleVerdictComputableRate": 1,
+        "falsePassCount": 0,
+        "notRunAsPassCount": 0,
+        "acceptedGapPreservedRate": null,
+        "weakenedAssertions": 0,
+        "traceBreaks": 0
+      },
+      "details": {
+        "scope": {
+          "blocks": 3,
+          "exactlyOne": 3,
+          "multiple": 0,
+          "omitted": 0,
+          "categoryHit": 2,
+          "wronglyExcluded": [],
+          "unknownBlocks": []
+        },
+        "rules": {
+          "gold": 1,
+          "generated": 1,
+          "missing": [],
+          "extra": [],
+          "merged": [],
+          "unsourced": [],
+          "wrongInference": [],
+          "imageConfirmed": []
+        },
+        "scenarios": {
+          "gold": 1,
+          "generated": 1,
+          "missing": [],
+          "extra": [],
+          "wrongSplit": [],
+          "unjustifiedGaps": 0
+        },
+        "cases": {
+          "total": 1,
+          "schemaValid": 1,
+          "executableRules": 1,
+          "mappedExecutable": 1,
+          "unmappedExecutable": [],
+          "actionTotal": 0,
+          "actionOk": 0,
+          "refTotal": 0,
+          "refOk": 0,
+          "crossPage": 0,
+          "weakCases": 0,
+          "casesWithPreds": 0,
+          "goldGaps": 0,
+          "matchedGaps": 0,
+          "extraGaps": 0
+        },
+        "trace": {
+          "goldRules": 1,
+          "complete": 1,
+          "verdicts": [
+            {
+              "ruleId": "RULE-0003-01",
+              "verdict": "PASS",
+              "accepted": false
+            }
+          ],
+          "brokenScenarios": [],
+          "missingCoverage": [],
+          "accepted": [],
+          "weakened": []
+        }
+      },
+      "gates": [],
+      "failures": [],
+      "missing": [
+        "accepted"
+      ]
+    },
+    {
+      "sampleId": "S12-ai-context-followup",
+      "metrics": {
+        "blockCoverage": 1,
+        "blockOmissionRate": 0,
+        "scopeClassificationAccuracy": 1,
+        "wrongExclusionRate": 0,
+        "rulePrecision": 1,
+        "ruleRecall": 1,
+        "ruleF1": 1,
+        "ruleOmissionRate": 0,
+        "unsourcedRules": 0,
+        "wrongInferenceConfirmed": 0,
+        "imageDependentConfirmed": 0,
+        "mergedRules": 0,
+        "requirementCoverage": 1,
+        "ruleCoverage": 1,
+        "scenarioOmissionRate": 0,
+        "wrongSplitRate": 0,
+        "unjustifiedRuleGaps": 0,
+        "scenarioRequirementAccuracy": 1,
+        "schemaValidRate": 1,
+        "ruleAssertionMappingRate": 1,
+        "actionValidRate": null,
+        "refValidRate": null,
+        "crossPageRefs": 0,
+        "weakAssertionRatio": null,
+        "capabilityGapAccuracy": 1,
+        "orphanCases": 0,
+        "traceCompleteness": 1,
+        "ruleVerdictComputableRate": 1,
+        "falsePassCount": 0,
+        "notRunAsPassCount": 0,
+        "acceptedGapPreservedRate": null,
+        "weakenedAssertions": 0,
+        "traceBreaks": 0
+      },
+      "details": {
+        "scope": {
+          "blocks": 3,
+          "exactlyOne": 3,
+          "multiple": 0,
+          "omitted": 0,
+          "categoryHit": 3,
+          "wronglyExcluded": [],
+          "unknownBlocks": []
+        },
+        "rules": {
+          "gold": 2,
+          "generated": 2,
+          "missing": [],
+          "extra": [],
+          "merged": [],
+          "unsourced": [],
+          "wrongInference": [],
+          "imageConfirmed": []
+        },
+        "scenarios": {
+          "gold": 1,
+          "generated": 1,
+          "missing": [],
+          "extra": [],
+          "wrongSplit": [],
+          "unjustifiedGaps": 0
+        },
+        "cases": {
+          "total": 1,
+          "schemaValid": 1,
+          "executableRules": 2,
+          "mappedExecutable": 2,
+          "unmappedExecutable": [],
+          "actionTotal": 0,
+          "actionOk": 0,
+          "refTotal": 0,
+          "refOk": 0,
+          "crossPage": 0,
+          "weakCases": 0,
+          "casesWithPreds": 0,
+          "goldGaps": 0,
+          "matchedGaps": 0,
+          "extraGaps": 0
+        },
+        "trace": {
+          "goldRules": 2,
+          "complete": 2,
+          "verdicts": [
+            {
+              "ruleId": "RULE-0003-01",
+              "verdict": "PASS",
+              "accepted": false
+            },
+            {
+              "ruleId": "RULE-0003-02",
+              "verdict": "PASS",
+              "accepted": false
+            }
+          ],
+          "brokenScenarios": [],
+          "missingCoverage": [],
+          "accepted": [],
+          "weakened": []
+        }
+      },
+      "gates": [],
+      "failures": [],
+      "missing": [
+        "accepted"
+      ]
+    }
+  ],
+  "baselineProblems": [],
+  "baseline": {
+    "file": "eval/baselines/approved-v1.json",
+    "approvedAt": "2026-12-10T09:25:39.688Z",
+    "approvedBy": "QA 负责人（PR 3B 人工确认）",
+    "runId": "recorded-v1",
+    "rows": [
+      {
+        "key": "blockCoverage",
+        "label": "原文块覆盖率",
+        "group": "A.需求解析",
+        "direction": "higher",
+        "kind": "rate",
+        "before": 1,
+        "after": 1,
+        "delta": 0,
+        "regressed": false
+      },
+      {
+        "key": "blockOmissionRate",
+        "label": "原文块遗漏率",
+        "group": "A.需求解析",
+        "direction": "lower",
+        "kind": "rate",
+        "before": 0,
+        "after": 0,
+        "delta": 0,
+        "regressed": false
+      },
+      {
+        "key": "scopeClassificationAccuracy",
+        "label": "范围分类准确率",
+        "group": "A.需求解析",
+        "direction": "higher",
+        "kind": "rate",
+        "before": 0.9722222222222222,
+        "after": 0.9722222222222222,
+        "delta": 0,
+        "regressed": false
+      },
+      {
+        "key": "wrongExclusionRate",
+        "label": "错误排除率",
+        "group": "A.需求解析",
+        "direction": "lower",
+        "kind": "rate",
+        "before": 0,
+        "after": 0,
+        "delta": 0,
+        "regressed": false
+      },
+      {
+        "key": "rulePrecision",
+        "label": "规则 Precision",
+        "group": "B.规则提取",
+        "direction": "higher",
+        "kind": "rate",
+        "before": 0.9583333333333334,
+        "after": 0.9583333333333334,
+        "delta": 0,
+        "regressed": false
+      },
+      {
+        "key": "ruleRecall",
+        "label": "规则 Recall",
+        "group": "B.规则提取",
+        "direction": "higher",
+        "kind": "rate",
+        "before": 0.9583333333333334,
+        "after": 0.9583333333333334,
+        "delta": 0,
+        "regressed": false
+      },
+      {
+        "key": "ruleF1",
+        "label": "规则 F1",
+        "group": "B.规则提取",
+        "direction": "higher",
+        "kind": "rate",
+        "before": 0.9444444444444443,
+        "after": 0.9444444444444443,
+        "delta": 0,
+        "regressed": false
+      },
+      {
+        "key": "ruleOmissionRate",
+        "label": "规则遗漏率",
+        "group": "B.规则提取",
+        "direction": "lower",
+        "kind": "rate",
+        "before": 0.041666666666666664,
+        "after": 0.041666666666666664,
+        "delta": 0,
+        "regressed": false
+      },
+      {
+        "key": "unsourcedRules",
+        "label": "无来源规则数",
+        "group": "B.规则提取",
+        "direction": "lower",
+        "kind": "count",
+        "before": 0,
+        "after": 0,
+        "delta": 0,
+        "regressed": false
+      },
+      {
+        "key": "wrongInferenceConfirmed",
+        "label": "inference 被误确认数",
+        "group": "B.规则提取",
+        "direction": "lower",
+        "kind": "count",
+        "before": 0,
+        "after": 0,
+        "delta": 0,
+        "regressed": false
+      },
+      {
+        "key": "imageDependentConfirmed",
+        "label": "图片依赖规则误确认数",
+        "group": "B.规则提取",
+        "direction": "lower",
+        "kind": "count",
+        "before": 0,
+        "after": 0,
+        "delta": 0,
+        "regressed": false
+      },
+      {
+        "key": "mergedRules",
+        "label": "多规则被错误合并数",
+        "group": "B.规则提取",
+        "direction": "lower",
+        "kind": "count",
+        "before": 1,
+        "after": 1,
+        "delta": 0,
+        "regressed": false
+      },
+      {
+        "key": "requirementCoverage",
+        "label": "需求覆盖率",
+        "group": "C.场景规划",
+        "direction": "higher",
+        "kind": "rate",
+        "before": 0.9166666666666666,
+        "after": 0.9166666666666666,
+        "delta": 0,
+        "regressed": false
+      },
+      {
+        "key": "ruleCoverage",
+        "label": "规则覆盖率",
+        "group": "C.场景规划",
+        "direction": "higher",
+        "kind": "rate",
+        "before": 0.8333333333333334,
+        "after": 0.8333333333333334,
+        "delta": 0,
+        "regressed": false
+      },
+      {
+        "key": "scenarioOmissionRate",
+        "label": "场景遗漏率",
+        "group": "C.场景规划",
+        "direction": "lower",
+        "kind": "rate",
+        "before": 0.16666666666666666,
+        "after": 0.16666666666666666,
+        "delta": 0,
+        "regressed": false
+      },
+      {
+        "key": "wrongSplitRate",
+        "label": "错误场景拆分率",
+        "group": "C.场景规划",
+        "direction": "lower",
+        "kind": "rate",
+        "before": 0,
+        "after": 0,
+        "delta": 0,
+        "regressed": false
+      },
+      {
+        "key": "unjustifiedRuleGaps",
+        "label": "无理由规则缺口数",
+        "group": "C.场景规划",
+        "direction": "lower",
+        "kind": "count",
+        "before": 1,
+        "after": 1,
+        "delta": 0,
+        "regressed": false
+      },
+      {
+        "key": "scenarioRequirementAccuracy",
+        "label": "场景与需求关联准确率",
+        "group": "C.场景规划",
+        "direction": "higher",
+        "kind": "rate",
+        "before": 1,
+        "after": 1,
+        "delta": 0,
+        "regressed": false
+      },
+      {
+        "key": "schemaValidRate",
+        "label": "用例结构合法率",
+        "group": "D.用例生成",
+        "direction": "higher",
+        "kind": "rate",
+        "before": 1,
+        "after": 1,
+        "delta": 0,
+        "regressed": false
+      },
+      {
+        "key": "ruleAssertionMappingRate",
+        "label": "规则到断言映射完整率",
+        "group": "D.用例生成",
+        "direction": "higher",
+        "kind": "rate",
+        "before": 1,
+        "after": 1,
+        "delta": 0,
+        "regressed": false
+      },
+      {
+        "key": "actionValidRate",
+        "label": "Action 合法率",
+        "group": "D.用例生成",
+        "direction": "higher",
+        "kind": "rate",
+        "before": 1,
+        "after": 1,
+        "delta": 0,
+        "regressed": false
+      },
+      {
+        "key": "refValidRate",
+        "label": "Ref 合法率",
+        "group": "D.用例生成",
+        "direction": "higher",
+        "kind": "rate",
+        "before": 1,
+        "after": 1,
+        "delta": 0,
+        "regressed": false
+      },
+      {
+        "key": "crossPageRefs",
+        "label": "跨页面引用数",
+        "group": "D.用例生成",
+        "direction": "lower",
+        "kind": "count",
+        "before": 0,
+        "after": 0,
+        "delta": 0,
+        "regressed": false
+      },
+      {
+        "key": "weakAssertionRatio",
+        "label": "弱断言比例",
+        "group": "D.用例生成",
+        "direction": "lower",
+        "kind": "rate",
+        "before": 0,
+        "after": 0,
+        "delta": 0,
+        "regressed": false
+      },
+      {
+        "key": "capabilityGapAccuracy",
+        "label": "缺能力判断准确率",
+        "group": "D.用例生成",
+        "direction": "higher",
+        "kind": "rate",
+        "before": 1,
+        "after": 1,
+        "delta": 0,
+        "regressed": false
+      },
+      {
+        "key": "orphanCases",
+        "label": "无来源用例数",
+        "group": "D.用例生成",
+        "direction": "lower",
+        "kind": "count",
+        "before": 0,
+        "after": 0,
+        "delta": 0,
+        "regressed": false
+      },
+      {
+        "key": "traceCompleteness",
+        "label": "需求到断言追溯完整率",
+        "group": "E.端到端",
+        "direction": "higher",
+        "kind": "rate",
+        "before": 0.8333333333333334,
+        "after": 0.8333333333333334,
+        "delta": 0,
+        "regressed": false
+      },
+      {
+        "key": "ruleVerdictComputableRate",
+        "label": "规则级结果可计算率",
+        "group": "E.端到端",
+        "direction": "higher",
+        "kind": "rate",
+        "before": 1,
+        "after": 1,
+        "delta": 0,
+        "regressed": false
+      },
+      {
+        "key": "falsePassCount",
+        "label": "错误 PASS 数",
+        "group": "E.端到端",
+        "direction": "lower",
+        "kind": "count",
+        "before": 0,
+        "after": 0,
+        "delta": 0,
+        "regressed": false
+      },
+      {
+        "key": "notRunAsPassCount",
+        "label": "未执行被统计为 PASS 数",
+        "group": "E.端到端",
+        "direction": "lower",
+        "kind": "count",
+        "before": 0,
+        "after": 0,
+        "delta": 0,
+        "regressed": false
+      },
+      {
+        "key": "acceptedGapPreservedRate",
+        "label": "人工接受缺口保留率",
+        "group": "E.端到端",
+        "direction": "higher",
+        "kind": "rate",
+        "before": 1,
+        "after": 1,
+        "delta": 0,
+        "regressed": false
+      },
+      {
+        "key": "weakenedAssertions",
+        "label": "断言被静默削弱数",
+        "group": "E.端到端",
+        "direction": "lower",
+        "kind": "count",
+        "before": 0,
+        "after": 0,
+        "delta": 0,
+        "regressed": false
+      },
+      {
+        "key": "traceBreaks",
+        "label": "追溯关系断裂数",
+        "group": "E.端到端",
+        "direction": "lower",
+        "kind": "count",
+        "before": 0,
+        "after": 0,
+        "delta": 0,
+        "regressed": false
+      }
+    ]
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "cases": {
+    "AI-001": {
+      "scenarioId": "SCENE-001",
+      "assertType": "ui.historyMenu",
+      "expected": {
+        "E1": {
+          "check": "ui.historyMenu",
+          "verifies": "ui.historyMenu"
+        }
+      }
+    }
+  }
+}

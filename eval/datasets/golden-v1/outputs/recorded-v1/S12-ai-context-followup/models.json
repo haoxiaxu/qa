@@ -1,0 +1,34 @@
+[
+  {
+    "id": "AI-001",
+    "module": "AI助手",
+    "title": "追问引用上下文并标注来源",
+    "reqs": [
+      "REQ-181-0003-01"
+    ],
+    "tier": "ui",
+    "prio": "P0",
+    "dimension": "positive",
+    "steps": [
+      {
+        "id": "S1",
+        "text": "准备 2 轮历史对话后追问"
+      }
+    ],
+    "expected": [
+      {
+        "id": "E1",
+        "text": "回答引用上一轮内容",
+        "verifies": "ui.bubbles"
+      },
+      {
+        "id": "E2",
+        "text": "回答末尾标注来源",
+        "verifies": "ui.bubbles"
+      }
+    ],
+    "assert": {
+      "type": "ui.bubbles"
+    }
+  }
+]

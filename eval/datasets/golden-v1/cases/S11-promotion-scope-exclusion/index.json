@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "version": "1.8.1",
+  "requirements": [
+    {
+      "id": "REQ-181-0003-01",
+      "blockId": "B0003",
+      "version": "1.8.1",
+      "section": "3.3",
+      "module": "成果推广",
+      "prefix": "PROMOTION",
+      "text": "推广详情页展示成果来源单位与脱敏后的联系人手机号",
+      "priority": "高",
+      "context": []
+    }
+  ],
+  "exclusions": [
+    {
+      "blockId": "B0001",
+      "text": "3.3 成果推广",
+      "reason": "章节标题或模板字段，非可测试需求（索引阶段自动排除）"
+    },
+    {
+      "blockId": "B0002",
+      "text": "优先级 | 高",
+      "reason": "章节标题或模板字段，非可测试需求（索引阶段自动排除）"
+    }
+  ],
+  "notes": []
+}

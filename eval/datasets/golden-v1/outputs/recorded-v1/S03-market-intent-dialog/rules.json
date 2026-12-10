@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "rules": [
+    {
+      "id": "RULE-0002-01",
+      "requirementId": "REQ-181-0002-01",
+      "sourceBlock": "B0002",
+      "sourceQuote": "包含方向单选组与确认/取消按钮",
+      "condition": "打开意向确认弹窗",
+      "expected": "弹窗含方向单选组与确认/取消按钮",
+      "basis": "requirement",
+      "status": "toConfirm",
+      "reason": "图片未解析，结构以截图为准",
+      "imageDependent": true,
+      "imageEvidence": {
+        "blockId": "B0002",
+        "hasImage": true,
+        "analyzed": false,
+        "unresolved": false,
+        "dependent": true,
+        "declared": true
+      }
+    }
+  ]
+}

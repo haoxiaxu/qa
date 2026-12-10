@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "cases": {
+    "MARKET-001": {
+      "scenarioId": "SCENE-001",
+      "assertType": "ui.expect",
+      "expected": {
+        "E1": {
+          "check": "ui.expect",
+          "ruleId": "RULE-0002-01",
+          "ref": "dialog.root",
+          "pred": "hidden"
+        },
+        "E2": {
+          "check": "ui.expect",
+          "ruleId": "RULE-0002-01",
+          "ref": "@page",
+          "pred": "urlContains",
+          "value": "/achievementfair/detail/"
+        },
+        "E3": {
+          "check": "ui.expect",
+          "ruleId": "RULE-0002-02",
+          "ref": "dialog.radios",
+          "pred": "count",
+          "value": 2
+        }
+      }
+    }
+  }
+}

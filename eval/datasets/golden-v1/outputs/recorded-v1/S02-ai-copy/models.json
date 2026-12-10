@@ -1,0 +1,29 @@
+[
+  {
+    "id": "AI-001",
+    "module": "AI助手",
+    "title": "复制回答内容一致",
+    "reqs": [
+      "REQ-181-0002-01"
+    ],
+    "tier": "ui",
+    "prio": "P1",
+    "dimension": "positive",
+    "steps": [
+      {
+        "id": "S1",
+        "text": "点击复制"
+      }
+    ],
+    "expected": [
+      {
+        "id": "E1",
+        "text": "提示已复制且内容一致",
+        "verifies": "ui.copy"
+      }
+    ],
+    "assert": {
+      "type": "ui.copy"
+    }
+  }
+]

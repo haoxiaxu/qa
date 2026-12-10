@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "cases": {
+    "PROMOTION-001": {
+      "scenarioId": "SCENE-001",
+      "assertType": "ui.textContract",
+      "expected": {
+        "E1": {
+          "check": "ui.textContract",
+          "verifies": "ui.textContract"
+        }
+      }
+    }
+  }
+}

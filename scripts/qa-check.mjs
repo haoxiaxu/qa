@@ -205,6 +205,9 @@ function main() {
     // AI 生产链路的可信度校验：规则的依据/状态必须显式、图片未解析不能确认、
     // 排除项必须人工签署、场景↔用例↔断言必须闭环、缺口不能计成 PASS。
     { name: 'ai-quality', ...nodeStep('ai-quality', 'scripts/tests/ai-quality.test.mjs') },
+    // 评测体系自测：Golden Dataset 完整性 + 每条硬阻断的反例。
+    // 它不读模型、不连环境，几秒内结束；质量回归门禁（qa:eval）本身在 CI 里单列。
+    { name: 'eval', ...nodeStep('eval', 'eval/tests/evaluation.test.mjs') },
     { name: 'case-contract', ...nodeStep('case-contract', 'scripts/run-contract-tests.mjs') },
     tscStep()
   ]

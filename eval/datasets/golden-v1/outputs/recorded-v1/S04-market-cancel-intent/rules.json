@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "rules": [
+    {
+      "id": "RULE-0002-01",
+      "requirementId": "REQ-181-0002-01",
+      "sourceBlock": "B0002",
+      "sourceQuote": "点取消后停留详情页",
+      "condition": "点击取消",
+      "expected": "弹窗关闭且停留在详情页",
+      "basis": "requirement",
+      "status": "confirmed",
+      "reason": "",
+      "imageDependent": false
+    },
+    {
+      "id": "RULE-0002-02",
+      "requirementId": "REQ-181-0002-01",
+      "sourceBlock": "B0002",
+      "sourceQuote": "点击“我要应用”弹出意向确认",
+      "condition": "取消后再次打开弹窗",
+      "expected": "弹窗标题保持不变",
+      "basis": "requirement",
+      "status": "confirmed",
+      "reason": "",
+      "imageDependent": false
+    }
+  ]
+}

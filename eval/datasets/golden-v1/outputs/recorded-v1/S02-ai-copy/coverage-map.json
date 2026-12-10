@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "cases": {
+    "AI-001": {
+      "scenarioId": "SCENE-001",
+      "assertType": "ui.copy",
+      "expected": {
+        "E1": {
+          "check": "ui.copy",
+          "verifies": "ui.copy"
+        }
+      }
+    }
+  }
+}

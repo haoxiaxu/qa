@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "cases": {
+    "PROMOTION-001": {
+      "scenarioId": "SCENE-001",
+      "assertType": "ui.promotionStats",
+      "expected": {
+        "E1": {
+          "check": "ui.promotionStats",
+          "verifies": "ui.promotionStats"
+        }
+      }
+    }
+  }
+}

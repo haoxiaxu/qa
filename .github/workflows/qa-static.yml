@@ -68,3 +68,21 @@ jobs:
         env:
           PW_STATIC: '1'
         run: npx playwright test --list
+
+      # 离线 Golden Dataset 评测与质量回归门禁（PR 3B）。
+      #
+      # 这里跑的是**记录态**候选输出：不调用 DeepSeek、不需要账号与被测环境、不需要密钥，
+      # 因此可以放进每次 Push。真实模型评测属于人工触发，产出放进
+      # eval/datasets/golden-v1/outputs/<runId>/ 后再跑同一条命令。
+      #
+      # 失败即 PR 变红：命中硬阻断（无来源规则 / inference 误确认 / 图片规则误确认 /
+      # 追溯断裂 / 错误 PASS / 断言削弱）或任一指标相对基准退化都会返回非 0。
+      - name: Golden Dataset 离线评测
+        env:
+          QA_AI_API: ''
+          QA_AI_BASE_URL: ''
+          QA_AI_API_KEY: ''
+          QA_AI_MODEL: ''
+        run: |
+          node --test eval/tests/evaluation.test.mjs
+          npm run qa:eval

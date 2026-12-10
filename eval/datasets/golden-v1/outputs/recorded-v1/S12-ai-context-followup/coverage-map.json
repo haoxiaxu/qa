@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "cases": {
+    "AI-001": {
+      "scenarioId": "SCENE-001",
+      "assertType": "ui.bubbles",
+      "expected": {
+        "E1": {
+          "check": "ui.bubbles",
+          "ruleId": "RULE-0003-01",
+          "verifies": "ui.bubbles"
+        },
+        "E2": {
+          "check": "ui.bubbles",
+          "ruleId": "RULE-0003-02",
+          "verifies": "ui.bubbles"
+        }
+      }
+    }
+  }
+}

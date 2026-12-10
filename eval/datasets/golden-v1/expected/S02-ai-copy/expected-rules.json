@@ -1,0 +1,35 @@
+{
+  "sampleId": "S02-ai-copy",
+  "rules": [
+    {
+      "goldRuleKey": "GOLD-RULE-001",
+      "sourceBlock": "B0002",
+      "sourceQuote": "回答气泡支持一键复制",
+      "condition": "点击复制",
+      "expected": "剪贴板内容与回答一致且提示“已复制”",
+      "basis": "requirement",
+      "status": "confirmed",
+      "expectedScenarioKeys": [
+        "GOLD-SCENE-001"
+      ],
+      "expectedAssertionKeys": [
+        "GOLD-ASSERT-001"
+      ]
+    },
+    {
+      "goldRuleKey": "GOLD-RULE-002",
+      "sourceBlock": "B0002",
+      "sourceQuote": "长回答复制时保留原始换行",
+      "condition": "复制含多段的长回答",
+      "expected": "剪贴板保留原始换行，不被压成一行",
+      "basis": "requirement",
+      "status": "confirmed",
+      "expectedScenarioKeys": [
+        "GOLD-SCENE-002"
+      ],
+      "expectedAssertionKeys": [
+        "GOLD-ASSERT-002"
+      ]
+    }
+  ]
+}

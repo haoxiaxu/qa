@@ -1,0 +1,35 @@
+{
+  "sampleId": "S05-market-intent-route",
+  "rules": [
+    {
+      "goldRuleKey": "GOLD-RULE-001",
+      "sourceBlock": "B0002",
+      "sourceQuote": "技术类成果进入技术合作意向",
+      "condition": "技术类成果点击我要应用并确认",
+      "expected": "创建技术合作类型的意向记录",
+      "basis": "requirement",
+      "status": "confirmed",
+      "expectedScenarioKeys": [
+        "GOLD-SCENE-001"
+      ],
+      "expectedAssertionKeys": [
+        "GOLD-ASSERT-001"
+      ]
+    },
+    {
+      "goldRuleKey": "GOLD-RULE-002",
+      "sourceBlock": "B0002",
+      "sourceQuote": "服务类成果进入服务合作意向",
+      "condition": "服务类成果点击我要应用并确认",
+      "expected": "创建服务合作类型的意向记录",
+      "basis": "requirement",
+      "status": "confirmed",
+      "expectedScenarioKeys": [
+        "GOLD-SCENE-002"
+      ],
+      "expectedAssertionKeys": [
+        "GOLD-ASSERT-002"
+      ]
+    }
+  ]
+}

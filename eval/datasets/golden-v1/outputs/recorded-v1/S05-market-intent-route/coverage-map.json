@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "cases": {
+    "MARKET-001": {
+      "scenarioId": "SCENE-001",
+      "assertType": "ui.intentRoute",
+      "expected": {
+        "E1": {
+          "check": "ui.intentRoute.route",
+          "verifies": "ui.intentRoute"
+        }
+      }
+    },
+    "MARKET-002": {
+      "scenarioId": "SCENE-002",
+      "assertType": "ui.intentRoute",
+      "expected": {
+        "E1": {
+          "check": "ui.intentRoute.route",
+          "verifies": "ui.intentRoute"
+        }
+      }
+    }
+  }
+}

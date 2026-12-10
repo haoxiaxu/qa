@@ -1,7 +1,8 @@
 node_modules/
 _tmp/
 state/
-reports/
+# 只忽略仓库根的批次产物；eval/reports 是评测报告，需要入库
+/reports/
 test-results/
 .env
 *.log

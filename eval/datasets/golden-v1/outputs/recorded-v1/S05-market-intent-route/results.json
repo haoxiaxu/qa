@@ -1,0 +1,10 @@
+{
+  "cases": {
+    "MARKET-001": {
+      "result": "PASS"
+    },
+    "MARKET-002": {
+      "result": "PASS"
+    }
+  }
+}

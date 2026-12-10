@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "rules": [
+    {
+      "id": "RULE-0003-01",
+      "requirementId": "REQ-181-0003-01",
+      "sourceBlock": "B0003",
+      "sourceQuote": "追问时引用上一轮回答的上下文",
+      "condition": "在已有 2 轮对话后追问",
+      "expected": "回答引用上一轮回答的内容",
+      "basis": "requirement",
+      "status": "confirmed",
+      "reason": "",
+      "imageDependent": false
+    },
+    {
+      "id": "RULE-0003-02",
+      "requirementId": "REQ-181-0003-01",
+      "sourceBlock": "B0003",
+      "sourceQuote": "回答末尾标注引用来源",
+      "condition": "追问后查看回答",
+      "expected": "回答末尾列出引用来源",
+      "basis": "requirement",
+      "status": "confirmed",
+      "reason": "",
+      "imageDependent": false
+    }
+  ]
+}

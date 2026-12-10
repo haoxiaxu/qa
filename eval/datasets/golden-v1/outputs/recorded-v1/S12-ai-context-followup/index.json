@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "version": "1.8.1",
+  "requirements": [
+    {
+      "id": "REQ-181-0003-01",
+      "blockId": "B0003",
+      "version": "1.8.1",
+      "section": "3.1",
+      "module": "AI助手",
+      "prefix": "AI",
+      "text": "追问时引用上一轮回答的上下文，且回答末尾标注引用来源",
+      "priority": "高",
+      "context": [
+        {
+          "blockId": "B0002",
+          "label": "输入/前置条件",
+          "text": "已登录且存在至少 2 轮历史对话"
+        }
+      ]
+    }
+  ],
+  "exclusions": [
+    {
+      "blockId": "B0001",
+      "text": "3.1 AI助手",
+      "reason": "章节标题或模板字段，非可测试需求（索引阶段自动排除）"
+    }
+  ],
+  "notes": []
+}

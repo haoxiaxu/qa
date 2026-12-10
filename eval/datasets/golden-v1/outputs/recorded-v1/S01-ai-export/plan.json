@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "scenarios": [
+    {
+      "id": "SCENE-001",
+      "reqs": [
+        "REQ-181-0002-01"
+      ],
+      "rules": [
+        "RULE-0002-01"
+      ],
+      "dimension": "positive",
+      "title": "导出历史对话生成 txt 文件",
+      "steps": [
+        "打开历史对话菜单",
+        "点击导出"
+      ],
+      "expected": [
+        "下载 txt 文件"
+      ],
+      "observed": [
+        "快照：assistant 页可访问"
+      ],
+      "checks": [
+        {
+          "ruleId": "RULE-0002-01",
+          "check": "ui.historyMenu",
+          "status": "可执行"
+        }
+      ]
+    }
+  ],
+  "ruleGaps": [],
+  "discrepancies": []
+}

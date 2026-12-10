@@ -1,0 +1,16 @@
+{
+  "blocks": [
+    {
+      "id": "B0001",
+      "text": "3.1 AI助手",
+      "section": ""
+    },
+    {
+      "id": "B0002",
+      "text": "需求描述 | 历史对话支持导出为 txt 文件，导出文件名包含会话标题与时间戳",
+      "section": ""
+    }
+  ],
+  "images": [],
+  "unresolvedImages": []
+}

@@ -1,0 +1,29 @@
+[
+  {
+    "id": "PROMOTION-001",
+    "module": "成果推广",
+    "title": "看板展示三项指标",
+    "reqs": [
+      "REQ-181-0002-01"
+    ],
+    "tier": "ui",
+    "prio": "P2",
+    "dimension": "positive",
+    "steps": [
+      {
+        "id": "S1",
+        "text": "打开统计看板"
+      }
+    ],
+    "expected": [
+      {
+        "id": "E1",
+        "text": "三项指标展示",
+        "verifies": "ui.promotionStats"
+      }
+    ],
+    "assert": {
+      "type": "ui.promotionStats"
+    }
+  }
+]

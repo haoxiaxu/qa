@@ -1,0 +1,58 @@
+[
+  {
+    "id": "PROMOTION-001",
+    "module": "成果推广",
+    "title": "筛选仅展示推广中记录",
+    "reqs": [
+      "REQ-181-0002-01"
+    ],
+    "tier": "ui",
+    "prio": "P1",
+    "dimension": "positive",
+    "steps": [
+      {
+        "id": "S1",
+        "text": "打开推广列表并筛选推广中"
+      }
+    ],
+    "expected": [
+      {
+        "id": "E1",
+        "text": "仅含推广中",
+        "verifies": "ui.promotionList"
+      }
+    ],
+    "assert": {
+      "type": "ui.promotionList",
+      "status": "推广中"
+    }
+  },
+  {
+    "id": "PROMOTION-002",
+    "module": "成果推广",
+    "title": "总数与筛选结果一致",
+    "reqs": [
+      "REQ-181-0002-01"
+    ],
+    "tier": "ui",
+    "prio": "P1",
+    "dimension": "positive",
+    "steps": [
+      {
+        "id": "S1",
+        "text": "切换筛选条件"
+      }
+    ],
+    "expected": [
+      {
+        "id": "E1",
+        "text": "总数同步",
+        "verifies": "ui.promotionList"
+      }
+    ],
+    "assert": {
+      "type": "ui.promotionList",
+      "status": "已结束"
+    }
+  }
+]

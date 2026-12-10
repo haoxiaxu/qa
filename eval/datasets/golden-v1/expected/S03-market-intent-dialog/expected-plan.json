@@ -1,0 +1,27 @@
+{
+  "sampleId": "S03-market-intent-dialog",
+  "scenarios": [
+    {
+      "goldSceneKey": "GOLD-SCENE-001",
+      "title": "意向确认弹窗结构",
+      "requirementIds": [
+        "REQ-181-0002-01"
+      ],
+      "ruleKeys": [
+        "GOLD-RULE-001"
+      ],
+      "dimension": "positive"
+    },
+    {
+      "goldSceneKey": "GOLD-SCENE-002",
+      "title": "意向确认弹窗默认方向",
+      "requirementIds": [
+        "REQ-181-0002-01"
+      ],
+      "ruleKeys": [
+        "GOLD-RULE-002"
+      ],
+      "dimension": "boundary"
+    }
+  ]
+}

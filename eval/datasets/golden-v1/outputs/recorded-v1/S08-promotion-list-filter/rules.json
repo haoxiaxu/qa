@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "rules": [
+    {
+      "id": "RULE-0002-01",
+      "requirementId": "REQ-181-0002-01",
+      "sourceBlock": "B0002",
+      "sourceQuote": "筛选后仅展示对应状态记录",
+      "condition": "选择状态=推广中",
+      "expected": "列表仅含推广中记录",
+      "basis": "requirement",
+      "status": "confirmed",
+      "reason": "",
+      "imageDependent": false
+    },
+    {
+      "id": "RULE-0002-02",
+      "requirementId": "REQ-181-0002-01",
+      "sourceBlock": "B0002",
+      "sourceQuote": "列表总数同步更新",
+      "condition": "切换筛选条件",
+      "expected": "总数与筛选结果条数一致",
+      "basis": "requirement",
+      "status": "confirmed",
+      "reason": "",
+      "imageDependent": false
+    }
+  ]
+}

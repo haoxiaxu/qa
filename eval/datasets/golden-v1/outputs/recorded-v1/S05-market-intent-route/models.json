@@ -1,0 +1,60 @@
+[
+  {
+    "id": "MARKET-001",
+    "module": "成果集市",
+    "title": "技术类成果分流到技术合作",
+    "reqs": [
+      "REQ-181-0002-01"
+    ],
+    "tier": "ui",
+    "prio": "P1",
+    "dimension": "positive",
+    "steps": [
+      {
+        "id": "S1",
+        "text": "打开技术类成果详情并确认意向"
+      }
+    ],
+    "expected": [
+      {
+        "id": "E1",
+        "text": "进入技术合作意向",
+        "verifies": "ui.intentRoute"
+      }
+    ],
+    "assert": {
+      "type": "ui.intentRoute",
+      "outcome": "technical",
+      "action": "apply"
+    }
+  },
+  {
+    "id": "MARKET-002",
+    "module": "成果集市",
+    "title": "服务类成果分流到服务合作",
+    "reqs": [
+      "REQ-181-0002-01"
+    ],
+    "tier": "ui",
+    "prio": "P1",
+    "dimension": "positive",
+    "steps": [
+      {
+        "id": "S1",
+        "text": "打开服务类成果详情并确认意向"
+      }
+    ],
+    "expected": [
+      {
+        "id": "E1",
+        "text": "进入服务合作意向",
+        "verifies": "ui.intentRoute"
+      }
+    ],
+    "assert": {
+      "type": "ui.intentRoute",
+      "outcome": "service",
+      "action": "apply"
+    }
+  }
+]

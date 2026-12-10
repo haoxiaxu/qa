@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "scenarios": [
+    {
+      "id": "SCENE-001",
+      "reqs": [
+        "REQ-181-0003-01"
+      ],
+      "rules": [
+        "RULE-0003-01",
+        "RULE-0003-02"
+      ],
+      "dimension": "positive",
+      "title": "追问引用上下文并标注来源",
+      "steps": [
+        "准备 2 轮历史对话",
+        "追问"
+      ],
+      "expected": [
+        "引用上下文",
+        "标注来源"
+      ],
+      "observed": [
+        "快照：assistant 页可访问"
+      ],
+      "checks": [
+        {
+          "ruleId": "RULE-0003-01",
+          "check": "ui.bubbles",
+          "status": "可执行"
+        },
+        {
+          "ruleId": "RULE-0003-02",
+          "check": "ui.bubbles",
+          "status": "可执行"
+        }
+      ]
+    }
+  ],
+  "ruleGaps": [],
+  "discrepancies": []
+}
