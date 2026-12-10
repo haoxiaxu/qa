@@ -14,8 +14,9 @@ import { referenceProviders, CASE_ENV_KEYS } from '../../src/data/references.mjs
 import { read, write, digest, modulesOf, documentVersion, buildIndex, validatePlan, validateCases, workbookRows, inspectReview, actionCatalog } from './model.mjs'
 import { validateRules, blocksOf, requirementSource, normalizeRuleBatch, imageEvidenceOf } from './rules.mjs'
 import { buildCoverage, validateCoverage } from './coverage.mjs'
-import { buildCoverageMap, validateCoverageMap, ruleTraceRows, validateRuleScenarios, validateCapabilityOwnership } from './trace.mjs'
+import { buildCoverageMap, validateCoverageMap, ruleTraceRows, ruleVerdicts, traceSummary, validateRuleScenarios, validateCapabilityOwnership } from './trace.mjs'
 import { collectRepairEvidence } from './repair-evidence.mjs'
+import { promptVersionOf, promptVersionRecord } from './prompt-versions.mjs'
 import { executeTask, makeConfig, backfillTask, workflowEnvironment, verifyFileHash } from './execution.mjs'
 import { collectSnapshots } from './snapshots.mjs'
 
@@ -184,11 +185,11 @@ function runtimeHash() {
 }
 /** 审批绑定的文件哈希（导出给质量测试用：证明覆盖映射确实在保护范围内）。 */
 export function immutableHashes(dir) {
-  // 规则、覆盖计划、覆盖率映射、能力缺口都参与审批绑定：
+  // 规则、覆盖计划、覆盖率映射、能力缺口、规则验证对照都参与审批绑定：
   // 它们任何一个被改写，都说明「批准的用例集合」已经不等于「当时看到的追溯关系」。
   // 文件不存在时跳过（单测替身与历史任务没有规则阶段），保持向后兼容。
   return Object.fromEntries(['document.json', 'index.json', 'rules.json', 'plan.json',
-    'coverage-plan.json', 'coverage-map.json', 'capability-gaps.json']
+    'coverage-plan.json', 'coverage-map.json', 'capability-gaps.json', 'rule-trace.json', 'image-evidence.json']
     .filter((f) => fs.existsSync(path.join(dir, f)))
     .map((f) => [f, digest(fs.readFileSync(path.join(dir, f)))]))
 }
@@ -263,7 +264,7 @@ const directRules = `你是测试用例生成器，一次只处理一批场景�
 2. steps[].action 只能是 contract.catalog.actions 里的 action；该动作 args 为空时不要给 args。不要使用 catalog 中 write:true 的动作（会写真实数据），除非该场景明确要求提交。
 3. ui.expect 的 check.ref 只能是 contract.catalog.refs 里的 ref 或 @page；pred 只能是 contract.catalog.predicates 的键，需要取值的一并给 value。
 4. 断言写可机检的事实（可见性、文本、数量、URL），但不得用「弹窗关闭/页面可见/出现成功提示」替代业务结果；规则要求「创建了正确类型的记录」，就必须给出能核对类型或记录的检查。
-5. 每条用例必须给 scenarioId（本批场景 id）与 checks：{预期 id → 检查标识}。检查标识用 assert.type，或它的子检查（如 ui.intentRoute.route / ui.intentRoute.pageAnchor）。fingerprint 唯一，格式「需求编号|dimension|关键词」，同批内不得重复。
+5. 每条用例必须给 scenarioId（本批场景 id）与 checks：{预期 id → 检查标识}。检查标识用 assert.type，或它的子检查（如 ui.intentRoute.route / ui.intentRoute.pageAnchor）。**场景 rules 只有一条时**可以直接写字符串；**场景 rules 多于一条时必须写成 {"check":"<检查标识>","ruleId":"<本场景 rules 里的规则编号>"}**，把每个预期绑定到它真正验证的那条规则——程序会拒绝「把场景里所有预期平摊给所有规则」。fingerprint 唯一，格式「需求编号|dimension|关键词」，同批内不得重复。
 6. catalog 之外没有的动作、元素、解释器一律不许出现。现有能力无法表达时，把该场景写进 gaps（kind=missingCapability，写清 requiredCapability 与 ruleIds），不得替换成较弱检查，也不许编造名字。`
 
 function parseCaseJson(text) {
@@ -316,6 +317,10 @@ async function directGenerate({ chat, dir, n, batch, attempt, issue, part = '' }
     if (item.checks !== undefined) {
       if (!item.checks || typeof item.checks !== 'object' || Array.isArray(item.checks)) {
         throw new Error(`用例「${item.title || '(无标题)'}」的 checks 必须是 {预期id: 检查标识}`)
+      }
+      for (const [expectedId, value] of Object.entries(item.checks)) {
+        const ok = typeof value === 'string' || (value && typeof value === 'object' && typeof value.check === 'string')
+        if (!ok) throw new Error(`用例「${item.title || '(无标题)'}」的 checks.${expectedId} 必须是检查标识字符串，或 {check, ruleId} 对象`)
       }
       checks.push({ fingerprint: String(item.fingerprint || ''), checks: item.checks })
     }
@@ -597,13 +602,14 @@ export async function directPlan({ chat, dir, index, snapshot, snapshotError, ru
 
 /** 规则拆解规则：输出「一条规则 = 一个条件 + 一个可核对结果」，不写步骤和断言实现。 */
 const RULES_RULES = `你是需求规则拆解器，只把需求原文拆成可独立验证的业务规则。只输出一个 JSON 对象，不要解释、不要 Markdown 代码块。
-输出 {"rules":[{"sourceBlock":"B0178","sourceQuote":"原文中的连续片段","condition":"触发条件","expected":"可核对的结果","basis":"requirement|inference","status":"confirmed|toConfirm|risk","reason":"非 confirmed 时说明原因"}]}
+输出 {"rules":[{"sourceBlock":"B0178","sourceQuote":"原文中的连续片段","condition":"触发条件","expected":"可核对的结果","basis":"requirement|inference","status":"confirmed|toConfirm|risk","reason":"非 confirmed 时说明原因","imageDependent":false}]}
 硬约束：
 1. 每条需求至少一条规则；sourceBlock 必须是该需求正文块或其前置/后置条件块，sourceQuote 必须逐字来自该块，不能改写。
 2. 一条规则只写一个条件和一个可核对结果。「选择是/选择否」「不同角色」「异常/失败」「重复提交/持久化」分别成条，不得合并。
 3. 原文没有规定的默认值、必选校验、重复提交行为，basis=inference 且 status=toConfirm 或 risk，不能写 confirmed。
 4. 依赖「如图/弹窗如上/见截图」的规则，如果输入没有给出图片内容或该块标了 unresolvedImageRef，必须标 toConfirm，reason 写「图片未解析」。
-5. 不写测试步骤、不写断言实现、不引用清单之外的需求编号。`
+5. 每条规则必须显式给 imageDependent（true/false）：这条规则的结果是否只能从图片里看出来（默认值、选项、按钮文案、布局等）。sources 里 imageAnalyzed=false 或 unresolvedImageRef=true 时，声明 false 会被程序当作「用声明绕过图片证据」拒绝。
+6. 不写测试步骤、不写断言实现、不引用清单之外的需求编号。`
 
 function parseRulesJson(text) {
   const stripped = String(text).replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '').trim()
@@ -918,8 +924,9 @@ export async function generateWorkbook(dir, task, deps, revision = false) {
   const failed = []
   // 有限并发：批与批完全独立，串行只是把网关抖动一段段累加。2 路先跑，稳定后再调大。
   const GEN_WORKERS = Math.max(1, Number(process.env.QA_GEN_WORKERS || 2))
-  // 提示词版本：任何提示词改动都要 bump，否则旧批次会被错误复用。
-  const PROMPT_VERSION = '2026-12-10.1'
+  // 提示词版本：任何提示词改动都要 bump 对应阶段，否则旧批次会被错误复用。
+  // 生成缓存只按 generator 版本失效——改 scope/rules 提示词不该让整批用例重跑。
+  const PROMPT_VERSION = promptVersionOf('generator')
   let modelKey = 'unknown'
   try {
     const settings = qaAiSettings(env, ROOT)
@@ -972,6 +979,8 @@ export async function generateWorkbook(dir, task, deps, revision = false) {
     write(path.join(generateDir, `batch-${n}.input.json`), {
       contract: { catalog: batchCatalog, dataKeys: context.dataKeys, example: CASE_EXAMPLE, exampleNamed: CASE_EXAMPLE_NAMED },
       task: { version: task.version, modules: task.modules },
+      // 四阶段 Prompt 版本随批次落盘：以后复盘「这批用例是哪套提示词生成的」不用翻 git。
+      promptVersions: promptVersionRecord(),
       requirements, scenarios: batch, rules: batchRules,
       ...(feedback ? { reviewFeedback: feedback } : {})
     })
@@ -1151,7 +1160,7 @@ ${revision ? '按 input.json 的 reviewFeedback 落实审核意见，保持未�
   // 追溯链校验：每个预期 ID 都必须对应真实断言，场景要么有用例要么有缺口。
   if (coverage) {
     try {
-      validateCoverageMap(coverageMap, { cases: prevalidated, plan, rules, gaps: capabilityGaps, requirements: index.requirements })
+      validateCoverageMap(coverageMap, { cases: prevalidated, plan, rules, gaps: capabilityGaps, requirements: index.requirements, coverage })
       const ruleGaps = validateRuleScenarios(plan, rules)
       if (ruleGaps.length) throw new Error(ruleGaps.join('\n'))
     } catch (e) {
@@ -1254,6 +1263,41 @@ export function foldRunResults(runs = []) {
   return cases
 }
 
+/**
+ * 规则级结论（纯 IO 壳）：rule-trace.json + coverage-plan.json + 折叠后的执行结果。
+ *
+ * 为什么在 engine 里做而不是只放 trace.mjs：结论必须和「这一批次真实跑了什么」
+ * 一起冻结进 runs/<runId>/traceability.json，否则事后改映射就会改变历史结论。
+ * 没有规则阶段的历史任务返回 null，报告与 summary 保持旧结构。
+ */
+function ruleOutcome(dir, task, results) {
+  const traceFile = path.join(dir, 'rule-trace.json')
+  if (!fs.existsSync(traceFile)) return null
+  const trace = read(traceFile).rows || []
+  if (!trace.length) return null
+  const coverageFile = path.join(dir, 'coverage-plan.json')
+  const coverage = fs.existsSync(coverageFile) ? read(coverageFile) : null
+  const accepted = (task.approval && task.approval.ruleReview && task.approval.ruleReview.accepted) || {}
+  const rows = ruleVerdicts({ trace, coverage, results, accepted })
+  return { rows, summary: traceSummary(rows) }
+}
+
+/** 每个批次都留一份追溯快照：规则/映射后续再改，历史批次也能说明当时的结论。 */
+function writeTraceability(dir, task, run) {
+  const mapFile = path.join(dir, 'coverage-map.json')
+  const outcome = ruleOutcome(dir, task, foldRunResults(task.runs))
+  if (!fs.existsSync(mapFile) && !outcome) return null
+  const payload = {
+    at: stamp(), runId: run.runId, approvalRevision: task.approval ? task.approval.revision : null,
+    cases: fs.existsSync(mapFile) ? read(mapFile).cases || {} : {},
+    exclusions: (task.approval && task.approval.exclusions) || [],
+    gaps: (task.approval && task.approval.gaps) || [],
+    ...(outcome ? { rules: outcome.rows, ruleSummary: outcome.summary } : {})
+  }
+  write(path.join(dir, run.runDir, 'traceability.json'), payload)
+  return outcome
+}
+
 function summary(dir, task) {
   const run = task.runs.at(-1)
   const results = { ...run.results, cases: foldRunResults(task.runs) }
@@ -1300,12 +1344,36 @@ function summary(dir, task) {
     ...capabilityGaps.map((gap) => `- 能力缺口 ${gap.scenarioId}：${gap.requiredCapability}（规则 ${(gap.ruleIds || []).join('、')}，不计通过）`),
     ...(task.approval.exclusions || []).map((item) => `- 排除 ${item.blockId}：${item.reason}（人工已确认）`),
     ...task.approval.excluded.map((c) => `- ${c.id}：审核不执行，${c.reason}`), ...results.errors.map((e) => `- 执行完整性：${e}`))
+  // 规则级结论：需求覆盖只说明「有用例」，规则结论才说明「这条业务规则被验过」。
+  // 人工接受缺口只加 accepted 标记，verdict 仍然是 GAP —— 报告里两栏分开写。
+  const outcome = ruleOutcome(dir, task, results.cases)
+  const ruleReview = (task.approval && task.approval.ruleReview) || null
+  if (outcome) {
+    lines.push('', '## 规则级结论', '',
+      `PASS ${outcome.summary.PASS || 0} / FAIL ${outcome.summary.FAIL || 0} / GAP ${outcome.summary.GAP || 0}`
+      + ` / 待确认 ${outcome.summary['待确认'] || 0} / NOT_RUN ${outcome.summary.NOT_RUN || 0}`, '',
+      '| 规则 | 覆盖状态 | 映射 | 用例 | 结论 | 说明 |', '|---|---|---|---|---|---|')
+    for (const row of outcome.rows) {
+      const mark = row.accepted ? '（人工接受缺口）' : ''
+      lines.push(`| ${row.ruleId} | ${row.coverageStatus} | ${row.mappingStatus === 'mapped' ? row.expectedIds : '无绑定预期'} | ${row.caseIds || '—'} | ${row.verdict}${mark} | ${brief(row.reason || row.expected, 80)} |`)
+    }
+  }
+  if (ruleReview && (ruleReview.decisions || []).length) {
+    lines.push('', '## 规则审核决定', '')
+    for (const item of ruleReview.decisions) {
+      lines.push(`- ${item.ruleId}：${item.decision}${item.accepted ? '（缺口已接受，仍计 GAP）' : ''}${item.opinion ? `——${brief(item.opinion, 160)}` : ''}`)
+    }
+  }
   fs.writeFileSync(path.join(dir, 'report.md'), lines.join('\n') + '\n')
   write(path.join(dir, 'summary.json'), { state, counts, gaps: task.approval.gaps,
-    blocked: blockedCases.map(([id, c]) => ({ id, reason: c.error })), scopeNotes: index.notes, runId: run.runId, errors: results.errors })
+    blocked: blockedCases.map(([id, c]) => ({ id, reason: c.error })), scopeNotes: index.notes, runId: run.runId, errors: results.errors,
+    ...(outcome ? { rules: { summary: outcome.summary, rows: outcome.rows } } : {}),
+    ...(ruleReview ? { ruleReview } : {}) })
   transition(dir, task, state, { error: null })
   console.log(`\n${state}：PASS ${counts.PASS || 0} / FAIL ${counts.FAIL || 0} / SKIP ${counts.SKIP || 0}`
-    + ` / BLOCKED ${counts.BLOCKED || 0}\n报告：${path.join(dir, 'report.md')}`)
+    + ` / BLOCKED ${counts.BLOCKED || 0}`
+    + `${outcome ? `\n规则级：${Object.entries(outcome.summary).map(([k, v]) => `${k} ${v}`).join(' / ')}` : ''}`
+    + `\n报告：${path.join(dir, 'report.md')}`)
 }
 
 export async function startWorkflow(options, dependencies = {}) {
@@ -1415,6 +1483,10 @@ export async function continueWorkflow(options, dependencies = {}) {
       }
       const index = read(path.join(dir, 'index.json'))
       const review = runPythonJson(ARTIFACTS, ['review', '--source', path.join(dir, 'review.xlsx')])
+      // 规则级审核的现场依据：生成阶段落的 rule-trace.json。历史任务没有规则阶段时为空，
+      // inspectRuleTrace 会直接返回空结论，不改变旧流程。
+      const traceFile = path.join(dir, 'rule-trace.json')
+      const ruleTrace = fs.existsSync(traceFile) ? read(traceFile).rows || [] : []
       // When prose changes, recompile under AI and require review again; never execute stale checks.
       let inspected
       if (options.revise) {
@@ -1422,7 +1494,7 @@ export async function continueWorkflow(options, dependencies = {}) {
         transition(dir, task, 'REVISING')
         await generateWorkbook(dir, task, deps, true); return task
       }
-      inspected = inspectReview(review, index)
+      inspected = inspectReview(review, index, { ruleTrace })
       if (inspected.changes.length) {
         write(path.join(dir, 'review-feedback.json'), review)
         transition(dir, task, 'REVISING')
@@ -1438,6 +1510,11 @@ export async function continueWorkflow(options, dependencies = {}) {
         inputs: task.reviewInputs, runtimeHash: task.reviewRuntimeHash,
         models: inspected.active, excluded: inspected.excluded, gaps: inspected.gaps,
         exclusions: inspected.exclusions,
+        // 规则级人工结论随审批一起冻结：之后规则/映射再改，审批哈希会失效；
+        // 「接受缺口」只记 accepted，不改 coverage 状态，执行结论里仍然是 GAP。
+        ruleReview: inspected.ruleReview
+          ? { at: stamp(), decisions: inspected.ruleReview.decisions, accepted: inspected.ruleReview.accepted }
+          : null,
         targetHash: digest({ version: task.version, modules: task.modules, baseUrl: task.baseUrl }) }
       write(path.join(dir, `approval-r${task.revision}.json`), task.approval)
       transition(dir, task, 'APPROVED')
@@ -1455,14 +1532,9 @@ export async function continueWorkflow(options, dependencies = {}) {
       task.runs.push(run)
       // 每个批次留一份当时的追溯快照：规则/映射后续再改，历史批次也能说明
       // 「当时这条用例来自哪个场景、哪条规则、哪个断言」。批次只追加，不覆盖。
-      const mapFile = path.join(dir, 'coverage-map.json')
-      if (fs.existsSync(mapFile)) {
-        write(path.join(dir, run.runDir, 'traceability.json'), {
-          at: stamp(), runId: run.runId, approvalRevision: task.approval.revision,
-          cases: read(mapFile).cases || {},
-          exclusions: task.approval.exclusions || [],
-          gaps: task.approval.gaps || []
-        })
+      const outcome = writeTraceability(dir, task, run)
+      if (outcome) {
+        console.log(`[workflow] 规则级结论：${Object.entries(outcome.summary).map(([k, v]) => `${k} ${v}`).join(' / ')}`)
       }
       const tally = Object.values(run.results?.cases || {}).reduce((m, c) => ({ ...m, [c.result]: (m[c.result] || 0) + 1 }), {})
       console.log(`[workflow] 执行完成：PASS ${tally.PASS || 0} / FAIL ${tally.FAIL || 0} / SKIP ${tally.SKIP || 0}`
@@ -1501,6 +1573,7 @@ export async function continueWorkflow(options, dependencies = {}) {
           const repaired = await deps.execute({ task, dir, cases: retestCases, env,
             scope: { kind: 'failed-only', of: run.runId, related: added } })
           task.runs.push(repaired)
+          writeTraceability(dir, task, repaired)
           transition(dir, task, 'SYNCING')
           deps.backfill(dir, repaired)
         } else {

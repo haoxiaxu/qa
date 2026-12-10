@@ -34,11 +34,27 @@ export function checkMatchesAssert(check, testCase) {
 }
 
 /**
+ * 检查映射的一条记录：既兼容旧的字符串写法（`E1: "ui.expect"`），
+ * 也接受带 ruleId 的对象写法（`E1: {check:"ui.expect", ruleId:"RULE-0001-02"}`）。
+ *
+ * 为什么必须支持 ruleId：一个场景里有两条规则时，旧写法只能证明「这条用例用了
+ * ui.expect」，证明不了「E1 验的是规则 01，E2 验的是规则 02」。审核表上看起来
+ * 每条规则都有预期，实际上是把场景里所有预期整片关联给了所有规则。
+ */
+function checkEntryOf(value) {
+  if (value && typeof value === 'object' && !Array.isArray(value)) {
+    return { check: text(value.check), ruleId: text(value.ruleId) }
+  }
+  return { check: text(value), ruleId: '' }
+}
+
+/**
  * 由「fingerprint → scenarioId」与「fingerprint → 预期检查映射」生成任务级覆盖率映射。
  * 编号在合并阶段才分配，所以入参是**已编号**的用例。
  *
  * 记录的不只是 type：ui.expect 的 ref/pred/value 与具名解释器的 verifies 一并落盘，
  * 后续校验才能发现「映射说验了 hidden，实际断言是 visible」。
+ * 模型显式声明的 ruleId 也原样落盘——这是规则级追溯唯一可信的来源。
  */
 export function buildCoverageMap({ cases, mapping = [], checks = [] } = {}) {
   const scenarioOf = new Map((mapping || []).map((item) => [text(item.fingerprint), text(item.scenarioId)]))
@@ -48,8 +64,9 @@ export function buildCoverageMap({ cases, mapping = [], checks = [] } = {}) {
     const fingerprint = text(testCase.fingerprint)
     const expected = {}
     for (const item of testCase.expected || []) {
-      const checkId = text((checksOf.get(fingerprint) || {})[item.id])
+      const { check: checkId, ruleId } = checkEntryOf((checksOf.get(fingerprint) || {})[item.id])
       const record = { check: checkId }
+      if (ruleId) record.ruleId = ruleId
       if (item.check && typeof item.check === 'object') {
         record.ref = item.check.ref
         record.pred = item.check.pred
@@ -81,12 +98,15 @@ export function scenarioOwnership(plan, coverageMap = {}, gaps = []) {
 /**
  * coverage-map 校验：必须证明「每个预期 ID 都对应真实断言」，而不是只比 assert.type。
  */
-export function validateCoverageMap(map, { cases = [], plan, rules = [], gaps = [], requirements = [] } = {}) {
+export function validateCoverageMap(map, { cases = [], plan, rules = [], gaps = [], requirements = [], coverage = null } = {}) {
   const problems = []
   const exported = map && typeof map === 'object' ? map.cases || {} : {}
   const knownScenarios = new Set((plan?.scenarios || []).map((scenario) => text(scenario.id)))
   const knownRequirements = new Set((requirements || []).map((requirement) => text(requirement.id)))
   const byId = new Map((cases || []).map((testCase) => [testCase.id, testCase]))
+  // 规则覆盖状态：只有「可执行」的规则才有资格要求用例给出绑定预期；
+  // 缺能力/缺环境/待确认/缺场景本来就该以缺口形式存在，不能逼用例编一条断言出来。
+  const coverageOf = new Map(((coverage && coverage.rules) || []).map((row) => [text(row.ruleId), row]))
   const gapByScenario = new Map()
   for (const gap of gaps) {
     const key = text(gap.scenarioId)
@@ -124,8 +144,30 @@ export function validateCoverageMap(map, { cases = [], plan, rules = [], gaps = 
     const expected = Array.isArray(testCase.expected) ? testCase.expected : []
     const recorded = entry.expected && typeof entry.expected === 'object' ? entry.expected : {}
     const expectedIds = expected.map((item) => text(item.id))
+    // 规则 → 预期 的绑定：显式 ruleId 优先；单规则场景允许隐式归属（唯一，不会串）。
+    const boundByRule = new Map()
+    const bind = (ruleId, expectedId) => {
+      if (!ruleId) return
+      if (!boundByRule.has(ruleId)) boundByRule.set(ruleId, [])
+      boundByRule.get(ruleId).push(expectedId)
+    }
+    const unbound = []
     for (const id of expectedIds) {
       if (!(id in recorded)) problems.push(`${caseId}：预期 ${id} 在 coverage-map 里没有检查映射`)
+      const declared = text(recorded[id]?.ruleId)
+      if (!declared) { unbound.push(id); continue }
+      if (rulesOfScenario.length && !rulesOfScenario.includes(declared)) {
+        problems.push(`${caseId}：预期 ${id} 声明属于规则 ${declared}，该规则不在场景 ${scenarioId} 的规则内`)
+        continue
+      }
+      bind(declared, id)
+    }
+    if (rulesOfScenario.length === 1) for (const id of expectedIds) bind(rulesOfScenario[0], id)
+    // 多规则场景不声明 ruleId = 无法证明这条预期验的是哪条规则。
+    // 旧实现把场景里所有预期整片关联给所有规则，于是「每条规则都有预期」，
+    // 但没有任何一条断言真正验过其中某条规则——这正是本阶段要堵的口子。
+    if (rulesOfScenario.length > 1 && unbound.length) {
+      problems.push(`${caseId}：场景 ${scenarioId} 有 ${rulesOfScenario.length} 条规则，预期 ${unbound.join('、')} 必须逐条声明所属 ruleId，不能把全部预期关联给所有规则`)
     }
     for (const id of Object.keys(recorded)) {
       // 4) expected ID 必须真实存在
@@ -152,6 +194,12 @@ export function validateCoverageMap(map, { cases = [], plan, rules = [], gaps = 
     // 7) 规则声明的检查必须能在该用例的预期里找到落地
     const mappedChecks = Object.values(recorded).map((item) => text(item.check)).filter(Boolean)
     for (const rule of relevant) {
+      // 7a) 可执行规则必须有「绑定到它」的预期。只比 assert.type 只能证明用例用了同一类断言，
+      // 证明不了这条规则被验过；多规则场景里这一点尤其致命。
+      const status = text(coverageOf.get(text(rule.id))?.status)
+      if (status === '可执行' && !(boundByRule.get(text(rule.id)) || []).length) {
+        problems.push(`规则 ${rule.id} 标了可执行，但用例 ${caseId} 没有任何预期绑定到它（规则与断言映射不真实）`)
+      }
       for (const check of rule.checks || []) {
         const value = text(check)
         if (!value) continue
@@ -200,47 +248,71 @@ export function validateRuleScenarios(plan, rules = []) {
 
 /**
  * 规则验证对照（审核 Excel 用）：按真实 scenarioId / fingerprint 关系生成，不按需求编号偷懒关联。
+ *
+ * 关键点：预期只挂到它**声明所属**的规则上。多规则场景里，一条用例的 E1/E2 可能分别验两条
+ * 规则；旧实现把 E1、E2 同时挂给两条规则，看上去「每条规则都有预期」，实际谁都没被验。
  */
 export function ruleTraceRows({ rules = [], plan, coveragePlan, coverageMap, gaps = [], cases = [], requirements = [] } = {}) {
   const requirementOf = new Map((requirements || []).map((requirement) => [text(requirement.id), requirement]))
   const caseById = new Map((cases || []).map((testCase) => [testCase.id, testCase]))
+  const scenarioById = new Map((plan?.scenarios || []).map((scenario) => [text(scenario.id), scenario]))
   const byRule = new Map()
+  const recordOf = (ruleId) => {
+    if (!byRule.has(ruleId)) byRule.set(ruleId, { scenarios: [], cases: [], expected: [], checks: [], unbound: [] })
+    return byRule.get(ruleId)
+  }
   for (const [caseId, entry] of Object.entries(coverageMap?.cases || {})) {
     if (!caseById.has(caseId)) continue
-    const scenario = (plan?.scenarios || []).find((item) => text(item.id) === text(entry?.scenarioId))
-    for (const ruleId of scenario?.rules || []) {
-      const key = text(ruleId)
-      if (!byRule.has(key)) byRule.set(key, { scenarios: [], cases: [] })
-      const record = byRule.get(key)
-      if (!record.scenarios.includes(text(scenario.id))) record.scenarios.push(text(scenario.id))
-      record.cases.push({ id: caseId, expected: entry.expected || {} })
+    const scenario = scenarioById.get(text(entry?.scenarioId))
+    if (!scenario) continue
+    const scenarioId = text(scenario.id)
+    const rulesOfScenario = (scenario.rules || []).map(text).filter(Boolean)
+    for (const ruleId of rulesOfScenario) {
+      const record = recordOf(ruleId)
+      if (!record.scenarios.includes(scenarioId)) record.scenarios.push(scenarioId)
+      if (!record.cases.includes(caseId)) record.cases.push(caseId)
+    }
+    for (const [expectedId, item] of Object.entries(entry.expected || {})) {
+      if (!text(item.check)) continue
+      const declared = text(item.ruleId)
+      const owners = declared ? [declared] : (rulesOfScenario.length === 1 ? rulesOfScenario : [])
+      if (!owners.length) {
+        // 多规则场景里没声明归属的预期：记账但不归属，避免「无主预期」被静默算进某条规则。
+        for (const ruleId of rulesOfScenario) recordOf(ruleId).unbound.push(`${caseId}/${expectedId}`)
+        continue
+      }
+      for (const ruleId of owners) {
+        const record = recordOf(ruleId)
+        record.expected.push(`${caseId}/${expectedId}`)
+        if (!record.checks.includes(text(item.check))) record.checks.push(text(item.check))
+      }
     }
   }
   const coverageRow = new Map((coveragePlan?.rules || []).map((row) => [text(row.ruleId), row]))
   const gapOfRule = new Map()
   for (const gap of gaps) for (const ruleId of gap.ruleIds || []) gapOfRule.set(text(ruleId), gap)
   return (rules || []).map((rule) => {
-    const record = byRule.get(text(rule.id)) || { scenarios: [], cases: [] }
-    const scenarioIds = [...new Set([...record.scenarios, ...((coverageRow.get(text(rule.id))?.scenarioIds) || []).map(text)])]
-    const expectedIds = []
-    const checks = []
-    for (const testCase of record.cases) {
-      for (const [expectedId, item] of Object.entries(testCase.expected || {})) {
-        if (!text(item.check)) continue
-        expectedIds.push(`${testCase.id}/${expectedId}`)
-        if (!checks.includes(text(item.check))) checks.push(text(item.check))
-      }
-    }
+    const record = byRule.get(text(rule.id)) || { scenarios: [], cases: [], expected: [], checks: [], unbound: [] }
+    const coverage = coverageRow.get(text(rule.id)) || {}
+    const scenarioIds = [...new Set([...record.scenarios, ...((coverage.scenarioIds) || []).map(text)])]
     const requirement = requirementOf.get(text(rule.requirementId)) || {}
     const gap = gapOfRule.get(text(rule.id))
+    const image = rule.imageEvidence || {}
     return {
       ruleId: text(rule.id), requirementId: text(rule.requirementId), blockId: text(rule.sourceBlock),
       sourceQuote: text(rule.sourceQuote), condition: text(rule.condition), expected: text(rule.expected),
       basis: text(rule.basis), ruleStatus: text(rule.status),
       scenarioIds: scenarioIds.join('、') || '（缺场景）',
-      caseIds: [...new Set(record.cases.map((item) => item.id))].join('、'),
-      expectedIds: [...new Set(expectedIds)].join('、'),
-      checks: [...new Set(checks)].join('、'),
+      caseIds: [...new Set(record.cases)].join('、'),
+      expectedIds: [...new Set(record.expected)].join('、'),
+      checks: [...new Set(record.checks)].join('、'),
+      // 映射状态是规则级结论的前置条件：没有绑定预期就没有「验过」这回事。
+      mappingStatus: record.expected.length ? 'mapped' : 'unmapped',
+      unboundExpectedIds: [...new Set(record.unbound)].join('、'),
+      coverageStatus: text(coverage.status),
+      coverageReason: text(coverage.reason),
+      imageDependent: Boolean(image.dependent ?? rule.imageDependent),
+      imageAnalyzed: image.analyzed !== false,
       gapReason: gap ? `${gap.requiredCapability || ''}${gap.reason ? `：${gap.reason}` : ''}` : '',
       requirementText: text(requirement.text),
       reason: text(rule.reason)
@@ -251,12 +323,17 @@ export function ruleTraceRows({ rules = [], plan, coveragePlan, coverageMap, gap
 /**
  * 单条规则的结论。只有「可执行 + 有映射用例 + 用例 PASS」才算 PASS。
  * 待确认/缺能力/缺环境/缺场景一律 GAP，人工接受也不改实际覆盖状态，只额外记录 accepted。
+ * 一条用例都没跑过（或全是 NOT_RUN）单独记 NOT_RUN：它既不是通过，也不该混进失败率。
  */
 export function ruleVerdict({ status, reason = '', caseIds = [], results = {}, accepted = false } = {}) {
   if (text(status) !== '可执行') {
     return { verdict: text(status) === '待确认' ? '待确认' : 'GAP', reason: text(reason) || text(status) || '未说明原因', accepted: Boolean(accepted) }
   }
   if (!caseIds.length) return { verdict: 'GAP', reason: '可执行规则没有落到任何用例', accepted: Boolean(accepted) }
+  const executed = caseIds.filter((id) => ['PASS', 'FAIL', 'SKIP', 'BLOCKED'].includes(text(results?.[id]?.result)))
+  if (!executed.length) {
+    return { verdict: 'NOT_RUN', reason: caseIds.map((id) => `${id}=${text(results?.[id]?.result) || 'NOT_RUN'}`).join('、'), accepted: Boolean(accepted) }
+  }
   const notPassed = caseIds.filter((id) => text(results?.[id]?.result) !== 'PASS')
   if (notPassed.length) {
     return { verdict: 'FAIL', reason: notPassed.map((id) => `${id}=${text(results?.[id]?.result) || 'NOT_RUN'}`).join('、'), accepted: false }
@@ -264,9 +341,37 @@ export function ruleVerdict({ status, reason = '', caseIds = [], results = {}, a
   return { verdict: 'PASS', reason: '', accepted: Boolean(accepted) }
 }
 
-/** 规则结论汇总；GAP/待确认/FAIL 都不能计成 PASS。 */
+/** 规则结论汇总；GAP/待确认/FAIL/NOT_RUN 都不能计成 PASS。 */
 export function traceSummary(rows = []) {
   return rows.reduce((acc, row) => ({ ...acc, [row.verdict]: (acc[row.verdict] || 0) + 1 }), {})
+}
+
+/**
+ * 规则级结论：覆盖状态 + 绑定用例 + 真实执行结果 → 每条规则一个结论。
+ *
+ * 覆盖状态来自 coverage-plan.json（规划阶段的可执行性判断），执行结果来自本批次
+ * normalized-results.json。两者缺一都不能下结论：缺覆盖状态就不知道这条规则该不该跑，
+ * 缺执行结果就只能记 NOT_RUN。
+ */
+export function ruleVerdicts({ trace = [], coverage = null, results = {}, accepted = {} } = {}) {
+  const coverageOf = new Map(((coverage && coverage.rules) || []).map((row) => [text(row.ruleId), row]))
+  return (trace || []).map((row) => {
+    const ruleId = text(row.ruleId)
+    const coverageRow = coverageOf.get(ruleId) || {}
+    const status = text(coverageRow.status) || '缺场景'
+    const caseIds = text(row.caseIds) ? text(row.caseIds).split('、').filter(Boolean) : []
+    const verdict = ruleVerdict({
+      status, reason: text(coverageRow.reason) || text(row.gapReason),
+      caseIds, results, accepted: Boolean(accepted[ruleId])
+    })
+    return {
+      ruleId, requirementId: text(row.requirementId), condition: text(row.condition), expected: text(row.expected),
+      coverageStatus: status, mappingStatus: text(row.mappingStatus) || 'unmapped',
+      expectedIds: text(row.expectedIds), caseIds: caseIds.join('、'),
+      imageDependent: Boolean(row.imageDependent), imageAnalyzed: row.imageAnalyzed !== false,
+      ...verdict
+    }
+  })
 }
 
 /**

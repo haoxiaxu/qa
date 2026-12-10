@@ -12,10 +12,11 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { normalizeRuleBatch, validateRules } from '../workflow/rules.mjs'
-import { inspectExclusions, inspectReview, validatePlan } from '../workflow/model.mjs'
+import { inspectExclusions, inspectReview, inspectRuleTrace, validatePlan } from '../workflow/model.mjs'
 import { projectCaseModel } from '../../src/domain/case-model.mjs'
-import { buildCoverageMap, validateCoverageMap, ruleVerdict, traceSummary, validateCapabilityOwnership, checkMatchesAssert } from '../workflow/trace.mjs'
+import { buildCoverageMap, validateCoverageMap, ruleVerdict, ruleVerdicts, traceSummary, ruleTraceRows, validateCapabilityOwnership, checkMatchesAssert } from '../workflow/trace.mjs'
 import { immutableHashes } from '../workflow/engine.mjs'
+import { promptVersionOf, promptVersionRecord, promptVersionKey } from '../workflow/prompt-versions.mjs'
 import { verifyFileHash } from '../workflow/execution.mjs'
 import { write, digest } from '../workflow/model.mjs'
 
@@ -224,6 +225,153 @@ test('buildCoverageMap 按 fingerprint 落 scenarioId 与 ref/pred，编号错�
   assert.equal(map.cases['MARKET-001'].expected.E1.pred, 'hidden')
   assert.equal(map.cases['MARKET-001'].expected.E1.ref, 'dialog.root')
   assert.equal(digest(map).length, 64)
+})
+
+test('图片依赖不能靠声明绕过：原文提到图示却没有内嵌图片时，声明 false 被拒绝', () => {
+  const figureBlock = { id: 'B0001', text: '点击“我要应用”后弹出意向确认，弹窗如上', unresolvedImageRef: true }
+  const context = { requirementIds: ['REQ-1'], ownedBy: new Map([['B0001', 'REQ-1']]), blocks: [figureBlock] }
+  assert.throws(() => normalizeRuleBatch([ruleOf({ imageDependent: false, status: 'toConfirm', reason: '待确认' })], context),
+    /不能靠声明绕过图片证据/)
+})
+
+test('规则声明依赖图片且未解析：confirmed 被拒绝，toConfirm 通过并记录声明来源', () => {
+  const imageBlock = { id: 'B0001', text: '点击“我要应用”后弹出意向确认', imageRefs: [{ relationId: 'rId3', name: 'b.png', exported: true }] }
+  const context = { requirementIds: ['REQ-1'], ownedBy: new Map([['B0001', 'REQ-1']]), blocks: [imageBlock] }
+  assert.throws(() => normalizeRuleBatch([ruleOf({ imageDependent: true })], context), /声明依赖图片/)
+  const ok = normalizeRuleBatch([ruleOf({ imageDependent: true, status: 'toConfirm', reason: '图片未解析' })], context)
+  assert.equal(ok[0].imageEvidence.dependent, true)
+  assert.equal(ok[0].imageEvidence.declared, true)
+  assert.equal(ok[0].imageDependent, true)
+})
+
+test('已落盘的图片依赖标记被改写时，validateRules 拒绝', () => {
+  const document = { blocks: [{ id: 'B0001', text: '需求描述 | 弹窗如上', imageRefs: [{ relationId: 'r1', name: 'a.png', exported: true }], imageAnalyzed: false }] }
+  const index = { requirements: [{ id: 'REQ-1', blockId: 'B0001', context: [] }] }
+  const rules = [{ id: 'RULE-0001-01', requirementId: 'REQ-1', sourceBlock: 'B0001', sourceQuote: '弹窗如上',
+    condition: '打开', expected: '包含单选', basis: 'requirement', status: 'toConfirm', reason: '图片未解析',
+    imageDependent: true, imageEvidence: { blockId: 'B0001', dependent: false } }]
+  assert.throws(() => validateRules({ rules }, document, index), /图片依赖标记（false）与图片证据（true）不一致/)
+})
+
+// ── 任务 C'：排除项原文/原因不可篡改（PR 3A）────────────────────
+
+test('排除项原文或原因与索引不一致时拒绝，防止「换一段话再签字」', () => {
+  const tamperedText = { exclusions: [{ 原文块编号: 'B0001', 原文内容: '3.2 成果集市（已改写）',
+    排除原因: '章节标题，非可测试需求', 人工审核结论: '确认排除' }] }
+  assert.throws(() => inspectExclusions(tamperedText, indexWithExclusion()), /原文内容」与索引不一致/)
+  const tamperedReason = { exclusions: [{ 原文块编号: 'B0001', 原文内容: '3.2 成果集市',
+    排除原因: '这段其实不重要', 人工审核结论: '确认排除' }] }
+  assert.throws(() => inspectExclusions(tamperedReason, indexWithExclusion()), /排除原因」与索引不一致/)
+})
+
+test('排除项重复 blockId 时拒绝，不让后一行静默覆盖前一行', () => {
+  const duplicated = { exclusions: [
+    { 原文块编号: 'B0001', 原文内容: '3.2 成果集市', 排除原因: '章节标题，非可测试需求', 人工审核结论: '确认排除' },
+    { 原文块编号: 'B0001', 原文内容: '3.2 成果集市', 排除原因: '章节标题，非可测试需求', 人工审核结论: '纳入需求' }] }
+  assert.throws(() => inspectExclusions(duplicated, indexWithExclusion()), /重复原文块：B0001/)
+})
+
+test('规则级签署：不通过阻断、接受缺口必须写原因、无绑定预期不能判通过', () => {
+  const trace = [
+    { ruleId: 'RULE-0001-01', requirementId: 'REQ-1', coverageStatus: '可执行', mappingStatus: 'mapped', expectedIds: 'MARKET-001/E1' },
+    { ruleId: 'RULE-0001-02', requirementId: 'REQ-1', coverageStatus: '缺能力', mappingStatus: 'unmapped', expectedIds: '' }]
+  const signed = (rows) => ({ ruleTrace: rows })
+  assert.throws(() => inspectRuleTrace(signed([]), trace), /「规则验证对照」为空/)
+  assert.throws(() => inspectRuleTrace(signed([{ 规则编号: 'RULE-0001-01', 人工审核结论: '不通过', 审核意见: '没验停留详情' }]), trace),
+    /RULE-0001-01 人工判定不通过：没验停留详情/)
+  // 可执行规则不能选「接受缺口」：那是把没验过的规则当缺口放过去
+  assert.throws(() => inspectRuleTrace(signed([
+    { 规则编号: 'RULE-0001-01', 人工审核结论: '接受缺口', 审核意见: '先放过' },
+    { 规则编号: 'RULE-0001-02', 人工审核结论: '接受缺口', 审核意见: '缺邮件通道' }]), trace), /不属于缺口/)
+  // 接受缺口必须写原因
+  assert.throws(() => inspectRuleTrace(signed([
+    { 规则编号: 'RULE-0001-01', 人工审核结论: '通过' },
+    { 规则编号: 'RULE-0001-02', 人工审核结论: '接受缺口' }]), trace), /接受缺口必须填写原因/)
+  const ok = inspectRuleTrace(signed([
+    { 规则编号: 'RULE-0001-01', 人工审核结论: '通过' },
+    { 规则编号: 'RULE-0001-02', 人工审核结论: '接受缺口', 审核意见: '缺邮件通道，本期不验' }]), trace)
+  assert.equal(ok.decisions.length, 2)
+  assert.deepEqual(ok.accepted, { 'RULE-0001-02': true })
+  // 接受缺口只加 accepted，不改变覆盖状态
+  assert.equal(ok.decisions[1].coverageStatus, '缺能力')
+})
+
+test('规则级签署：没有任何绑定预期的规则不能判通过', () => {
+  const trace = [{ ruleId: 'RULE-0001-01', requirementId: 'REQ-1', coverageStatus: '可执行', mappingStatus: 'unmapped', expectedIds: '' }]
+  assert.throws(() => inspectRuleTrace({ ruleTrace: [{ 规则编号: 'RULE-0001-01', 人工审核结论: '通过' }] }, trace),
+    /没有任何绑定到它的预期/)
+})
+
+// ── 任务 A'：规则 → 预期 的精确映射（PR 3A）─────────────────────
+
+const ruleA = { id: 'RULE-0001-01', requirementId: 'REQ-1', sourceBlock: 'B0001', sourceQuote: '点击“我要应用”',
+  condition: '点击我要应用', expected: '弹窗关闭', basis: 'requirement', status: 'confirmed', checks: ['ui.expect'] }
+const ruleB = { ...ruleA, id: 'RULE-0001-02', condition: '取消后停留', expected: 'URL 停在详情页' }
+const twoRuleScenario = () => scenarioOf({ rules: [ruleA.id, ruleB.id], checks: [
+  { ruleId: ruleA.id, check: 'ui.expect', status: '可执行' },
+  { ruleId: ruleB.id, check: 'ui.expect', status: '可执行' }] })
+const twoExpectedCase = () => caseOf({ expected: [
+  { id: 'E1', text: '弹窗关闭', check: { ref: 'dialog.root', pred: 'hidden' } },
+  { id: 'E2', text: '停留详情', check: { ref: '@page', pred: 'urlContains', value: '/detail/' } }] })
+const twoRuleMap = (bindA = 'RULE-0001-01', bindB = 'RULE-0001-02') => ({ schemaVersion: 1, cases: { 'MARKET-001': {
+  scenarioId: 'SCENE-001', assertType: 'ui.expect', expected: {
+    E1: { check: 'ui.expect', ref: 'dialog.root', pred: 'hidden', ...(bindA ? { ruleId: bindA } : {}) },
+    E2: { check: 'ui.expect', ref: '@page', pred: 'urlContains', value: '/detail/', ...(bindB ? { ruleId: bindB } : {}) } } } } })
+const coverageOfTwo = () => ({ rules: [
+  { ruleId: ruleA.id, status: '可执行', checks: ['ui.expect'] }, { ruleId: ruleB.id, status: '可执行', checks: ['ui.expect'] }] })
+
+test('多规则场景：预期未声明 ruleId 时拒绝，不能把全部预期关联给所有规则', () => {
+  const plan = { schemaVersion: 1, scenarios: [twoRuleScenario()], discrepancies: [] }
+  const context = { cases: [twoExpectedCase()], plan, rules: [ruleA, ruleB], gaps: [], requirements: indexOf().requirements, coverage: coverageOfTwo() }
+  assert.throws(() => validateCoverageMap(twoRuleMap('', ''), context), /必须逐条声明所属 ruleId/)
+  // 只声明一半同样拒绝：剩下的预期仍然无法归属。
+  assert.throws(() => validateCoverageMap(twoRuleMap(ruleA.id, ''), context), /E2 必须逐条声明所属 ruleId/)
+})
+
+test('多规则场景：声明归属后 ruleTraceRows 只把预期挂给对应规则', () => {
+  const plan = { schemaVersion: 1, scenarios: [twoRuleScenario()], discrepancies: [] }
+  const context = { cases: [twoExpectedCase()], plan, rules: [ruleA, ruleB], gaps: [], requirements: indexOf().requirements, coverage: coverageOfTwo() }
+  const map = twoRuleMap()
+  assert.doesNotThrow(() => validateCoverageMap(map, context))
+  const rows = ruleTraceRows({ rules: [ruleA, ruleB], plan, coveragePlan: coverageOfTwo(), coverageMap: map,
+    cases: [twoExpectedCase()], requirements: indexOf().requirements })
+  assert.equal(rows[0].expectedIds, 'MARKET-001/E1')
+  assert.equal(rows[1].expectedIds, 'MARKET-001/E2')
+  assert.equal(rows[0].mappingStatus, 'mapped')
+})
+
+test('可执行规则没有任何绑定预期时拒绝：规则与断言映射不真实', () => {
+  const plan = { schemaVersion: 1, scenarios: [twoRuleScenario()], discrepancies: [] }
+  const map = twoRuleMap(ruleA.id, ruleA.id)
+  const context = { cases: [twoExpectedCase()], plan, rules: [ruleA, ruleB], gaps: [], requirements: indexOf().requirements, coverage: coverageOfTwo() }
+  assert.throws(() => validateCoverageMap(map, context), /RULE-0001-02 标了可执行.*没有任何预期绑定/)
+})
+
+test('规则级结论：未执行记 NOT_RUN，SKIP 记 FAIL，人工接受缺口不改 GAP', () => {
+  const trace = [{ ruleId: 'RULE-0001-01', requirementId: 'REQ-1', caseIds: 'MARKET-001', mappingStatus: 'mapped', expectedIds: 'MARKET-001/E1' },
+    { ruleId: 'RULE-0001-02', requirementId: 'REQ-1', caseIds: 'MARKET-002', mappingStatus: 'mapped', expectedIds: 'MARKET-002/E1' },
+    { ruleId: 'RULE-0001-03', requirementId: 'REQ-1', caseIds: '', mappingStatus: 'unmapped' }]
+  const coverage = { rules: [{ ruleId: 'RULE-0001-01', status: '可执行' }, { ruleId: 'RULE-0001-02', status: '可执行' },
+    { ruleId: 'RULE-0001-03', status: '缺能力', reason: '缺邮件通道' }] }
+  const rows = ruleVerdicts({ trace, coverage, results: { 'MARKET-002': { result: 'SKIP' } }, accepted: { 'RULE-0001-03': true } })
+  assert.equal(rows[0].verdict, 'NOT_RUN')
+  assert.equal(rows[1].verdict, 'FAIL')
+  assert.equal(rows[2].verdict, 'GAP')
+  assert.equal(rows[2].accepted, true)
+  const summary = traceSummary(rows)
+  assert.equal(summary.PASS, undefined)
+  assert.deepEqual(summary, { NOT_RUN: 1, FAIL: 1, GAP: 1 })
+})
+
+// ── 任务 E'：Prompt 版本四阶段独立（PR 3A）──────────────────────
+
+test('Prompt 版本四阶段独立管理：阶段齐全、格式合法、组合键稳定', () => {
+  const record = promptVersionRecord()
+  assert.deepEqual(Object.keys(record).sort(), ['generator', 'planner', 'rules', 'scope'])
+  for (const version of Object.values(record)) assert.match(version, /^\d{4}-\d{2}-\d{2}\.\d+$/)
+  assert.throws(() => promptVersionOf('unknown'), /未知 Prompt 阶段/)
+  assert.equal(promptVersionOf('generator'), record.generator)
+  assert.match(promptVersionKey(), /^scope@.*\+rules@.*\+planner@.*\+generator@/)
 })
 
 // ── 装配：规则 → 规划 → 覆盖 → 审核表（真实生成链路，模型用替身）────────────

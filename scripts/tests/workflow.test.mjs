@@ -78,6 +78,60 @@ function confirmExclusions(file, decision = '确认排除') {
     { cwd: ROOT, encoding: 'utf8', env: { ...process.env, TEMP: temp, TMP: temp, TMPDIR: temp } })
   assert.equal(r.status, 0, r.stderr)
 }
+// 规则级结论同样是人工签署项：没有绑定预期就不能判「通过」。
+function signRules(file, decision = '通过', opinion = '', rule = '') {
+  const p = resolvePython()
+  const r = spawnSync(p.cmd, [...p.pre, 'scripts/tests/workbook-fixture.py', file, 'sign-rules', decision, opinion, rule],
+    { cwd: ROOT, encoding: 'utf8', env: { ...process.env, TEMP: temp, TMP: temp, TMPDIR: temp } })
+  assert.equal(r.status, 0, r.stderr)
+}
+
+/**
+ * 直连替身：一条需求、两条规则、一个场景、一条用例。
+ * 用例的两个预期分别绑定两条规则——这是「多规则场景不得把全部预期平摊给所有规则」的现场。
+ */
+function rulesChat() {
+  return async ({ label, taskDir }) => {
+    if (label.startsWith('scope-')) {
+      const document = read(path.join(taskDir, 'document.json'))
+      return { content: JSON.stringify({ blocks: document.blocks.map((block, i) => (i === 0
+        ? { id: block.id, module: null, reason: '章节标题' }
+        : { id: block.id, module: 'MARKET', priority: '高' })) }) }
+    }
+    if (label.startsWith('rules-')) {
+      return { content: JSON.stringify({ rules: [
+        { sourceBlock: 'B0002', sourceQuote: '点击我要应用后弹出意向确认', condition: '点击我要应用', expected: '弹出意向确认', basis: 'requirement', status: 'confirmed' },
+        { sourceBlock: 'B0002', sourceQuote: '点取消后停留详情页', condition: '点取消', expected: '停留详情页', basis: 'requirement', status: 'confirmed' }] }) }
+    }
+    if (label.startsWith('plan-')) {
+      const index = read(path.join(taskDir, 'index.json'))
+      const rules = read(path.join(taskDir, 'rules.json')).rules
+      return { content: JSON.stringify({ schemaVersion: 1, scenarios: [{ id: 'SCENE-001', reqs: [index.requirements[0].id],
+        rules: rules.map((rule) => rule.id), dimension: 'positive', title: '取消意向确认后停留详情',
+        steps: ['打开意向确认', '取消'], expected: ['弹窗关闭', '停留详情'], observed: ['未验证：快照不可达 detail'],
+        checks: rules.map((rule) => ({ ruleId: rule.id, check: 'ui.expect', status: '可执行' })) }], ruleGaps: [], discrepancies: [] }) }
+    }
+    if (label.startsWith('batch-')) {
+      const input = read(path.join(taskDir, 'generate', 'batch-1.input.json'))
+      const scenario = input.scenarios[0]
+      const [first, second] = scenario.rules
+      return { content: JSON.stringify({ cases: [{ schemaVersion: 2, module: '成果集市', title: '取消意向确认后停留详情',
+        reqs: scenario.reqs, tier: 'ui', prio: 'P1', dimension: 'positive', scenarioId: scenario.id,
+        fingerprint: `${scenario.reqs[0]}|positive|cancelIntent`, preconditions: ['已登录'], inputs: [],
+        steps: [{ id: 'S1', text: '打开意向确认', action: 'open.applyDialog' }, { id: 'S2', text: '取消', action: 'click.cancel' }],
+        expected: [{ id: 'E1', text: '弹窗关闭', check: { ref: 'dialog.root', pred: 'hidden' } },
+          { id: 'E2', text: '停留详情', check: { ref: '@page', pred: 'urlContains', value: '/achievementfair/detail/' } }],
+        assert: { type: 'ui.expect' },
+        checks: { E1: { check: 'ui.expect', ruleId: first }, E2: { check: 'ui.expect', ruleId: second } } }], gaps: [] }) }
+    }
+    throw new Error(`未预期的模型调用：${label}`)
+  }
+}
+const rulesDoc = () => {
+  const file = path.join(temp, '规则1.8.txt')
+  fs.writeFileSync(file, '3.2 成果集市\n点击我要应用后弹出意向确认，点取消后停留详情页\n')
+  return file
+}
 
 test('运行器默认解析项目依赖，显式路径仍可覆盖；未知参数和跳过审核被拒绝', () => {
   assert.equal(resolveCodex({}).source, 'project')
@@ -244,6 +298,48 @@ test('规划直连分批：快照不可达也覆盖全部需求，并留下未�
   assert.ok(plan.scenarios.every((s) => s.observed[0].includes('未验证')))
   assert.doesNotThrow(() => validatePlan(plan, index))
   fs.rmSync(dir, { recursive: true, force: true })
+})
+
+test('规则级签署：未签署不能批准；签署后规则结论与审核决定落进报告、summary 与批次追溯', async () => {
+  const calls = []
+  const deps = { chat: rulesChat(), execute: fakeExecute(calls) }
+  const task = await startWorkflow({ doc: rulesDoc(), modules: '成果集市', url: 'http://127.0.0.1:12345', repair: false, explore: true }, deps)
+  assert.equal(task.state, 'AWAITING_REVIEW')
+  const dir = taskDirectory(task.id)
+  const trace = read(path.join(dir, 'rule-trace.json')).rows
+  assert.equal(trace.length, 2)
+  // 精确映射：E1 只挂规则 01，E2 只挂规则 02，不再「两条规则都有全部预期」
+  assert.equal(trace[0].expectedIds, 'MARKET-001/E1')
+  assert.equal(trace[1].expectedIds, 'MARKET-001/E2')
+  // 排除项未签署 → 先卡在排除；签完排除但规则未签 → 卡在规则，两种情况都不执行
+  await assert.rejects(continueWorkflow({ task: task.id, approved: true }, deps), /范围排除审核未通过/)
+  confirmExclusions(path.join(dir, 'review.xlsx'))
+  await assert.rejects(continueWorkflow({ task: task.id, approved: true }, deps), /规则级审核未通过/)
+  assert.equal(calls.includes('execute'), false)
+  signRules(path.join(dir, 'review.xlsx'), '通过')
+  const done = await continueWorkflow({ task: task.id, approved: true }, deps)
+  assert.equal(done.state, 'COMPLETED')
+  const approval = read(path.join(dir, `approval-r${done.revision}.json`))
+  assert.equal(approval.ruleReview.decisions.length, 2)
+  assert.equal(approval.ruleReview.decisions[0].decision, '通过')
+  const summary = read(path.join(dir, 'summary.json'))
+  assert.equal(summary.rules.summary.PASS, 2)
+  assert.equal(summary.rules.rows[0].mappingStatus, 'mapped')
+  assert.ok(fs.readFileSync(path.join(dir, 'report.md'), 'utf8').includes('## 规则级结论'))
+  const run = done.runs.at(-1)
+  const traceability = read(path.join(dir, run.runDir, 'traceability.json'))
+  assert.equal(traceability.rules.length, 2)
+  assert.equal(traceability.ruleSummary.PASS, 2)
+})
+
+test('规则被判不通过时阻止批准，理由写进错误信息', async () => {
+  const deps = { chat: rulesChat(), execute: fakeExecute([]) }
+  const task = await startWorkflow({ doc: rulesDoc(), modules: '成果集市', url: 'http://127.0.0.1:12345', repair: false, explore: true }, deps)
+  const dir = taskDirectory(task.id)
+  confirmExclusions(path.join(dir, 'review.xlsx'))
+  signRules(path.join(dir, 'review.xlsx'), '不通过', '断言只验了弹窗关闭，没验停留详情')
+  await assert.rejects(continueWorkflow({ task: task.id, approved: true }, deps), /人工判定不通过.*没验停留详情/)
+  assert.equal(read(path.join(dir, 'task.json')).state, 'FAILED')
 })
 
 test('输入含公式前缀的业务文本写作 Excel 字符串', () => {

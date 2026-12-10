@@ -67,17 +67,35 @@ export function imageEvidenceOf(block) {
   }
 }
 
-/** 规则是否依赖图片内容；依赖时给出原因（写进 rule.reason 与审核表）。 */
-export function imageDependencyOf(block, quote = '') {
+/**
+ * 规则是否依赖图片内容；依赖时给出原因（写进 rule.reason 与审核表）。
+ *
+ * 判定口径（三者取并集，不再是「关键词命中才算」）：
+ *   1. 规则自己声明 imageDependent=true —— 模型看得到图片关系与解析状态，它最清楚；
+ *   2. 原文块提到图示却没有内嵌图片（unresolved）—— 依赖必然成立；
+ *   3. 块里有图、未解析，且规则引用了「如图/截图」这类说法 —— 关键词只作下限，
+ *      不能反过来用「没写如图」证明不依赖图片。
+ * 声明 false 但 1/2/3 成立时返回 contradiction，由调用方拒绝——
+ * 模型不能靠「我说不依赖」绕过未解析图片。
+ */
+export function imageDependencyOf(block, quote = '', declared) {
   const evidence = imageEvidenceOf(block)
-  if (evidence.unresolved) return { dependent: true, analyzed: false, reason: '正文提到图示但该块没有内嵌图片' }
-  if (!evidence.hasImage) return { dependent: false, analyzed: true, reason: '' }
-  if (evidence.analyzed) return { dependent: false, analyzed: true, reason: '' }
-  // 块里有图但没解析：只有当规则确实在讲图（引用/正文提到图示）时才算依赖。
-  // 否则一张装饰图会把整条需求的所有规则都压成 toConfirm，那同样不是「可信」。
-  const text = `${quote} ${block?.text || ''}`
-  if (FIGURE_WORDS.test(text)) return { dependent: true, analyzed: false, reason: '图片未解析（未接入视觉模型，仅导出文件不算已理解）' }
-  return { dependent: false, analyzed: false, reason: '' }
+  const keyword = FIGURE_WORDS.test(`${quote} ${block?.text || ''}`)
+  const declaredTrue = declared === true
+  const declaredFalse = declared === false
+  if (evidence.unresolved) {
+    return { dependent: true, analyzed: false, declared,
+      contradiction: declaredFalse,
+      reason: '正文提到图示但该块没有内嵌图片' }
+  }
+  if (declaredTrue) {
+    return { dependent: true, analyzed: evidence.analyzed, declared,
+      reason: evidence.analyzed ? '' : '规则声明依赖图片，但图片未解析（仅导出文件不算已理解）' }
+  }
+  if (!evidence.hasImage) return { dependent: false, analyzed: true, reason: '', declared }
+  if (evidence.analyzed) return { dependent: false, analyzed: true, reason: '', declared }
+  if (keyword) return { dependent: true, analyzed: false, declared, reason: '图片未解析（未接入视觉模型，仅导出文件不算已理解）' }
+  return { dependent: false, analyzed: false, reason: '', declared }
 }
 
 /** 单条规则的字段校验。返回问题列表；空数组表示可以入库。 */
@@ -110,8 +128,14 @@ function ruleProblems(rule, { block, requirementId, expectRequirement = true } =
   }
   // 图片：没有视觉解析证据时不能 confirmed；状态由调用方降级或拒绝，这里只给结论。
   if (block) {
-    const dependency = imageDependencyOf(block, quote)
-    if (dependency.dependent && rule?.status === 'confirmed') {
+    if (rule?.imageDependent !== undefined && typeof rule.imageDependent !== 'boolean') {
+      problems.push(`${at}：imageDependent 必须是布尔值（收到 ${JSON.stringify(rule.imageDependent)}）`)
+    }
+    const declared = typeof rule?.imageDependent === 'boolean' ? rule.imageDependent : undefined
+    const dependency = imageDependencyOf(block, quote, declared)
+    if (dependency.contradiction) {
+      problems.push(`${at}：${dependency.reason}，却声明 imageDependent=false；依赖图片的规则不能靠声明绕过图片证据`)
+    } else if (dependency.dependent && rule?.status === 'confirmed') {
       problems.push(`${at}：${dependency.reason}，依赖图片的规则不能标 confirmed，请标 toConfirm 并写明待解析原因`)
     }
     if (dependency.dependent && !String(rule?.reason || '').trim()) {
@@ -154,12 +178,16 @@ export function normalizeRuleBatch(rawRules, { requirementIds, ownedBy, blocks }
       expected: String(rule?.expected || '').trim(),
       basis: rule?.basis,
       status: rule?.status,
-      reason: String(rule?.reason || '').trim()
+      reason: String(rule?.reason || '').trim(),
+      // 模型显式声明的图片依赖：有它就以它为准（再由图片证据交叉校验），
+      // 没有就退回「块证据 + 关键词」的保守推断。两种来源都记进 imageEvidence。
+      ...(typeof rule?.imageDependent === 'boolean' ? { imageDependent: rule.imageDependent } : {})
     }
     const found = ruleProblems(candidate, { block, requirementId })
     if (found.length) { problems.push(...found); continue }
-    const dependency = imageDependencyOf(block, candidate.sourceQuote)
-    batch.push({ ...candidate, imageEvidence: { blockId: sourceBlock, ...imageEvidenceOf(block), dependent: dependency.dependent } })
+    const dependency = imageDependencyOf(block, candidate.sourceQuote, candidate.imageDependent)
+    batch.push({ ...candidate, imageEvidence: { blockId: sourceBlock, ...imageEvidenceOf(block),
+      dependent: dependency.dependent, declared: candidate.imageDependent ?? null } })
   }
   // 每条需求至少一条规则：整批一起算，避免某条需求被静默漏掉。
   const covered = new Set(batch.map((rule) => rule.requirementId))
@@ -191,6 +219,14 @@ export function validateRules(doc, document, index) {
     problems.push(...ruleProblems(rule, {
       block, requirementId: rule.requirementId || '', expectRequirement: owned.has(rule.sourceBlock)
     }))
+    // 已落盘的图片依赖标记必须与图片证据一致：把 dependent 改成 false 是绕过
+    // 「未解析图片不能 confirmed」最省事的一条路，这里直接拒绝。
+    const declared = typeof rule?.imageDependent === 'boolean' ? rule.imageDependent : undefined
+    const dependency = imageDependencyOf(block, rule.sourceQuote, declared)
+    const persisted = rule?.imageEvidence?.dependent
+    if (typeof persisted === 'boolean' && persisted !== dependency.dependent) {
+      problems.push(`${id || '(空编号)'}：图片依赖标记（${persisted}）与图片证据（${dependency.dependent}）不一致，疑似被改写`)
+    }
     byBlock.set(rule.sourceBlock, (byBlock.get(rule.sourceBlock) || 0) + 1)
   }
 

@@ -257,7 +257,11 @@ export function validateCases(file, index, options = {}) {
         issues.push(`${c.id}：需求没有对应的可执行业务规则，不能在规则覆盖之外执行`)
         continue
       }
+      // 检查映射既可能是字符串（`E1: "ui.expect"`），也可能是带规则归属的对象
+      // （`E1: {check:"ui.expect", ruleId:"RULE-0001-02"}`）；统一取检查标识再比对。
       const mapped = Object.values(checksByFp.get(c.fingerprint) || {})
+        .map((value) => (value && typeof value === 'object' ? String(value.check || '') : String(value || '')))
+        .filter(Boolean)
       const assertType = String(c.assert?.type || '')
       for (const row of rows) {
         for (const check of row.checks || []) {
@@ -291,6 +295,16 @@ export function validateCases(file, index, options = {}) {
       if (!scenarioId) { issues.push(`${c.id}：coverage-map 没有 scenarioId，用例没有场景来源`); continue }
       const scenario = scenarioById.get(scenarioId)
       if (!scenario) { issues.push(`${c.id}：映射到不存在的场景 ${scenarioId}`); continue }
+      // 多规则场景必须逐条声明「这条预期验的是哪条规则」，否则规则级追溯只能是猜测。
+      const scenarioRuleIds = (scenario.rules || []).map(String).filter(Boolean)
+      if (scenarioRuleIds.length > 1) {
+        const declared = Object.entries(checksByFp.get(c.fingerprint) || {})
+        const unbound = declared.filter(([, value]) => !(value && typeof value === 'object' && String(value.ruleId || '').trim()))
+          .map(([key]) => key)
+        if (unbound.length) {
+          issues.push(`${c.id}：场景 ${scenarioId} 有 ${scenarioRuleIds.length} 条规则，checks 里的预期 ${unbound.join('、')} 必须写 ruleId，不能把全部预期关联给所有规则`)
+        }
+      }
       for (const id of c.reqs) {
         if (!(scenario.reqs || []).includes(id)) issues.push(`${c.id}：需求 ${id} 不在场景 ${scenarioId} 的范围内`)
       }
@@ -324,16 +338,33 @@ export function inspectExclusions(review, index) {
   if (!expected.length) return { rows: [], confirmed: [], skipped: 0 }
   const rows = Array.isArray(review?.exclusions) ? review.exclusions : []
   if (!rows.length) throw new Error('审核表的「范围排除对照」为空：范围排除项必须逐条人工确认')
+  const squeeze = (value) => String(value ?? '').replace(/\s+/g, '')
   const byId = new Map()
+  const duplicates = []
   for (const row of rows) {
     const blockId = String(row?.['原文块编号'] || '').trim()
-    if (blockId) byId.set(blockId, row)
+    if (!blockId) continue
+    // 同一块出现两行时，后一行会静默覆盖前一行——「签了一行确认排除、另一行写纳入需求」
+    // 这种自相矛盾的表必须拒绝，不能靠 Map 的覆盖顺序决定结论。
+    if (byId.has(blockId)) { duplicates.push(blockId); continue }
+    byId.set(blockId, row)
   }
   const problems = []
+  if (duplicates.length) problems.push(`范围排除对照出现重复原文块：${[...new Set(duplicates)].join('、')}`)
   const confirmed = []
   for (const item of expected) {
     const row = byId.get(item.blockId)
     if (!row) { problems.push(`${item.blockId} 没有出现在「范围排除对照」中`); continue }
+    // 排除项原文与原因必须与 index.json 一致：改掉原文内容或原因，等于把「被排除的那段话」
+    // 换成另一段话再签字，审批哈希保护的是 index.json，不是这张表。
+    if (row['原文内容'] !== undefined && row['原文内容'] !== null && squeeze(row['原文内容']) !== squeeze(item.text)) {
+      problems.push(`${item.blockId} 的「原文内容」与索引不一致（审核表被改写），请重新生成审核表`)
+      continue
+    }
+    if (row['排除原因'] !== undefined && row['排除原因'] !== null && squeeze(row['排除原因']) !== squeeze(item.reason)) {
+      problems.push(`${item.blockId} 的「排除原因」与索引不一致（审核表被改写），请重新生成审核表`)
+      continue
+    }
     const decision = String(row['人工审核结论'] || '').trim()
     if (decision === '纳入需求') {
       problems.push(`${item.blockId} 被判定为应纳入需求：必须重新调整需求范围（重新划分范围/重新 qa:start）后再生成用例，不能静默忽略`)
@@ -354,7 +385,78 @@ export function inspectExclusions(review, index) {
     decision: '确认排除', opinion: confirmed.find((c) => c.blockId === item.blockId)?.reason || '' })), confirmed }
 }
 
-export function inspectReview(review, index) {
+/**
+ * 规则级人工审核：审核表「规则验证对照」必须逐条签署。
+ *
+ * 为什么规则也要签字：需求覆盖对照只能证明「这条需求有用例」，证明不了
+ * 「这条业务规则被某条断言验过」。规则表是唯一把 ruleId → expectedId → 断言
+ * 摆在一起的地方；不签字就等于让模型自己宣布「规则都验了」。
+ *
+ * 三种处置：
+ *   通过     —— 必须已有绑定预期（mappingStatus=mapped），否则「通过」是空话；
+ *   接受缺口 —— 只对非可执行规则成立，且必须写原因；只加 accepted 标记，
+ *              不改变 coverage 状态，后续规则结论仍然是 GAP；
+ *   不通过   —— 直接阻止批准。
+ */
+export function inspectRuleTrace(review, traceRows = []) {
+  const expected = Array.isArray(traceRows) ? traceRows.filter((row) => String(row?.ruleId || '').trim()) : []
+  if (!expected.length) return { rows: [], decisions: [], accepted: {} }
+  const rows = Array.isArray(review?.ruleTrace) ? review.ruleTrace : []
+  if (!rows.length) throw new Error('审核表的「规则验证对照」为空：每条业务规则都必须逐条签署')
+  const byId = new Map()
+  for (const row of rows) {
+    const id = String(row?.['规则编号'] || '').trim()
+    if (!id) continue
+    if (byId.has(id)) throw new Error(`「规则验证对照」出现重复规则编号：${id}`)
+    byId.set(id, row)
+  }
+  const problems = []
+  const decisions = []
+  const accepted = {}
+  for (const item of expected) {
+    const ruleId = String(item.ruleId).trim()
+    const row = byId.get(ruleId)
+    if (!row) { problems.push(`${ruleId} 没有出现在「规则验证对照」中`); continue }
+    const decision = String(row['人工审核结论'] || '').trim()
+    const opinion = String(row['审核意见'] || '').trim()
+    const snapshot = { ruleId, requirementId: String(item.requirementId || ''),
+      coverageStatus: String(item.coverageStatus || ''), mappingStatus: String(item.mappingStatus || ''),
+      expectedIds: String(item.expectedIds || ''), decision, opinion }
+    if (decision === '不通过') {
+      problems.push(`${ruleId} 人工判定不通过：${opinion || '未填写理由'}`)
+      continue
+    }
+    if (decision === '接受缺口') {
+      // 接受缺口是「知道这里没验，但接受」，不是「把没验的规则当验过」。
+      if (item.coverageStatus === '可执行' || item.mappingStatus === 'mapped') {
+        problems.push(`${ruleId} 的覆盖状态为「${item.coverageStatus || '未知'}」且有绑定预期，不属于缺口，不能选「接受缺口」`)
+        continue
+      }
+      if (!opinion) { problems.push(`${ruleId} 接受缺口必须填写原因`); continue }
+      accepted[ruleId] = true
+      decisions.push({ ...snapshot, accepted: true })
+      continue
+    }
+    if (decision !== '通过') {
+      problems.push(`${ruleId} 的审核结论为「${decision || '空'}」，必须选择通过 / 不通过 / 接受缺口`)
+      continue
+    }
+    if (item.mappingStatus !== 'mapped' || !String(item.expectedIds || '').trim()) {
+      problems.push(`${ruleId} 没有任何绑定到它的预期，不能判定通过（规则与断言映射不真实）`)
+      continue
+    }
+    decisions.push({ ...snapshot, accepted: false })
+  }
+  const known = new Set(expected.map((item) => String(item.ruleId).trim()))
+  for (const ruleId of byId.keys()) {
+    if (!known.has(ruleId)) problems.push(`「规则验证对照」出现规则表之外的规则 ${ruleId}（表与规则不一致）`)
+  }
+  if (problems.length) throw new Error(`规则级审核未通过：\n${problems.join('\n')}`)
+  return { rows: expected.map((item) => ({ ...item, decision: decisions.find((d) => d.ruleId === item.ruleId)?.decision || '',
+    opinion: decisions.find((d) => d.ruleId === item.ruleId)?.opinion || '' })), decisions, accepted }
+}
+
+export function inspectReview(review, index, options = {}) {
   const active = [], excluded = [], changes = [], ids = new Set()
   for (const row of review.rows) {
     const id = row.用例编号
@@ -378,15 +480,16 @@ export function inspectReview(review, index) {
     const decision = review.coverage.find((x) => x.需求编号 === r.id)
     if (decision?.审核处理 !== '不测试' || !String(decision.原因 || '').trim()) throw new Error(`需求 ${r.id} 没有执行用例；请在需求覆盖对照填写“不测试”和原因，或修订用例`)
   }
-  // 检出修改时先回到重编译，不在这里判排除项：否则「改了一条预期」会被排除确认卡住，
-  // 而重编译后生成的又是一张新的待确认表。排除项只在真正批准时签署。
+  // 检出修改时先回到重编译，不在这里判排除项/规则：否则「改了一条预期」会被签署项卡住，
+  // 而重编译后生成的又是一张新的待确认表。签署只在真正批准时发生。
   if (changes.length) {
     return { active, excluded, changes, gaps: gaps.map((r) => ({ id: r.id, reason: review.coverage.find((x) => x.需求编号 === r.id).原因 })),
-      exclusions: [], exclusionRows: [] }
+      exclusions: [], exclusionRows: [], ruleReview: null }
   }
   // 排除项未确认时不能进入正式执行；这一步在批准时做，而不是生成时做——
   // 生成阶段的任务是「把缺口摆出来」，批准阶段才是「人签字」。
   const exclusionReview = inspectExclusions(review, index)
+  const ruleReview = inspectRuleTrace(review, options.ruleTrace)
   return { active, excluded, changes, gaps: gaps.map((r) => ({ id: r.id, reason: review.coverage.find((x) => x.需求编号 === r.id).原因 })),
-    exclusions: exclusionReview.confirmed, exclusionRows: exclusionReview.rows }
+    exclusions: exclusionReview.confirmed, exclusionRows: exclusionReview.rows, ruleReview }
 }

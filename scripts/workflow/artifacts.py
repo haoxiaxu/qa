@@ -235,21 +235,26 @@ def workbook(payload, target):
             literal(gap_sheet, [gap.get("scenarioId", ""), "、".join(gap.get("ruleIds") or []),
                                 gap.get("kind", ""), gap.get("requiredCapability", ""), gap.get("reason", "")])
     # 规则验证对照：按真实 scenarioId / fingerprint 关系落表，不按需求编号一拉全关联。
+    # 「映射状态 / 依赖图片 / 图片解析」三列是规则级结论的前提：没有绑定预期的规则
+    # 不能判「通过」，依赖未解析图片的规则只能是待确认，审核人签字前必须看得到。
     trace = payload.get("ruleTrace") or []
     if trace:
         trace_sheet = wb.create_sheet("规则验证对照")
         trace_sheet.append(["规则编号", "需求编号", "原文块编号", "原文引用", "业务条件", "预期结果",
                             "规则依据", "规则状态", "关联场景", "关联用例", "对应预期 ID", "实际断言标识",
-                            "能力缺口原因", "人工审核结论", "审核意见"])
+                            "映射状态", "依赖图片", "图片解析", "能力缺口原因", "人工审核结论", "审核意见"])
         for row in trace:
             literal(trace_sheet, [row.get("ruleId", ""), row.get("requirementId", ""), row.get("blockId", ""),
                                   row.get("sourceQuote", ""), row.get("condition", ""), row.get("expected", ""),
                                   row.get("basis", ""), row.get("ruleStatus", ""), row.get("scenarioIds", ""),
                                   row.get("caseIds", ""), row.get("expectedIds", ""), row.get("checks", ""),
+                                  "已映射" if row.get("mappingStatus") == "mapped" else "无绑定预期",
+                                  "是" if row.get("imageDependent") else "否",
+                                  "未解析" if row.get("imageDependent") and not row.get("imageAnalyzed", True) else "不涉及",
                                   row.get("gapReason", ""), "", ""])
         trace_validation = DataValidation(type="list", formula1='"通过,不通过,接受缺口"')
         trace_sheet.add_data_validation(trace_validation)
-        trace_validation.add("N2:N%d" % max(2, trace_sheet.max_row))
+        trace_validation.add("Q2:Q%d" % max(2, trace_sheet.max_row))
     # 图片证据：图片存在但没解析时，依赖它的规则只能是 toConfirm；审核时能看到是哪张图。
     images = payload.get("imageEvidence") or []
     if images:
