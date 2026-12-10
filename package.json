@@ -96,6 +96,14 @@
     "check:quality": "node --test scripts/tests/ai-quality.test.mjs",
     "check:multimodal": "node --test scripts/tests/evidence.test.mjs",
     "qa:eval": "node eval/scripts/evaluate.mjs",
+    "change:snapshot": "node scripts/workflow/change-cli.mjs snapshot",
+    "change:diff": "node scripts/workflow/change-cli.mjs diff",
+    "change:impact": "node scripts/workflow/change-cli.mjs impact",
+    "change:review": "node scripts/workflow/change-cli.mjs review",
+    "change:metrics": "node scripts/workflow/change-cli.mjs metrics",
+    "change:list": "node scripts/workflow/change-cli.mjs list",
+    "change:verify": "node scripts/workflow/change-cli.mjs verify",
+    "check:change": "node --test scripts/tests/change-analysis.test.mjs",
     "check:eval": "node --test eval/tests/evaluation.test.mjs"
   },
   "devDependencies": {
