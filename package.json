@@ -115,6 +115,7 @@
     "regression:list": "node scripts/workflow/regression-cli.mjs list",
     "check:regression": "node --test scripts/tests/regression-planning.test.mjs",
     "check:remediation": "node --test scripts/tests/quality-remediation.test.mjs",
+    "check:vision-live": "node --test scripts/tests/vision-live.test.mjs",
     "check:eval": "node --test eval/tests/evaluation.test.mjs"
   },
   "devDependencies": {

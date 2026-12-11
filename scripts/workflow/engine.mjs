@@ -23,6 +23,7 @@ import { collectSnapshots } from './snapshots.mjs'
 import { buildEvidence } from './evidence/extractor.mjs'
 import { validateEvidenceDocument } from './evidence/evidence-validator.mjs'
 import { detectImageCapability } from './evidence/image-extractor.mjs'
+import { visionSettings, liveVisionDecision, createVisionAnalyze, VISION_PROMPT_VERSION } from './evidence/vision-client.mjs'
 
 // 任务根目录。单测把 QA_TASK_ROOT 指到自己的临时目录，否则每跑一次自检就在
 // reports/workflows 里留下一批 baseUrl=127.0.0.1 的空任务，几百个目录分不清真假批次。
@@ -641,12 +642,28 @@ function parseRulesJson(text) {
 export async function directEvidenceExtraction({ dir, document, documentHash = '' }) {
   const analysesFile = path.join(dir, 'image-analyses.json')
   const analyses = fs.existsSync(analysesFile) ? read(analysesFile) : {}
+  const env = qaAiEnvironment()
   // 证据阶段只需要供应商/模型信息来探测视觉能力，不发起文本调用，因此不能因为
   // 没配 Key 就中断整条工作流；这里显式给 env 并关闭 Key 必填校验。
-  const settings = qaAiSettings(qaAiEnvironment(), ROOT, { requireKey: false })
-  const provider = String(settings.api || process.env.QA_AI_API || '')
-  const model = String(settings.model || process.env.QA_AI_MODEL || '')
-  const capability = detectImageCapability({ provider, model, baseUrl: String(settings.baseUrl || process.env.QA_AI_BASE_URL || '') })
+  const settings = qaAiSettings(env, ROOT, { requireKey: false })
+  const provider = String(settings.api || env.QA_AI_API || '')
+  const model = String(settings.model || env.QA_AI_MODEL || '')
+  let capability = detectImageCapability({ provider, model, baseUrl: String(settings.baseUrl || env.QA_AI_BASE_URL || '') })
+  // 实时 Vision（第四阶段遗留）：录制态结果优先，缺失时才按需调真实视觉模型。
+  // 开关默认关闭；能力/密钥/模型任一不满足就不发起调用，原因写进证据与审计文件。
+  let analyze = null
+  let liveReason = ''
+  try {
+    const vision = visionSettings(env)
+    const decision = liveVisionDecision(vision, env)
+    if (decision.live) {
+      capability = vision.capability
+      analyze = createVisionAnalyze({ settings: vision, auditFile: path.join(dir, 'vision-calls.json') }).analyze
+      liveReason = `实时视觉解析已启用（${vision.model}）`
+    } else liveReason = decision.reason
+  } catch (error) {
+    liveReason = `实时视觉配置无效，按录制态处理：${String(error?.message || error).slice(0, 200)}`
+  }
   const imageFiles = {}
   for (const image of document.images || []) {
     const rel = String(image.path || (image.name ? `images/${image.name}` : ''))
@@ -658,14 +675,18 @@ export async function directEvidenceExtraction({ dir, document, documentHash = '
     imageFiles[relationId] = { buffer: fs.readFileSync(file), path: file, name: image.name || path.basename(file) }
   }
   const evidence = await buildEvidence({
-    document, analyses, capability, provider, model,
+    document, analyses, analyze, capability, provider, model,
     promptVersion: promptVersionOf('rules'), documentHash, imageFiles
   })
+  evidence.vision = { live: Boolean(analyze), reason: liveReason,
+    promptVersion: VISION_PROMPT_VERSION, recorded: Object.keys(analyses).length,
+    audit: analyze ? 'vision-calls.json' : '' }
   const problems = validateEvidenceDocument(evidence, { document })
   write(path.join(dir, 'evidence.json'), evidence)
   const analyzed = evidence.items.filter((item) => item.status === 'analyzed').length
   console.log(`[workflow] 证据提取：${evidence.items.length} 条（已解析 ${analyzed} / 未解析 ${evidence.items.length - analyzed}）`
     + `${capability.supported ? '' : `；视觉能力：${capability.reason}`}`
+    + `；实时 Vision：${liveReason}`
     + `${problems.length ? `；证据校验问题 ${problems.length} 条` : ''}`)
   if (problems.length) write(path.join(dir, 'evidence-problems.json'), { at: stamp(), problems })
   return { evidence, problems, capability }
