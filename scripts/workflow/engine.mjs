@@ -24,6 +24,7 @@ import { buildEvidence } from './evidence/extractor.mjs'
 import { validateEvidenceDocument } from './evidence/evidence-validator.mjs'
 import { detectImageCapability } from './evidence/image-extractor.mjs'
 import { visionSettings, liveVisionDecision, createVisionAnalyze, VISION_PROMPT_VERSION } from './evidence/vision-client.mjs'
+import { finalizeRunManifest } from './run-manifest.mjs'
 
 // 任务根目录。单测把 QA_TASK_ROOT 指到自己的临时目录，否则每跑一次自检就在
 // reports/workflows 里留下一批 baseUrl=127.0.0.1 的空任务，几百个目录分不清真假批次。
@@ -1668,6 +1669,13 @@ export async function continueWorkflow(options, dependencies = {}) {
       if (outcome) {
         console.log(`[workflow] 规则级结论：${Object.entries(outcome.summary).map(([k, v]) => `${k} ${v}`).join(' / ')}`)
       }
+      // 6A：追溯快照写完后才生成最终清单，证据清单才能覆盖 traceability.json 与回归差异文件。
+      const approvedPlan = task.regression ? loadRegressionPlan(task.regression.planId) : null
+      const finalized = finalizeRunManifest({ task, dir, run, cases, runtimeMetadata: run.runtimeMetadata || {},
+        selectedCaseIds: cases.map((item) => item.id), excludedCaseIds: approvedPlan?.excludedCaseIds || [],
+        plan: approvedPlan })
+      console.log(`[workflow] 执行清单：${finalized.path}；证据 ${finalized.evidence.entries.length} 个文件，`
+        + `incomplete ${finalized.manifest.incomplete.length} 项，状态 ${finalized.manifest.executionStatus}`)
       const tally = Object.values(run.results?.cases || {}).reduce((m, c) => ({ ...m, [c.result]: (m[c.result] || 0) + 1 }), {})
       console.log(`[workflow] 执行完成：PASS ${tally.PASS || 0} / FAIL ${tally.FAIL || 0} / SKIP ${tally.SKIP || 0}`
         + `；报告 ${path.join(dir, run.runDir, 'html/index.html')}`)
@@ -1706,6 +1714,11 @@ export async function continueWorkflow(options, dependencies = {}) {
             scope: { kind: 'failed-only', of: run.runId, related: added } })
           task.runs.push(repaired)
           writeTraceability(dir, task, repaired)
+          // 复测批次同样是正式执行批次，必须留自己的清单，不能覆盖首批。
+          finalizeRunManifest({ task, dir, run: repaired, cases: retestCases,
+            runtimeMetadata: repaired.runtimeMetadata || {},
+            selectedCaseIds: retestCases.map((item) => item.id),
+            excludedCaseIds: task.approval.models.filter((item) => !retestIds.includes(item.id)).map((item) => item.id) })
           transition(dir, task, 'SYNCING')
           deps.backfill(dir, repaired)
         } else {

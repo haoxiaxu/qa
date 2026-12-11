@@ -8,6 +8,7 @@ import { caseIdOfTitle } from '../lib/case-id.mjs'
 import { read, write, digest } from './model.mjs'
 import { preflight } from './preflight.mjs'
 import { assertionRequiresWrite } from '../../config/assert-contract.mjs'
+import { collectRuntimeMetadata } from './run-manifest.mjs'
 
 const jsPath = (file) => file.replaceAll('\\', '/')
 const relativeImport = (dir, file) => {
@@ -141,6 +142,9 @@ export function normalizeReport(report, cases, runId, blocked = {}) {
  * 只执行失败集合时，报告与汇总必须按批次折叠，不能把这一批当成整体结论。
  */
 export async function executeTask({ task, dir, cases, env, scope = { kind: 'approved' } }) {
+  // 6A：清单只在执行结束时生成，但需要真实的起止时间与运行时元数据，这里先采集。
+  const startedAt = new Date().toISOString()
+  const runtimeMetadata = collectRuntimeMetadata(workflowEnvironment(task, dir, env))
   // 先判前置：缺账号/通道/写开关的用例不生成 spec，避免把环境问题记成产品失败。
   const preflightResult = preflight({ dir, cases, env })
   const runnable = cases.filter((c) => !preflightResult.blocked[c.id])
@@ -152,7 +156,8 @@ export async function executeTask({ task, dir, cases, env, scope = { kind: 'appr
     results.scope = { ...scope, caseIds: cases.map((c) => c.id) }
     results.preflight = preflightResult
     write(path.join(runDir, 'normalized-results.json'), results)
-    return { runId, runDir: path.relative(dir, runDir), results }
+    return { runId, runDir: path.relative(dir, runDir), results, startedAt,
+      completedAt: new Date().toISOString(), runtimeMetadata }
   }
   generateSpecs(dir, runnable)
   const config = makeConfig(dir, runDir)
@@ -173,7 +178,8 @@ export async function executeTask({ task, dir, cases, env, scope = { kind: 'appr
   results.preflight = preflightResult
   if (exitCode && Object.values(results.cases).every((c) => c.result === 'PASS')) results.errors.push(`Playwright 异常退出 ${exitCode}`)
   write(path.join(runDir, 'normalized-results.json'), results)
-  return { runId, runDir: path.relative(dir, runDir), results }
+  return { runId, runDir: path.relative(dir, runDir), results, startedAt,
+    completedAt: new Date().toISOString(), runtimeMetadata }
 }
 
 export function backfillTask(dir, run) {
