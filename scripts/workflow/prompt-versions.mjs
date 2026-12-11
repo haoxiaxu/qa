@@ -14,10 +14,10 @@
  * 版本格式：YYYY-MM-DD.N（同一天第 N 次修改）。
  */
 export const PROMPT_VERSIONS = Object.freeze({
-  scope: '2026-12-10.1',
+  scope: '2026-12-11.1',
   rules: '2026-12-10.2',
-  planner: '2026-12-10.1',
-  generator: '2026-12-10.2'
+  planner: '2026-12-11.1',
+  generator: '2026-12-11.1'
 })
 
 export const PROMPT_STAGES = Object.freeze(Object.keys(PROMPT_VERSIONS))

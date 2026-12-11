@@ -9,6 +9,9 @@ import { read, write, digest } from './model.mjs'
 import { preflight } from './preflight.mjs'
 import { assertionRequiresWrite } from '../../config/assert-contract.mjs'
 import { collectRuntimeMetadata } from './run-manifest.mjs'
+import { executionModeOf, caseRequiresWrite } from '../../src/domain/case-model.mjs'
+import { executionPolicy } from './execution-policy.mjs'
+import { agentVerdict } from './agent-verdict.mjs'
 
 const jsPath = (file) => file.replaceAll('\\', '/')
 const relativeImport = (dir, file) => {
@@ -16,9 +19,10 @@ const relativeImport = (dir, file) => {
   return relative.startsWith('.') ? relative : `./${relative}`
 }
 export function workflowEnvironment(task, dir, inherited) {
+  const policy = task.approval?.executionPolicy || executionPolicy(inherited)
   return runtimeEnvironment({ ...inherited, BASE_URL: task.baseUrl, BASE_URL_180: task.baseUrl,
     BASE_URL_181: task.baseUrl, PW_STATIC: '0', PW_PROFILE: 'ci',
-    CASE_TABLE: path.join(dir, 'approved.xlsx'), ALLOW_WRITE: '1',
+    CASE_TABLE: path.join(dir, 'approved.xlsx'), ALLOW_WRITE: policy.allowWrite ? '1' : '0', QA_AGENT_POLICY: JSON.stringify(policy),
     QA_REQUIREMENT_INDEX: path.join(dir, 'index.json') })
 }
 
@@ -32,7 +36,15 @@ const SPEC_HEADER = (target) => [
 /** 一份 spec 的内容：所有用例都只委托给同一套夹具与解释器。 */
 function specSource(target, cases) {
   const source = SPEC_HEADER(target)
+  source.push(`import { test as agentTest } from '@playwright/test';`,
+    `import { runAgentTest } from ${JSON.stringify(relativeImport(target, path.join(ROOT, 'scripts/workflow/agent-fixture')))};`)
+  if (cases.some((c) => executionModeOf(c) === 'agent')) source.push(`agentTest.use({ trace: { mode: 'on', snapshots: true, screenshots: true, sources: false } });`)
   for (const c of cases) {
+    if (executionModeOf(c) === 'agent') {
+      source.push(`agentTest(${JSON.stringify(`${c.id} ${c.title} @${c.prio} @ui`)}, async ({ browser }, testInfo) => {`,
+        `  await runAgentTest(browser, await caseById(${JSON.stringify(c.id)}), testInfo, ${JSON.stringify(path.dirname(target))});`, '});')
+      continue
+    }
     if (!['ui', 'api'].includes(c.tier)) throw new Error(`${c.id} 的端层 ${c.tier} 暂无本流程执行器，不能当成已执行`)
     const api = c.tier === 'api'
     source.push(`${api ? 'apiTest' : 'uiTest'}(${JSON.stringify(`${c.id} ${c.title} @${c.prio} @${c.tier}`)}, async ({ ${api ? 'api' : 'ui'} }, testInfo) => {`,
@@ -55,8 +67,8 @@ export function generateSpecs(dir, cases) {
   for (const name of fs.readdirSync(target).filter((file) => file.startsWith('workflow-') && file.endsWith('.spec.ts'))) {
     fs.rmSync(path.join(target, name), { force: true })
   }
-  const writes = cases.filter((c) => assertionRequiresWrite(c.assert))
-  const reads = cases.filter((c) => !assertionRequiresWrite(c.assert))
+  const writes = cases.filter((c) => caseRequiresWrite(c) || assertionRequiresWrite(c.assert))
+  const reads = cases.filter((c) => !caseRequiresWrite(c) && !assertionRequiresWrite(c.assert))
   const CHUNK = 8
   let part = 0
   for (let i = 0; i < reads.length; i += CHUNK) {
@@ -115,8 +127,32 @@ export function normalizeReport(report, cases, runId, blocked = {}) {
         at: new Date().toISOString(), durationMs: runs.reduce((n, r) => n + (r.duration || 0), 0),
         evidence: runs.flatMap((r) => r.attachments || []).filter((a) => a.path).map((a) => a.path),
         error: runs.map((r) => r.error?.message || '').filter(Boolean).join('\n').slice(0, 2000) }
+      const testCase = cases.find((c) => c.id === id)
+      if (executionModeOf(testCase) === 'agent') {
+        rec.executionMode = 'agent'; rec.attempted = runs.length > 0
+        rec.result = 'INCONCLUSIVE'; rec.failureCategory = 'EXECUTION'
+        const attachments = runs.flatMap((r) => r.attachments || []).filter((a) => a.name === 'agent-result' && a.path)
+        if (attachments.length === 1 && runs.length === 1) {
+          try {
+            const result = read(attachments[0].path)
+            const sessionPath = (result.evidence || []).find((file) => path.basename(file) === 'agent-session.json')
+            const session = read(sessionPath)
+            if (session.caseId !== id || result.caseId !== id) throw new Error('证据用例编号与审核用例不一致')
+            if ((session.checks || []).some((check) => !check.evidence || !fs.existsSync(check.evidence))) throw new Error('缺少实际检查的截图证据')
+            const verdict = agentVerdict(testCase, { checks: session.checks, review: session.review, actions: session.actions,
+              finished: session.actions?.some((a) => a.name === 'finish' && a.ok), error: (session.errors || []).join('；') || result.error })
+            if (verdict.result === result.result && (result.result !== 'PASS' || passed)) {
+              Object.assign(rec, verdict, { failureCategory: result.failureCategory || verdict.failureCategory, checks: session.checks, verificationReview: session.review,
+                evidence: [...new Set([...rec.evidence, ...(result.evidence || [])])] })
+            } else rec.error = 'Agent 证据判定与 Playwright 结果不一致'
+          } catch (error) { rec.error = `Agent 验证证据不可读：${error.message}` }
+        } else rec.error ||= 'Agent 没有产出完整的执行证据'
+      }
       if (found.has(id)) errors.push(`同一审核用例重复执行：${id}`)
-      for (const attachment of rec.evidence) if (!fs.existsSync(attachment)) errors.push(`${id} 缺少证据附件 ${attachment}`)
+      for (const attachment of rec.evidence) if (!fs.existsSync(attachment)) {
+        errors.push(`${id} 缺少证据附件 ${attachment}`)
+        if (rec.executionMode === 'agent') { rec.result = 'INCONCLUSIVE'; rec.error = '执行证据文件缺失' }
+      }
       found.set(id, rec)
     }
     for (const child of suite.suites || []) visit(child)
@@ -125,7 +161,7 @@ export function normalizeReport(report, cases, runId, blocked = {}) {
   for (const c of cases) if (!found.has(c.id)) {
     // 前置缺失的用例没有生成 spec，不算「漏跑」，也不能记成 FAIL；单独记 BLOCKED 并保留原因。
     if (blocked[c.id]) {
-      found.set(c.id, { result: 'BLOCKED', runId, error: `前置缺失：${blocked[c.id].reasons.join('；')}`,
+      found.set(c.id, { result: 'BLOCKED', runId, executionMode: executionModeOf(c), failureCategory: executionModeOf(c) === 'manual' ? 'MANUAL' : 'ENVIRONMENT', error: `前置缺失：${blocked[c.id].reasons.join('；')}`,
         evidence: [], at: new Date().toISOString(), dependencies: blocked[c.id].dependencies })
       continue
     }
@@ -142,6 +178,7 @@ export function normalizeReport(report, cases, runId, blocked = {}) {
  * 只执行失败集合时，报告与汇总必须按批次折叠，不能把这一批当成整体结论。
  */
 export async function executeTask({ task, dir, cases, env, scope = { kind: 'approved' } }) {
+  env = workflowEnvironment(task, dir, env)
   // 6A：清单只在执行结束时生成，但需要真实的起止时间与运行时元数据，这里先采集。
   const startedAt = new Date().toISOString()
   const runtimeMetadata = collectRuntimeMetadata(workflowEnvironment(task, dir, env))
@@ -168,6 +205,7 @@ export async function executeTask({ task, dir, cases, env, scope = { kind: 'appr
     if (await command(process.execPath, checks[i], { env: runtime, log: path.join(runDir, `check-${i}.log`) }) !== 0) throw new Error(`执行前检查失败，见 ${path.relative(ROOT, runDir)}/check-${i}.log`)
   }
   const args = ['node_modules/playwright/cli.js', 'test', '--config', config]
+  if (runnable.some((c) => executionModeOf(c) === 'agent')) args.push('--workers', '1')
   if (task.headed) args.push('--headed')
   const exitCode = await command(process.execPath, args, { env: runtime, log: path.join(runDir, 'execution.log') })
   const file = path.join(runDir, 'results.json')

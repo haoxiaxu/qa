@@ -101,8 +101,10 @@ test('桥接仅监听本机且需要独立令牌，上游 Key 不发给调用方
   } finally { await bridge.close() }
 })
 
-let cliAvailable = true
-try { codexCapabilities(process.env.CODEX_BIN || (process.platform === 'win32' ? 'codex.exe' : 'codex')) } catch { cliAvailable = false }
+let cliAvailable = process.env.QA_TEST_LEGACY_CODEX === '1'
+if (cliAvailable) {
+  try { codexCapabilities(process.env.CODEX_BIN || (process.platform === 'win32' ? 'codex.exe' : 'codex')) } catch { cliAvailable = false }
+}
 
 test('真实 CLI 经桥接调用 Chat 网关，使用公司模型别名并把工具结果带入下一轮', { timeout: 60000, skip: !cliAvailable }, async () => {
   const received = []

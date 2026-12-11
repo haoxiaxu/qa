@@ -11,16 +11,24 @@ import { resolveCodex, codexHome, trustRecordFile, isProjectTrusted } from '../l
 fs.mkdirSync(path.join(QA_ROOT, '.tmp-verify'), { recursive: true })
 const temp = fs.mkdtempSync(path.join(QA_ROOT, '.tmp-verify/qa-ai-'))
 const fakeEnv = { DEEPSEEK_API_KEY: 'fake-key-for-local-tests-only' }
-const settings = () => qaAiSettings(fakeEnv)
-let realCliAvailable = true
-try { codexCapabilities(resolveCodex()) }
-catch { realCliAvailable = false }
+const settings = () => qaAiSettings({ ...fakeEnv, QA_AI_API: 'responses' })
+// Optional developer integration; the formal framework and CI no longer install Codex.
+let realCliAvailable = process.env.QA_TEST_LEGACY_CODEX === '1'
+if (realCliAvailable) {
+  try { codexCapabilities(resolveCodex()) } catch { realCliAvailable = false }
+}
 
 test('框架模型显式指向 DeepSeek；运行阶段不丢弃项目配置，也不重复授予信任', () => {
   const previous = process.env.QA_AI_TEST_NOTE
   const dir = path.join(temp, 'command-contract')
   fs.mkdirSync(dir, { recursive: true })
-  const args = buildQaAgentCommand({ role: 'planner', taskDir: dir, settings: settings() })
+  const root = path.join(temp, 'legacy-command-fixture')
+  fs.mkdirSync(path.join(root,'node_modules/playwright/lib/agents'),{recursive:true})
+  fs.mkdirSync(path.join(root,'agents/policies'),{recursive:true})
+  for (const file of ['node_modules/playwright/lib/agents/playwright-test-planner.agent.md','agents/policies/planner.md']) fs.copyFileSync(path.join(QA_ROOT,file),path.join(root,file))
+  fs.mkdirSync(codexHome(root),{recursive:true})
+  fs.writeFileSync(trustRecordFile(root),`[projects.'${root.toLowerCase()}']\ntrust_level = "trusted"\n`)
+  const args = buildQaAgentCommand({ role: 'planner', taskDir: dir, settings: settings(), root })
   // --ignore-user-config discards the project-local CODEX_HOME config, i.e. the trust
   // record, the DeepSeek provider and the Playwright MCP server. It must never reappear.
   assert.equal(args.includes('--ignore-user-config'), false)
@@ -50,9 +58,10 @@ test('三个阶段使用官方角色说明及各自工具，忽略官方定义�
   assert.ok(qaRoleContract('healer').tools.includes('test_debug'))
 })
 
-test('缺少 Key 或错误提供方时失败，不回退到 Codex', () => {
+test('缺少 Key 时失败；兼容提供方必须显式指定模型，不回退到 Codex', () => {
   assert.throws(() => qaAiSettings({}), /DEEPSEEK_API_KEY/)
-  assert.throws(() => qaAiSettings({ ...fakeEnv, QA_AI_PROVIDER: 'openai' }), /不会回退/)
+  assert.throws(() => qaAiSettings({ ...fakeEnv, QA_AI_PROVIDER: 'openai' }), /QA_AI_MODEL/)
+  assert.equal(qaAiSettings({QA_AI_PROVIDER:'openai',QA_AI_MODEL:'test',QA_AI_API_KEY:'test-key'}).api,'chat_completions')
   assert.equal(qaAiSettings({}, QA_ROOT, { requireKey: false }).keyPresent, false)
 })
 

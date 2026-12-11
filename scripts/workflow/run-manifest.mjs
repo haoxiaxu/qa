@@ -28,7 +28,7 @@ const SECRET_KEY = /(KEY|TOKEN|SECRET|PASSWORD|COOKIE|CREDENTIAL|AUTH|SESSION|PR
 /** 指纹只采纳这份白名单，剩余键一律忽略（包括未来新增的敏感变量）。 */
 const FINGERPRINT_KEYS = ['BASE_URL', 'BASE_URL_180', 'BASE_URL_181', 'APP_VERSION', 'APPLICATION_VERSION',
   'QA_AI_MODEL', 'QA_AI_PROVIDER', 'QA_AI_API', 'PW_PROFILE', 'PW_STATIC', 'QA_EXEC_WORKERS',
-  'QA_BROWSER_VERSION', 'ALLOW_WRITE', 'NODE_ENV', 'CI', 'QA_REQUIREMENT_INDEX']
+  'QA_BROWSER_VERSION', 'ALLOW_WRITE', 'QA_TEST_ENVIRONMENT', 'QA_AGENT_ALLOWED_ORIGINS', 'QA_AGENT_READ_POST_PATHS', 'NODE_ENV', 'CI', 'QA_REQUIREMENT_INDEX']
 
 const sha256 = (buffer) => createHash('sha256').update(buffer).digest('hex')
 const stamp = () => new Date().toISOString()
@@ -179,8 +179,8 @@ export function buildRunManifest({ task = {}, dir, run = {}, runtimeMetadata = {
   const results = run.results || {}
   const byCase = results.cases || {}
   const executed = [...new Set([
-    ...Object.entries(byCase).filter(([, item]) => ['PASS', 'FAIL', 'SKIP'].includes(item?.result)).map(([id]) => id),
-    ...listOf(results.scope?.caseIds).filter((id) => byCase[id] && ['PASS', 'FAIL', 'SKIP'].includes(byCase[id].result))
+    ...Object.entries(byCase).filter(([, item]) => ['PASS', 'FAIL', 'SKIP', 'INCONCLUSIVE'].includes(item?.result)).map(([id]) => id),
+    ...listOf(results.scope?.caseIds).filter((id) => byCase[id] && ['PASS', 'FAIL', 'SKIP', 'INCONCLUSIVE'].includes(byCase[id].result))
   ])].sort()
   const selected = (selectedCaseIds || listOf(results.scope?.caseIds) || cases.map((c) => c.id)).map(text).filter(Boolean).sort()
   const excluded = (excludedCaseIds || []).map(text).filter(Boolean).sort()
@@ -209,7 +209,7 @@ export function buildRunManifest({ task = {}, dir, run = {}, runtimeMetadata = {
     nodeVersion: text(meta.nodeVersion),
     operatingSystem: text(meta.operatingSystem),
     environmentFingerprint: environmentFingerprint(runtimeMetadata, task.approval?.runtimeHash),
-    testDataReferences: (results.preflight?.checked || []).map((item) => ({
+    testDataReferences: (Array.isArray(results.preflight?.checked) ? results.preflight.checked : cases.map((c) => ({caseId: c.id}))).map((item) => ({
       name: text(item?.caseId || item?.name || item?.id || item), source: 'preflight.checked'
     })),
     preflightResult: results.preflight || null,
@@ -235,7 +235,7 @@ export function buildRunManifest({ task = {}, dir, run = {}, runtimeMetadata = {
 
   const evidenceComplete = !evidenceProblems.length && !incomplete.includes('results')
   const executionStatus = evidenceProblems.length || incomplete.length ? 'INCOMPLETE'
-    : hasFailures ? 'COMPLETED_WITH_FAILURES' : 'COMPLETED'
+    : hasFailures ? 'COMPLETED_WITH_FAILURES' : Object.values(byCase).some((item) => ['INCONCLUSIVE', 'BLOCKED', 'NOT_RUN', 'SKIP'].includes(item?.result)) ? 'COMPLETED_WITH_GAPS' : 'COMPLETED'
 
   return {
     schemaVersion: RUN_MANIFEST_VERSION,
@@ -251,7 +251,7 @@ export function buildRunManifest({ task = {}, dir, run = {}, runtimeMetadata = {
       sourceCommit: 'git rev-parse HEAD / SOURCE_COMMIT',
       environmentFingerprint: `白名单环境变量（${(meta.fingerprintInputs || []).join('、')}）+ sourceCommit + runtimeHash`,
       selectedCaseIds: 'executeTask 的 cases 参数 / approved 用例表 / 批准回归计划',
-      executedCaseIds: 'normalized-results.json 中 PASS/FAIL/SKIP 的编号'
+      executedCaseIds: 'normalized-results.json 中 PASS/FAIL/SKIP/INCONCLUSIVE 的编号'
     },
     linkage: {
       chain: '需求版本 → 变更记录 → 影响图 → 回归计划 → 审批记录 → 执行批次 → 实际结果',

@@ -12,11 +12,11 @@ try {
     apiKeyConfigured: settings.keyPresent, mode: 'direct', endpoint: `${settings.baseUrl}/chat/completions`,
     globalConfigModified: false }, null, 2))
   if (!settings.keyPresent) {
-    console.error('请在 qa-automation/.env 中填写 DEEPSEEK_API_KEY。普通 Playwright 回归不受影响。')
+    console.error('请在 qa-automation/.env 中填写 QA_AI_API_KEY（兼容 DEEPSEEK_API_KEY）。')
     process.exitCode = 1
   } else if (settings.api !== 'chat_completions') {
     throw new Error('框架已全量直连：请在 .env 设置 QA_AI_API=chat_completions；responses 模式不再提供 codex 回退')
-  } else if (process.argv.includes('--check-api')) {
+  } else if (process.argv.includes('--check-api') || process.argv.includes('--check-tools')) {
     fs.mkdirSync(PROBE_DIR, { recursive: true })
     const reply = await callQaChat({ role: 'probe', taskDir: PROBE_DIR, label: 'provider-check', timeoutMs: 60000, retries: 0,
       messages: [
@@ -29,7 +29,16 @@ try {
       throw new Error(`API 返回的不是 JSON：${text.slice(0, 160)}`)
     }
     if (data.ok !== 'QA_DEEPSEEK_OK') throw new Error(`API 响应未通过连通性检查：${text.slice(0, 160)}；现场见 ${path.join(PROBE_DIR, 'probe-direct.json')}`)
-    console.log(`DeepSeek ${settings.api} 网关直连连通性检查通过。`)
+    console.log(`${settings.provider} ${settings.api} 网关直连连通性检查通过。`)
+    const tools = [{type:'function',function:{name:'qa_probe',description:'测试工具调用协议；必须调用此工具',parameters:{type:'object',properties:{},additionalProperties:false}}}]
+    const messages = [{role:'user',content:'请调用 qa_probe；收到工具结果后只返回 JSON {"ok":true}。'}]
+    const first = await callQaChat({role:'probe',taskDir:PROBE_DIR,label:'tool-probe',messages,tools,
+      toolChoice:{type:'function',function:{name:'qa_probe'}},timeoutMs:60000,retries:0})
+    if (first.toolCalls.length !== 1 || first.toolCalls[0].function.name !== 'qa_probe') throw new Error('模型未返回正确的工具调用，不能用作 Agent 执行模型')
+    const next = await callQaChat({role:'probe',taskDir:PROBE_DIR,label:'tool-result-probe',tools,toolChoice:'none',timeoutMs:60000,retries:0,
+      messages:[...messages,first.message,{role:'tool',tool_call_id:first.toolCalls[0].id,content:'{"observed":true}'}]})
+    if (JSON.parse(next.content).ok !== true) throw new Error('模型未正确消费工具结果')
+    console.log('Tool Calling 与 tool_call_id 多轮续传检查通过。')
   }
 } catch (error) {
   console.error(error.message)

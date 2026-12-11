@@ -132,10 +132,10 @@
     "defect:waiver": "node scripts/workflow/quality-cli.mjs defect:waiver",
     "defect:list": "node scripts/workflow/quality-cli.mjs defect:list",
     "quality:report": "node scripts/workflow/quality-cli.mjs quality:report",
-    "check:eval": "node --test eval/tests/evaluation.test.mjs"
+    "check:eval": "node --test eval/tests/evaluation.test.mjs",
+    "check:agent-runtime": "node --test scripts/tests/agent-runtime.test.mjs"
   },
   "devDependencies": {
-    "@openai/codex": "0.174.0",
     "@playwright/test": "^1.65.1",
     "@types/node": "22.20.7",
     "typescript": "^7.0.2"

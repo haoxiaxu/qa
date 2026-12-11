@@ -14,7 +14,7 @@
  */
 
 export const COVERAGE_STATUS = Object.freeze(['可执行', '缺能力', '缺环境', '待确认', '缺场景'])
-const CHECK_RE = /^(ui|api)\.[A-Za-z0-9]+(?:\.[A-Za-z0-9]+)?$/
+const CHECK_RE = /^(ui|api|agent|manual)\.[A-Za-z0-9]+(?:\.[A-Za-z0-9]+)?$/
 
 function checkEntries(scenario, ruleId) {
   return (Array.isArray(scenario.checks) ? scenario.checks : [])

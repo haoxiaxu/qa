@@ -35,7 +35,8 @@
  *   `3.3.1` 会同时是「成果集市」和「数据治理」，模块归属必然错一个。
  *   需求编号里的版本段让两版可以共存，这里再让章节归属也能共存。
  */
-export const MODULES = {
+import { PROJECT_CONFIG } from './project-settings.mjs'
+const DEFAULT_MODULES = {
   AI: {
     name: 'AI 助手',
     sections: {
@@ -106,6 +107,9 @@ export const MODULES = {
     pages: ['首页', '成果集市', '成果详情', '资讯专区', 'AI 助手', '活动详情']
   }
 }
+
+export const MODULES = PROJECT_CONFIG.modules
+  ? Object.fromEntries(Object.entries(PROJECT_CONFIG.modules).map(([key, value]) => [key, { sections: {}, pages: [], ...value }])) : DEFAULT_MODULES
 
 /** 端层：从编号里移出，改为标签。一个用例可以属于多个端层（如「三方一致」既查接口又查界面） */
 export const TIERS = {

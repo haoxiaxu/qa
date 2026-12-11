@@ -19,17 +19,16 @@ export function qaAiEnvironment(root = QA_ROOT, inherited = process.env) {
 
 export function qaAiSettings(env, root = QA_ROOT, { requireKey = true } = {}) {
   const provider = String(env.QA_AI_PROVIDER || 'deepseek').trim()
-  if (provider !== 'deepseek') throw new Error('框架 AI 目前只支持 QA_AI_PROVIDER=deepseek，不会回退到 Codex 默认模型')
-  const model = String(env.QA_AI_MODEL || 'deepseek-flash').trim()
-  const baseUrl = new URL(String(env.DEEPSEEK_BASE_URL || 'https://api.deepseek.com').trim())
+  const model = String(env.QA_AI_MODEL || (provider === 'deepseek' ? 'deepseek-flash' : '')).trim()
+  if (!model) throw new Error('请设置 QA_AI_MODEL')
+  const baseUrl = new URL(String(env.QA_AI_BASE_URL || env.DEEPSEEK_BASE_URL || (provider === 'deepseek' ? 'https://api.deepseek.com' : 'https://api.openai.com/v1')).trim())
   if (baseUrl.username || baseUrl.password || baseUrl.search || baseUrl.hash) throw new Error('DEEPSEEK_BASE_URL 不能包含凭据或查询参数')
   const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(baseUrl.hostname)
-  const allowHttp = ['1', 'true'].includes(String(env.DEEPSEEK_ALLOW_HTTP || '').toLowerCase())
+  const allowHttp = ['1', 'true'].includes(String(env.QA_AI_ALLOW_HTTP || env.DEEPSEEK_ALLOW_HTTP || '').toLowerCase())
   if (baseUrl.protocol !== 'https:' && !(baseUrl.protocol === 'http:' && (loopback || allowHttp))) {
     throw new Error('公司 HTTP 网关请在项目 .env 设置 DEEPSEEK_ALLOW_HTTP=1；否则 DEEPSEEK_BASE_URL 必须使用 HTTPS')
   }
-  const fullChatEndpoint = /\/chat\/completions\/?$/.test(baseUrl.pathname)
-  const api = String(env.QA_AI_API || (fullChatEndpoint ? 'chat_completions' : 'responses')).trim()
+  const api = String(env.QA_AI_API || 'chat_completions').trim()
   if (!['responses', 'chat_completions'].includes(api)) throw new Error('QA_AI_API 必须为 responses/chat_completions')
   baseUrl.pathname = baseUrl.pathname.replace(/\/(?:chat\/completions|responses)\/?$/, '').replace(/\/$/, '')
   const effort = env.QA_AI_REASONING_EFFORT || 'high'
@@ -44,14 +43,15 @@ export function qaAiSettings(env, root = QA_ROOT, { requireKey = true } = {}) {
   if (!['read-only', 'workspace-write', 'danger-full-access'].includes(sandbox)) {
     throw new Error('QA_AGENT_SANDBOX 必须为 read-only/workspace-write/danger-full-access')
   }
-  const keyPresent = Boolean(String(env.DEEPSEEK_API_KEY || '').trim())
-  if (requireKey && !keyPresent) throw new Error('请在 qa-automation/.env 填写 DEEPSEEK_API_KEY；不会使用当前 Codex 账号兜底')
+  const keyPresent = Boolean(String(env.QA_AI_API_KEY || env.DEEPSEEK_API_KEY || '').trim())
+  if (requireKey && !keyPresent) throw new Error('请在 qa-automation/.env 填写 QA_AI_API_KEY（兼容 DEEPSEEK_API_KEY）；不会使用当前 Codex 账号兜底')
   const catalog = path.resolve(root, env.QA_AI_MODEL_CATALOG || 'config/deepseek-models.json')
-  const models = JSON.parse(fs.readFileSync(catalog, 'utf8')).models
-  const catalogModel = models?.find((m) => m.slug === model)
-    || (env.QA_AI_MODEL_CATALOG ? null : models?.find((m) => m.slug === 'deepseek-flash'))
-  if (!catalogModel) throw new Error(`项目模型目录没有 ${model}，请检查 QA_AI_MODEL 或 QA_AI_MODEL_CATALOG`)
-  return { provider, model, api, baseUrl: baseUrl.href.replace(/\/$/, ''), effort, timeoutMs, sandbox, keyPresent, catalog, catalogModel }
+  const models = (provider === 'deepseek' || env.QA_AI_MODEL_CATALOG) && fs.existsSync(catalog) ? JSON.parse(fs.readFileSync(catalog, 'utf8')).models : []
+  const registeredModel = models?.find((m) => m.slug === model)
+  if (!registeredModel && env.QA_AI_MODEL_CATALOG) throw new Error(`项目模型目录没有 ${model}，请检查 QA_AI_MODEL 或 QA_AI_MODEL_CATALOG`)
+  // Legacy CLI helpers need a model template for corporate aliases. Direct calls do not infer its token limit/capabilities.
+  const catalogModel = registeredModel || (provider === 'deepseek' ? models?.find((m) => m.slug === 'deepseek-flash') : undefined)
+  return { provider, model, api, baseUrl: baseUrl.href.replace(/\/$/, ''), effort, timeoutMs, sandbox, keyPresent, catalog, catalogModel, modelRegistered: Boolean(registeredModel) }
 }
 
 // 同一个可执行文件在一次进程里探测一次就够。原来每个 AI 阶段都跑一遍 `exec --help`，
@@ -276,13 +276,13 @@ export async function runQaAgent({ role, taskDir, root = QA_ROOT, inherited = pr
 const digestText = (value) => createHash('sha256').update(String(value)).digest('hex')
 
 export async function callQaChat({ role = 'generator', taskDir, root = QA_ROOT, inherited = process.env, messages,
-  timeoutMs = 180000, retries = 1, label = '' } = {}) {
+  timeoutMs = 180000, retries = 1, label = '', tools, toolChoice = 'auto', signal, responseFormat = { type: 'json_object' } } = {}) {
   const env = qaAiEnvironment(root, inherited)
   const settings = qaAiSettings(env, root)
   if (settings.api !== 'chat_completions') {
-    throw new Error('直连模式需要 QA_AI_API=chat_completions；当前是 responses，请让该阶段回退 codex 执行器')
+    throw new Error('直连模式需要 QA_AI_API=chat_completions；不回退 Codex 执行器')
   }
-  const apiKey = String(env.DEEPSEEK_API_KEY || '').trim()
+  const apiKey = String(env.QA_AI_API_KEY || env.DEEPSEEK_API_KEY || '').trim()
   const endpoint = `${settings.baseUrl}/chat/completions`
   const beganAt = Date.now()
   const callId = `${label || role}-${randomUUID().slice(0, 8)}`
@@ -311,29 +311,32 @@ export async function callQaChat({ role = 'generator', taskDir, root = QA_ROOT, 
         headers: { 'content-type': 'application/json', authorization: `Bearer ${apiKey}` },
         body: JSON.stringify({
           model: settings.model, messages, temperature: 0, stream: false,
-          max_tokens: settings.catalogModel?.max_output_tokens || undefined,
-          response_format: { type: 'json_object' }
+          max_tokens: settings.modelRegistered ? settings.catalogModel?.max_output_tokens || undefined : undefined,
+          ...(tools?.length ? { tools, tool_choice: toolChoice, parallel_tool_calls: false } : { response_format: responseFormat || undefined })
         }),
-        signal: controller.signal
+        signal: signal ? AbortSignal.any([controller.signal, signal]) : controller.signal
       })
       const raw = await response.text()
-      if (!response.ok) throw new Error(`网关返回 ${response.status}：${raw.replace(/\s+/g, ' ').slice(0, 300)}`)
+      if (!response.ok) throw new Error(`网关返回 ${response.status}：${raw.split(apiKey).join('[REDACTED]').replace(/\s+/g, ' ').slice(0, 300)}`)
       let data
       try { data = JSON.parse(raw) } catch { throw new Error(`网关返回的不是 JSON：${raw.slice(0, 200)}`) }
       const choice = data?.choices?.[0]
       const content = choice?.message?.content
+      const toolCalls = choice?.message?.tool_calls || []
       finishReason = String(choice?.finish_reason || '')
-      if (typeof content !== 'string' || !content.trim()) throw new Error('网关返回空内容')
+      if ((!content || typeof content !== 'string' || !content.trim()) && !(tools?.length && toolCalls.length)) throw new Error('网关返回空内容')
+      if (toolCalls.length && (!tools?.length || toolCalls.some((c) => !c.id || c.type !== 'function' || !c.function?.name || typeof c.function.arguments !== 'string'))) throw new Error('网关返回非法 tool_calls')
       record.state = 'COMPLETED'
       record.usage = data.usage || null
       record.attempts = attempt + 1
       record.finishReason = finishReason
-      record.outputHash = digestText(content)
+      record.outputHash = digestText(JSON.stringify(choice.message))
       persist()
-      return { content, usage: data.usage || null, record, finishReason }
+      return { content: content || '', message: choice.message, toolCalls, usage: data.usage || null, record, finishReason }
     } catch (error) {
       lastError = error?.name === 'AbortError' ? new Error(`直连调用超时（${Math.round(timeoutMs / 1000)}s）`) : error
       record.retryReasons = [...(record.retryReasons || []), String(lastError?.message || lastError)]
+      if (signal?.aborted) break
       if (attempt < retries) await new Promise((resolve) => setTimeout(resolve, 2000))
     } finally { clearTimeout(timer) }
   }

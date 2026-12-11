@@ -18,7 +18,7 @@ import { expandCatalog } from '../lib/catalog.mjs'
 import { CORPUS } from '../../src/data/corpus.ts'
 import { normalizeCaseModel } from '../../src/domain/case-model.mjs'
 import { resolveCaseData } from '../../src/data/references.mjs'
-import { validateAssertion } from '../../config/assert-contract.mjs'
+import { validateAssertion, assertionRequiresWrite } from '../../config/assert-contract.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
 
@@ -175,7 +175,10 @@ export function validateDraft(raw, { index, cases, allowNewType = false } = {}) 
   let model
   try { model = normalizeCaseModel(raw) } catch (e) { errors.push(`${at}: ${e.message}`) }
   const a = model?.assert || raw.assert
-  if (!a || typeof a !== 'object' || Array.isArray(a)) {
+  if (model?.schemaVersion === 3 && model.sideEffects === 'read' && assertionRequiresWrite(a)) errors.push(`${at}: 固定断言包含写操作，sideEffects 不能声明为 read`)
+  if (model && model.executionMode && model.executionMode !== 'script') {
+    if (raw.newOracle) errors.push(`${at}: agent/manual 不需要 newOracle`)
+  } else if (!a || typeof a !== 'object' || Array.isArray(a)) {
     errors.push(`${at}: 缺少 assert（只跑链路不验语义的用例不允许进表）`)
   } else {
     const type = String(a.type || '').trim()

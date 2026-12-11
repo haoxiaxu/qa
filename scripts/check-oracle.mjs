@@ -57,6 +57,7 @@ const cases = expandCatalog()
 // ── 1~2) 清单里的 assert ────────────────────────────────────────────────
 const declaredTypes = new Map()
 for (const c of cases) {
+  if (['agent', 'manual'].includes(c.executionMode)) continue
   if (!c.assert) {
     problems.push(`${c.id} 缺少 assert：只跑链路不验语义的用例不允许进入清单`)
     continue

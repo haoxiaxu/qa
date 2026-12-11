@@ -354,7 +354,7 @@ export function caseById(id) {
       `用例清单 config/case-catalog.mjs 里没有 ${id}。修法：改清单后重新生成 spec（npm run specs:gen），不要手写编号。`
     )
   }
-  if (!hit.assert) {
+  if (!hit.assert && !['agent', 'manual'].includes(hit.executionMode)) {
     throw new Error(
       `用例 ${id} 没有 assert 字段（只跑了链路、没验语义）。修法：在 config/case-catalog.mjs 里为该用例补 assert: { type: '...', ... }。`
     )

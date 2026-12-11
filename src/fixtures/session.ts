@@ -26,6 +26,8 @@ export type LoginOptions = {
   token?: string
   /** 覆盖默认超管身份 */
   userInfo?: Record<string, unknown>
+  /** Agent 角色切换时使用完整身份，不能混入管理员字段。 */
+  replaceUserInfo?: boolean
 }
 
 function resolveToken(override?: string): string {
@@ -54,7 +56,7 @@ async function resolveTokenAsync(override?: string): Promise<string> {
 /** 把登录态预置进一个 context（page 级 addInitScript 的 context 版本，供登录一次多页复用） */
 export async function primeSession(context: BrowserContext, options: LoginOptions = {}) {
   const token = await resolveTokenAsync(options.token)
-  const userInfo = JSON.stringify({ ...USER_INFO, ...(options.userInfo || {}) })
+  const userInfo = JSON.stringify(options.replaceUserInfo ? options.userInfo || {} : { ...USER_INFO, ...(options.userInfo || {}) })
   await context.addInitScript(
     ({ token, userInfo }) => {
       try {

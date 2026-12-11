@@ -1,5 +1,8 @@
 /** One case contract shared by AI, table projection and runtime. No I/O or platform code. */
-export const CASE_SCHEMA_VERSION = 2
+export const CASE_SCHEMA_VERSION = 3
+export const EXECUTION_MODES = Object.freeze(['agent', 'script', 'manual'])
+export const executionModeOf = (c) => c?.executionMode || 'script'
+export const caseRequiresWrite = (c) => c?.sideEffects === 'write'
 export const CASE_DIMENSIONS = Object.freeze(['positive', 'boundary', 'exception', 'permission', 'idempotent', 'consistency', 'tracking', 'visual'])
 export const isObject = (x) => Boolean(x && typeof x === 'object' && !Array.isArray(x))
 export const canonical = (x) => Array.isArray(x) ? x.map(canonical) : isObject(x)
@@ -14,7 +17,9 @@ export function textLines(value) {
 export function normalizeCaseModel(raw, { legacy = false } = {}) {
   if (!isObject(raw)) throw new Error('用例模型必须是对象')
   const version = raw.schemaVersion ?? (legacy ? 1 : CASE_SCHEMA_VERSION)
-  if (![1, CASE_SCHEMA_VERSION].includes(version) || (version === 1 && !legacy)) throw new Error('新用例必须使用 schemaVersion: 2')
+  if (![1, 2, 3].includes(version) || (version === 1 && !legacy)) throw new Error('新用例必须使用 schemaVersion: 2 或 3')
+  const mode = raw.executionMode || 'script'
+  if (!EXECUTION_MODES.includes(mode) || (version < 3 && mode !== 'script')) throw new Error('executionMode 不合法；agent/manual 需要 schemaVersion: 3')
   const model = {
     schemaVersion: version,
     ...(raw.id ? { id: text(raw.id) } : {}),
@@ -22,6 +27,18 @@ export function normalizeCaseModel(raw, { legacy = false } = {}) {
     dimension: raw.dimension || null, fingerprint: raw.fingerprint || '',
     preconditions: textLines(raw.preconditions), inputs: textLines(raw.inputs),
     steps: [], expected: [], assert: raw.assert
+  }
+  if (version === 3) {
+    model.executionMode = mode
+    if (!['read', 'write'].includes(raw.sideEffects)) throw new Error('schemaVersion: 3 必须声明 sideEffects: read/write')
+    model.sideEffects = raw.sideEffects
+    model.identity = raw.identity || 'admin'
+    if (!['admin', 'provider', 'viewer', 'anonymous'].includes(model.identity)) throw new Error('identity 不合法')
+    if (mode === 'agent' && raw.tier !== 'ui') throw new Error('首版 agent 仅支持 ui；其他端层使用 script/manual')
+    if (mode === 'manual') {
+      if (!text(raw.manualReason)) throw new Error('manual 必须填写 manualReason')
+      model.manualReason = text(raw.manualReason)
+    }
   }
   if (version === 1) {
     model.steps = textLines(raw.steps).map((s, i) => ({ id: `S${i + 1}`, text: s }))
@@ -39,11 +56,19 @@ export function normalizeCaseModel(raw, { legacy = false } = {}) {
     model[field] = raw[field].map((item) => {
       if (!isObject(item) || !/^[A-Za-z][\w-]*$/.test(item.id || '') || !text(item.text)) throw new Error(`${field} 每项必须有 id 和 text`)
       if (ids.has(item.id)) throw new Error(`${field} 存在重复 id: ${item.id}`)
-      const allowed = field === 'steps' ? ['id','text','action','args'] : ['id','text','check','verifies']
+      const allowed = field === 'steps' ? ['id','text','action','args'] : ['id','text','check','verifies','ruleId']
       if (Object.keys(item).some((k) => !allowed.includes(k))) throw new Error(`${field}.${item.id} 有未知字段`)
+      if (item.ruleId !== undefined && (typeof item.ruleId !== 'string' || !text(item.ruleId))) throw new Error(`${field}.${item.id} 的 ruleId 必须为非空字符串`)
       ids.add(item.id)
       return { ...item, text: text(item.text) }
     })
+  }
+  if (mode !== 'script') {
+    if (raw.assert != null) throw new Error('agent/manual 不使用固定 assert')
+    for (const s of model.steps) if (s.action || s.args) throw new Error('agent/manual 步骤只使用自然语言')
+    for (const e of model.expected) if (e.check || e.verifies) throw new Error('agent/manual 预期不能绑定固定 Oracle')
+    model.assert = null
+    return model
   }
   if (!isObject(raw.assert) || typeof raw.assert.type !== 'string') throw new Error('缺少 assert.type')
   if (raw.assert.type === 'ui.expect') {
@@ -77,6 +102,7 @@ export function projectCaseModel(model) {
     前置条件: model.preconditions.join('；'), 输入数据: model.inputs.join('；'),
     测试步骤: model.steps.map((s, i) => `${i + 1}. ${s.text}`).join('\n'),
     预期结果: model.expected.map((s, i) => `${i + 1}. ${s.text}`).join('\n'),
-    断言定义: JSON.stringify(model.assert), 模型定义: JSON.stringify(model), 测试维度: model.dimension || ''
+    断言定义: model.assert ? JSON.stringify(model.assert) : '', 模型定义: JSON.stringify(model), 测试维度: model.dimension || '',
+    ...(model.schemaVersion === 3 ? { 执行模式: executionModeOf(model), 写操作: model.sideEffects === 'write' ? '是' : '否' } : {})
   }
 }

@@ -114,12 +114,12 @@ export function loadCaseFile(opts = {}) {
     const model = normalizeCaseModel(source, { legacy: true })
     if (row.model) {
       const projected = projectCaseModel(model)
-      const fields = { id: '用例编号', title: '用例标题', module: '所属模块', tier: '端层', prio: '优先级', preconditions: '前置条件', inputs: '输入数据', steps: '测试步骤', expected: '预期结果', dimension: '测试维度' }
+      const fields = { id: '用例编号', title: '用例标题', module: '所属模块', tier: '端层', prio: '优先级', preconditions: '前置条件', inputs: '输入数据', steps: '测试步骤', expected: '预期结果', dimension: '测试维度', ...(model.schemaVersion === 3 ? {executionMode: '执行模式', sideEffectsText: '写操作'} : {}) }
       for (const [key, col] of Object.entries(fields)) {
         const actual = key === 'tier' ? ({api:'接口',ui:'界面',track:'埋点',visual:'视觉'})[row.tier] : String(row[key] || '').replace(/\r\n/g, '\n')
         if (actual !== projected[col]) problems.push(`${row.id}：${col} 与模型定义不一致，请从模型重新投影`)
       }
-      if (!sameValue(row.reqs, model.reqs) || !sameValue(row.assert, model.assert)) problems.push(`${row.id}：需求/断言与模型定义不一致`)
+      if (!sameValue(row.reqs, model.reqs) || !sameValue(row.assert ?? null, model.assert ?? null)) problems.push(`${row.id}：需求/断言与模型定义不一致`)
     }
     const paramData = row.paramData ? JSON.parse(row.paramData) : {}
     if (!paramData || typeof paramData !== 'object' || Array.isArray(paramData)) throw new Error(`${row.id}: 参数数据必须是 JSON 对象`)
@@ -138,6 +138,8 @@ export function loadCaseFile(opts = {}) {
         tier: row.tier,
         prio: row.prio,
         schemaVersion: model.schemaVersion,
+        executionMode: model.executionMode || 'script', sideEffects: model.sideEffects, identity: model.identity,
+        manualReason: model.manualReason,
         dimension: model.dimension,
         fingerprint: model.fingerprint || (row.notes.match(/(?:REQ-\d{3}-\d{3,5}-\d{2}|REQ-\d+-\d+|EVT-\d{3}-\d{2}|EVT-\d+|PUB-\d{3}-\d{2}|PUB-\d+)\|[a-z]+\|[A-Za-z0-9_]+/) || [])[0] || '',
         model,
@@ -192,7 +194,7 @@ export function caseFromTable(id, opts = {}) {
         '修法：在表里补这一行并重新生成 spec（npm run specs:gen -- --append），不要手写编号。'
     )
   }
-  if (!hit.assert) {
+  if (!hit.assert && hit.executionMode === 'script') {
     throw new Error(
       `用例表第 ${id} 行的「断言定义」为空（只跑链路、不验语义）。` +
         '修法：在该行断言定义列填 {"type":"<已注册类型>",...}，再跑 npm run check:oracle。'

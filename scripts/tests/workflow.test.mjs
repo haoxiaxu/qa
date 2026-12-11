@@ -212,14 +212,14 @@ test('结果回写失败时保留批次并可重试，不重复执行测试', as
   assert.equal(calls.filter((c) => c === 'execute').length, 1)
 })
 
-test('真实失败保留 FAIL；没有定位修复时不冒充修复成功', async () => {
+test('真实失败保留 FAIL；首版默认关闭 healer，不修改源码或预期', async () => {
   const calls = [], deps = { agent: fakeAgent(calls), execute: fakeExecute(calls, true) }
   const task = await startWorkflow({ ...options(), repair: true }, deps)
   confirmExclusions(path.join(taskDirectory(task.id), 'review.xlsx'))
   const result = await continueWorkflow({ task: task.id, approved: true }, deps)
   assert.equal(result.state, 'COMPLETED_WITH_FAILURES')
   assert.equal(result.runs.length, 1)
-  assert.equal(calls.at(-1), 'healer')
+  assert.equal(calls.at(-1), 'execute')
   assert.equal(review(taskDirectory(task.id)).rows[0].执行状态, 'FAIL')
 })
 
@@ -232,6 +232,19 @@ test('需求或已批准表被改写时阻止执行', async () => {
   confirmExclusions(path.join(dir, 'review.xlsx'))
   await assert.rejects(continueWorkflow({ task: task.id, approved: true }, deps), /绑定文件已变化/)
   assert.equal(calls.includes('execute'), false)
+})
+
+test('已执行任务可以重新修订审核，旧审批、报告和执行批次完整保留', async () => {
+  const calls = [], deps = {agent:fakeAgent(calls),execute:fakeExecute(calls)}
+  const task = await startWorkflow(options(),deps), dir = taskDirectory(task.id)
+  confirmExclusions(path.join(dir,'review.xlsx'))
+  const done = await continueWorkflow({task:task.id,approved:true},deps)
+  assert.equal(done.runs.length,1)
+  const revised = await continueWorkflow({task:task.id,revise:true},deps)
+  assert.equal(revised.state,'AWAITING_REVIEW');assert.equal(revised.approval,null)
+  assert.equal(revised.runs.length,0);assert.equal(revised.previousRevisions[0].runs.length,1)
+  assert.ok(fs.existsSync(path.join(dir,'report-r1.md')))
+  assert.ok(fs.existsSync(path.join(dir,'runs','unit-1','normalized-results.json')))
 })
 
 test('结果判定不把 expected failure、跳过、重试、漏跑和报告错误当通过', () => {

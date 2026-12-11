@@ -50,7 +50,7 @@ def last_data_row(ws, col_id):
 
 def append_rows(ws, idx, rows):
     """按表头写值；样式取最后一条数据行，保证字体/边框与表里一致。"""
-    for name in ("模型定义", "测试维度", "参数数据"):
+    for name in ("模型定义", "测试维度", "参数数据", "执行模式", "写操作"):
         if name not in idx:
             col = ws.max_column + 1
             ws.cell(row=1, column=col).value = name

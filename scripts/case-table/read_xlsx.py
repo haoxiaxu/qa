@@ -57,7 +57,7 @@ COLS = {
 }
 OPTIONAL_COLS = {"preconditions": "前置条件", "steps": "测试步骤", "inputs": "输入数据",
                  "expected": "预期结果", "model": "模型定义", "dimension": "测试维度",
-                 "paramData": "参数数据", "notes": "备注"}
+                 "paramData": "参数数据", "notes": "备注", "executionMode": "执行模式", "sideEffectsText": "写操作"}
 
 # 表里写中文，代码里用英文：端层两套写法都认（评审手填「界面」也能读）
 TIER_TEXT = {"接口": "api", "界面": "ui", "埋点": "track", "视觉": "visual"}
@@ -190,11 +190,14 @@ def validate(cases):
     for c in cases:
         at = "第 %d 行 %s" % (c["row"], c["id"])
         a = c["assert"]
-        if a is None:
+        mode = c.get("executionMode") or "script"
+        if mode not in ("agent", "script", "manual"):
+            problems.append("%s：执行模式不合法" % at)
+        if a is None and mode == "script":
             problems.append("%s：断言定义为空（只跑链路不验语义的用例不允许进入清单）" % at)
-        elif "__error__" in a:
+        elif a is not None and "__error__" in a:
             problems.append("%s：%s" % (at, a["__error__"]))
-        elif not a.get("type"):
+        elif a is not None and not a.get("type"):
             problems.append("%s：断言定义缺少 type" % at)
         if c["tier"] not in ("api", "ui", "track", "visual"):
             problems.append("%s：端层「%s」不认识（应为 接口/界面/埋点/视觉）" % (at, c["tier"]))

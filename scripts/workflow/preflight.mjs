@@ -18,6 +18,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { read, write } from './model.mjs'
 import { assertionRequiresWrite } from '../../config/assert-contract.mjs'
+import { executionModeOf, caseRequiresWrite } from '../../src/domain/case-model.mjs'
 
 const TOKEN_ENV = { admin: 'TOKEN', provider: 'PROVIDER_TOKEN', viewer: 'VIEWER_TOKEN' }
 const truthy = (value) => ['1', 'true', 'yes'].includes(String(value || '').trim().toLowerCase())
@@ -32,12 +33,12 @@ export function dependenciesOf(testCase, declared = {}) {
     ...(testCase?.expected || []).map((item) => item?.text || '')
   ].join(' ')
   return {
-    identity: declared.identity || (/permission|permissionGuard|permissionEntry/.test(type)
+    identity: testCase.identity || declared.identity || (/permission|permissionGuard|permissionEntry/.test(type)
       || /越权|无权限|普通账号|viewer/i.test(text) ? 'viewer' : 'admin'),
     channel: declared.channel || (type === 'api.mailLink' ? 'mail' : 'none'),
     sample: declared.sample || (/crossCity/.test(String(testCase?.assert?.outcome || ''))
       || /跨地市/.test(text) ? 'crossCity' : 'none'),
-    data: declared.data || (assertionRequiresWrite(testCase?.assert) ? 'write' : 'none')
+    data: caseRequiresWrite(testCase) || assertionRequiresWrite(testCase?.assert) ? 'write' : declared.data || 'none'
   }
 }
 
@@ -50,11 +51,19 @@ export function preflight({ dir, cases, env = process.env }) {
   for (const testCase of cases) {
     const deps = dependenciesOf(testCase, declared.cases?.[testCase.id] || {})
     const reasons = []
-    if (deps.identity === 'viewer' && !token(env, 'viewer')) reasons.push('缺少 VIEWER_TOKEN（普通账号）')
-    if (deps.identity === 'admin' && !token(env, 'admin') && !truthy(env.AUTO_LOGIN)) {
+    const agent = executionModeOf(testCase) === 'agent'
+    const storageKey = deps.identity === 'admin' ? 'QA_AGENT_STORAGE_STATE' : `QA_AGENT_${deps.identity.toUpperCase()}_STORAGE_STATE`
+    const storage = agent && env[storageKey]
+    if (executionModeOf(testCase) === 'manual') reasons.push(`人工执行：${testCase.manualReason}`)
+    if (storage && !fs.existsSync(path.resolve(storage))) reasons.push(`登录态文件不存在：${storageKey}`)
+    const authNeeded = !agent || !['none', 'storage'].includes(env.QA_AGENT_AUTH_MODE || 'kec')
+    if (agent && authNeeded && ['viewer','provider'].includes(deps.identity) && !env[`QA_AGENT_${deps.identity.toUpperCase()}_USER_INFO`]) reasons.push(`缺少 QA_AGENT_${deps.identity.toUpperCase()}_USER_INFO，不能复用管理员身份信息`)
+    if (agent && env.QA_AGENT_AUTH_MODE === 'storage' && deps.identity !== 'anonymous' && !storage) reasons.push(`缺少 ${storageKey}`)
+    if (authNeeded && deps.identity === 'viewer' && !token(env, 'viewer')) reasons.push('缺少 VIEWER_TOKEN（普通账号）')
+    if (authNeeded && deps.identity === 'admin' && !token(env, 'admin') && !truthy(env.AUTO_LOGIN)) {
       reasons.push('缺少 TOKEN（管理员账号），且未开启 AUTO_LOGIN')
     }
-    if (deps.identity === 'provider' && !token(env, 'provider')) reasons.push('缺少 PROVIDER_TOKEN')
+    if (authNeeded && deps.identity === 'provider' && !token(env, 'provider')) reasons.push('缺少 PROVIDER_TOKEN')
     if (deps.channel === 'mail') {
       const sampleDir = String(env.MAIL_SAMPLE_DIR || '').trim()
       const archive = String(env.MAIL_ARCHIVE_URL || '').trim()

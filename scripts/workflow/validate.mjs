@@ -21,7 +21,7 @@ try {
     context = Array.isArray(loaded.rules) ? { coverage: loaded } : loaded
   }
   const cases = validateCases(draftFile, read(path.join(dir, 'index.json')), {
-    require, coverage: context.coverage, gaps: context.gaps, checks: context.checks, scenarios: context.scenarios
+    require, coverage: context.coverage, gaps: context.gaps, checks: context.checks, scenarios: context.scenarios, maps: context.maps
   })
   write(outFile, cases)
 } catch (error) {

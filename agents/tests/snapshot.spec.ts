@@ -1,6 +1,8 @@
 import fs from 'node:fs'
 import path from 'node:path'
-import { test } from '../../src/fixtures/ui'
+import { test } from '@playwright/test'
+import { createAgentContext } from '../../scripts/workflow/agent-fixture'
+import { createBrowserTools } from '../../scripts/workflow/browser-tools.mjs'
 
 /**
  * 页面快照采集器（规划阶段的唯一事实来源）。
@@ -66,11 +68,16 @@ async function capture(page: import('@playwright/test').Page) {
   })
 }
 
-test('snapshot', async ({ ui, page }) => {
+test('snapshot', async ({ browser }) => {
   if (!outDir) throw new Error('缺少 QA_SNAPSHOT_DIR')
   if (!specs.length) throw new Error('缺少 QA_SNAPSHOT_ROUTES')
-  // 登录由现有夹具注入；这里只借用它，页面对象本身不参与采集。
-  void ui
+  const context = await createAgentContext(browser, {identity: 'admin'}, process.env.BASE_URL)
+  const page = await context.newPage()
+  // Planning observes only. POST read endpoints must be explicitly declared, as in formal execution.
+  const guard = createBrowserTools({page, testCase: {}, baseUrl: process.env.BASE_URL!, evidenceDir: outDir,
+    readPostPaths: (process.env.QA_AGENT_READ_POST_PATHS || '').split(',').filter(Boolean),
+    allowedOrigins: (process.env.QA_AGENT_ALLOWED_ORIGINS || '').split(',').filter(Boolean)})
+  try {
   fs.mkdirSync(outDir, { recursive: true })
   const summary: Array<Record<string, unknown>> = []
 
@@ -106,4 +113,5 @@ test('snapshot', async ({ ui, page }) => {
   }
 
   fs.writeFileSync(path.join(outDir, 'pages.json'), JSON.stringify({ collectedAt: new Date().toISOString(), pages: summary }, null, 2) + '\n')
+  } finally { await guard.close(); await context.close() }
 })

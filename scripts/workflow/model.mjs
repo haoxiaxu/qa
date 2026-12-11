@@ -3,7 +3,7 @@ import path from 'node:path'
 import { createHash } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import { validateDraft, readJsonl } from '../ai/lib.mjs'
-import { projectCaseModel } from '../../src/domain/case-model.mjs'
+import { projectCaseModel, executionModeOf, caseRequiresWrite } from '../../src/domain/case-model.mjs'
 import { MODULES } from '../../config/modules.mjs'
 import { assertionRequiresWrite, assertFieldType } from '../../config/assert-contract.mjs'
 import { UI_REFS, UI_ACTION_NAMES, UI_WRITE_ACTIONS } from '../../config/ui-contract.mjs'
@@ -21,7 +21,11 @@ const PROJECT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), 
  * 让它在源码里翻 `src/pages/*.ts`，每批要多花几分钟且经常反复读同一个文件。
  * 这里把注册表解析成一页 JSON，随批次输入一次性给出。
  */
-export function actionCatalog(root = PROJECT_ROOT) {
+export function actionCatalog(root = PROJECT_ROOT, { optional = false } = {}) {
+  if (optional) {
+    try { return actionCatalog(root) }
+    catch (error) { return { pages: [], refs: [], actions: [], oracles: {}, predicates: {}, shapes: {}, unavailable: error.message } }
+  }
   const source = fs.readFileSync(path.join(root, 'src/pages/elements.ts'), 'utf8')
   const refsBlock = source.slice(source.indexOf('export const UI_ELEMENTS'), source.indexOf('export type ActionContext'))
   const refs = []
@@ -78,11 +82,11 @@ export function write(f, value) {
   fs.writeFileSync(tmp, JSON.stringify(value, null, 2) + '\n')
   fs.renameSync(tmp, f)
 }
-export function modulesOf(value = 'AI助手,成果集市,成果推广') {
-  const aliases = { AI: 'AI', AI助手: 'AI', 'AI 助手': 'AI', MARKET: 'MARKET', 成果集市: 'MARKET', PROMOTION: 'PROMOTION', 成果推广: 'PROMOTION' }
+export function modulesOf(value = Object.keys(MODULES).join(',')) {
+  const aliases = Object.fromEntries(Object.entries(MODULES).flatMap(([key, item]) => [[key, key], [item.name, key], [item.name.replace(/\s/g, ''), key]]))
   return [...new Set(String(value).split(/[,，、]/).map((s) => {
-    const prefix = aliases[s.trim()]
-    if (!prefix) throw new Error(`未知模块：${s}；支持 AI助手、成果集市、成果推广`)
+    const prefix = aliases[s.trim()] || aliases[s.trim().replace(/\s/g, '')]
+    if (!prefix) throw new Error(`未知模块：${s}；支持 ${Object.keys(MODULES).join('、')}`)
     return prefix
   }))]
 }
@@ -231,7 +235,8 @@ export function validateCases(file, index, options = {}) {
     for (const ruleId of gap.ruleIds || []) {
       if (knownRuleIds.size && !knownRuleIds.has(ruleId)) issues.push(`场景 ${gap.scenarioId || '(空)'} 的缺口关联了未知规则 ${ruleId}`)
     }
-    if (gap.kind !== 'missingCapability') issues.push(`场景 ${gap.scenarioId || '(空)'} 的缺口类型必须为 missingCapability`)
+    if (!['missingCapability', 'designUnclear'].includes(gap.kind)) issues.push(`场景 ${gap.scenarioId || '(空)'} 的缺口类型不合法`)
+    if (gap.kind === 'designUnclear' && !String(gap.reason || '').trim()) issues.push(`场景 ${gap.scenarioId} 必须写清需求未明确的内容`)
     if (!String(gap.requiredCapability || '').trim()) issues.push(`场景 ${gap.scenarioId || '(空)'} 的缺口没有写 requiredCapability`)
   }
   for (const r of index.requirements) {
@@ -251,6 +256,7 @@ export function validateCases(file, index, options = {}) {
     for (const c of cases) {
       // 分批校验时 draft 里还有前面批次已经通过的用例：只对本批负责的用例做规则归属检查。
       if (options.require && !c.reqs.some((id) => required.has(id))) continue
+      if (executionModeOf(c) !== 'script') continue
       const rows = scoped.filter((row) => c.reqs.includes(row.requirementId)
         && row.status === '可执行' && !gappedRules.has(row.ruleId))
       if (!rows.length) {
@@ -317,7 +323,7 @@ export function validateCases(file, index, options = {}) {
 export function workbookRows(cases, index) {
   return cases.map((c) => ({ ...projectCaseModel(c),
     需求摘要: c.reqs.map((id) => index.requirements.find((r) => r.id === id)?.text || '').join('\n'),
-    写操作: assertionRequiresWrite(c.assert) ? '是' : '以步骤为准',
+    写操作: caseRequiresWrite(c) || assertionRequiresWrite(c.assert) ? '是' : c.sideEffects === 'read' ? '否' : '以步骤为准',
     执行状态: '未执行', 参数组: '', 备注: c.fingerprint }))
 }
 

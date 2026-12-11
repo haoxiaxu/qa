@@ -10,12 +10,15 @@
  */
 import { checkBelongsToOracle } from '../../config/oracle-checks.mjs'
 import { ORACLE_TYPES } from '../../config/oracles.mjs'
+import { executionModeOf } from '../../src/domain/case-model.mjs'
 
 const text = (value) => String(value ?? '').trim()
 const sameJson = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null)
 
 /** 规则声明的检查标识是否属于该用例的断言能力。 */
 export function checkMatchesAssert(check, testCase) {
+  const mode = executionModeOf(testCase)
+  if (mode !== 'script') return check === `${mode}.verify` ? { ok: true } : { ok: false, reason: `设计验证标识必须为 ${mode}.verify` }
   const assertType = text(testCase?.assert?.type)
   const result = checkBelongsToOracle(check, assertType)
   if (!result.ok) return result
@@ -64,7 +67,9 @@ export function buildCoverageMap({ cases, mapping = [], checks = [] } = {}) {
     const fingerprint = text(testCase.fingerprint)
     const expected = {}
     for (const item of testCase.expected || []) {
-      const { check: checkId, ruleId } = checkEntryOf((checksOf.get(fingerprint) || {})[item.id])
+      const declared = checkEntryOf((checksOf.get(fingerprint) || {})[item.id])
+      const checkId = declared.check || (executionModeOf(testCase) !== 'script' ? `${executionModeOf(testCase)}.verify` : '')
+      const ruleId = declared.ruleId || text(item.ruleId)
       const record = { check: checkId }
       if (ruleId) record.ruleId = ruleId
       if (item.check && typeof item.check === 'object') {
@@ -75,7 +80,7 @@ export function buildCoverageMap({ cases, mapping = [], checks = [] } = {}) {
       if (item.verifies) record.verifies = text(item.verifies)
       expected[item.id] = record
     }
-    entries[testCase.id] = { scenarioId: scenarioOf.get(fingerprint) || '', assertType: text(testCase.assert?.type), expected }
+    entries[testCase.id] = { scenarioId: scenarioOf.get(fingerprint) || '', assertType: text(testCase.assert?.type), executionMode: executionModeOf(testCase), expected }
   }
   return { schemaVersion: 1, cases: entries }
 }
@@ -173,11 +178,14 @@ export function validateCoverageMap(map, { cases = [], plan, rules = [], gaps = 
       // 4) expected ID 必须真实存在
       if (!expectedIds.includes(id)) { problems.push(`${caseId}：coverage-map 引用了不存在的预期 ${id}`); continue }
       const item = expected.find((expectedItem) => text(expectedItem.id) === id)
+      if (item.ruleId && text(item.ruleId) !== text(recorded[id].ruleId)) problems.push(`${caseId}：预期 ${id} 的规则绑定与审核模型不一致`)
       const checkId = text(recorded[id].check)
       if (!checkId) { problems.push(`${caseId}：预期 ${id} 的检查标识为空`); continue }
       const belongs = checkMatchesAssert(checkId, testCase)
       if (!belongs.ok) problems.push(`${caseId}：预期 ${id} 的${belongs.reason}`)
-      if (assertType === 'ui.expect') {
+      if (executionModeOf(testCase) !== 'script') {
+        // Design-time binding only. Actual checks are appended by the runtime after execution.
+      } else if (assertType === 'ui.expect') {
         // 5) 声明式断言必须逐字段核对：映射里的 ref/pred/value 就是实际 check，不能只比 type
         const actual = item.check
         if (!actual || typeof actual !== 'object') { problems.push(`${caseId}：预期 ${id} 缺少可执行 check`); continue }
@@ -201,6 +209,7 @@ export function validateCoverageMap(map, { cases = [], plan, rules = [], gaps = 
         problems.push(`规则 ${rule.id} 标了可执行，但用例 ${caseId} 没有任何预期绑定到它（规则与断言映射不真实）`)
       }
       for (const check of rule.checks || []) {
+        if (executionModeOf(testCase) !== 'script') continue
         const value = text(check)
         if (!value) continue
         if (!mappedChecks.some((mapped) => mapped === value || mapped.startsWith(`${value}.`))) {
@@ -214,7 +223,6 @@ export function validateCoverageMap(map, { cases = [], plan, rules = [], gaps = 
     const gapCount = (gapByScenario.get(scenarioId) || []).length
     if (!entry.caseIds.length && !gapCount) problems.push(`场景 ${scenarioId} 既没有用例也没有缺口`)
     if (entry.caseIds.length && gapCount) problems.push(`场景 ${scenarioId} 同时有用例和缺口`)
-    if (entry.caseIds.length > 1) problems.push(`场景 ${scenarioId} 生成了 ${entry.caseIds.length} 条用例（${entry.caseIds.join('、')}），应拆场景`)
   }
   if (problems.length) throw new Error(`追溯链校验未通过：\n${problems.join('\n')}`)
   return map
@@ -359,6 +367,7 @@ export function ruleVerdict({ status, mappingStatus = 'mapped', unresolvedEviden
   if (caseIds.some((id) => resultOf(id) === 'FAIL')) {
     return { verdict: 'FAIL', reason: statuses.filter((item) => item.endsWith('=FAIL')).join('、'), accepted: false }
   }
+  if (caseIds.some((id) => resultOf(id) === 'INCONCLUSIVE')) return { verdict: 'INCONCLUSIVE', reason: statuses.join('、'), accepted: false }
   // 全部真实 PASS 才通过；PASS + SKIP 也算没跑齐，按未执行处理，不能算通过。
   if (!caseIds.every((id) => resultOf(id) === 'PASS')) {
     return { verdict: 'NOT_RUN', reason: statuses.join('、'), accepted: Boolean(accepted) }
@@ -416,6 +425,7 @@ export function validateCapabilityOwnership(cases = [], catalog = {}, { allowedP
   const refs = new Map((catalog.refs || []).map((ref) => [text(ref.ref), ref]))
   const assertPages = new Set()
   for (const testCase of cases) {
+    if (executionModeOf(testCase) !== 'script') continue
     const id = text(testCase.id || testCase.title)
     const assertPage = text(testCase.assert?.page)
     if (assertPage) {

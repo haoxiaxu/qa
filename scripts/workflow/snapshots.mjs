@@ -3,6 +3,7 @@ import path from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { RUNTIME_ROOT as ROOT } from '../lib/qa-runtime.mjs'
 import { digest } from './model.mjs'
+import { PROJECT_CONFIG } from '../../config/project-settings.mjs'
 
 /**
  * 规划前的确定性快照采集。
@@ -30,9 +31,14 @@ const DETAIL_ENTRIES = {
 
 export function pageRoutes(root = ROOT) {
   const dir = path.join(root, 'src/pages')
-  const routes = []
-  for (const file of fs.readdirSync(dir).filter((name) => name.endsWith('.page.ts'))) {
+  const routes = (PROJECT_CONFIG.routes || []).map((item) => {
+    if (!/^[A-Za-z0-9_-]+$/.test(item.key || '') || (!item.route && !(item.from && item.selector))) throw new Error('项目 routes 必须包含安全 key 和 route 或 from/selector')
+    return { ...item }
+  })
+  if (PROJECT_CONFIG.routes || PROJECT_CONFIG.modules) return routes.length ? routes : [{key:'entry',module:null,route:'/'}]
+  for (const file of (fs.existsSync(dir) ? fs.readdirSync(dir) : []).filter((name) => name.endsWith('.page.ts'))) {
     const key = file.replace('.page.ts', '')
+    if (routes.some((item) => item.key === key)) continue
     if (key === 'base') continue
     const source = fs.readFileSync(path.join(dir, file), 'utf8')
     // 有的页面是 open('/route', async () => {...})：只认路由字面量，不要求闭合括号。
@@ -42,7 +48,7 @@ export function pageRoutes(root = ROOT) {
     const entry = DETAIL_ENTRIES[key]
     if (entry) routes.push({ key, module, ...entry })
   }
-  return routes
+  return routes.length ? routes : [{ key: 'entry', module: null, route: '/' }]
 }
 
 export function readSnapshotIndex(dir) {
@@ -57,7 +63,7 @@ export function readSnapshotIndex(dir) {
  */
 export function collectSnapshots({ dir, task, env = process.env, force = false, timeoutMs = 180000, root = ROOT }) {
   const outDir = path.join(dir, 'snapshots')
-  const indexDigest = digest(fs.readFileSync(path.join(dir, 'index.json'), 'utf8'))
+  const indexDigest = digest({ index: fs.readFileSync(path.join(dir, 'index.json'), 'utf8'), baseUrl: task.baseUrl, project: PROJECT_CONFIG })
   const cached = readSnapshotIndex(dir)
   if (!force && cached?.indexDigest === indexDigest && cached.pages?.some((p) => p.status === 'ok')) {
     console.log(`[workflow] 快照复用：${path.relative(root, path.join(outDir, 'pages.json'))}`)

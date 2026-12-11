@@ -59,10 +59,10 @@ def definition_hash(path):
     doc = read(path)
     if doc["problems"]:
         raise ValueError("；".join(doc["problems"]))
-    fields = ["id", "title", "module", "reqs", "tier", "prio", "param", "assert", "preconditions", "steps", "inputs", "expected", "model", "dimension", "paramData"]
+    fields = ["id", "title", "module", "reqs", "tier", "prio", "param", "assert", "preconditions", "steps", "inputs", "expected", "model", "dimension", "paramData", "executionMode", "sideEffectsText"]
     rows = []
     for row in doc["cases"]:
-        out = {k: row.get(k, "") for k in fields}
+        out = {k: row.get(k) if row.get(k) is not None else "" for k in fields}
         for k in ("model", "paramData"):
             if out[k]:
                 out[k] = json.loads(out[k])
@@ -182,6 +182,7 @@ RESULT_STYLE = {
     "FAIL": ("FFC7CE", "9C0006"),
     "SKIP": ("FFEB9C", "9C5700"),
     "BLOCKED": ("FCE4D6", "833C0B"),
+    "INCONCLUSIVE": ("FFF2CC", "7F6000"),
     "未执行": ("EDEDED", "595959"),
 }
 TEXT = {
@@ -189,6 +190,7 @@ TEXT = {
     "FAIL": "FAIL",
     "SKIP": "SKIP",
     "BLOCKED": "BLOCKED",
+    "INCONCLUSIVE": "INCONCLUSIVE",
     "NOT_RUN": "未执行",
 }
 

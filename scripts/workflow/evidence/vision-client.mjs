@@ -29,14 +29,14 @@ const VISION_PROMPT = `你是需求文档图片解析器。只输出一个 JSON 
 
 /** 实时视觉配置：与纯文本阶段的模型目录解耦，视觉模型不一定登记在 deepseek-models.json 里。 */
 export function visionSettings(env = process.env) {
-  const rawBase = text(env.QA_VISION_BASE_URL || env.DEEPSEEK_BASE_URL || 'https://api.deepseek.com')
+  const rawBase = text(env.QA_VISION_BASE_URL || env.QA_AI_BASE_URL || env.DEEPSEEK_BASE_URL || 'https://api.deepseek.com')
   const baseUrl = new URL(rawBase)
   if (baseUrl.username || baseUrl.password || baseUrl.search || baseUrl.hash) {
     throw new Error('QA_VISION_BASE_URL / DEEPSEEK_BASE_URL 不能包含凭据或查询参数')
   }
   baseUrl.pathname = baseUrl.pathname.replace(/\/(?:chat\/completions|responses)\/?$/, '').replace(/\/$/, '')
   const model = text(env.QA_VISION_MODEL || '')
-  const apiKey = text(env.QA_VISION_API_KEY || env.DEEPSEEK_API_KEY || '')
+  const apiKey = text(env.QA_VISION_API_KEY || env.QA_AI_API_KEY || env.DEEPSEEK_API_KEY || '')
   const timeoutMs = Number(env.QA_VISION_TIMEOUT_MS || 90000)
   if (!Number.isInteger(timeoutMs) || timeoutMs < 1000) throw new Error('QA_VISION_TIMEOUT_MS 必须为至少 1000 的整数')
   const declared = text(env.QA_VISION_IMAGE_INPUT)

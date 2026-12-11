@@ -8,14 +8,14 @@
 npm run qa:init
 ```
 
-初始化会按 `package-lock.json` 安装项目依赖（含固定版本 Codex CLI），创建本项目 `.venv`，安装浏览器到 `.runtime/browsers`。不需要全局安装 CLI，不需要配置个人 Codex 账号。首次填写 `.env` 的被测地址、登录态和 DeepSeek 配置，然后执行 `npm run ai:doctor -- --check-api` 检查模型通道。
+初始化会按 `package-lock.json` 安装项目依赖，创建本项目 `.venv`，安装浏览器到 `.runtime/browsers`。正式流程不依赖 Codex CLI 或个人 Codex 账号。首次填写 `.env` 的被测地址、登录态和模型 API 配置，然后执行 `npm run ai:doctor -- --check-api` 检查模型通道。
 
 ```powershell
 # 导入需求、探索页面、生成 Excel，随后自动停在等待审核
 npm run qa:start -- --doc "../科创成果转化集市研发项目1.8.docx" --modules "AI助手,成果集市,成果推广"
 
 # 打开终端输出的 reports/workflows/<任务号>/review.xlsx 审核
-# 审核通过后，执行获批用例、取证、有限修复复测并回写原表
+# 审核通过后，执行获批用例、取证并回写原表
 npm run qa:continue -- --task <任务号> --approved
 
 # 修改步骤/预期或填写审核意见后，重新编译并再次等待审核
@@ -28,7 +28,7 @@ npm run qa:continue -- --task <任务号>
 
 支持 `.docx`、`.txt`、`.md`；文件名没有版本号时传 `--version 1.8`。地址默认读取 `BASE_URL`，也可以在启动时传 `--url`；继续任务不能更换环境或范围。任务独立保存原文、范围划分、规划、审核表、审批快照和每轮报告，不覆盖旧的 1.8.1 用例资产。
 
-用例表是事实源：审核表中的文字改变后，程序会要求重新编译和审核，不能带旧断言直接执行。批准包含表中列出的提交等业务操作，请使用可写的测试环境和测试账号。未覆盖需求、缺少的模块、审核不执行和跳过会明确列在报告中，均不计为通过。Excel 被占用导致回写失败时，关闭后继续任务，只重试回写。
+用例表是事实源：审核表中的文字改变后，程序会要求重新编译和审核，不能带旧断言直接执行。写操作还需 `ALLOW_WRITE=1` 和 `QA_TEST_ENVIRONMENT=1`，策略随审批冻结，请使用专用测试账号。未覆盖需求、缺少的模块、审核不执行和跳过会明确列在报告中，均不计为通过。Excel 被占用导致回写失败时，关闭后继续任务，只重试回写。
 
 审核表除了 `用例总表`、`需求覆盖对照`，还包括三张**必须看**的对照页：
 
@@ -40,23 +40,23 @@ npm run qa:continue -- --task <任务号>
 
 `npm run qa:task -- --task <任务号>` 会打印 `pendingExclusions`：大于 0 时说明还有排除项没签署。
 
-运行器会在用例审核后执行类型检查与测试收集，再进行真实测试。定位/等待最多自动修复一次并保留新旧批次；产品缺陷保持失败。`--no-repair` 可关闭自动修复；`--headed` 可显示执行浏览器。
+运行器会在用例审核后执行类型检查与测试收集，再进行真实测试。Healer 默认关闭，失败及证据保留原批次；`--headed` 可显示执行浏览器。
 
 换设备迁移项目文件、`package-lock.json` 和需要恢复的 `reports/workflows` 任务目录，重新运行 `qa:init` 并单独配置密钥/登录态。不要拷贝 `node_modules`、`.venv` 或 `.runtime` 到不同系统。新流程的检查针对本任务范围，不依赖历史需求索引是否全量覆盖；既有 `qa:run` 和发布门禁继续保留原规则。
 
 当前运行要求 Node **22.18+**、Python **3.11+**（`python -m pip install -r requirements-qa.txt`）。
-新增用例采用 schemaVersion 2 统一模型；旧表以兼容模型读取，不自动改写已评审内容。
+新 Web 用例默认 schemaVersion 3 + agent，保留 script/manual；旧 schemaVersion 1/2 用例按 script 兼容读取。具体配置、判定和迁移见 [通用 Web Agent 执行](docs/agent-runtime.md)。
 
 先说明正式流程与可选工具的边界，再说明已有用例资产和旧批次命令的维护方式。
 
 ## 正式生产流程与可选辅助工具
 
-正式生产入口只有三条命令，AI 阶段走 DeepSeek 直连，唯一的自动失败修复是 Diagnosis Engine + `directRepair`：
+正式入口保持以下命令，AI 阶段走配置的模型 API，浏览器 Agent 与旧脚本按用例执行模式分发，Healer 默认关闭：
 
 | 命令 | 作用 |
 |---|---|
 | `npm run qa:start` | 导入需求、划分范围、规划、生成审核表，停在人工审核 |
-| `npm run qa:continue` | 审核通过后执行、取证、有限修复复测、回写原表 |
+| `npm run qa:continue` | 审核通过后执行、取证、回写原表 |
 | `npm run qa:revise` | 修改步骤/预期或填写审核意见后重新编译，再次等待审核 |
 
 Playwright 官方 Planner / Generator / Healer 已调整为**可选的辅助开发工具**，不属于正式流程；正式执行不会启动它们（`npm run check:agents` 有静态断言）：
@@ -250,7 +250,7 @@ reports/runs/<RUN_ID>/
    → `npm run ai:merge -- --file …`（默认 dry-run，`--commit` 出副本，`--in-place --yes` 才写原表）。
    手工加就直接改 `docs/测试用例表-1.8.1-*.xlsx` 的「用例总表」，按表头填。
 3. `npm run check:oracle` → `npm run oracle:selftest` → `npm run specs:append` → `npm run qa:check`，走完。
-   `assert.type` 必须是已注册类型；长尾场景用 `ui.expect`（语义 ref + 谓词，ref 在 `src/pages/elements.ts`），
+   script 用例的 `assert.type` 必须是已注册类型；长尾场景用 `ui.expect`（语义 ref + 谓词，ref 在 `src/pages/elements.ts`），
    不必为每个场景新增 TS 解释器。
 4. **用例只能从 `src/fixtures/*` 导入 `test`/`expect`**，不能直接 `import from '@playwright/test'`——否则会丢掉失败自动取证。`qa:check` 的 `spec-entry` 步会拦住这种情况。
 5. **断言复用 `src/capabilities/oracles`**：spec 里不写断言，只写 `run*Assertion(…, caseById('编号'), testInfo)`。
@@ -323,7 +323,7 @@ src/config + src/data  →  src/clients  →  src/pages  →  src/capabilities/o
 
 - **选择器只允许出现在 `src/pages`**：`check:oracle` 会扫 `src/capabilities/oracles`，出现 `page.locator` / `getByRole` 直接失败。
 - **业务字面量只允许出现在 `src/data` 与 `docs/datasets`**：`check:data-coupling` 扫描 specs + 清单，`prompt: '<中文问句>'`、`from: '2026-06-01'` 这类写法一律报错。
-- **断言的取值域在 `config/oracles.mjs`**：清单里的 `assert.type` 必须在注册表里，且必须在 `src/capabilities/oracles/<tier>/` 有同名实现，否则 `check:oracle` 失败。
+- **断言的取值域在 `config/oracles.mjs`**：script 用例的 `assert.type` 必须在注册表里，且必须在 `src/capabilities/oracles/<tier>/` 有同名实现，否则 `check:oracle` 失败。
 - **端层一致**：`api.*` 只能给 `tier: 'api'` 的用例用，`ui.*` 只能给 `ui` 用例用；静态检查与运行期各拦一次。
 - **写操作用例**（MARKET-006/007）带 `requiresWrite: true`，没有 `ALLOW_WRITE=1` 时**跳过并登记**，绝不静默通过。
 

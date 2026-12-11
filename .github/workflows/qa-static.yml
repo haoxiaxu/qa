@@ -88,6 +88,13 @@ jobs:
           node --test scripts/tests/asset-governance.test.mjs
           node --test scripts/tests/regression-planning.test.mjs
 
+      - name: 安装 Agent 自测浏览器
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: .runtime/browsers
+        run: npx playwright install --with-deps chromium
+      - name: Agent 本机网页与模型协议验收（不访问产品或外部模型）
+        run: npm run check:agent-runtime
+
       # 只收集不执行：能拦住 import 路径错误、fixture 签名漂移、spec 语法问题这类
       # 「本地跑一条才暴露」的低级故障，且不需要浏览器与被测环境。
       # PW_STATIC=1 只影响 BASE_URL 的取值（占位地址），不会让真实运行绕过必填校验。

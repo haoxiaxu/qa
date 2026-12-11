@@ -12,7 +12,7 @@ const hash = (v) => createHash('sha256').update(JSON.stringify(canonical(v))).di
 export function definitionHash(file) {
   const doc = runPythonJson(READER, ['--file', file, '--strict'])
   // Results, evidence and timestamps can be updated without invalidating the test definition.
-  const fields = ['id','title','module','reqs','tier','prio','param','assert','preconditions','steps','inputs','expected','model','dimension','paramData']
+  const fields = ['id','title','module','reqs','tier','prio','param','assert','preconditions','steps','inputs','expected','model','dimension','paramData','executionMode','sideEffectsText']
   return hash(doc.cases.map((row) => Object.fromEntries(fields.map((k) => {
     let value = row[k] ?? ''
     if (['model','paramData'].includes(k) && value) value = JSON.parse(value)
