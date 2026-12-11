@@ -117,6 +117,10 @@
     "check:remediation": "node --test scripts/tests/quality-remediation.test.mjs",
     "check:vision-live": "node --test scripts/tests/vision-live.test.mjs",
     "check:run-manifest": "node --test scripts/tests/run-manifest.test.mjs",
+    "check:failure-triage": "node --test scripts/tests/failure-triage.test.mjs",
+    "triage:run": "node scripts/workflow/quality-cli.mjs triage:run",
+    "triage:review": "node scripts/workflow/quality-cli.mjs triage:review",
+    "triage:split": "node scripts/workflow/quality-cli.mjs triage:split",
     "run:verify": "node scripts/workflow/quality-cli.mjs run:verify",
     "run:status": "node scripts/workflow/quality-cli.mjs run:status",
     "check:eval": "node --test eval/tests/evaluation.test.mjs"
