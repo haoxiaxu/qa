@@ -59,7 +59,7 @@ def definition_hash(path):
     doc = read(path)
     if doc["problems"]:
         raise ValueError("；".join(doc["problems"]))
-    fields = ["id", "title", "module", "reqs", "tier", "prio", "param", "assert", "preconditions", "steps", "inputs", "expected", "model", "dimension", "paramData", "executionMode", "sideEffectsText"]
+    fields = ["id", "title", "module", "reqs", "tier", "prio", "param", "assert", "preconditions", "steps", "inputs", "expected", "model", "dimension", "paramData", "executionMode", "sideEffectsText", "verificationText"]
     rows = []
     for row in doc["cases"]:
         out = {k: row.get(k) if row.get(k) is not None else "" for k in fields}

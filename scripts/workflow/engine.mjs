@@ -268,10 +268,16 @@ function contextFile(dir) {
 const CASE_EXAMPLE_AGENT = { schemaVersion: 3, executionMode: 'agent', sideEffects: 'read', identity: 'admin',
   module: '成果集市', title: '按需求检查成果详情', reqs: ['从requirements取真实编号'], tier: 'ui', prio: 'P1', dimension: 'positive',
   fingerprint: '真实需求编号|positive|detail', preconditions: ['所需角色已登录且存在需求规定的样本'], inputs: [],
-  steps: [{id:'S1',text:'进入指定成果详情'}], expected: [{id:'E1',text:'详情字段与需求规定一致',ruleId:'从场景rules取真实规则编号'}] }
+  steps: [{id:'S1',text:'进入指定成果详情'}],
+  expected: [{id:'E1',text:'详情字段与需求规定一致',ruleId:'从场景rules取真实规则编号',
+    verification:{kind:'textEquals',targetHint:'详情页的成果标题',value:'需求原文规定的标题'}}] }
 const directRules = `你是测试用例生成器，只按需求和规则设计测试。只输出 JSON 对象 {"cases":[...],"gaps":[...]}。
 新 Web 用例默认 schemaVersion:3、executionMode:"agent"、tier:"ui"，形态见 contract.exampleAgent。
-agent 的 steps 只写 id/text；expected 只写 id/text/ruleId；不需要 action/ref/check/verifies/assert，也不要求 Page Object。
+agent 的 steps 只写 id/text；expected 写 id/text/ruleId/verification，不需要 action/ref/check/verifies/assert，也不要求 Page Object。
+每条 agent 预期必须给出 verification：{"kind":"visible|hidden|textEquals|textContains|valueEquals|checked|count|attributeEquals|urlEquals|urlContains","targetHint":"去哪个页面元素找","value":"已审核的预期值","requiresReload":true}。
+verification.kind 是执行器唯一允许使用的比较方式；visible/hidden 不写 value，count 写非负整数，checked 写布尔值，attributeEquals 需写 attribute。
+verification.value 必须来自需求原文或规则预期，不能写「与需求一致」这类空话，也不能写成执行时的实际值；持久化、刷新后保持、重新进入仍成立的预期必须 requiresReload:true。
+执行器只能按已审核的 kind 与 value 去浏览器读真实值，模型在执行期不能修改预期，因此预期值写错会直接导致真实 FAIL。
 sideEffects 必须显式声明 read 或 write（收藏、取消收藏、提交、保存、修改、删除等均为 write）；identity 为 admin/viewer/provider/anonymous，按场景角色选择。
 非 Web 或首版不支持的验证（邮件、埋点、纯视觉、文件上传等）保留完整用例并标为 manual，填写 manualReason，不删测试设计。
 若明确复用已有 script，则保持 schemaVersion:2 的严格契约与断言校验。catalog 仅为复用提示，不能限制 agent/manual 测试设计。

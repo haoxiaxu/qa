@@ -57,7 +57,8 @@ COLS = {
 }
 OPTIONAL_COLS = {"preconditions": "前置条件", "steps": "测试步骤", "inputs": "输入数据",
                  "expected": "预期结果", "model": "模型定义", "dimension": "测试维度",
-                 "paramData": "参数数据", "notes": "备注", "executionMode": "执行模式", "sideEffectsText": "写操作"}
+                 "paramData": "参数数据", "notes": "备注", "executionMode": "执行模式",
+                 "sideEffectsText": "写操作", "verificationText": "验证方式"}
 
 # 表里写中文，代码里用英文：端层两套写法都认（评审手填「界面」也能读）
 TIER_TEXT = {"接口": "api", "界面": "ui", "埋点": "track", "视觉": "visual"}

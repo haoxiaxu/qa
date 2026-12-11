@@ -88,8 +88,7 @@ function parseJsonObject(content) {
  * @param {object} options.settings  visionSettings() 结果
  * @param {string} [options.auditFile] 审计输出路径（不含凭据）
  * @param {Function} [options.fetchImpl] 注入的 fetch，供单测使用，不触网
- */
-export function createVisionAnalyze({ settings, auditFile = '', fetchImpl = fetch } = {}) {
+ */export function createVisionAnalyze({ settings, auditFile = '', fetchImpl = fetch } = {}) {
   const audit = []
   const flush = () => {
     if (!auditFile) return
@@ -143,6 +142,74 @@ export function createVisionAnalyze({ settings, auditFile = '', fetchImpl = fetc
         entry.reason = error?.name === 'AbortError'
           ? `实时视觉调用超时（${Math.round(settings.timeoutMs / 1000)}s）`
           : String(error?.message || error)
+        flush()
+        throw new Error(entry.reason)
+      } finally { clearTimeout(timer) }
+    }
+  }
+}
+
+/**
+ * 执行期截图观察器。
+ *
+ * 与需求文档图片解析不同：这里要回答的是「当前页面看起来是什么样」，
+ * 供 Agent 在 Canvas、图表、复杂布局等可访问性快照不足时继续定位。
+ * 视觉只提供观察，不提供判定：PASS/FAIL 仍由真实浏览器检查与验证契约决定。
+ */
+export const SCREENSHOT_PROMPT_VERSION = 'screenshot@1'
+const SCREENSHOT_PROMPT = `你是 Web 界面的只读观察器。只输出一个 JSON 对象，不要解释、不要 Markdown 代码块。
+输出 {"summary":"这一屏在展示什么","visibleTexts":["截图中可读的文字"],"elements":[{"kind":"button|field|text|status|table|image|canvas","text":"控件上的文字","state":"enabled|disabled|checked|unchecked|unknown"}],"layoutNotes":"遮挡、空态、加载态、图表内容等客观描述"}
+硬约束：
+1. 只描述截图中确实可见的内容；看不清就写 unknown，禁止猜测、补全或推断业务含义。
+2. 不判断测试是否通过，不评价需求是否符合，不建议下一步操作。
+3. 文字逐字抄录，不改写、不纠错、不翻译。`
+
+export function createScreenshotDescriber({ settings, auditFile = '', fetchImpl = fetch } = {}) {
+  const audit = []
+  const flush = () => {
+    if (!auditFile) return
+    fs.mkdirSync(path.dirname(auditFile), { recursive: true })
+    fs.writeFileSync(auditFile, `${JSON.stringify({ promptVersion: SCREENSHOT_PROMPT_VERSION,
+      provider: settings.provider, model: settings.model, calls: audit }, null, 2)}\n`, 'utf8')
+  }
+  return {
+    audit,
+    /** @returns {Promise<{json:object, model:string, promptVersion:string}>} */
+    describe: async (buffer, { label = '' } = {}) => {
+      if (!buffer || !buffer.length) throw new Error('缺少截图二进制，无法做视觉分析')
+      const callId = `shot-${randomUUID().slice(0, 8)}`
+      const began = Date.now()
+      const entry = { callId, label: text(label), imageHash: imageHash(buffer), startedAt: new Date(began).toISOString(), status: 'RUNNING' }
+      audit.push(entry)
+      const controller = new AbortController()
+      const timer = setTimeout(() => controller.abort(), settings.timeoutMs)
+      try {
+        const response = await fetchImpl(settings.endpoint, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', authorization: `Bearer ${settings.apiKey}` },
+          body: JSON.stringify({ model: settings.model, temperature: 0, stream: false, messages: [
+            { role: 'system', content: SCREENSHOT_PROMPT },
+            { role: 'user', content: [
+              { type: 'text', text: `观察这张网页截图${text(label) ? `（${text(label)}）` : ''}；只输出 JSON。` },
+              { type: 'image_url', image_url: { url: `data:image/png;base64,${buffer.toString('base64')}` } }
+            ] }
+          ] }),
+          signal: controller.signal
+        })
+        const raw = await response.text()
+        if (!response.ok) throw new Error(`视觉网关返回 ${response.status}：${raw.replace(/\s+/g, ' ').slice(0, 200)}`)
+        const content = JSON.parse(raw)?.choices?.[0]?.message?.content
+        if (typeof content !== 'string' || !content.trim()) throw new Error('视觉网关返回空内容')
+        const json = parseJsonObject(content)
+        entry.status = 'COMPLETED'
+        entry.durationMs = Date.now() - began
+        entry.responseHash = createHash('sha256').update(content).digest('hex')
+        flush()
+        return { json, model: settings.model, promptVersion: SCREENSHOT_PROMPT_VERSION }
+      } catch (error) {
+        entry.status = 'FAILED'
+        entry.durationMs = Date.now() - began
+        entry.reason = error?.name === 'AbortError' ? `截图视觉分析超时（${Math.round(settings.timeoutMs / 1000)}s）` : String(error?.message || error)
         flush()
         throw new Error(entry.reason)
       } finally { clearTimeout(timer) }

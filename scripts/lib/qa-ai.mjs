@@ -10,6 +10,21 @@ import { resolveCodex, codexHome, isProjectTrusted } from './qa-runtime.mjs'
 export const QA_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const PROVIDER_ID = 'qa_deepseek'
 
+/**
+ * 分阶段模型：同一套网关配置下，规划、生成、执行、复核、视觉可以各用各的模型。
+ * 未设置时回落到 QA_AI_MODEL，保持原有行为；真正使用的模型名会写进调用台账。
+ */
+export const ROLE_MODEL_ENV = Object.freeze({
+  planner: 'QA_AI_MODEL_PLANNER', generator: 'QA_AI_MODEL_GENERATOR', executor: 'QA_AI_MODEL_EXECUTOR',
+  'verification-review': 'QA_AI_MODEL_REVIEWER', vision: 'QA_AI_MODEL_VISION', probe: 'QA_AI_MODEL_EXECUTOR'
+})
+
+export function modelForRole(role, settings, env = {}) {
+  const key = ROLE_MODEL_ENV[role]
+  const override = key ? String(env[key] || '').trim() : ''
+  return override || settings.model
+}
+
 /** Project variables are loaded into the child environment, never into the calling Codex session. */
 export function qaAiEnvironment(root = QA_ROOT, inherited = process.env) {
   const file = path.join(root, '.env')
@@ -284,10 +299,12 @@ export async function callQaChat({ role = 'generator', taskDir, root = QA_ROOT, 
   }
   const apiKey = String(env.QA_AI_API_KEY || env.DEEPSEEK_API_KEY || '').trim()
   const endpoint = `${settings.baseUrl}/chat/completions`
+  const model = modelForRole(role, settings, env)
   const beganAt = Date.now()
   const callId = `${label || role}-${randomUUID().slice(0, 8)}`
   const record = {
-    role, mode: 'direct', callId, label, endpoint, provider: settings.provider, model: settings.model,
+    role, mode: 'direct', callId, label, endpoint, provider: settings.provider, model,
+    defaultModel: settings.model, roleModelKey: ROLE_MODEL_ENV[role] || null,
     state: 'RUNNING', startedAt: new Date(beganAt).toISOString(), inputHash: digestText(JSON.stringify(messages))
   }
   const logDir = taskDir ? path.join(taskDir, 'ai/calls') : ''
@@ -310,8 +327,8 @@ export async function callQaChat({ role = 'generator', taskDir, root = QA_ROOT, 
         method: 'POST',
         headers: { 'content-type': 'application/json', authorization: `Bearer ${apiKey}` },
         body: JSON.stringify({
-          model: settings.model, messages, temperature: 0, stream: false,
-          max_tokens: settings.modelRegistered ? settings.catalogModel?.max_output_tokens || undefined : undefined,
+          model, messages, temperature: 0, stream: false,
+          max_tokens: model === settings.model && settings.modelRegistered ? settings.catalogModel?.max_output_tokens || undefined : undefined,
           ...(tools?.length ? { tools, tool_choice: toolChoice, parallel_tool_calls: false } : { response_format: responseFormat || undefined })
         }),
         signal: signal ? AbortSignal.any([controller.signal, signal]) : controller.signal
@@ -330,6 +347,7 @@ export async function callQaChat({ role = 'generator', taskDir, root = QA_ROOT, 
       record.usage = data.usage || null
       record.attempts = attempt + 1
       record.finishReason = finishReason
+      record.responseModel = String(data.model || '')
       record.outputHash = digestText(JSON.stringify(choice.message))
       persist()
       return { content: content || '', message: choice.message, toolCalls, usage: data.usage || null, record, finishReason }

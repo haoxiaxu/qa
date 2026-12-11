@@ -140,9 +140,11 @@ export function normalizeReport(report, cases, runId, blocked = {}) {
             if (session.caseId !== id || result.caseId !== id) throw new Error('证据用例编号与审核用例不一致')
             if ((session.checks || []).some((check) => !check.evidence || !fs.existsSync(check.evidence))) throw new Error('缺少实际检查的截图证据')
             const verdict = agentVerdict(testCase, { checks: session.checks, review: session.review, actions: session.actions,
-              finished: session.actions?.some((a) => a.name === 'finish' && a.ok), error: (session.errors || []).join('；') || result.error })
+              finished: session.actions?.some((a) => a.name === 'finish' && a.ok), error: (session.errors || []).join('；') || result.error,
+              evidenceExists: (file) => fs.existsSync(file) })
             if (verdict.result === result.result && (result.result !== 'PASS' || passed)) {
               Object.assign(rec, verdict, { failureCategory: result.failureCategory || verdict.failureCategory, checks: session.checks, verificationReview: session.review,
+                expectedRecords: result.expectedRecords || [], writeRequests: result.writeRequests ?? null, usage: result.usage || null,
                 evidence: [...new Set([...rec.evidence, ...(result.evidence || [])])] })
             } else rec.error = 'Agent 证据判定与 Playwright 结果不一致'
           } catch (error) { rec.error = `Agent 验证证据不可读：${error.message}` }

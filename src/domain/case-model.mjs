@@ -4,6 +4,22 @@ export const EXECUTION_MODES = Object.freeze(['agent', 'script', 'manual'])
 export const executionModeOf = (c) => c?.executionMode || 'script'
 export const caseRequiresWrite = (c) => c?.sideEffects === 'write'
 export const CASE_DIMENSIONS = Object.freeze(['positive', 'boundary', 'exception', 'permission', 'idempotent', 'consistency', 'tracking', 'visual'])
+/**
+ * Agent 预期的验证契约。
+ *
+ * 为什么预期值必须落在这里：值如果由执行期模型自己填，模型把「未收藏」同时写成
+ * 预期和实际，程序就会得到一个恒真的检查。所以人审核的是 kind + value，
+ * 执行器只能按同一组 kind/value 去浏览器读真实值，PASS/FAIL 由程序比较。
+ *
+ * 全部是通用浏览器能力，不为任何业务写解释器，因此不重新引入业务 Oracle。
+ */
+export const VERIFY_KINDS = Object.freeze(['visible', 'hidden', 'textEquals', 'textContains', 'valueEquals',
+  'checked', 'count', 'attributeEquals', 'urlEquals', 'urlContains'])
+const VERIFY_NO_VALUE = new Set(['visible', 'hidden'])
+const VERIFY_NUMBER = new Set(['count'])
+const VERIFY_BOOLEAN = new Set(['checked'])
+const VERIFY_ATTRIBUTE = new Set(['attributeEquals'])
+const VERIFY_FIELDS = ['kind', 'targetHint', 'value', 'attribute', 'requiresReload']
 export const isObject = (x) => Boolean(x && typeof x === 'object' && !Array.isArray(x))
 export const canonical = (x) => Array.isArray(x) ? x.map(canonical) : isObject(x)
   ? Object.fromEntries(Object.keys(x).sort().map((k) => [k, canonical(x[k])])) : x
@@ -12,6 +28,63 @@ const text = (x) => String(x ?? '').trim()
 export function textLines(value) {
   if (Array.isArray(value)) return value.map(text).filter(Boolean)
   return text(value).split(/\r?\n/).map((s) => s.replace(/^\s*\d+[.、)]\s*/, '').trim()).filter(Boolean)
+}
+
+/**
+ * 校验并规范化一条 Agent 预期的验证契约。
+ *
+ * 返回规范化后的契约（字符串 trim 过），校验失败直接抛错：
+ * 这里宁可拒绝生成，也不允许「先跑起来再解释」。
+ */
+export function validateVerification(expected) {
+  const id = expected?.id || '(无编号)'
+  const verification = expected?.verification
+  if (!isObject(verification)) throw new Error(`预期 ${id} 缺少 verification 验证契约`)
+  const unknown = Object.keys(verification).filter((key) => !VERIFY_FIELDS.includes(key))
+  if (unknown.length) throw new Error(`预期 ${id} 的 verification 有未知字段：${unknown.join('、')}`)
+  if (!VERIFY_KINDS.includes(verification.kind)) throw new Error(`预期 ${id} 的验证类型不合法：${verification.kind}`)
+  const hint = verification.targetHint === undefined ? undefined : text(verification.targetHint)
+  if (verification.targetHint !== undefined && !hint) throw new Error(`预期 ${id} 的 targetHint 必须为非空字符串`)
+  if (verification.requiresReload !== undefined && typeof verification.requiresReload !== 'boolean') {
+    throw new Error(`预期 ${id} 的 requiresReload 必须为布尔值`)
+  }
+  const attribute = verification.attribute === undefined ? undefined : text(verification.attribute)
+  if (VERIFY_ATTRIBUTE.has(verification.kind)) {
+    if (!attribute) throw new Error(`预期 ${id} 的 attributeEquals 必须给出 attribute`)
+    if (/token|password|secret|cookie/i.test(attribute)) throw new Error(`预期 ${id} 不能检查凭据类属性`)
+  } else if (verification.attribute !== undefined) {
+    throw new Error(`预期 ${id} 只有 attributeEquals 可以声明 attribute`)
+  }
+  const out = { kind: verification.kind }
+  if (hint !== undefined) out.targetHint = hint
+  if (VERIFY_NO_VALUE.has(verification.kind)) {
+    if (verification.value !== undefined) throw new Error(`预期 ${id} 的 ${verification.kind} 不接受 value`)
+  } else {
+    if (verification.value === undefined) throw new Error(`预期 ${id} 缺少明确的验证值`)
+    if (VERIFY_NUMBER.has(verification.kind) && !Number.isInteger(verification.value)) throw new Error(`预期 ${id} 的 count 验证值必须为非负整数`)
+    if (VERIFY_BOOLEAN.has(verification.kind) && typeof verification.value !== 'boolean') throw new Error(`预期 ${id} 的 checked 验证值必须为布尔值`)
+    if (!VERIFY_NUMBER.has(verification.kind) && !VERIFY_BOOLEAN.has(verification.kind) && typeof verification.value !== 'string') {
+      throw new Error(`预期 ${id} 的验证值必须为字符串`)
+    }
+    if (VERIFY_NUMBER.has(verification.kind) && verification.value < 0) throw new Error(`预期 ${id} 的 count 验证值不能为负数`)
+    if (!VERIFY_NUMBER.has(verification.kind) && !VERIFY_BOOLEAN.has(verification.kind)
+      && verification.kind !== 'valueEquals' && !text(verification.value)) throw new Error(`预期 ${id} 的验证值不能为空`)
+    out.value = typeof verification.value === 'string' ? text(verification.value) : verification.value
+  }
+  if (attribute !== undefined) out.attribute = attribute
+  if (verification.requiresReload !== undefined) out.requiresReload = verification.requiresReload
+  return out
+}
+
+/** 审核表「验证方式」列的人读文本；审核人看到的是执行器真正会做的比较。 */
+export function verificationText(modelOrVerification) {
+  const verification = modelOrVerification?.verification || modelOrVerification
+  if (!isObject(verification) || !verification.kind) return ''
+  const value = verification.value === undefined ? ''
+    : `：${verification.kind === 'attributeEquals' ? `${verification.attribute}=` : ''}${String(verification.value)}`
+  const hint = verification.targetHint ? `；定位提示：${verification.targetHint}` : ''
+  const reload = verification.requiresReload === true ? '；刷新后验证' : ''
+  return `${verification.kind}${value}${hint}${reload}`
 }
 
 export function normalizeCaseModel(raw, { legacy = false } = {}) {
@@ -56,7 +129,7 @@ export function normalizeCaseModel(raw, { legacy = false } = {}) {
     model[field] = raw[field].map((item) => {
       if (!isObject(item) || !/^[A-Za-z][\w-]*$/.test(item.id || '') || !text(item.text)) throw new Error(`${field} 每项必须有 id 和 text`)
       if (ids.has(item.id)) throw new Error(`${field} 存在重复 id: ${item.id}`)
-      const allowed = field === 'steps' ? ['id','text','action','args'] : ['id','text','check','verifies','ruleId']
+      const allowed = field === 'steps' ? ['id','text','action','args'] : ['id','text','check','verifies','ruleId','verification']
       if (Object.keys(item).some((k) => !allowed.includes(k))) throw new Error(`${field}.${item.id} 有未知字段`)
       if (item.ruleId !== undefined && (typeof item.ruleId !== 'string' || !text(item.ruleId))) throw new Error(`${field}.${item.id} 的 ruleId 必须为非空字符串`)
       ids.add(item.id)
@@ -67,9 +140,19 @@ export function normalizeCaseModel(raw, { legacy = false } = {}) {
     if (raw.assert != null) throw new Error('agent/manual 不使用固定 assert')
     for (const s of model.steps) if (s.action || s.args) throw new Error('agent/manual 步骤只使用自然语言')
     for (const e of model.expected) if (e.check || e.verifies) throw new Error('agent/manual 预期不能绑定固定 Oracle')
+    if (mode === 'agent') {
+      // 历史 schemaVersion 3 任务可能没有 verification：读取允许，执行前由 preflight 拦下并要求重新审核。
+      for (const e of model.expected) {
+        if (e.verification) e.verification = validateVerification(e)
+        else if (!legacy) throw new Error(`预期 ${e.id} 缺少 verification 验证契约；新用例必须声明验证方式与已审核的预期值`)
+      }
+    } else {
+      for (const e of model.expected) if (e.verification) throw new Error('manual 预期由人执行，不接受 verification')
+    }
     model.assert = null
     return model
   }
+  if (model.expected.some((e) => e.verification)) throw new Error('script 预期使用 check/verifies 执行，不接受 verification')
   if (!isObject(raw.assert) || typeof raw.assert.type !== 'string') throw new Error('缺少 assert.type')
   if (raw.assert.type === 'ui.expect') {
     const setup = model.steps.map((s) => {
@@ -89,6 +172,7 @@ export function normalizeCaseModel(raw, { legacy = false } = {}) {
   } else {
     for (const s of model.steps) if (s.action || s.args) throw new Error('具名解释器的步骤由解释器执行，不能混入独立 action')
     for (const e of model.expected) {
+      if (e.verification) throw new Error(`预期 ${e.id} 使用 check 执行，不接受 verification`)
       if (e.verifies !== raw.assert.type || e.check) throw new Error(`预期 ${e.id} 必须通过 verifies 绑定具名解释器 ${raw.assert.type}`)
     }
   }
@@ -102,6 +186,7 @@ export function projectCaseModel(model) {
     前置条件: model.preconditions.join('；'), 输入数据: model.inputs.join('；'),
     测试步骤: model.steps.map((s, i) => `${i + 1}. ${s.text}`).join('\n'),
     预期结果: model.expected.map((s, i) => `${i + 1}. ${s.text}`).join('\n'),
+    验证方式: model.expected.map((s) => verificationText(s)).filter(Boolean).join('\n'),
     断言定义: model.assert ? JSON.stringify(model.assert) : '', 模型定义: JSON.stringify(model), 测试维度: model.dimension || '',
     ...(model.schemaVersion === 3 ? { 执行模式: executionModeOf(model), 写操作: model.sideEffects === 'write' ? '是' : '否' } : {})
   }

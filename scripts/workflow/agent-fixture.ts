@@ -40,8 +40,12 @@ export async function runAgentTest(browser: Browser, testCase: any, info: TestIn
     const page = await context.newPage()
     const redact = createRedactor()
     const consoleLog: string[] = [], network: any[] = []
-    context.on('page', (target) => target.on('console', (message) => { if (consoleLog.length < 200) consoleLog.push(redact(message.text())) }))
+    context.on('page', (target) => {
+      target.on('console', (message) => { if (consoleLog.length < 200) consoleLog.push(redact(message.text())) })
+      target.on('pageerror', (error: Error) => { if (consoleLog.length < 200) consoleLog.push(redact(`pageerror: ${error.message}`)) })
+    })
     page.on('console', (message) => { if (consoleLog.length < 200) consoleLog.push(redact(message.text())) })
+    page.on('pageerror', (error: Error) => { if (consoleLog.length < 200) consoleLog.push(redact(`pageerror: ${error.message}`)) })
     context.on('response', (response) => { if (network.length < 300) network.push({url: redact(response.url()), status: response.status(), method: response.request().method()}) })
     context.on('requestfailed', (request) => { if (network.length < 300) network.push({url: redact(request.url()), method: request.method(), error: request.failure()?.errorText}) })
     const result = await executeAgentCase({ page, testCase, baseUrl: process.env.BASE_URL!, taskDir, evidenceDir,

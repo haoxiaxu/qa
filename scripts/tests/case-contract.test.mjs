@@ -93,3 +93,32 @@ test('批次审批哈希绑定用例表来源和定义',()=>{
   const a={version:'1.8.1',caseTable:{source:'a',snapshot:'s',definitionHash:'1'}}
   assert.notEqual(planHash(a),planHash({...a,caseTable:{...a.caseTable,definitionHash:'2'}}))
 })
+
+const agentDraft = (verification) => ({
+  schemaVersion: 3, executionMode: 'agent', sideEffects: 'read', identity: 'admin', module: '成果集市',
+  title: '收藏状态刷新后保留', reqs: ['REQ-331-01'], tier: 'ui', prio: 'P1', dimension: 'consistency',
+  fingerprint: 'REQ-331-01|consistency|favoritePersist', preconditions: ['已登录'], inputs: [],
+  steps: [{ id: 'S1', text: '收藏后刷新页面' }], expected: [{ id: 'E1', text: '仍显示已收藏', verification }]
+})
+
+test('Agent 验证契约只允许通用谓词，非法契约在生成阶段拒绝', () => {
+  const ok = agentDraft({ kind: 'textEquals', targetHint: '收藏状态', value: '已收藏', requiresReload: true })
+  assert.equal(normalizeCaseModel(ok).expected[0].verification.kind, 'textEquals')
+  assert.match(projectCaseModel(normalizeCaseModel(ok)).验证方式, /textEquals：已收藏；定位提示：收藏状态；刷新后验证/)
+  // visible/hidden 不接受值；count/checked 有明确类型；attributeEquals 必须给出属性。
+  for (const [verification, pattern] of [
+    [{ kind: 'visible', value: 'x' }, /不接受 value/],
+    [{ kind: 'textEquals' }, /缺少明确的验证值/],
+    [{ kind: 'missing' }, /验证类型不合法/],
+    [{ kind: 'count', value: '2' }, /非负整数/],
+    [{ kind: 'checked', value: 'true' }, /布尔值/],
+    [{ kind: 'attributeEquals', value: 'x' }, /attribute/],
+    [{ kind: 'textEquals', value: 'x', requiresReload: 'yes' }, /布尔值/],
+    [{ kind: 'textEquals', value: 'x', unknown: 1 }, /未知字段/]
+  ]) assert.throws(() => normalizeCaseModel(agentDraft(verification)), pattern)
+  // 校验必须要求完整契约：新生成器漏写 verification 直接失败。
+  assert.throws(() => normalizeCaseModel(agentDraft(undefined)), /缺少 verification/)
+  // 脚本用例仍用 check/verifies，不接受 agent 的验证契约。
+  const script = draft(); script.expected[0].verification = { kind: 'visible' }
+  assert.throws(() => normalizeCaseModel(script), /不接受 verification/)
+})

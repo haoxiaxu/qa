@@ -18,11 +18,25 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { read, write } from './model.mjs'
 import { assertionRequiresWrite } from '../../config/assert-contract.mjs'
-import { executionModeOf, caseRequiresWrite } from '../../src/domain/case-model.mjs'
+import { executionModeOf, caseRequiresWrite, validateVerification } from '../../src/domain/case-model.mjs'
+import { executionPolicy, DEFAULT_MAX_WRITE_REQUESTS } from './execution-policy.mjs'
 
 const TOKEN_ENV = { admin: 'TOKEN', provider: 'PROVIDER_TOKEN', viewer: 'VIEWER_TOKEN' }
 const truthy = (value) => ['1', 'true', 'yes'].includes(String(value || '').trim().toLowerCase())
 const token = (env, role) => Boolean(String(env[TOKEN_ENV[role]] || '').trim())
+
+/** 批准时冻结的执行策略优先；缺失时按当前环境推导，避免旧任务无策略可读。 */
+function reviewedPolicy(env) {
+  const raw = String(env.QA_AGENT_POLICY || '').trim()
+  if (!raw) return executionPolicy(env)
+  try {
+    const parsed = JSON.parse(raw)
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('不是对象')
+    return { maxWriteRequests: DEFAULT_MAX_WRITE_REQUESTS, writePaths: [], ...parsed }
+  } catch (error) {
+    throw new Error(`QA_AGENT_POLICY 不是合法 JSON：${error.message}`)
+  }
+}
 
 /** 用例的机器可检查依赖：优先读任务级 preflight.json 的声明，否则按断言/前置文本推断。 */
 export function dependenciesOf(testCase, declared = {}) {
@@ -46,6 +60,7 @@ export function dependenciesOf(testCase, declared = {}) {
 export function preflight({ dir, cases, env = process.env }) {
   const declaredFile = path.join(dir, 'preflight.json')
   const declared = fs.existsSync(declaredFile) ? read(declaredFile) : {}
+  const policy = reviewedPolicy(env)
   const blocked = {}
   const warnings = []
   for (const testCase of cases) {
@@ -55,6 +70,14 @@ export function preflight({ dir, cases, env = process.env }) {
     const storageKey = deps.identity === 'admin' ? 'QA_AGENT_STORAGE_STATE' : `QA_AGENT_${deps.identity.toUpperCase()}_STORAGE_STATE`
     const storage = agent && env[storageKey]
     if (executionModeOf(testCase) === 'manual') reasons.push(`人工执行：${testCase.manualReason}`)
+    // 验证契约是「凭什么判通过」的唯一依据：没有契约的 Agent 预期无法产生可信结果，
+    // 必须在开浏览器之前拦下，而不是跑完再给一个 INCONCLUSIVE。
+    if (agent) {
+      for (const item of testCase.expected || []) {
+        if (!item.verification) { reasons.push(`预期 ${item.id} 缺少已审核的验证契约；请重新生成用例并审核「验证方式」`); continue }
+        try { validateVerification(item) } catch (error) { reasons.push(`预期 ${item.id} 的验证契约不合法：${error.message}`) }
+      }
+    }
     if (storage && !fs.existsSync(path.resolve(storage))) reasons.push(`登录态文件不存在：${storageKey}`)
     const authNeeded = !agent || !['none', 'storage'].includes(env.QA_AGENT_AUTH_MODE || 'kec')
     if (agent && authNeeded && ['viewer','provider'].includes(deps.identity) && !env[`QA_AGENT_${deps.identity.toUpperCase()}_USER_INFO`]) reasons.push(`缺少 QA_AGENT_${deps.identity.toUpperCase()}_USER_INFO，不能复用管理员身份信息`)
@@ -71,8 +94,12 @@ export function preflight({ dir, cases, env = process.env }) {
       else if (!archive) warnings.push(`${testCase.id}：只有离线邮件样本，只能验证解析与链接规则，不能证明真实发信链路`)
     }
     if (deps.data === 'write') {
-      if (String(env.ALLOW_WRITE) !== '1') reasons.push('写操作需要 ALLOW_WRITE=1')
+      if (!policy.allowWrite) reasons.push('写操作需要 ALLOW_WRITE=1 且 QA_TEST_ENVIRONMENT=1（以批准时冻结的执行策略为准）')
       warnings.push(`${testCase.id}：写操作产生的实体需按 QA- 前缀检索清理（当前无删除接口，不能假定环境自动恢复）`)
+      if (agent) {
+        warnings.push(`${testCase.id}：写请求预算 ${policy.maxWriteRequests ?? DEFAULT_MAX_WRITE_REQUESTS} 条；` +
+          `写路径白名单 ${policy.writePaths?.length ? policy.writePaths.join('、') : '未配置（仅按 origin 与方法拦截）'}`)
+      }
     }
     if (deps.sample === 'crossCity') {
       const id = String(env.FIXTURE_CROSS_CITY_OUTCOME_ID || '').trim()

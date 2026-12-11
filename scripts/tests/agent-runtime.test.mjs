@@ -8,10 +8,11 @@ import { normalizeCaseModel, projectCaseModel } from '../../src/domain/case-mode
 import { validateDraft } from '../ai/lib.mjs'
 import { agentVerdict } from '../workflow/agent-verdict.mjs'
 import { executeAgentCase } from '../workflow/agent-executor.mjs'
-import { createBrowserTools, BROWSER_TOOLS } from '../workflow/browser-tools.mjs'
+import { createBrowserTools, BROWSER_TOOLS, writePathAllowed } from '../workflow/browser-tools.mjs'
 import { executionPolicy } from '../workflow/execution-policy.mjs'
 import { executeTask, workflowEnvironment, normalizeReport } from '../workflow/execution.mjs'
 import { callQaChat } from '../lib/qa-ai.mjs'
+import { createScreenshotDescriber } from '../workflow/evidence/vision-client.mjs'
 import { buildCoverageMap, validateCoverageMap, ruleVerdict } from '../workflow/trace.mjs'
 import { read, write, modulesOf, inspectReview } from '../workflow/model.mjs'
 import { loadCaseFile } from '../lib/case-source.mjs'
@@ -26,14 +27,21 @@ fs.mkdirSync(path.join(ROOT, '.tmp-verify'), { recursive: true })
 const temp = fs.mkdtempSync(path.join(ROOT, '.tmp-verify/agent-runtime-'))
 process.env.PLAYWRIGHT_BROWSERS_PATH ||= path.join(ROOT, '.runtime/browsers')
 const { chromium } = await import('playwright')
-const makeCase = (extra = {}) => normalizeCaseModel({ schemaVersion: 3, executionMode: 'agent', sideEffects: 'write', identity: 'anonymous',
-  id: 'MARKET-901', module: '成果集市', title: '收藏状态刷新后保留', reqs: ['REQ-181-0001-01'], tier: 'ui', prio: 'P1', dimension: 'consistency',
-  fingerprint: 'REQ-181-0001-01|consistency|favoritePersist', preconditions: [], inputs: [],
-  steps: [{ id: 'S1', text: '收藏样本后刷新页面' }], expected: [{ id: 'E1', text: '刷新后同一条成果仍显示已收藏', ruleId: 'RULE-1' }], ...extra })
+const agentVerification = { kind: 'textEquals', targetHint: '收藏状态', value: '已收藏', requiresReload: true }
+const makeCase = (extra = {}) => {
+  const merged = { schemaVersion: 3, executionMode: 'agent', sideEffects: 'write', identity: 'anonymous',
+    id: 'MARKET-901', module: '成果集市', title: '收藏状态刷新后保留', reqs: ['REQ-181-0001-01'], tier: 'ui', prio: 'P1', dimension: 'consistency',
+    fingerprint: 'REQ-181-0001-01|consistency|favoritePersist', preconditions: [], inputs: [],
+    steps: [{ id: 'S1', text: '收藏样本后刷新页面' }],
+    expected: [{ id: 'E1', text: '刷新后同一条成果仍显示已收藏', ruleId: 'RULE-1', verification: agentVerification }], ...extra }
+  // 人工用例不参与自动验证：生成时去掉 verification，与真实生成器行为一致。
+  if (merged.executionMode === 'manual') merged.expected = (merged.expected || []).map(({ verification, ...rest }) => rest)
+  return normalizeCaseModel(merged)
+}
 const toolCall = (id, name, args = {}) => ({ id, type: 'function', function: { name, arguments: JSON.stringify(args) } })
 const favoriteCalls = () => [toolCall('s1', 'snapshot'), toolCall('c1', 'click', { target: { role: 'button', name: '收藏' } }),
   toolCall('s2', 'snapshot'), toolCall('w1', 'wait', { target: { role: 'status' }, state: 'visible' }), toolCall('s3', 'snapshot'),
-  toolCall('r1', 'reload'), toolCall('s4', 'snapshot'), toolCall('check1', 'check', { expectedId: 'E1', target: { role: 'status' }, predicate: 'textEquals', value: '已收藏' }),
+  toolCall('r1', 'reload'), toolCall('s4', 'snapshot'), toolCall('check1', 'check', { expectedId: 'E1', target: { role: 'status' }, predicate: 'textEquals' }),
   toolCall('done', 'finish', { reason: '已完成实际检查' })]
 const review = { stepsAdequate: true, expected: [{ expectedId: 'E1', adequate: true, checkIds: ['check1'], reason: '同一记录刷新后的状态文本检查' }] }
 
@@ -49,7 +57,8 @@ test('自然语言用例脱离固定能力目录，旧脚本仍按严格契约�
 })
 
 test('PASS 需要实际检查、逐条映射、完成步骤和刷新后的验证', () => {
-  const c = makeCase(), check = { expectedId: 'E1', toolCallId: 'check1', observed: true, passed: true, seq: 3 }
+  const c = makeCase(), check = { expectedId: 'E1', toolCallId: 'check1', observed: true, passed: true, seq: 3,
+    predicate: 'textEquals', value: '已收藏' }
   const state = { checks: [check], finished: true, review, actions: [{ name: 'reload', ok: true, seq: 2 }] }
   assert.equal(agentVerdict(c, state).result, 'PASS')
   assert.equal(agentVerdict(c, { ...state, checks: [] }).result, 'INCONCLUSIVE')
@@ -61,10 +70,41 @@ test('PASS 需要实际检查、逐条映射、完成步骤和刷新后的验证
   assert.equal(agentVerdict(c, { ...state, review: { ...review, expected: [{ ...review.expected[0], checkIds: ['made-up'] }] } }).result, 'INCONCLUSIVE')
 })
 
+test('验证契约决定谓词与预期值，刷新要求只来自 requiresReload', () => {
+  const c = makeCase()
+  const shot = path.join(temp, 'check.png'); fs.writeFileSync(shot, 'evidence')
+  const base = { expectedId: 'E1', toolCallId: 'check1', observed: true, passed: true, seq: 3,
+    predicate: 'textEquals', value: '已收藏', evidence: shot }
+  const state = { checks: [base], finished: true, review, actions: [{ name: 'reload', ok: true, seq: 2 }],
+    evidenceExists: fs.existsSync }
+  assert.equal(agentVerdict(c, state).result, 'PASS')
+  // 执行期把预期值改成实际值，检查就变成恒真：契约不一致必须 INCONCLUSIVE。
+  assert.equal(agentVerdict(c, { ...state, checks: [{ ...base, value: '未收藏' }] }).result, 'INCONCLUSIVE')
+  assert.match(agentVerdict(c, { ...state, checks: [{ ...base, value: '未收藏' }] }).expected[0].reason, /契约/)
+  assert.equal(agentVerdict(c, { ...state, checks: [{ ...base, predicate: 'textContains' }] }).result, 'INCONCLUSIVE')
+  assert.equal(agentVerdict(c, { ...state, checks: [{ ...base, evidence: path.join(temp, 'missing.png') }] }).result, 'INCONCLUSIVE', '证据文件缺失不能 PASS')
+  // 文本里没有「刷新」但契约要求刷新：仍必须有 reload 之后的检查。
+  const noText = makeCase({ expected: [{ id: 'E1', text: '再次进入同一成果仍为收藏', ruleId: 'RULE-1',
+    verification: { kind: 'textEquals', value: '已收藏', requiresReload: true } }] })
+  assert.equal(agentVerdict(noText, { ...state, actions: [] }).result, 'INCONCLUSIVE')
+  assert.equal(agentVerdict(noText, state).result, 'PASS')
+  // 预期缺契约（历史任务）不能产生 PASS。
+  const bare = JSON.parse(JSON.stringify(c)); delete bare.expected[0].verification
+  assert.equal(agentVerdict(bare, state).result, 'INCONCLUSIVE')
+  assert.match(agentVerdict(bare, state).expected[0].reason, /验证契约/)
+})
+
 test('写授权来自测试环境策略，前置检查和运行环境不再互相覆盖', () => {
   const policy = executionPolicy({ ALLOW_WRITE: '1', QA_TEST_ENVIRONMENT: '1', QA_AGENT_AUTH_MODE: 'none' })
   assert.equal(policy.allowWrite, true)
+  assert.equal(policy.maxWriteRequests, 8)
+  assert.deepEqual(policy.writePaths, [])
   assert.equal(executionPolicy({ ALLOW_WRITE: '1' }).allowWrite, false)
+  // 写预算/白名单是冻结策略的一部分，非法配置在批准前就失败。
+  assert.equal(executionPolicy({ QA_AGENT_MAX_WRITE_REQUESTS: '3' }).maxWriteRequests, 3)
+  assert.throws(() => executionPolicy({ QA_AGENT_MAX_WRITE_REQUESTS: '0' }), /1–50/)
+  assert.throws(() => executionPolicy({ QA_AGENT_WRITE_PATHS: 'api/favorite' }), /完整路径/)
+  assert.deepEqual(executionPolicy({ QA_AGENT_WRITE_PATHS: '/api/favorite,/api/outcome/*' }).writePaths, ['/api/favorite', '/api/outcome/*'])
   const task = { baseUrl: 'http://127.0.0.1', approval: { executionPolicy: policy } }
   assert.equal(workflowEnvironment(task, temp, { ALLOW_WRITE: '0' }).ALLOW_WRITE, '1')
   task.approval.executionPolicy.allowWrite = false
@@ -72,6 +112,11 @@ test('写授权来自测试环境策略，前置检查和运行环境不再互�
   const blocked = preflight({dir:temp,cases:[makeCase({identity:'viewer'})],env:{VIEWER_TOKEN:'local-viewer',ALLOW_WRITE:'0'}})
   assert.ok(blocked.blocked['MARKET-901'].reasons.some((reason)=>reason.includes('USER_INFO')))
   assert.ok(blocked.blocked['MARKET-901'].reasons.some((reason)=>reason.includes('ALLOW_WRITE')))
+  // 历史 Agent 用例没有验证契约：开浏览器之前就拦下，避免带病执行后只得到 INCONCLUSIVE。
+  const bare = JSON.parse(JSON.stringify(makeCase())); delete bare.expected[0].verification
+  const legacy = normalizeCaseModel(bare, { legacy: true })
+  const noContract = preflight({ dir: temp, cases: [legacy], env: { QA_AGENT_AUTH_MODE: 'none', ALLOW_WRITE: '1', QA_TEST_ENVIRONMENT: '1' } })
+  assert.ok(noContract.blocked['MARKET-901'].reasons.some((reason) => reason.includes('验证契约')))
 })
 
 test('设计追溯保留规则和预期，不能将未验证结果算作通过', () => {
@@ -93,6 +138,10 @@ test('Agent/人工用例经过 Excel 审核、读取、审批哈希及 INCONCLUS
   const loaded = loadCaseFile({ file, refresh: true })
   assert.deepEqual(loaded.cases.map((item) => item.executionMode), ['agent', 'manual'])
   const reviewed = runPythonJson('scripts/workflow/artifacts.py', ['review', '--source', file])
+  // 审核人必须能直接看到「准备怎么证明通过」，而不是只看到自然语言的预期。
+  assert.match(String(reviewed.rows[0].验证方式), /textEquals：已收藏/)
+  assert.match(String(reviewed.rows[0].验证方式), /刷新后验证/)
+  assert.ok(reviewed.rows[1].验证方式 == null || reviewed.rows[1].验证方式 === '', '人工用例不声明自动验证方式')
   assert.equal(inspectReview(reviewed, { requirements: [{ id: c.reqs[0] }] }).changes.length, 0)
   const hash = definitionHash(file), snapshot = path.join(dir, 'approved.xlsx'); fs.copyFileSync(file, snapshot)
   const results = path.join(dir, 'results.json')
@@ -103,6 +152,10 @@ test('Agent/人工用例经过 Excel 审核、读取、审批哈希及 INCONCLUS
   const edited = runPythonJson('scripts/workflow/artifacts.py', ['review', '--source', file])
   edited.rows[0].执行模式 = 'script'
   assert.equal(inspectReview(edited, {requirements:[{id:c.reqs[0]}]}).changes.length, 1)
+  // 改验证方式同样等于改执行契约：必须回到重新审核，不能悄悄按新口径执行。
+  const tampered = runPythonJson('scripts/workflow/artifacts.py', ['review', '--source', file])
+  tampered.rows[0].验证方式 = 'visible'
+  assert.equal(inspectReview(tampered, { requirements: [{ id: c.reqs[0] }] }).changes.length, 1)
 })
 
 test('无固定 Oracle 的自然语言用例可生成审核表，一个场景允许多个独立测试', async () => {
@@ -177,7 +230,7 @@ test('预算耗尽和中断的模型调用保留已执行轨迹并判 INCONCLUSI
 test('真实不符产生 FAIL；复核不足不会将弱检查变成 PASS', async () => {
   favorite = false
   const calls = [toolCall('s', 'snapshot'), toolCall('r', 'reload'), toolCall('s2', 'snapshot'),
-    toolCall('check1', 'check', { expectedId: 'E1', target: { role: 'status' }, predicate: 'textEquals', value: '已收藏' }), toolCall('done', 'finish', { reason: '完成' })]
+    toolCall('check1', 'check', { expectedId: 'E1', target: { role: 'status' }, predicate: 'textEquals' }), toolCall('done', 'finish', { reason: '完成' })]
   assert.equal((await executeWith([...calls])).result, 'FAIL')
   const insufficient = { ...review, expected: [{ ...review.expected[0], adequate: false, reason: '缺少收藏操作' }] }
   assert.equal((await executeWith([...calls], insufficient)).result, 'INCONCLUSIVE')
@@ -200,6 +253,82 @@ test('工具层拒绝未知参数、环境外导航、未授权写请求，并�
   } finally { await tools.close(); await context.close() }
 })
 
+test('check 工具只按审核契约执行：模型自带预期值或换谓词都被拒绝', async () => {
+  favorite = false
+  const context = await browser.newContext({ serviceWorkers: 'block' }), page = await context.newPage()
+  const tools = createBrowserTools({ page, testCase: makeCase(), baseUrl, evidenceDir: path.join(temp, 'contract'), timeoutMs: 200 })
+  try {
+    await tools.execute('navigate', { url: baseUrl }, 'home')
+    await tools.execute('snapshot', {}, 's1')
+    // 模型自带的 value 现在是未声明字段：预期值只能来自审核契约。
+    await assert.rejects(tools.execute('check', { expectedId: 'E1', target: { role: 'status' },
+      predicate: 'textEquals', value: '未收藏' }, 'tamper'), /未声明/)
+    await assert.rejects(tools.execute('check', { expectedId: 'E1', target: { role: 'status' },
+      predicate: 'textContains' }, 'swap'), /不一致/)
+    await assert.rejects(tools.execute('check', { expectedId: 'E9', target: { role: 'status' },
+      predicate: 'textEquals' }, 'unknown'), /不在已审核用例/)
+    const observed = await tools.execute('check', { expectedId: 'E1', target: { role: 'status' },
+      predicate: 'textEquals' }, 'real')
+    // 真实值是浏览器读出来的「未收藏」，预期值来自契约「已收藏」：检查必须失败而不是被模型改写。
+    assert.equal(observed.value, '已收藏')
+    assert.equal(observed.actual, '未收藏')
+    assert.equal(observed.passed, false)
+    assert.equal(observed.contract.requiresReload, true)
+    assert.ok(observed.evidence && fs.existsSync(observed.evidence))
+  } finally { await tools.close(); await context.close() }
+})
+
+test('写请求预算与写路径白名单在浏览器工具层生效', async () => {
+  favorite = false; writeCount = 0
+  const context = await browser.newContext({ serviceWorkers: 'block' }), page = await context.newPage()
+  const tools = createBrowserTools({ page, testCase: makeCase(), baseUrl, evidenceDir: path.join(temp, 'write-budget'),
+    timeoutMs: 200, allowWrite: true, maxWriteRequests: 1, writePaths: ['/favorite'] })
+  try {
+    await tools.execute('navigate', { url: baseUrl }, 'home')
+    await tools.execute('snapshot', {}, 's1')
+    await tools.execute('click', { target: { role: 'button', name: '收藏' } }, 'c1')
+    await page.waitForFunction(() => document.querySelector('[role=status]')?.textContent === '已收藏', null, { timeout: 5000 })
+    assert.equal(writeCount, 1)
+    await tools.execute('snapshot', {}, 's2')
+    await tools.execute('click', { target: { role: 'button', name: '收藏' } }, 'c2')
+    await page.waitForTimeout(400)
+    // 第二次写请求超出预算：请求被拦下，环境里的写次数不再增加。
+    assert.equal(writeCount, 1)
+    assert.ok(tools.actions.some((item) => item.name === 'requestBlocked' && /预算/.test(String(item.error))))
+  } finally { await tools.close(); await context.close() }
+  const other = await browser.newContext({ serviceWorkers: 'block' }), page2 = await other.newPage()
+  const whitelist = createBrowserTools({ page: page2, testCase: makeCase(), baseUrl, evidenceDir: path.join(temp, 'write-path'),
+    timeoutMs: 200, allowWrite: true, maxWriteRequests: 5, writePaths: ['/api/*'] })
+  try {
+    await whitelist.execute('navigate', { url: baseUrl }, 'home')
+    await whitelist.execute('snapshot', {}, 's')
+    await whitelist.execute('click', { target: { role: 'button', name: '收藏' } }, 'c')
+    await page2.waitForTimeout(400)
+    assert.ok(whitelist.actions.some((item) => item.name === 'requestBlocked' && /白名单/.test(String(item.error))))
+  } finally { await whitelist.close(); await other.close() }
+  assert.equal(writePathAllowed('/api/favorite', ['/api/*']), true)
+  assert.equal(writePathAllowed('/favorite', ['/api/*']), false)
+})
+
+test('滚动、悬停、网络观察可用，且观察类工具不绕过重新观察要求', async () => {
+  const context = await browser.newContext({ serviceWorkers: 'block' }), page = await context.newPage()
+  const tools = createBrowserTools({ page, testCase: makeCase(), baseUrl, evidenceDir: path.join(temp, 'extended'), timeoutMs: 200 })
+  try {
+    await tools.execute('navigate', { url: baseUrl }, 'home')
+    const snapshot = await tools.execute('snapshot', {}, 's1')
+    const summary = await tools.execute('networkSummary', { limit: 5 }, 'net')
+    assert.ok(Array.isArray(summary.entries) && summary.entries.every((item) => item.url.startsWith('http')))
+    assert.equal(snapshot.tabs.length, 1)
+    await tools.execute('hover', { target: { role: 'button', name: '收藏' } }, 'hover')
+    await assert.rejects(tools.execute('click', { target: { role: 'button', name: '收藏' } }, 'dirty'), /snapshot/)
+    await tools.execute('snapshot', {}, 's2')
+    await tools.execute('scroll', { direction: 'down', amount: 120 }, 'scroll')
+    assert.ok(BROWSER_TOOLS.some((tool) => tool.function.name === 'waitForResponse'))
+    await tools.execute('snapshot', {}, 's3')
+    await tools.execute('doubleClick', { target: { role: 'button', name: '收藏' } }, 'dbl')
+  } finally { await tools.close(); await context.close() }
+})
+
 test('通用 API 接受 content:null 的工具调用并保留 tool_call_id 续传', async () => {
   const requests = []
   const gateway = http.createServer(async (req, res) => {
@@ -207,7 +336,7 @@ test('通用 API 接受 content:null 的工具调用并保留 tool_call_id 续�
     const body = JSON.parse(raw); requests.push(body)
     res.setHeader('content-type', 'application/json')
     res.end(JSON.stringify({ choices: [{ finish_reason: body.messages.some((m) => m.role === 'tool') ? 'stop' : 'tool_calls',
-      message: body.messages.some((m) => m.role === 'tool') ? { role: 'assistant', content: '{"ok":true}' }
+      message: body.messages.some((m) => m.role === 'tool') || !body.tools ? { role: 'assistant', content: '{"ok":true}' }
         : { role: 'assistant', content: null, tool_calls: [toolCall('probe-1', 'snapshot')] } }] }))
   })
   await new Promise((resolve) => gateway.listen(0, '127.0.0.1', resolve))
@@ -221,7 +350,33 @@ test('通用 API 接受 content:null 的工具调用并保留 tool_call_id 续�
       messages: [...messages, first.message, { role: 'tool', tool_call_id: 'probe-1', content: '{}' }] })
     assert.equal(JSON.parse(next.content).ok, true)
     assert.equal(requests[1].messages[2].tool_call_id, 'probe-1')
+    // 分阶段模型：显式配置的执行模型只影响 model 字段，不影响网关与协议。
+    const execEnv = { ...inherited, QA_AI_MODEL_EXECUTOR: 'exec-model' }
+    await callQaChat({ root: temp, inherited: execEnv, role: 'executor', retries: 0, messages: [{ role: 'user', content: '分阶段模型' }] })
+    assert.equal(requests.at(-1).model, 'exec-model')
+    await callQaChat({ root: temp, inherited: { ...inherited, QA_AI_MODEL_REVIEWER: 'review-model' }, role: 'verification-review', retries: 0,
+      messages: [{ role: 'user', content: '复核模型' }] })
+    assert.equal(requests.at(-1).model, 'review-model')
   } finally { gateway.closeAllConnections(); await new Promise((resolve) => gateway.close(resolve)) }
+})
+
+test('截图视觉描述只做观察，调用元数据可审计且不含密钥', async () => {
+  const auditFile = path.join(temp, 'vision-audit.json')
+  let sent = null
+  const describer = createScreenshotDescriber({
+    settings: { endpoint: 'http://127.0.0.1:9/v1/chat/completions', model: 'vision-x', apiKey: 'secret-key', provider: 'compatible', timeoutMs: 2000 },
+    auditFile,
+    fetchImpl: async (url, init) => { sent = JSON.parse(init.body)
+      return { ok: true, text: async () => JSON.stringify({ choices: [{ message: { content: '{"summary":"列表为空","visibleTexts":[],"elements":[]}' } }] }) } }
+  })
+  const result = await describer.describe(Buffer.from('fake-png'), { label: '1-page.png' })
+  assert.equal(result.json.summary, '列表为空')
+  assert.equal(result.model, 'vision-x')
+  assert.equal(sent.model, 'vision-x')
+  assert.equal(sent.messages[1].content[1].type, 'image_url')
+  const audit = JSON.parse(fs.readFileSync(auditFile, 'utf8'))
+  assert.equal(audit.calls[0].status, 'COMPLETED')
+  assert.ok(!fs.readFileSync(auditFile, 'utf8').includes('secret-key'), '审计文件不能写入密钥')
 })
 
 test('项目配置可增加新模块和页面，不依赖预先创建 Page Object', () => {

@@ -12,7 +12,7 @@ from openpyxl.worksheet.datavalidation import DataValidation
 NS = {"w": "http://schemas.openxmlformats.org/wordprocessingml/2006/main"}
 REL_NS = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
 HEADERS = ["用例编号", "所属模块", "需求出处", "需求摘要", "用例标题", "端层", "优先级", "测试维度",
-           "前置条件", "测试步骤", "输入数据", "预期结果", "写操作", "审核结论", "审核意见",
+           "前置条件", "测试步骤", "输入数据", "预期结果", "验证方式", "写操作", "审核结论", "审核意见",
            "执行状态", "执行结果", "缺陷编号", "参数组", "断言定义", "模型定义", "参数数据", "备注", "执行模式"]
 # 「弹窗如上」「如图」这类规则，图里的默认值/选项/提示语才是验收依据；
 # 解析不到图片时必须显式标注待补充，不能让模型按常识补全。
@@ -46,7 +46,7 @@ def style(ws):
     for col in ws.columns:
         name = str(col[0].value)
         ws.column_dimensions[col[0].column_letter].width = 52 if name in (
-            "测试步骤", "预期结果", "需求原文", "需求摘要", "审核意见",
+            "测试步骤", "预期结果", "验证方式", "需求原文", "需求摘要", "审核意见",
             "原文引用", "条件", "预期结果", "所需能力", "原因", "备注",
             "原文内容", "业务条件", "排除原因", "能力缺口原因") else 24
 

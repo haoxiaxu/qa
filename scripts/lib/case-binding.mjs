@@ -12,7 +12,8 @@ const hash = (v) => createHash('sha256').update(JSON.stringify(canonical(v))).di
 export function definitionHash(file) {
   const doc = runPythonJson(READER, ['--file', file, '--strict'])
   // Results, evidence and timestamps can be updated without invalidating the test definition.
-  const fields = ['id','title','module','reqs','tier','prio','param','assert','preconditions','steps','inputs','expected','model','dimension','paramData','executionMode','sideEffectsText']
+  // 验证方式决定执行期怎么判定，必须和预期文本一起进入审批哈希：改它等于改执行契约。
+  const fields = ['id','title','module','reqs','tier','prio','param','assert','preconditions','steps','inputs','expected','model','dimension','paramData','executionMode','sideEffectsText','verificationText']
   return hash(doc.cases.map((row) => Object.fromEntries(fields.map((k) => {
     let value = row[k] ?? ''
     if (['model','paramData'].includes(k) && value) value = JSON.parse(value)
