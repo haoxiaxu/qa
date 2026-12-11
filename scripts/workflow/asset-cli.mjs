@@ -14,7 +14,7 @@ import { read } from './model.mjs'
 import { actionCatalog } from './model.mjs'
 import { assetsRoot } from './requirement-versions.mjs'
 import { loadChange, loadTaskAssets, snapshotOf, PROJECT_ROOT } from './governance-load.mjs'
-import { evaluateAssets, reuseSuggestions, assetMetrics } from './asset-governance.mjs'
+import { evaluateAssets, reuseSuggestions, assetMetrics, dataChecksFromRuns } from './asset-governance.mjs'
 import { buildAssetReport, writeAssetArtifacts, signAssetReview } from './asset-report.mjs'
 
 function parse(argv) {
@@ -48,7 +48,8 @@ function report(options) {
   const priorSuggestions = fs.existsSync(suggestionsFile) ? read(suggestionsFile).suggestions || [] : []
   const store = evaluateAssets({ snapshot, graph: change.graph, cases: assets.cases,
     scenarios: assets.scenarios, catalog: actionCatalog(PROJECT_ROOT), changeManifest: change.manifest,
-    gaps: assets.gaps, previousStore, previousCases: previous.cases })
+    gaps: assets.gaps, previousStore, previousCases: previous.cases,
+    dataChecks: dataChecksOf(assets, options['data-checks']) })
   const added = (change.manifest.changes || []).filter((item) => item.type === 'ADDED')
     .map((item) => snapshot.index.requirements.find((req) => req.id === item.newRequirementId))
     .filter(Boolean)
@@ -71,6 +72,22 @@ function tryTask(taskId) {
 }
 function emptyAssets() {
   return { cases: [], scenarios: [], gaps: [], coverageMap: null, plan: null, task: {} }
+}
+
+/**
+ * 测试数据有效性：默认从任务各批次的执行结果推导，不再要求调用方另写一份。
+ * 需要人工口径时仍可用 --data-checks <json> 覆盖（格式 { <caseId>: { valid, reason } }）。
+ */
+function dataChecksOf(assets, file) {
+  if (file) return read(file)
+  const runs = []
+  for (const run of assets.task?.runs || []) {
+    if (!run?.runDir) continue
+    const normalized = path.join(assets.dir, run.runDir, 'normalized-results.json')
+    if (!fs.existsSync(normalized)) continue
+    runs.push({ runId: run.runId, cases: read(normalized).cases || {} })
+  }
+  return dataChecksFromRuns(runs)
 }
 
 function review(options) {

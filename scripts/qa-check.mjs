@@ -113,17 +113,24 @@ function caseTableStep() {
     name: 'case-table',
     run: () => {
       const docs = path.join(ROOT, 'docs')
-      const tables = fs.existsSync(docs) ? fs.readdirSync(docs).filter((f) => /^测试用例表-.+\.xlsx$/.test(f)) : []
+      // 只认运行时用例表（测试用例表-<版本号>-*.xlsx）。三页面人工评审表等交付物
+      // 列结构不同，混进来会被 check_xlsx 判成「缺少断言定义」，把自检链挡死。
+      const tables = fs.existsSync(docs)
+        ? fs.readdirSync(docs).filter((f) => /^测试用例表-\d+\.\d+(?:\.\d+)?-.+\.xlsx$/.test(f))
+        : []
       if (!tables.length) {
-        console.error('  ! docs/ 下没有用例表，跳过（python scripts/case-table/build_xlsx.py 可生成）')
-        return 0
+        console.error('  ! docs/ 下没有运行时用例表（测试用例表-<版本>-*.xlsx），跳过（python scripts/case-table/build_xlsx.py 可生成）')
+        return 3
       }
       const python = resolvePython()
       if (!python) {
         console.error('  ! 找不到带 openpyxl 的 Python（设置 PYTHON_BIN 或 pip install openpyxl），跳过用例表校验')
-        return 0
+        return 3
       }
-      return cmdStep('case-table', python.cmd, [...python.pre, 'scripts/case-table/check_xlsx.py']).run()
+      // 仓库里可能同时存在多份用例表（例如 1.8 三页面人工表）。不传 --file 时脚本只认
+      // 测试用例表-<默认版本>-*.xlsx，找不到就直接失败；这里把实际发现的最新一份传进去。
+      const target = tables.sort().at(-1)
+      return cmdStep('case-table', python.cmd, [...python.pre, 'scripts/case-table/check_xlsx.py', '--file', path.join(docs, target)]).run()
     }
   }
 }
@@ -245,17 +252,22 @@ function main() {
     }
     const ms = Date.now() - started
     const advisory = Boolean(step.advisory)
+    // 退出码 3 = 本步输入缺失、无法判定。跳过既不算通过也不算失败：
+    // 以前把它压成 0 会让「需求索引缺失」看起来全绿，压成 1 又会把后续 13 步全挡死。
+    const skipped = code === 3
     const ok = code === 0
-    results.push({ name: step.name, ok, code, ms, advisory })
-    process.stdout.write(`  ${ok ? '✓ 通过' : advisory ? '! 提示（不阻断）' : '✗ 失败'}  ${ms}ms\n`)
-    if (!ok && !advisory) {
+    results.push({ name: step.name, ok, skipped, code, ms, advisory })
+    process.stdout.write(`  ${skipped ? '— 跳过（输入缺失，不计通过）' : ok ? '✓ 通过' : advisory ? '! 提示（不阻断）' : '✗ 失败'}  ${ms}ms\n`)
+    if (!ok && !skipped && !advisory) {
       console.error(`\n✗ qa:check 在第 ${step.name} 步中止，后续步骤未执行`)
       return 1
     }
   }
 
-  const hard = results.filter((r) => !r.advisory && !r.ok)
-  console.log(`\nqa:check 完成：${results.filter((r) => r.ok).length}/${results.length} 通过，耗时 ${Date.now() - t0}ms`)
+  const hard = results.filter((r) => !r.advisory && !r.ok && !r.skipped)
+  const skippedCount = results.filter((r) => r.skipped).length
+  console.log(`\nqa:check 完成：${results.filter((r) => r.ok).length}/${results.length} 通过`
+    + `${skippedCount ? `，${skippedCount} 步跳过（不计通过）` : ''}，耗时 ${Date.now() - t0}ms`)
   return hard.length ? 1 : 0
 }
 

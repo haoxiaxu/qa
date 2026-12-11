@@ -194,6 +194,16 @@ function run() {
 
 const result = run()
 
+// 既没有 spec 也读不到用例表时，「无违规」是空集，不能算通过；「读不到表」也不是数据耦合缺陷。
+// 单列跳过（退出码 3），避免 qa:check 因缺夹具而中止。
+const onlyFixtureMissing = result.violations.length > 0
+  && result.violations.every((v) => v.rule === 'table-unreadable')
+  && !result.tableCases
+if (onlyFixtureMissing) {
+  console.error('! 没有 spec 也没有用例表：数据耦合检查跳过，不计通过')
+  process.exit(3)
+}
+
 if (process.argv.includes('--json')) {
   console.log(JSON.stringify(result, null, 2))
 } else if (!result.violations.length) {

@@ -514,3 +514,27 @@ export function regressionEligible(store, { types = ['testCase'] } = {}) {
 }
 
 export { keyOf as assetKeyOf, text as assetText }
+
+/**
+ * 从执行结果推导测试数据有效性（PR 5D 整改）。
+ *
+ * 以前 dataChecks 只能由调用方手写，实际没人写，于是「测试数据失效」这条资产状态永远不触发。
+ * 现在直接读批次结果里的 BLOCKED：只有原因与数据/样本/记录有关的才算数据失效；
+ * 账号、TOKEN、登录属于环境问题，记成数据失效会把环境缺口从治理视图里抹掉。
+ *
+ * @param {Array<{runId?: string, cases?: Record<string, {result?: string, error?: string}>}>} runs
+ * @returns {Record<string, {valid: false, reason: string}>}
+ */
+export function dataChecksFromRuns(runs = []) {
+  const out = {}
+  for (const run of runs) {
+    for (const [id, item] of Object.entries(run?.cases || {})) {
+      if (!item || item.result !== 'BLOCKED') continue
+      const reason = String(item.error || '')
+      if (!/数据|样本|记录|fixture|记录 ID/i.test(reason)) continue
+      if (/账号|TOKEN|token|登录/i.test(reason)) continue
+      out[id] = { valid: false, reason: `执行批次 ${run.runId || '-'} 前置缺失：${reason.slice(0, 120)}` }
+    }
+  }
+  return out
+}

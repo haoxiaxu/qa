@@ -31,7 +31,7 @@ import { MODULES, MODULE_PREFIXES, validateRegistry } from '../config/modules.mj
 import { DEFAULT_VERSION, VERSIONS, versionProfile } from '../config/project.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const INDEX = path.join(ROOT, 'docs', 'requirements', 'index.json')
+const LEGACY_INDEX = path.join(ROOT, 'docs', 'requirements', 'index.json')
 const args = process.argv.slice(2)
 
 /** 取 `--flag value` / `--flag=value` 的值；没传返回空串 */
@@ -42,17 +42,35 @@ function argValue(flag) {
   return inline ? inline.slice(flag.length + 1) : ''
 }
 
+/**
+ * 需求索引来源：优先旧版 `docs/requirements/index.json`，缺失时用第五阶段的治理快照。
+ *
+ * 为什么需要兜底：4d0ffd0 切换到 1.8 三页面口径时删掉了旧索引与 specs，
+ * 但 catalog 校验没有跟着迁移，`npm run qa:check` 在第一步就中止——
+ * 后续 13 步（台账、追溯、断言强度、门禁单测）全部跑不到，等于整条自检链失效。
+ * 治理快照与旧索引结构一致（requirements/exclusions/notes），可以直接当输入；
+ * 两处都没有时**不伪造通过**：退出码 3 = 跳过，由 qa:check 单列「跳过」。
+ */
+function resolveIndex() {
+  if (fs.existsSync(LEGACY_INDEX)) return { file: LEGACY_INDEX, source: 'docs/requirements/index.json' }
+  const snapshot = path.join(ROOT, 'docs', 'requirement-governance', 'versions', version, 'index.json')
+  if (fs.existsSync(snapshot)) return { file: snapshot, source: `治理快照 ${version}` }
+  return null
+}
+
 const version = argValue('--version') || DEFAULT_VERSION
 if (!versionProfile(version)) {
   console.error(`✗ 版本 ${version} 不在 config/project.mjs 的 VERSIONS 中；已维护：${Object.keys(VERSIONS).join('、')}`)
   process.exit(2)
 }
 
-if (!fs.existsSync(INDEX)) {
-  console.error('缺少 docs/requirements/index.json，先跑 node scripts/req-index.mjs')
-  process.exit(1)
+const resolved = resolveIndex()
+if (!resolved) {
+  console.error(`! 找不到 ${version} 的需求索引（docs/requirements/index.json 或 docs/requirement-governance/versions/${version}/index.json）`)
+  console.error('  覆盖核对无法进行；请先运行 node scripts/req-index.mjs 或 change:snapshot。本步记「跳过」，不计通过。')
+  process.exit(3)
 }
-const index = JSON.parse(fs.readFileSync(INDEX, 'utf8'))
+const index = JSON.parse(fs.readFileSync(resolved.file, 'utf8'))
 const cases = expandCatalog()
 
 if (args.includes('--list')) {
@@ -84,6 +102,13 @@ console.log(`参数化：${pst.parametrized} 条用例 → ${pst.expanded} 个�
 }
 
 const registryProblems = validateRegistry()
+// 清单为空时，「哪些需求没被覆盖」的答案恒为「全部」——这既不能证明用例写得好，
+// 也不该把整条自检链挡死。当前仓库切到三页面人工用例口径后 catalog 是空的，
+// 这里明确记「跳过」，由 qa:check 单列，不计通过。
+if (!cases.length) {
+  console.error('! 用例清单为空（config/case-catalog.mjs 没有启用用例）：覆盖核对跳过，不计通过')
+  process.exit(3)
+}
 const { problems, warnings } = validateCatalog(index, { version })
 const scoped = scopeRequirements(index, version)
 
@@ -95,6 +120,7 @@ const unwaived = warnings.filter((w) => {
 })
 
 console.log('=== 用例清单校验 ===')
+console.log(`  需求索引：${resolved.source}`)
 console.log(`  模块 ${MODULE_PREFIXES.length} 个，用例 ${cases.length} 条，需求单元 ${index.requirements.length} 条`)
 console.log(`  覆盖口径：${version} 版 ${scoped.length} 条参与检查；其余 ${index.requirements.length - scoped.length} 条为历史版本，不计缺口`)
 console.log(`  按模块：${Object.entries(stats.byModule).map(([k, v]) => `${k} ${v}`).join(' / ')}`)

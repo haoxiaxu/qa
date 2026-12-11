@@ -117,7 +117,10 @@ function scanSpecSkipCalls() {
       else if (/\.spec\.ts$/.test(ent.name)) files.push(p)
     }
   }
-  walk(specsDir)
+  // specs/ 不存在时不能直接 readdir 抛 ENOENT：当前仓库切到工作流动态生成 spec 后
+  // 仓库根没有 specs 目录，这一步会把 qa:check 在第 4 步挡死，后面 20 步全部跑不到。
+  // 台账本身（JSON）仍然照常校验，只是「spec 侧调用扫描」为空。
+  if (fs.existsSync(specsDir)) walk(specsDir)
 
   const TEST_START = /^\s*test(?:\.describe)?\(\s*[`'"]([^`'"]*)[`'"]/gm
   const METHOD_CALL = /\bblocked\.(outOfScope|notImplemented|missingSample|envBlocked|locatorBroken|knownDefect)\s*\(/g
@@ -380,6 +383,14 @@ function main() {
     }
   }
   if (problems.length) {
+    // 一份台账都没有时，校验的不是「台账写错了」而是「台账还没建立」。
+    // 这不该伪装成通过（发布门禁仍然会因为没有台账而拒绝），也不该把 qa:check 挡死：
+    // 单列为「跳过」，退出码 3。
+    if (!checkedLedgers && problems.every((p) => /缺少.*台账/.test(p))) {
+      console.error('\n! 尚未建立任何版本台账（known-failures / known-skips）：本步跳过，不计通过')
+      for (const p of problems) console.error(`  - ${p}`)
+      return 3
+    }
     console.error(`\n✗ 台账校验未通过（${problems.length} 项）：`)
     for (const p of problems) console.error(`  ${p}`)
     return 1

@@ -30,6 +30,13 @@ try {
 const index = loadRequirementIndex(ROOT)
 const waivers = loadWaivers(ROOT)
 
+// 用例清单为空时，追溯关系必然为「全部需求未覆盖」，这不是追溯缺陷而是清单未启用。
+// 明确跳过（退出码 3），避免把 qa:check 挡在这一步。
+if (!result.links.length) {
+  console.error('! 用例清单为空，没有可追溯的用例：本步跳过，不计通过')
+  process.exit(3)
+}
+
 console.log('=== 用例 ⇄ 需求 溯源 ===')
 console.log(`  用例 ${result.links.length} 条，其中声明了需求的 ${result.links.length - result.casesWithoutReq.length - result.outOfScopeCases.length} 条`)
 if (result.outOfScopeCases.length) {

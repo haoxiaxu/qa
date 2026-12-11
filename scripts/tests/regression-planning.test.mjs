@@ -102,10 +102,13 @@ test('C1-6 公共等待函数修改：依赖用例必须全部回归', () => {
   assert.ok(plan.selectedCaseIds.includes('AI-003'))
   assert.ok(plan.selectedCaseIds.includes('AI-004'))
   // 公共能力影响面未知时必须判不完整并扩大，而不是「没影响」。
+  // PR 5D 后：等待函数没有逐用例映射时按全部 UI 用例保守扩大，不再只选 0 条。
   const unknown = planFor([changeOf('MODIFIED', 'REQ-181-321-02')], {
     suffix: 'wait-unknown', sharedChanges: { waitFunctions: [{ id: 'wait.unknown' }] } })
   assert.equal(unknown.incomplete, true)
-  assert.match(unknown.incompleteReasons.join('；'), /影响面无法确定/)
+  assert.match(unknown.incompleteReasons.join('；'), /影响面无法确定|保守扩大/)
+  const uiIds = fixture.cases.filter((item) => item.tier === 'ui').map((item) => item.id)
+  for (const id of uiIds) assert.ok(unknown.selectedCaseIds.includes(id), `等待函数影响面未覆盖 ${id}`)
 })
 
 test('C2/C3 权限规则修改：单条用例也必须 P0 与全量回归', () => {

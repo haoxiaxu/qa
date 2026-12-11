@@ -121,8 +121,15 @@ function walk(dir) {
  */
 export function loadRequirementIndex(rootDir) {
   const p = path.join(rootDir, 'docs', 'requirements', 'index.json')
-  if (!fs.existsSync(p)) return null
-  return JSON.parse(fs.readFileSync(p, 'utf8'))
+  if (fs.existsSync(p)) return JSON.parse(fs.readFileSync(p, 'utf8'))
+  // 旧索引在切到 1.8 三页面口径时被移除；第五阶段的治理快照结构相同（requirements/
+  // exclusions/notes），取最新版本兜底，避免整条追溯检查因「文件不在」而中止。
+  const versions = path.join(rootDir, 'docs', 'requirement-governance', 'versions')
+  if (!fs.existsSync(versions)) return null
+  const latest = fs.readdirSync(versions, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort().at(-1)
+  const snapshot = latest ? path.join(versions, latest, 'index.json') : ''
+  return snapshot && fs.existsSync(snapshot) ? JSON.parse(fs.readFileSync(snapshot, 'utf8')) : null
 }
 
 /** 读取豁免登记：{ "REQ-xxxx": "不测理由" } */

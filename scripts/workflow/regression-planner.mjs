@@ -109,6 +109,16 @@ export function buildRegressionPlan({ changeManifest, graph, assetStore, cases =
       if (!affected && kind === 'oracles') affected = cases.filter((testCase) => testCase.assert?.type === id).map((testCase) => testCase.id)
       if (!affected && kind === 'actions') affected = cases.filter((testCase) => (testCase.steps || []).some((step) => step.action === id)).map((testCase) => testCase.id)
       if (!affected && kind === 'refs') affected = cases.filter((testCase) => (testCase.expected || []).some((expected) => expected.check?.ref === id)).map((testCase) => testCase.id)
+      if (!affected && kind === 'waitFunctions') {
+        // 公共等待函数没有「用例 → 函数」的关系边（调用发生在 fixture 内部，不在用例模型里）。
+        // 以前只记「影响面无法确定」并选 0 条，计划被判 incomplete 后仍然只跑需求变更相关的用例，
+        // 等于把「所有用例都可能受等待语义变化影响」这件事丢掉了。现在按全部 UI 用例保守扩大，
+        // 同时保留 incomplete 标记：范围扩大了，但影响面依然无法精确证明。
+        affected = cases.filter((testCase) => testCase.tier === 'ui').map((testCase) => testCase.id)
+        if (affected.length) {
+          incompleteReasons.push(`公共等待函数 ${id} 没有逐用例映射，已按全部 UI 用例（${affected.length} 条）保守扩大`)
+        }
+      }
       if (!affected) {
         incompleteReasons.push(`公共能力 ${kind}:${id} 的影响面无法确定，缺少用例映射`)
         affected = []
