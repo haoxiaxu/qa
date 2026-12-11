@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-11T00:00:00.000Z",
+  "defects": [],
+  "history": [],
+  "waivers": [],
+  "note": "统一缺陷台账初始文件。状态变化必须经 defect:transition / defect:verify 写入并留痕；禁止手工删除 history 条目，saveLedger 会校验历史前缀。运营报告与门禁装配均以本文件为事实来源。"
+}

@@ -29,6 +29,17 @@ DEFECT_HEADERS = ["缺陷编号", "标题", "严重度", "优先级", "状态", 
                   "最近批次", "出现次数", "负责人", "验证批次", "创建时间", "更新时间"]
 METRIC_HEADERS = ["指标", "口径", "分子", "分母", "取值", "缺测处理", "可复算依据"]
 RISK_HEADERS = ["维度", "取值", "说明"]
+VERSION_HEADERS = ["版本", "缺陷数", "新增", "已解决", "重新打开", "未解决 P0", "未解决 P1", "缺陷编号"]
+MODULE_HEADERS = ["模块", "关联缺陷数", "未解决高风险", "Flaky 用例", "缺陷编号"]
+REQUIREMENT_HEADERS = ["需求", "关联缺陷", "关联规则", "关联用例", "未解决高风险"]
+RUN_HEADERS = ["批次", "版本", "执行用例", "NOT_RUN", "BLOCKED", "SKIP", "FAIL", "证据完整",
+              "计划一致", "计划编号", "新增缺陷", "疑似 Flaky 用例"]
+RISK_TREND_HEADERS = ["批次", "版本", "未解决 P0", "未解决 P1", "证据完整", "风险等级"]
+COVERAGE_HEADERS = ["项目", "取值", "说明"]
+FLAKY_HEADERS_DASH = ["用例编号", "执行次数", "结果序列", "判定", "说明"]
+TRACE_HEADERS = ["缺陷编号", "标题", "状态", "优先级", "关联需求", "关联规则", "关联场景",
+                 "关联用例", "关联断言", "证据编号", "首次批次", "最近批次", "出现次数",
+                 "验证批次与结果", "可追溯链"]
 
 
 def _sheet(wb, title, headers, rows):
@@ -109,10 +120,62 @@ def dashboard(payload, target):
     _sheet(wb, "发布风险", RISK_HEADERS, [
         [k, _join(v), ""] for k, v in payload.get("risk", {}).items()
     ])
+    _sheet(wb, "按版本", VERSION_HEADERS, [
+        [r.get("version", ""), len(r.get("defects", [])), r.get("newCount", 0), r.get("resolved", 0),
+         r.get("reopened", 0), r.get("unresolvedP0", 0), r.get("unresolvedP1", 0), _join(r.get("defects"))]
+        for r in payload.get("byVersion", [])
+    ])
+    _sheet(wb, "按模块", MODULE_HEADERS, [
+        [r.get("module", ""), len(r.get("defects", [])), r.get("unresolvedHighRisk", 0),
+         r.get("flakyCases", 0), _join(r.get("defects"))]
+        for r in payload.get("byModule", [])
+    ])
+    _sheet(wb, "按需求", REQUIREMENT_HEADERS, [
+        [r.get("requirementId", ""), _join(r.get("defects")), _join(r.get("ruleIds")),
+         _join(r.get("caseIds")), r.get("unresolvedHighRisk", 0)]
+        for r in payload.get("byRequirement", [])
+    ])
+    _sheet(wb, "按批次", RUN_HEADERS, [
+        [r.get("runId", ""), r.get("version", ""), r.get("executed", 0),
+         len(r.get("notRun", [])), len(r.get("blocked", [])), len(r.get("skip", [])),
+         len(r.get("fail", [])), "未校验（缺测）" if r.get("evidenceComplete") is None
+         else ("是" if r.get("evidenceComplete") else "否"),
+         "缺测" if r.get("planMatchesRun") is None else ("是" if r.get("planMatchesRun") else "否"),
+         r.get("planId", ""), _join(r.get("newDefects")), _join(r.get("flakyCaseIds"))]
+        for r in payload.get("byRun", [])
+    ])
+    _sheet(wb, "风险变化", RISK_TREND_HEADERS, [
+        [r.get("runId", ""), r.get("version", ""), r.get("unresolvedP0", 0), r.get("unresolvedP1", 0),
+         "缺测" if r.get("evidenceComplete") is None else ("是" if r.get("evidenceComplete") else "否"),
+         r.get("riskLevel", "")]
+        for r in payload.get("riskTrend", [])
+    ])
+    coverage = payload.get("regressionCoverage", {})
+    _sheet(wb, "回归覆盖", COVERAGE_HEADERS, [
+        [k, _join(v), "NOT_RUN / BLOCKED / SKIP 不计为 PASS" if k in
+         ("notRunCaseIds", "blockedCaseIds", "skipCaseIds") else ""]
+        for k, v in coverage.items()
+    ])
+    _sheet(wb, "不稳定用例", FLAKY_HEADERS_DASH, [
+        [f.get("caseId", ""), f.get("runCount", 0), _join(f.get("sequence")),
+         "疑似 Flaky" if f.get("flaky") else "稳定", f.get("reason", "")]
+        for f in payload.get("flakyCases", [])
+    ])
+    _sheet(wb, "缺陷追溯链", TRACE_HEADERS, [
+        [t.get("defectId", ""), t.get("title", ""), t.get("status", ""), t.get("priority", ""),
+         _join(t.get("requirementIds")), _join(t.get("ruleIds")), _join(t.get("scenarioIds")),
+         _join(t.get("caseIds")), _join(t.get("assertionIds")), _join(t.get("evidenceIds")),
+         t.get("firstSeenRun", ""), t.get("lastSeenRun", ""), t.get("occurrenceCount", 0),
+         _join([f"{v.get('runId', '?')}={v.get('result', '')}" for v in t.get("verificationRuns", [])]),
+         t.get("chain", "")]
+        for t in payload.get("traceability", [])
+    ])
     _sheet(wb, "说明", ["项目", "内容"], [
         ["指标口径", "全部指标有真实分母；分母为 0 时返回 null（缺测），不由 AI 生成分数"],
         ["发布门禁", "本表只展示，不替代 scripts/release-gate.mjs 与 scripts/lib/gate-core.mjs 的判定"],
         ["人工决策", "豁免、状态变化、归因推翻均须留操作者、原因与对应执行批次"],
+        ["反向追溯", "需求/规则/页面变化时，可在「按需求」「缺陷追溯链」定位历史关联缺陷"],
+        ["证据口径", "证据完整结论来自 run:verify 对 run-manifest / evidence-manifest 的实检"],
     ])
     save(wb, target)
 

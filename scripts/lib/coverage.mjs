@@ -16,6 +16,9 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { expandCatalog, paramStats, catalogAssertPredicate } from './catalog.mjs'
 import { scanSpecs, summarize } from './implemented.mjs'
+// 与 check-traceability 共用同一份需求索引加载口径：旧 docs/requirements/index.json
+// 被治理快照取代后，发布门禁的覆盖口径不能因为「文件不在」而整条中断。
+import { loadRequirementIndex } from './trace.mjs'
 
 function readJson(file, fallback = null) {
   if (!fs.existsSync(file)) return fallback
@@ -23,8 +26,8 @@ function readJson(file, fallback = null) {
 }
 
 export function computeCoverage({ root, version }) {
-  const index = readJson(path.join(root, 'docs', 'requirements', 'index.json'))
-  if (!index) throw new Error('缺少 docs/requirements/index.json，先跑 npm run req:index')
+  const index = loadRequirementIndex(root)
+  if (!index) throw new Error('缺少需求索引：既没有 docs/requirements/index.json，也没有治理快照 versions/<版本>/index.json')
   const resultsDoc = readJson(path.join(root, 'docs', `results-${version}.json`))
   const cases = expandCatalog()
   const scan = scanSpecs(path.join(root, 'specs'), { catalogAssert: catalogAssertPredicate() })

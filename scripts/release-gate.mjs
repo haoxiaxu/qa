@@ -22,6 +22,8 @@ import { requiredSet } from './lib/required-set.mjs'
 import { evaluateGate } from './lib/gate-core.mjs'
 import { computeCoverage, formatCoverage } from './lib/coverage.mjs'
 import { DEFAULT_VERSION, VERSIONS, versionProfile } from '../config/project.mjs'
+import { taskDirectory } from './workflow/engine.mjs'
+import { buildQualityInput } from './workflow/quality-input.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -40,6 +42,9 @@ function parseArgs(argv) {
     else if (key === '--allow-blocking') out.allowBlocking = argv[++i]
     else if (key === '--out') out.out = argv[++i]
     else if (key.startsWith('--out=')) out.out = key.slice('--out='.length)
+    else if (key === '--task') out.task = argv[++i]
+    else if (key === '--workflow-run') out.workflowRun = argv[++i]
+    else if (key === '--quality-file') out.qualityFile = argv[++i]
     else if (key === '--quiet') out.quiet = true
     else if (key === '--require-key-gaps') out.requireKeyGaps = true
     else if (key === '--help' || key === '-h') out.help = true
@@ -107,7 +112,8 @@ function main() {
   if (args.help) {
     console.log(
       '用法: node scripts/release-gate.mjs [--run <RUN_ID>] [--version <x.y.z>] ' +
-        '[--scope full|targeted] [--results <results.json>] [--failures <json>] [--skips <json>] [--allow-blocking <IDS>]'
+        '[--scope full|targeted] [--results <results.json>] [--failures <json>] [--skips <json>] [--allow-blocking <IDS>]\n' +
+        '      [--task <工作流任务号>] [--workflow-run <批次号>] [--quality-file <质量输入.json>]（第六阶段质量闭环）'
     )
     return 0
   }
@@ -138,6 +144,28 @@ function main() {
   const results = readJson(resultsPath, '结果文件')
   const manifest = readJson(manifestPath, '批次 manifest')
 
+  // 第六阶段 C5：把缺陷台账、执行清单校验、归因与规则结论装配成同一份 quality 事实，
+  // 交给 gate-core 统一判定，不在这里另写一套发布规则。
+  let quality = {}
+  let workflowRun = null
+  if (args.task) {
+    const taskDir = taskDirectory(args.task)
+    const taskDoc = readJson(path.join(taskDir, 'task.json'), '任务文件')
+    const record = args.workflowRun
+      ? (taskDoc.runs || []).find((r) => r.runId === args.workflowRun)
+      : (taskDoc.runs || []).at(-1)
+    if (!record) throw new Error(`任务 ${args.task} 中没有批次 ${args.workflowRun || '(最新)'}`)
+    workflowRun = record.runDir || `runs/${record.runId}`
+    const normalizedPath = path.join(taskDir, workflowRun, 'normalized-results.json')
+    const normalized = fs.existsSync(normalizedPath) ? readJson(normalizedPath, '归一化结果') : null
+    quality = buildQualityInput({ taskDir, runDir: workflowRun, results: normalized,
+      qualityFile: args.qualityFile })
+  } else if (args.qualityFile) {
+    quality = buildQualityInput({ qualityFile: args.qualityFile })
+  } else {
+    quality = buildQualityInput({})
+  }
+
   const outcome = evaluateGate({
     results,
     manifest,
@@ -161,7 +189,8 @@ function main() {
       (knownFailures.knownDefects || [])
         .filter((x) => x.instanceCount)
         .map((x) => [x.id, Number(x.instanceCount)])
-    )
+    ),
+    quality
   })
 
   // 覆盖口径与门禁判定分离：四个率只展示，不默认阻断；
@@ -191,6 +220,12 @@ function main() {
       `已知跳过 ${s.skipped}/${s.knownSkips}`
   )
   console.log(`  附件 ${s.attachments.total}，缺失 ${s.attachments.missing}`)
+  if (args.task || args.qualityFile) {
+    console.log(`  质量闭环：未解决 P0 ${s.quality.unresolvedP0} / P1 ${s.quality.unresolvedP1}；`
+      + `NOT_RUN ${s.quality.notRun} / BLOCKED ${s.quality.blocked} / SKIP ${s.quality.skip} / FLAKY ${s.quality.flaky}；`
+      + `证据完整 ${s.quality.evidenceComplete === null ? '未校验' : s.quality.evidenceComplete ? '是' : '否'}；`
+      + `规则 FAIL ${s.quality.ruleFail} / GAP ${s.quality.ruleGap}`)
+  }
   console.log(
     `  覆盖口径：设计关联 ${coverage.requirements.linkRate}%（${coverage.requirements.linked}/${coverage.requirements.total}）｜` +
       `实现 ${coverage.cases.implementationRate}%（${coverage.cases.implemented}/${coverage.cases.total}）｜` +
@@ -226,6 +261,8 @@ function main() {
           blocks: outcome.blocks,
           warns: outcome.warns,
           stats: outcome.stats,
+          quality,
+          workflow: workflowRun ? { task: args.task, runDir: workflowRun } : null,
           coverage: {
             requirements: {
               total: coverage.requirements.total,

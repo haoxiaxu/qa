@@ -186,7 +186,11 @@ export function collectFacts(results, options = {}) {
  * @param {string[]} [input.allowBlocking] 显式豁免的阻断类跳过后缀
  * @param {boolean} [input.strictFingerprint] 发布模式：描述式 signature 无 match 时也阻断
  * @param {string} [input.today]         YYYY-MM-DD，默认取当前日期
- */
+ * @param {object} [input.quality]       第六阶段 C5 的质量事实（由 quality-input.mjs 装配）：
+ *   { defects:{unresolvedP0,unresolvedP1,waivedP0,p1Approved}, regression:{bound,planApproved,
+ *    planMatchesRun,requiredExecuted,notRun,blocked,skip,flaky,...}, evidence:{complete,problems},
+ *    verification:{pending,failed}, rules:{PASS,FAIL,GAP,pendingConfirm,acceptedGaps} }
+ *   缺省为空对象，旧调用方行为不变。 */
 /**
  * 跳过原因前缀 → 台账分类。前缀由 src/fixtures/status.ts 固定输出，
  * 是「代码声明」与「门禁口径」之间唯一的契约；改 status.ts 必须同步这张表。
@@ -221,6 +225,7 @@ export function evaluateGate(input) {
     instanceCount = {},
     strictFingerprint = false,
     scope = 'full',
+    quality = {},
     today = new Date().toISOString().slice(0, 10)
   } = input
 
@@ -468,6 +473,38 @@ export function evaluateGate(input) {
   const clearedDefects = [...knownDefectMap.keys()].filter((id) => !expectedFailures.some((x) => x.id === id))
   if (clearedDefects.length) warn(`已知缺陷本批次未以预期失败出现：${clearedDefects.join('、')}（可能已修复）`)
 
+  // ---------- 第六阶段质量闭环（C5；不另建一套判定） ----------
+  // quality 缺省为空对象：旧调用方行为逐字不变，只有显式传入质量事实才追加这些结论。
+  const qDefects = quality?.defects || {}
+  const qRegression = quality?.regression || {}
+  const qEvidence = quality?.evidence || {}
+  const qVerification = quality?.verification || {}
+  const qRules = quality?.rules || {}
+  const waivedP0 = new Set(qDefects.waivedP0 || [])
+  const approvedP1 = new Set(qDefects.p1Approved || [])
+  const openP0 = (qDefects.unresolvedP0 || []).filter((id) => !waivedP0.has(id))
+  const openP1 = (qDefects.unresolvedP1 || []).filter((id) => !approvedP1.has(id))
+  if (openP0.length) block(`未解决且未豁免的 P0 缺陷 ${openP0.length} 条阻止发布：${openP0.join('、')}`)
+  if (openP1.length) block(`P1 缺陷缺少明确发布审批或修复结论：${openP1.join('、')}`)
+  if (waivedP0.size) warn(`P0 豁免 ${waivedP0.size} 条（必须有理由与审批记录）：${[...waivedP0].join('、')}`)
+  if (qRegression.bound && qRegression.planApproved === false) block('回归计划未获批准')
+  if (qRegression.planMatchesRun === false) block('回归计划与执行批次不一致')
+  if (qRegression.requiredExecuted === false) block('必须执行的用例没有全部执行')
+  if (qRegression.unexpectedCaseIds?.length) block(`计划外执行：${qRegression.unexpectedCaseIds.join('、')}`)
+  if (qRegression.excludedButExecuted?.length) block(`执行了明确排除的用例：${qRegression.excludedButExecuted.join('、')}`)
+  if (Number(qRegression.notRun || 0) > 0) block(`NOT_RUN ${qRegression.notRun} 条，不能计为 PASS`)
+  if (Number(qRegression.blocked || 0) > 0) block(`BLOCKED ${qRegression.blocked} 条，不能计为 PASS`)
+  if (Number(qRegression.flaky || 0) > 0) block(`FLAKY ${qRegression.flaky} 条，不能计为稳定通过`)
+  if (Number(qRegression.skip || 0) > 0) warn(`SKIP ${qRegression.skip} 条（不计 PASS，需人工确认）`)
+  if (qEvidence.complete === false) {
+    block(`执行证据不完整，不能认定为正式验收通过${(qEvidence.problems || []).length ? `：${qEvidence.problems.slice(0, 2).join('；')}` : ''}`)
+  }
+  if (qVerification.failed?.length) block(`缺陷修复验证失败（应重新打开）：${qVerification.failed.join('、')}`)
+  if (qVerification.pending?.length) warn(`缺陷已声明修复但等待验证：${qVerification.pending.join('、')}`)
+  if (Number(qRules.FAIL || 0) > 0) block(`规则级结论存在 FAIL ${qRules.FAIL} 条`)
+  if (Number(qRules.pendingConfirm || 0) > 0) warn(`规则级结论存在待确认 ${qRules.pendingConfirm} 条`)
+  if (Number(qRules.acceptedGaps || 0) > 0) warn('人工接受缺口只加标记，不改变实际测试结果（仍计 GAP）')
+
   return {
     verdict: blocks.length ? 'BLOCK' : 'PASS',
     blocked: blocks.length > 0,
@@ -486,7 +523,13 @@ export function evaluateGate(input) {
       expectedFailures: expectedFailures.length,
       skipped: skips.length,
       flaky: failures.filter((x) => x.kind === 'flaky').length,
-      attachments: { total: attachmentTotal, missing: attachmentMissing }
+      attachments: { total: attachmentTotal, missing: attachmentMissing },
+      quality: { unresolvedP0: openP0.length, unresolvedP1: openP1.length,
+        notRun: Number(qRegression.notRun || 0), blocked: Number(qRegression.blocked || 0),
+        skip: Number(qRegression.skip || 0), flaky: Number(qRegression.flaky || 0),
+        evidenceComplete: qEvidence.complete ?? null,
+        verificationFailed: (qVerification.failed || []).length,
+        ruleFail: Number(qRules.FAIL || 0), ruleGap: Number(qRules.GAP || 0) }
     }
   }
 }
