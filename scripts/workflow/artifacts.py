@@ -287,6 +287,31 @@ def workbook(payload, target):
             literal(image_sheet, [item.get("blockId", ""), item.get("relationId", ""), item.get("name", ""),
                                   "已解析" if item.get("analyzed") else "未解析",
                                   "、".join(item.get("ruleIds") or []), item.get("note", "")])
+    # 设计维度矩阵（U1）：规则 × 11 个维度。只提示，不阻断；GAP 必须带理由。
+    matrix = payload.get("designMatrix") or {}
+    if matrix.get("cells"):
+        matrix_sheet = wb.create_sheet("设计维度矩阵")
+        matrix_sheet.append(["规则编号", "维度", "状态", "判定理由", "关联场景"])
+        status_text = {"HAS_SCENARIO": "已有场景", "NOT_APPLICABLE": "不适用", "GAP": "缺口"}
+        for cell in matrix["cells"]:
+            literal(matrix_sheet, [cell.get("ruleId", ""), cell.get("dimensionLabel", "") or cell.get("dimension", ""),
+                                   status_text.get(cell.get("status"), cell.get("status", "")),
+                                   cell.get("reason", ""), "、".join(cell.get("scenarioIds") or [])])
+        matrix_sheet.column_dimensions["D"].width = 60
+    # AI 独立漏测评审（U2）：只在任务目录存在 design-review.json 时展示，缺失不影响工作簿。
+    review_doc = payload.get("designReview") or {}
+    if review_doc:
+        review_sheet = wb.create_sheet("AI漏测评审")
+        review_sheet.append(["评审编号", "缺口类型", "描述", "原文证据", "关联规则", "关联场景", "严重级别"])
+        gaps = review_doc.get("gaps") or []
+        if not gaps:
+            literal(review_sheet, [review_doc.get("reviewId", ""), "无缺口", "本次评审未发现可复核的漏测项", "", "", "", ""])
+        for gap in gaps:
+            literal(review_sheet, [review_doc.get("reviewId", ""), gap.get("type", ""), gap.get("description", ""),
+                                   gap.get("sourceQuote", ""), "、".join(gap.get("relatedRuleIds") or []),
+                                   "、".join(gap.get("relatedScenarioIds") or []), gap.get("severity", "")])
+        review_sheet.column_dimensions["C"].width = 50
+        review_sheet.column_dimensions["D"].width = 50
     for sheet in wb:
         style(sheet)
     save(wb, target)

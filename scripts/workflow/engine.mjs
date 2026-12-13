@@ -15,6 +15,7 @@ import { read, write, digest, modulesOf, documentVersion, buildIndex, validatePl
 import { validateRules, blocksOf, requirementSource, normalizeRuleBatch } from './rules.mjs'
 import { buildCoverage, validateCoverage } from './coverage.mjs'
 import { designPoints, checkPlanDesign, checkCaseDesign } from './design-quality.mjs'
+import { buildDesignMatrix } from './design-matrix.mjs'
 import { externalDesign, DesignPending } from './external-design.mjs'
 import { buildCoverageMap, validateCoverageMap, ruleTraceRows, ruleVerdicts, traceSummary, validateRuleScenarios, validateCapabilityOwnership } from './trace.mjs'
 import { collectRepairEvidence } from './repair-evidence.mjs'
@@ -1314,9 +1315,28 @@ ${revision ? '按 input.json 的 reviewFeedback 落实审核意见，保持未�
     if (!fs.existsSync(file)) return []
     return read(file).items || []
   })()
+  // 设计维度矩阵（U1）：审核附件，Advisory。生成失败只记警告，不阻断原工作流；
+  // 其他单元的文件（design-review.json 等）存在时一并展示，缺失时保持原样。
+  let designMatrix = null
+  try {
+    designMatrix = buildDesignMatrix({ rules, plan })
+    write(path.join(dir, 'design-matrix.json'), designMatrix)
+    if (designMatrix.summary.gap) {
+      console.log(`[workflow] 设计维度缺口 ${designMatrix.summary.gap} 个（不阻断，见 design-matrix.json）`)
+    }
+  } catch (error) {
+    console.warn(`[workflow] 设计维度矩阵生成失败（不阻断）：${error.message}`)
+  }
+  let designReview = null
+  const designReviewFile = path.join(dir, 'design-review.json')
+  if (fs.existsSync(designReviewFile)) {
+    try { designReview = read(designReviewFile) } catch (error) {
+      console.warn(`[workflow] design-review.json 不可读（忽略）：${error.message}`)
+    }
+  }
   write(path.join(dir, 'workbook-data.json'), { version: task.version, requirements: index.requirements,
     exclusions: index.exclusions || [], rules, gaps: capabilityGaps, rows: workbookRows(cases, index),
-    ruleTrace: trace, imageEvidence, evidence: evidenceItems,
+    ruleTrace: trace, imageEvidence, evidence: evidenceItems, designMatrix, designReview,
     notes: [...index.notes, ...ruleNotes, ...gapNotes, ...(plan.discrepancies || []).map((d) => JSON.stringify(d))] })
   runPythonJson(ARTIFACTS, ['workbook', '--source', path.join(dir, 'workbook-data.json'), '--target', workbook])
   task.revision++
