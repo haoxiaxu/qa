@@ -1,0 +1,5 @@
+{
+  "schemaVersion": 1,
+  "description": "人工修订台账模板。评测读取 eval/datasets/golden-v1/outputs/<runId>/revisions.json；把本文件复制过去后按实际修订填写。没有台账时 humanRevisionRate 记 null，不记 0。",
+  "revisions": []
+}

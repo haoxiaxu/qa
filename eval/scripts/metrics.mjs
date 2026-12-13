@@ -13,9 +13,13 @@
 import { matchGold, squeeze, REQUIRED_OUTPUT_FILES } from './normalize.mjs'
 import { verifyAssertionMappings } from './verify.mjs'
 import { ruleVerdicts } from '../../scripts/workflow/trace.mjs'
+import { EXPECT_PREDICATES, PAGE_REF } from '../../config/expects.mjs'
+import { UI_REFS } from '../../config/ui-contract.mjs'
+import { ORACLE_NAMES } from '../../config/oracles.mjs'
+import { VERIFY_KINDS } from '../../src/domain/case-model.mjs'
 
 /** 指标口径版本：改任何公式都必须 bump，否则 Baseline 对比会静默失真。 */
-export const METRICS_VERSION = '2026-12-11.1'
+export const METRICS_VERSION = '2026-12-13.1'
 
 const WEAK_PREDICATES = new Set(['visible', 'hidden', 'textContains', 'hasText', 'urlContains'])
 const MODULE_PREFIX = { AI助手: 'AI', 成果集市: 'MARKET', 成果推广: 'PROMOTION', AI: 'AI', MARKET: 'MARKET', PROMOTION: 'PROMOTION' }
@@ -49,6 +53,11 @@ export const METRIC_DEFS = Object.freeze({
   wrongSplitRate: { label: '错误场景拆分率', group: 'C.场景规划', direction: 'lower', kind: 'rate' },
   unjustifiedRuleGaps: { label: '无理由规则缺口数', group: 'C.场景规划', direction: 'lower', kind: 'count' },
   scenarioRequirementAccuracy: { label: '场景与需求关联准确率', group: 'C.场景规划', direction: 'higher', kind: 'rate' },
+  dimensionCoverage: { label: '规则×测试维度覆盖率', group: 'C.场景规划', direction: 'higher', kind: 'rate',
+    formula: '已覆盖的规则×维度组合数 / 全部适用规则×维度组合数',
+    denominator: 'gold 场景显式标注的 dimension/dimensions 与规则绑定，不适用不进入分母，未标注不臆造' },
+  scenarioRecall: { label: '标准场景召回率', group: 'C.场景规划', direction: 'higher', kind: 'rate',
+    formula: '匹配到的标准场景数 / 标准场景总数', denominator: '人工标注的 gold plan.scenarios 条数' },
   mergedScenarios: { label: '多场景被错误合并数', group: 'C.场景规划', direction: 'lower', kind: 'count' },
   duplicateScenarios: { label: '场景重复生成数', group: 'C.场景规划', direction: 'lower', kind: 'count' },
   // D. 用例生成
@@ -62,6 +71,12 @@ export const METRIC_DEFS = Object.freeze({
   orphanCases: { label: '无来源用例数', group: 'D.用例生成', direction: 'lower', kind: 'count' },
   mergedCases: { label: '多用例被错误合并数', group: 'D.用例生成', direction: 'lower', kind: 'count' },
   duplicateCases: { label: '用例重复生成数', group: 'D.用例生成', direction: 'lower', kind: 'count' },
+  humanRevisionRate: { label: '人工实质性修订率', group: 'D.用例生成', direction: 'lower', kind: 'rate',
+    formula: '经人工实质性修改的 AI 用例数 / AI 生成用例总数',
+    denominator: '候选 models 中 executionMode!=manual 的用例数；revisions.json 缺失时记 null，不记 0' },
+  unverifiableExpectedCount: { label: '不可验证预期数', group: 'D.用例生成', direction: 'lower', kind: 'count',
+    formula: '缺少有效验证方式的非 manual 预期项数',
+    denominator: '计数（manual 用例不因没有自动化断言被计入）' },
   // E. 端到端
   traceCompleteness: { label: '需求到断言追溯完整率', group: 'E.端到端', direction: 'higher', kind: 'rate' },
   ruleVerdictComputableRate: { label: '规则级结果可计算率', group: 'E.端到端', direction: 'higher', kind: 'rate' },
@@ -92,6 +107,44 @@ export const METRIC_DEFS = Object.freeze({
 })
 
 const ratio = (numerator, denominator) => (denominator > 0 ? numerator / denominator : null)
+
+/** 场景上的测试维度：新字段 dimensions 优先，缺省沿用人工标注的 dimension；都没有则返回空（不臆造） */
+function dimensionsOf(item) {
+  if (Array.isArray(item?.dimensions)) return [...new Set(item.dimensions.map(String).filter(Boolean))]
+  if (typeof item?.dimension === 'string' && item.dimension.trim()) return [item.dimension.trim()]
+  return []
+}
+
+const SEMANTIC_FIELDS = new Set(['steps', 'expected', 'check', 'verification', 'assert', 'businessRole', 'dataRefs', 'dimension', 'reqs', 'preconditions'])
+
+/** 人工修订是否实质性：优先看显式 revisionType，缺省时才按 changedFields 判断 */
+function isSemanticRevision(record) {
+  const type = String(record?.revisionType || '').toUpperCase()
+  if (type === 'SEMANTIC') return true
+  if (type) return false
+  return (record?.changedFields || []).some((field) => SEMANTIC_FIELDS.has(String(field)))
+}
+
+function isVerifiableExpected(item, mode) {
+  if (mode === 'manual') return true
+  if (mode === 'agent') {
+    const verification = item?.verification
+    if (!verification || !VERIFY_KINDS.includes(verification.kind)) return false
+    if (['visible', 'hidden'].includes(verification.kind)) return true
+    if (verification.value === undefined) return false
+    if (verification.kind === 'attributeEquals' && !String(verification.attribute || '').trim()) return false
+    return true
+  }
+  // script：具名解释器用 verifies 绑定；ui.expect 用 check.ref + 已注册谓词
+  if (typeof item?.verifies === 'string') {
+    const verifies = item.verifies.trim()
+    if (!ORACLE_NAMES.includes(verifies)) return false
+    if (verifies !== 'ui.expect') return true
+  }
+  const pred = String(item?.check?.pred || '')
+  const ref = String(item?.check?.ref || '')
+  return Boolean(pred && ref && EXPECT_PREDICATES[pred] && (ref === PAGE_REF || UI_REFS.includes(ref)))
+}
 
 /** 归一化编辑距离：OCR 不做「整段相等」判定，否则错一个字和错半页一个分。 */
 export function textAccuracy(expected, actual) {
@@ -285,11 +338,51 @@ export function measureSample({ sampleId, document, index, gold, candidate, outp
   metrics.wrongSplitRate = ratio(wrongSplit.length, scenariosWithCases.size || 0)
   metrics.unjustifiedRuleGaps = unjustifiedGaps.length
   metrics.scenarioRequirementAccuracy = sceneAccuracy.length ? sceneAccuracy.reduce((a, b) => a + b, 0) / sceneAccuracy.length : null
+  metrics.scenarioRecall = ratio(scenarioMatch.matched.size, goldScenes.length)
   metrics.mergedScenarios = scenarioMatch.merged.length
   metrics.duplicateScenarios = scenarioMatch.duplicates.length
   details.scenarios = { gold: goldScenes.length, generated: candidate.scenarios.length, missing: scenarioMatch.missing,
     extra: scenarioMatch.extra, merged: scenarioMatch.merged, duplicates: scenarioMatch.duplicates,
     wrongSplit: wrongSplit.map(([id]) => id), unjustifiedGaps: unjustifiedGaps.length }
+
+  // 规则 × 维度：分母只取 gold 明确标注的 dimension/dimensions；没有标注就不算「已覆盖」也不臆造适用性。
+  const modelOfCase = new Map((candidate.models || []).map((model) => [String(model.id), model]))
+  const candidateSceneDims = new Map(candidate.scenarios.map((scene) => {
+    const dims = new Set(dimensionsOf(scene))
+    for (const testCase of candidate.cases) {
+      if (String(testCase.scenarioId) !== String(scene.id)) continue
+      for (const dim of dimensionsOf(modelOfCase.get(String(testCase.id)))) dims.add(dim)
+    }
+    return [String(scene.id), dims]
+  }))
+  const goldRuleDims = new Map()
+  for (const rule of goldRules) {
+    const key = String(rule.goldRuleKey)
+    const sceneKeys = Array.isArray(rule.expectedScenarioKeys) ? rule.expectedScenarioKeys.map(String)
+      : goldScenes.filter((scene) => (scene.ruleKeys || []).map(String).includes(key)).map((scene) => String(scene.goldSceneKey))
+    const dims = new Set()
+    for (const sceneKey of sceneKeys) {
+      const scene = goldScenes.find((item) => String(item.goldSceneKey) === sceneKey)
+      for (const dim of dimensionsOf(scene)) dims.add(dim)
+    }
+    if (dims.size) goldRuleDims.set(key, dims)
+  }
+  let dimensionCombos = 0
+  let dimensionCovered = 0
+  const dimensionMissing = []
+  for (const [ruleKey, dims] of goldRuleDims) {
+    const genRuleId = ruleMatch.matched.get(ruleKey)
+    const rule = goldRules.find((item) => String(item.goldRuleKey) === ruleKey)
+    const genSceneIds = (rule?.expectedScenarioKeys || []).map((key) => scenarioMatch.matched.get(key)).filter(Boolean).map(String)
+    for (const dim of dims) {
+      dimensionCombos += 1
+      const covered = Boolean(genRuleId) && genSceneIds.some((sceneId) => candidateSceneDims.get(sceneId)?.has(dim))
+      if (covered) dimensionCovered += 1
+      else dimensionMissing.push(`${ruleKey}/${dim}`)
+    }
+  }
+  metrics.dimensionCoverage = dimensionCombos ? ratio(dimensionCovered, dimensionCombos) : null
+  details.dimensions = { combinations: dimensionCombos, covered: dimensionCovered, missing: dimensionMissing }
   for (const key of scenarioMatch.missing) failures.push(`漏场景 ${key}（${goldScenes.find((scene) => scene.goldSceneKey === key)?.title || ''}）`)
   for (const item of scenarioMatch.merged) {
     failures.push(`场景 ${item.id} 被错误合并：同时被 ${item.goldKeys.join('、')} 认领`)
@@ -376,10 +469,39 @@ export function measureSample({ sampleId, document, index, gold, candidate, outp
   metrics.weakAssertionRatio = ratio(weakCases, casesWithPreds)
   metrics.capabilityGapAccuracy = goldGaps.length ? ratio(matchedGaps.length, goldGaps.length) : (extraGaps.length ? 0 : 1)
   metrics.orphanCases = orphans.length
+
+  // 人工修订率：只认 revisions.json 中明确登记、且落到 AI 用例上的实质性修订；文件缺失 = 未测（null）。
+  const revisionDoc = candidate.revisions
+  const revisions = Array.isArray(revisionDoc) ? revisionDoc : (Array.isArray(revisionDoc?.revisions) ? revisionDoc.revisions : null)
+  const aiCaseIds = new Set((candidate.models || [])
+    .filter((model) => String(model.executionMode || 'script') !== 'manual')
+    .map((model) => String(model.id)))
+  const semanticCaseIds = new Set()
+  if (Array.isArray(revisions)) {
+    for (const record of revisions) {
+      const caseId = String(record?.caseId || '')
+      if (aiCaseIds.has(caseId) && isSemanticRevision(record)) semanticCaseIds.add(caseId)
+    }
+  }
+  metrics.humanRevisionRate = revisions === null ? null : ratio(semanticCaseIds.size, aiCaseIds.size)
+
+  // 不可验证预期：manual 用例不因没有自动化断言被算作不可验证。
+  const unverifiable = []
+  for (const testCase of candidate.cases) {
+    const mode = String(modelOfCase.get(String(testCase.id))?.executionMode || 'script')
+    if (mode === 'manual') continue
+    for (const item of testCase.expected || []) {
+      if (!isVerifiableExpected(item, mode)) unverifiable.push({ caseId: testCase.id, expectedId: item?.id || '', mode })
+    }
+  }
+  metrics.unverifiableExpectedCount = unverifiable.length
+
   details.cases = { total: candidate.cases.length, schemaValid, executableRules: executable.length, mappedExecutable: mappedExecutable.length,
     unmappedExecutable: executable.filter((row) => !(bound.get(String(row.ruleId)) || []).length).map((row) => row.ruleId),
     actionTotal, actionOk, refTotal, refOk, crossPage, weakCases, casesWithPreds,
-    goldGaps: goldGaps.length, matchedGaps: matchedGaps.length, extraGaps: extraGaps.length }
+    goldGaps: goldGaps.length, matchedGaps: matchedGaps.length, extraGaps: extraGaps.length,
+    aiCases: aiCaseIds.size, semanticRevisions: semanticCaseIds.size,
+    unverifiable: unverifiable.slice(0, 50), unverifiableTotal: unverifiable.length }
   for (const row of executable.filter((item) => !(bound.get(String(item.ruleId)) || []).length)) {
     failures.push(`规则 ${row.ruleId} 标了可执行但没有任何预期绑定到它（映射不真实）`)
   }

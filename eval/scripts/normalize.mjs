@@ -102,6 +102,8 @@ export function loadSample({ root, datasetVersion, sampleId, runId }) {
     gaps: readJson(path.join(outputDir, 'capability-gaps.json'), { optional: true }),
     // 多模态证据：候选输出必须能说清「这条规则出自哪张图/哪段文字」。缺失时按「无证据」处理。
     evidence: readJson(path.join(outputDir, 'evidence.json'), { optional: true }),
+    // 可选：人工修订记录（U9）。缺失时 humanRevisionRate 记 null，而不是 0。
+    revisions: readJson(path.join(outputDir, 'revisions.json'), { optional: true }),
     // 可选：真实执行结果与人工接受缺口。离线 CI 没有它们，规则结论只能是 NOT_RUN。
     results: readJson(path.join(outputDir, 'results.json'), { optional: true }),
     accepted: readJson(path.join(outputDir, 'accepted.json'), { optional: true })
@@ -160,7 +162,7 @@ export function normalizeOutput(output = {}) {
   })
   return { rules, scenarios: plan, ruleGaps: Array.isArray(output.plan?.ruleGaps) ? output.plan.ruleGaps : [],
     coverage, mapCases, cases, gaps, results: output.results?.cases || {}, accepted: output.accepted?.accepted || {},
-    models,
+    models, revisions: output.revisions ?? null,
     // 证据缺失时不是空数组而是 null：空数组会被读成「一张图都没有」，从而把覆盖率算成 null 或满分。
     evidence: output.evidence && Array.isArray(output.evidence.items) ? output.evidence : null }
 }
