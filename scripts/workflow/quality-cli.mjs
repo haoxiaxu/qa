@@ -26,7 +26,7 @@ import { pathToFileURL } from 'node:url'
 import { taskDirectory } from './engine.mjs'
 import { read, write } from './model.mjs'
 import { verifyRunManifest, RUN_MANIFEST_FILE } from './run-manifest.mjs'
-import { buildTriage, writeTriageArtifacts, loadTriage, applyHumanDecision, splitCluster } from './failure-triage.mjs'
+import { buildTriage, writeTriageArtifacts, loadTriage, applyHumanDecision, splitCluster, FAILURE_CLASSES } from './failure-triage.mjs'
 import {
   loadLedger, saveLedger, qualityRoot, openDefect, transitionDefect, buildVerificationPlan,
   recordVerification, reopenOnReappearance, addWaiver, unresolvedDefects
@@ -36,7 +36,7 @@ import { buildRegressionPlan, buildPlanReport, writeRegressionArtifacts } from '
 import { assetsRoot } from './requirement-versions.mjs'
 import { loadTaskAssets } from './governance-load.mjs'
 
-const COMMANDS = ['run:verify', 'run:status', 'triage:run', 'triage:review', 'triage:split',
+const COMMANDS = ['run:verify', 'run:status', 'triage:run', 'triage:review', 'triage:split', 'triage:apply',
   'defect:open', 'defect:transition', 'defect:verify-plan', 'defect:verify', 'defect:reopen',
   'defect:waiver', 'defect:list', 'quality:report', 'help']
 const VALUE_FLAGS = ['--task', '--run', '--failure', '--classification', '--role', '--note', '--cluster',
@@ -339,13 +339,83 @@ function reportCommand(opts) {
   return report
 }
 
+/**
+ * 把 failure-triage.json 的分类写进 attribution，不改 result / mismatch。
+ *
+ * 只允许八类失败分类；同一个分类重复执行不刷新 updatedAt、不追加 history，
+ * 保证 triage:apply 可以安全地重复运行。
+ */
+export const ATTRIBUTION_VERSION = '1'
+
+export function applyAttribution({ triage, results, existing = null, at = new Date().toISOString() } = {}) {
+  if (!triage || !Array.isArray(triage.failures)) throw new Error('failure-triage.json 缺少 failures 数组')
+  const doc = existing
+    ? JSON.parse(JSON.stringify(existing))
+    : { schemaVersion: 1, taskId: triage.taskId || '', generatedAt: at, source: 'failure-triage', version: ATTRIBUTION_VERSION, cases: {} }
+  doc.cases = doc.cases || {}
+  const next = results ? JSON.parse(JSON.stringify(results)) : null
+  let applied = 0
+  let changed = false
+  let changedResults = false
+  const pending = []
+  for (const failure of triage.failures) {
+    const caseId = String(failure?.caseId || '').trim()
+    const classification = String(failure?.classification || failure?.aiClassification || '').trim()
+    if (!classification) { if (caseId) pending.push(caseId); continue }
+    if (!FAILURE_CLASSES[classification]) throw new Error(`失败 ${failure.failureId || caseId} 的分类不合法：${classification}`)
+    if (!caseId) continue
+    const current = doc.cases[caseId]
+    const entry = current && current.classification === classification && current.source === 'failure-triage'
+      ? current
+      : { caseId, status: 'CLASSIFIED', classification, source: 'failure-triage', updatedAt: at,
+        version: ATTRIBUTION_VERSION, failureId: failure.failureId || '',
+        history: [...(current?.history || []), { classification, at, source: 'failure-triage' }].slice(-20) }
+    if (entry !== current) {
+      doc.cases[caseId] = entry
+      applied += 1
+      changed = true
+    }
+    const target = next?.cases?.[caseId]
+    if (target && target.result === 'FAIL') {
+      const attribution = { status: entry.status, classification: entry.classification,
+        source: entry.source, updatedAt: entry.updatedAt, version: entry.version }
+      if (JSON.stringify(target.attribution) !== JSON.stringify(attribution)) {
+        target.attribution = attribution
+        changedResults = true
+      }
+    }
+  }
+  doc.generatedAt = changed ? at : (doc.generatedAt || at)
+  return { attribution: doc, results: next, applied, changed: changed || changedResults, resultsChanged: changedResults, pending }
+}
+
+function attributionCommand(opts) {
+  if (!opts.task) throw new Error('请传 --task <任务编号>')
+  const dir = taskDirectory(opts.task)
+  const task = read(path.join(dir, 'task.json'))
+  const triage = loadTriage(dir)
+  if (!triage) throw new Error('缺少 failure-triage.json，请先运行 triage:run')
+  const runDir = runDirOf(dir, task, opts.run)
+  const resultsFile = path.join(dir, runDir, 'normalized-results.json')
+  if (!fs.existsSync(resultsFile)) throw new Error(`缺少批次结果：${runDir}/normalized-results.json`)
+  const attrFile = path.join(dir, 'attribution.json')
+  const outcome = applyAttribution({ triage, results: read(resultsFile),
+    existing: fs.existsSync(attrFile) ? read(attrFile) : null })
+  write(attrFile, outcome.attribution)
+  if (outcome.resultsChanged) write(resultsFile, outcome.results)
+  print({ task: task.id, runId: (task.runs || []).find((r) => (r.runDir || `runs/${r.runId}`) === runDir)?.runId || '',
+    applied: outcome.applied, pending: outcome.pending.length, file: path.join(dir, 'attribution.json'),
+    note: '只写归因；result 与 mismatch 保持原样，可重复执行' })
+  return outcome
+}
+
 export function main(argv = process.argv.slice(2)) {
   const opts = parse(argv)
   if (!COMMANDS.includes(opts.command)) throw new Error(`未知命令 ${opts.command}`)
   if (opts.command === 'help') {
     console.log([
       '6A: run:verify / run:status',
-      '6B: triage:run / triage:review / triage:split',
+      '6B: triage:run / triage:review / triage:split / triage:apply',
       '6C: defect:open / defect:transition / defect:verify-plan / defect:verify /',
       '    defect:reopen / defect:waiver / defect:list / quality:report',
       '—— 详见文件头注释'
@@ -355,6 +425,7 @@ export function main(argv = process.argv.slice(2)) {
   const handlers = {
     'run:verify': verifyCommand, 'run:status': verifyCommand,
     'triage:run': triageCommand, 'triage:review': reviewCommand, 'triage:split': splitCommand,
+    'triage:apply': attributionCommand,
     'defect:open': openCommand, 'defect:transition': transitionCommand,
     'defect:verify-plan': verifyPlanCommand, 'defect:verify': verifyCommandC,
     'defect:reopen': reopenCommand, 'defect:waiver': waiverCommand,

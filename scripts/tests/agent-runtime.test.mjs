@@ -433,3 +433,47 @@ test('正式执行链：审核表 → 生成 spec → 模型 API → Playwright 
     assert.equal(noEvidence.cases[c.id].result, 'INCONCLUSIVE')
   } finally { gateway.closeAllConnections(); await new Promise((resolve) => gateway.close(resolve)) }
 })
+
+test('U5 持久化证据分级：点击失败后刷新、先刷新后点击均为 INCONCLUSIVE', () => {
+  const c = makeCase()
+  const passCheck = { expectedId: 'E1', toolCallId: 'check1', observed: true, passed: true, seq: 3, pageId: 1,
+    predicate: 'textEquals', value: '已收藏', actual: '已收藏', at: '2026-12-13T00:00:03Z' }
+  const failedClick = agentVerdict(c, { checks: [passCheck], finished: true, review,
+    actions: [{ name: 'click', ok: false, seq: 1, pageId: 1, at: '2026-12-13T00:00:00Z' },
+      { name: 'reload', ok: true, seq: 2, pageId: 1, at: '2026-12-13T00:00:02Z' }] })
+  assert.equal(failedClick.result, 'INCONCLUSIVE')
+  assert.match(failedClick.error, /刷新/)
+  const reloadFirst = agentVerdict(c, { checks: [{ ...passCheck, seq: 4 }], finished: true, review,
+    actions: [{ name: 'reload', ok: true, seq: 1, pageId: 1, at: '2026-12-13T00:00:01Z' },
+      { name: 'click', ok: true, seq: 2, pageId: 1, at: '2026-12-13T00:00:02Z' }] })
+  assert.equal(reloadFirst.result, 'INCONCLUSIVE')
+})
+
+test('U5 写请求成功后刷新再读取：PASS；缺少网络证据不得认定服务端持久化', () => {
+  const c = makeCase()
+  const check = { expectedId: 'E1', toolCallId: 'check1', observed: true, passed: true, seq: 3, pageId: 1,
+    predicate: 'textEquals', value: '已收藏', actual: '已收藏', at: '2026-12-13T00:00:03Z' }
+  const actions = [{ name: 'click', ok: true, seq: 1, pageId: 1, at: '2026-12-13T00:00:00.500Z' },
+    { name: 'reload', ok: true, seq: 2, pageId: 1, at: '2026-12-13T00:00:02Z' }]
+  const requests = [{ kind: 'response', method: 'POST', status: 200, at: '2026-12-13T00:00:01Z' }]
+  const confirmed = agentVerdict(c, { checks: [check], finished: true, review, actions, requests })
+  assert.equal(confirmed.result, 'PASS')
+  assert.equal(confirmed.expected[0].persistenceEvidence, 'read-after-write-confirmed')
+  const noNetwork = agentVerdict(c, { checks: [check], finished: true, review, actions })
+  assert.equal(noNetwork.expected[0].persistenceEvidence, 'ordering-only')
+  assert.equal(noNetwork.expected[0].persistenceVerified, false)
+  assert.equal(noNetwork.result, 'PASS', '缺少网络记录不改变原有 PASS/FAIL 结果，只限制持久化宣称')
+})
+
+test('U5 FAIL 仍然是 FAIL，归因状态为 PENDING 而不是新结果', () => {
+  const c = makeCase()
+  const result = agentVerdict(c, { checks: [{ expectedId: 'E1', toolCallId: 'check1', observed: true,
+    passed: false, seq: 3, pageId: 1, predicate: 'textEquals', value: '已收藏', actual: '未收藏' }],
+  finished: true, review, actions: [{ name: 'reload', ok: true, seq: 2, pageId: 1 }] })
+  assert.equal(result.result, 'FAIL')
+  assert.notEqual(result.result, 'UNATTRIBUTED')
+  assert.equal(result.attribution.status, 'PENDING')
+  assert.equal(result.attribution.classification, null)
+  assert.deepEqual(result.mismatch, undefined)
+  assert.deepEqual(result.mismatches[0], { expectedId: 'E1', expected: '已收藏', actual: '未收藏' })
+})

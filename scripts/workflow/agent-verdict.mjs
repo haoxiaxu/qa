@@ -13,12 +13,47 @@ const sameValue = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 // 在提交之前刷新、刷新另一个页签或刷新后又修改数据，都不能证明修改已持久化。
 const changesState = new Set(['click', 'doubleClick', 'select', 'fill', 'press', 'drag', 'navigate'])
 function afterValidReload(check, actions) {
-  const last = actions.filter((a) => a.ok && a.seq < check.seq && (a.name === 'reload' || changesState.has(a.name)))
+  const reload = actions.filter((a) => a.ok && a.seq < check.seq && a.name === 'reload')
     .sort((a, b) => b.seq - a.seq)[0]
-  return last?.name === 'reload' && last.pageId === check.pageId
+  if (!reload || reload.pageId !== check.pageId) return false
+  // 刷新前最后一次状态修改必须成功：点击失败后再刷新，只是证明了「页面能刷新」。
+  const lastChange = actions.filter((a) => a.seq < reload.seq && changesState.has(a.name))
+    .sort((a, b) => b.seq - a.seq)[0]
+  if (lastChange && lastChange.ok !== true) return false
+  // 刷新之后再修改数据，检查读到的就不是刷新后的持久化结果。
+  const afterReloadChange = actions.filter((a) => a.seq > reload.seq && a.seq < check.seq && changesState.has(a.name))[0]
+  return !afterReloadChange
 }
 
-export function agentVerdict(testCase, { checks = [], review = null, finished = false, error = '', actions = [], evidenceExists = null } = {}) {
+const WRITE_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE'])
+const timeOf = (value) => {
+  const ms = Date.parse(String(value || ''))
+  return Number.isFinite(ms) ? ms : null
+}
+
+/**
+ * 持久化证据分级。只有拿到「写请求成功响应 + 刷新后重新读取」才算服务端持久化已确认；
+ * actions 没有网络状态字段时只能是 ordering-only，不能仅凭点击成功宣称写成功。
+ */
+export function persistenceEvidenceOf(check, actions = [], requests = []) {
+  const reload = actions.filter((a) => a.ok && a.seq < check.seq && a.name === 'reload' && a.pageId === check.pageId)
+    .sort((a, b) => b.seq - a.seq)[0]
+  const lastChange = actions.filter((a) => changesState.has(a.name) && a.seq < (reload?.seq ?? Infinity))
+    .sort((a, b) => b.seq - a.seq)[0]
+  const changeAt = timeOf(lastChange?.at)
+  const reloadAt = timeOf(reload?.at)
+  const write = (requests || [])
+    .filter((item) => item && item.kind === 'response' && WRITE_METHODS.has(String(item.method || '').toUpperCase())
+      && Number(item.status) >= 200 && Number(item.status) < 300)
+    .map((item) => ({ ...item, ms: timeOf(item.at) }))
+    .filter((item) => item.ms !== null && changeAt !== null && item.ms >= changeAt
+      && (reload ? reloadAt !== null && item.ms <= reloadAt : true))
+    .sort((a, b) => b.ms - a.ms)[0]
+  if (!write) return 'ordering-only'
+  return reload && reload.seq < check.seq ? 'read-after-write-confirmed' : 'write-response-ok'
+}
+
+export function agentVerdict(testCase, { checks = [], review = null, finished = false, error = '', actions = [], evidenceExists = null, requests = [] } = {}) {
   const expected = testCase.expected || []
   const rows = Array.isArray(review?.expected) ? review.expected : []
   // 步骤覆盖是全局前提：步骤没走完/走错，单条检查即便读到值也不能定性。
@@ -50,8 +85,22 @@ export function agentVerdict(testCase, { checks = [], review = null, finished = 
             : row?.adequate !== true ? row?.reason || '复核未确认检查足以覆盖预期'
               : !valid ? '检查没有真实观测值或判定' : ''
     return { expectedId: item.id, result: !valid ? 'INCONCLUSIVE' : records.some((check) => !check.passed) ? 'FAIL' : 'PASS',
-      checkIds: records.map((check) => check.toolCallId), reason }
+      checkIds: records.map((check) => check.toolCallId), reason,
+      ...(reloadRequired ? (() => {
+        const point = records[0] ? { seq: records[0].seq, pageId: records[0].pageId } : { seq: 0, pageId: null }
+        const evidence = persistenceEvidenceOf(point, actions, requests)
+        return { persistenceEvidence: evidence, persistenceVerified: evidence === 'read-after-write-confirmed' }
+      })() : {}) }
   })
+  // 归因与测试结果分开：FAIL 只说明断言真实不符，是否产品缺陷由 triage:apply 决定。
+  for (const row of verdicts) {
+    if (row.result !== 'FAIL') continue
+    const records = checks.filter((check) => check.expectedId === row.expectedId && check.observed === true && check.passed === false)
+      .sort((a, b) => (b.seq || 0) - (a.seq || 0))
+    const failed = records[0]
+    row.mismatch = { expectedId: row.expectedId, expected: failed?.value ?? null,
+      actual: failed && failed.actual !== undefined ? failed.actual : null }
+  }
   const blocked = actions.some((action) => action.name === 'requestBlocked')
   const hasValidFailedCheck = verdicts.some((row) => row.result === 'FAIL')
   const allExpectedVerified = verdicts.length > 0 && verdicts.every((row) => row.result === 'PASS')
@@ -61,7 +110,13 @@ export function agentVerdict(testCase, { checks = [], review = null, finished = 
   const failures = checks.filter((check) => check.observed && check.passed === false && verdicts.some((v) => v.expectedId === check.expectedId && v.result === 'FAIL'))
     .map((check) => `${check.expectedId}: ${check.predicate || '检查'} 预期=${JSON.stringify(check.value)} 实际=${JSON.stringify(check.actual)}`).join('；')
   const reasons = verdicts.filter((v) => v.reason).map((v) => `${v.expectedId}：${v.reason}`).join('；')
-  return { result, expected: verdicts, error: error || (result === 'INCONCLUSIVE' ? reasons || '执行或验证证据不足，详见逐条预期检查' : result === 'FAIL' ? failures : ''),
+  const verdict = { result, expected: verdicts, error: error || (result === 'INCONCLUSIVE' ? reasons || '执行或验证证据不足，详见逐条预期检查' : result === 'FAIL' ? failures : ''),
     failureCategory: result === 'FAIL' ? 'PRODUCT' : result === 'INCONCLUSIVE'
       ? blocked ? 'POLICY' : actions.some((action) => action.ok === false) ? 'AUTOMATION' : 'VERIFICATION' : null }
+  if (result === 'FAIL') {
+    verdict.attribution = { status: 'PENDING', classification: null, source: null, updatedAt: null }
+    const mismatches = verdicts.filter((row) => row.mismatch).map((row) => row.mismatch)
+    if (mismatches.length) verdict.mismatches = mismatches
+  }
+  return verdict
 }
