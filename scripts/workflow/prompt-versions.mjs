@@ -37,3 +37,12 @@ export function promptVersionRecord() {
 export function promptVersionKey() {
   return PROMPT_STAGES.map((stage) => `${stage}@${PROMPT_VERSIONS[stage]}`).join('+')
 }
+
+/**
+ * 独立漏测评审的提示词版本。
+ *
+ * 刻意不并入四阶段 PROMPT_VERSIONS：评审不参与生成缓存，也不该因为
+ * 「评审提示词改了一句」就让整条生成链路的 Prompt 组合键失效、Baseline 判成不可比。
+ * 它只写进 design-review.json，供评审结果自身追溯。
+ */
+export const DESIGN_REVIEW_PROMPT_VERSION = '2026-12-13.1'

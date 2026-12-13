@@ -20,7 +20,7 @@
 import { checkBelongsToOracle } from '../../config/oracle-checks.mjs'
 import { validateEvidenceRefs } from './evidence/evidence-validator.mjs'
 
-const normalize = (value) => String(value ?? '').replace(/\s+/g, '').trim()
+export const normalize = (value) => String(value ?? '').replace(/\s+/g, '').trim()
 
 /** 规则依据与状态的取值域。缺一不可，不做默认值兜底。 */
 export const RULE_BASES = Object.freeze(['requirement', 'inference'])

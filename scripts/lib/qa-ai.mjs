@@ -16,7 +16,8 @@ const PROVIDER_ID = 'qa_deepseek'
  */
 export const ROLE_MODEL_ENV = Object.freeze({
   planner: 'QA_AI_MODEL_PLANNER', generator: 'QA_AI_MODEL_GENERATOR', executor: 'QA_AI_MODEL_EXECUTOR',
-  'verification-review': 'QA_AI_MODEL_REVIEWER', vision: 'QA_AI_MODEL_VISION', probe: 'QA_AI_MODEL_EXECUTOR'
+  'verification-review': 'QA_AI_MODEL_REVIEWER', 'design-review': 'QA_AI_MODEL_DESIGN_REVIEW',
+  vision: 'QA_AI_MODEL_VISION', probe: 'QA_AI_MODEL_EXECUTOR'
 })
 
 export function modelForRole(role, settings, env = {}) {
