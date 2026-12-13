@@ -107,6 +107,17 @@ export function normalizeCaseModel(raw, { legacy = false } = {}) {
     model.sideEffects = raw.sideEffects
     model.identity = raw.identity || 'admin'
     if (!['admin', 'provider', 'viewer', 'anonymous'].includes(model.identity)) throw new Error('identity 不合法')
+    // 可选业务角色：只做序列化与格式校验，是否存在、环境是否配置由 preflight 判定。
+    // 缺省时不写字段，历史用例的模型 JSON 与 Excel 保持原样。
+    if (raw.businessRole !== undefined) {
+      if (typeof raw.businessRole !== 'string' || !text(raw.businessRole)) throw new Error('businessRole 必须为非空字符串')
+      model.businessRole = text(raw.businessRole)
+    }
+    // 可选数据引用：U3 只保证透传（U4 负责校验），避免未经 U4 时模型序列化把字段丢掉。
+    if (raw.dataRefs !== undefined) {
+      if (!Array.isArray(raw.dataRefs)) throw new Error('dataRefs 必须为数组')
+      model.dataRefs = raw.dataRefs.map((item) => (isObject(item) ? { ...item } : item))
+    }
     if (mode === 'agent' && raw.tier !== 'ui') throw new Error('首版 agent 仅支持 ui；其他端层使用 script/manual')
     if (mode === 'manual') {
       if (!text(raw.manualReason)) throw new Error('manual 必须填写 manualReason')

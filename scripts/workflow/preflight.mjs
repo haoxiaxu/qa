@@ -16,10 +16,27 @@
  */
 import fs from 'node:fs'
 import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { read, write } from './model.mjs'
 import { assertionRequiresWrite } from '../../config/assert-contract.mjs'
 import { executionModeOf, caseRequiresWrite, validateVerification } from '../../src/domain/case-model.mjs'
 import { executionPolicy, DEFAULT_MAX_WRITE_REQUESTS } from './execution-policy.mjs'
+import { roleOf, roleEnvStatus } from '../../config/roles.mjs'
+
+/**
+ * 可选协作：U4 的 data-preflight.mjs 存在时才启用数据就绪检查。
+ * 缺失时保持原行为；存在但加载失败时只告警，不阻断整个 preflight。
+ * 用 JSON/函数契约连接，不修改 U4 的专属文件。
+ */
+let dataPreflightHook = null
+const dataPreflightFile = path.join(path.dirname(fileURLToPath(import.meta.url)), 'data-preflight.mjs')
+if (fs.existsSync(dataPreflightFile)) {
+  try {
+    dataPreflightHook = (await import('./data-preflight.mjs')).dataPreflight
+  } catch (error) {
+    console.warn(`[preflight] data-preflight.mjs 加载失败（跳过数据预检）：${error.message}`)
+  }
+}
 
 const TOKEN_ENV = { admin: 'TOKEN', provider: 'PROVIDER_TOKEN', viewer: 'VIEWER_TOKEN' }
 const truthy = (value) => ['1', 'true', 'yes'].includes(String(value || '').trim().toLowerCase())
@@ -63,6 +80,7 @@ export function preflight({ dir, cases, env = process.env }) {
   const policy = reviewedPolicy(env)
   const blocked = {}
   const warnings = []
+  const roleReview = []
   for (const testCase of cases) {
     const deps = dependenciesOf(testCase, declared.cases?.[testCase.id] || {})
     const reasons = []
@@ -106,9 +124,61 @@ export function preflight({ dir, cases, env = process.env }) {
       if (id && !/^\d{6,}$/.test(id)) reasons.push('FIXTURE_CROSS_CITY_OUTCOME_ID 不是有效记录 ID')
       warnings.push(`${testCase.id}：跨地市样本可访问性未静态验证，执行失败时按 environment 归因`)
     }
+    // 业务角色（U3）：identity 只说明用哪个账号，businessRole 说明业务上是谁、数据范围多大。
+    // 角色未配置账号时保持 BLOCKED，绝不用管理员 TOKEN 顶替；身份不一致同样 BLOCKED。
+    const businessRole = String(testCase.businessRole || '').trim()
+    if (businessRole) {
+      const role = roleOf(businessRole)
+      const caseIdentity = testCase.identity || 'admin'
+      const entry = { caseId: testCase.id, requiredRole: businessRole, label: role?.label || '',
+        identity: caseIdentity, roleIdentity: role?.identity || null, dataScope: role?.dataScope || null,
+        tokenEnv: role?.tokenEnv || null, storageEnv: role?.storageEnv || null, userInfoEnv: role?.userInfoEnv || null,
+        tokenConfigured: false, storageConfigured: false, userInfoConfigured: false, status: 'READY', reasons: [] }
+      if (!role) {
+        entry.status = 'BLOCKED'
+        entry.reasons.push(`业务角色 ${businessRole} 未定义`)
+      } else {
+        const status = roleEnvStatus(role, env, { requireToken: authNeeded })
+        entry.tokenConfigured = status.tokenConfigured
+        entry.storageConfigured = status.storageConfigured
+        entry.userInfoConfigured = status.userInfoConfigured
+        if (caseIdentity !== role.identity) {
+          entry.reasons.push(`用例认证身份 ${caseIdentity} 与业务角色「${role.label}」要求 ${role.identity} 不一致，不能自动回退管理员账号`)
+        }
+        if (authNeeded && !status.tokenConfigured) {
+          entry.reasons.push(`业务角色「${role.label}」缺少账号：${role.tokenEnv}（不回退 TOKEN）`)
+        }
+        const storageValue = String(env[role.storageEnv] || '').trim()
+        if (agent && storageValue && !fs.existsSync(path.resolve(storageValue))) {
+          entry.reasons.push(`业务角色「${role.label}」登录态文件不存在：${role.storageEnv}`)
+        }
+        if (agent && authNeeded && ['viewer', 'provider'].includes(role.identity) && !String(env[role.userInfoEnv] || '').trim()) {
+          entry.reasons.push(`业务角色「${role.label}」缺少 ${role.userInfoEnv}，不能复用管理员身份信息`)
+        }
+        if (entry.reasons.length) entry.status = 'BLOCKED'
+      }
+      reasons.push(...entry.reasons)
+      roleReview.push(entry)
+    }
     if (reasons.length) blocked[testCase.id] = { reasons, dependencies: deps }
+  }
+  // 数据就绪（可选 U4）：缺样本不是产品缺陷，必须在执行前 BLOCKED，不能等到断言失败再归因。
+  if (dataPreflightHook) {
+    try {
+      const readiness = dataPreflightHook({ dir, cases, env })
+      for (const [caseId, item] of Object.entries(readiness?.blocked || {})) {
+        const target = blocked[caseId] || { reasons: [], dependencies: dependenciesOf(cases.find((c) => c.id === caseId) || {}) }
+        target.reasons.push(...(item.reasons || []))
+        blocked[caseId] = target
+      }
+    } catch (error) {
+      warnings.push(`数据预检未完成（按原流程继续）：${error.message}`)
+    }
   }
   const result = { at: new Date().toISOString(), checked: cases.length, blocked, warnings }
   write(path.join(dir, 'preflight-result.json'), result)
+  if (roleReview.length) {
+    write(path.join(dir, 'role-review.json'), { schemaVersion: 1, generatedAt: result.at, taskId: path.basename(dir), roles: roleReview })
+  }
   return result
 }
