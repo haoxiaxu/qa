@@ -1,4 +1,4 @@
-import { test as base, expect } from './api'
+import { test as base, expect, type OracleApi } from './api'
 import type { BrowserContext, Page } from '@playwright/test'
 import { loginAs } from './session'
 import { capturePage, redactUrl, type NetworkEntry } from './evidence-auto'
@@ -41,6 +41,11 @@ export interface UiBundle {
   activity: ActivityDetailPage
   /** 普通用户身份（VIEWER_TOKEN）的页面集合；权限类用例才调用 */
   openViewer(): Promise<Omit<UiBundle, 'openViewer'>>
+  /**
+   * 接口客户端：只有需要「页面集合 vs API 集合」对账（ui.collectionEqualsApi）的用例才用。
+   * 复用 api fixture 的 admin 身份；普通 UI 用例不访问它，也不会多付一次登录。
+   */
+  api?: OracleApi
 }
 
 export const test = base.extend<{ ui: UiBundle; _autoEvidenceUi: void }>({
@@ -92,7 +97,7 @@ export const test = base.extend<{ ui: UiBundle; _autoEvidenceUi: void }>({
     { auto: true }
   ],
 
-  ui: async ({ page, browser }, use) => {
+  ui: async ({ page, browser, api }, use) => {
     await loginAs(page)
     const build = (target: Page) => ({
       market: new MarketPage(target),
@@ -114,7 +119,7 @@ export const test = base.extend<{ ui: UiBundle; _autoEvidenceUi: void }>({
       viewer = build(viewerPage)
       return viewer
     }
-    await use({ ...build(page), openViewer })
+    await use({ ...build(page), api, openViewer })
     await viewerContext?.close()
   }
 })

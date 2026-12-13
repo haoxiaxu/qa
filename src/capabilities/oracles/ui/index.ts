@@ -46,6 +46,10 @@ import { permissionEntry } from './permission-entry'
 import { idempotent } from './idempotent'
 import { valueAgree } from './value-agree'
 import { textContract } from './text-contract'
+import { countAtLeast } from './count-at-least'
+import { collectionEqualsApi } from './collection-equals-api'
+import { sumEquals } from './sum-equals'
+import { fieldEqualsEach } from './field-equals-each'
 import { expect } from './expect'
 
 export const UI_ORACLES = {
@@ -91,5 +95,10 @@ export const UI_ORACLES = {
   'ui.permissionEntry': permissionEntry as UiOracleHandler,
   'ui.idempotent': idempotent as UiOracleHandler,
   'ui.valueAgree': valueAgree as UiOracleHandler,
-  'ui.textContract': textContract as UiOracleHandler
+  'ui.textContract': textContract as UiOracleHandler,
+  // 结构化集合能力（U7）
+  'ui.countAtLeast': countAtLeast as UiOracleHandler,
+  'ui.collectionEqualsApi': collectionEqualsApi as UiOracleHandler,
+  'ui.sumEquals': sumEquals as UiOracleHandler,
+  'ui.fieldEqualsEach': fieldEqualsEach as UiOracleHandler
 } as const

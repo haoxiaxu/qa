@@ -26,6 +26,11 @@ export interface UiOraclePages {
    * 权限类断言需要同一页面在两种身份下的差异，懒加载避免每条用例都多开一个 context。
    */
   openViewer?(): Promise<UiOraclePages>
+  /**
+   * 接口客户端（U7 集合对账用）：页面集合与受控 API 来源必须在同一个夹具里比对。
+   * 可选：只有 UI 夹具装配了 api fixture 时才存在，旧用例不依赖它。
+   */
+  api?: ApiOracleClient
 }
 
 /** 接口层断言需要的动作集合 */

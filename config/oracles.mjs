@@ -311,6 +311,32 @@ export const ORACLE_TYPES = {
     summary: '商机确认邮件链接路由与 recordId 一致性（recordId 应来自本次执行创建的记录）',
     required: ['route'],
     optional: ['recordId', 'expectRecordIdMatch', 'forbidRoute', 'timeoutMs']
+  },
+
+  // ── 结构化集合能力（U7） ───────────────────────────────────────────────
+  'ui.countAtLeast': {
+    tier: 'ui',
+    summary: '集合数量达到最低要求（表格行数 ≥ minCount）',
+    required: ['page', 'table', 'minCount'],
+    optional: []
+  },
+  'ui.collectionEqualsApi': {
+    tier: 'ui',
+    summary: '页面表格集合与受控 API 来源集合按集合键、比较字段逐项核对并输出差异',
+    required: ['page', 'table', 'key', 'source'],
+    optional: ['params', 'fields', 'exact']
+  },
+  'ui.sumEquals': {
+    tier: 'ui',
+    summary: '表格某数值列求和与预期值比较（空值跳过、非数值报错、支持 tolerance）',
+    required: ['page', 'table', 'column', 'expected'],
+    optional: ['tolerance']
+  },
+  'ui.fieldEqualsEach': {
+    tier: 'ui',
+    summary: '表格每条记录的指定字段等于预期值/落在 oneOf 内，失败输出行号与差异',
+    required: ['page', 'table', 'field'],
+    optional: ['expected', 'oneOf']
   }
 }
 
