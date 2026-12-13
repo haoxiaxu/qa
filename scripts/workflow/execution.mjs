@@ -111,6 +111,27 @@ export async function command(cmd, args, { env, log, quiet = false } = {}) {
   })
 }
 
+function expectedValueOf(testCase, expectedId) {
+  const item = (testCase.expected || []).find((expected) => expected.id === expectedId)
+  const verification = item?.verification
+  if (verification && verification.value !== undefined) return verification.value
+  return item?.text ?? null
+}
+
+/**
+ * 统一实际值结构（U6）：每条预期都要有占位，拿不到实际值时写 null，
+ * 绝不用批次号/时间戳冒充实际结果。
+ */
+function actualsOf(testCase, checks = []) {
+  return (testCase.expected || []).map((item) => {
+    const records = checks.filter((check) => check.expectedId === item.id)
+    const last = records[records.length - 1]
+    return { expectedId: item.id, expected: expectedValueOf(testCase, item.id),
+      actual: last && last.actual !== undefined ? last.actual : null,
+      passed: last && typeof last.passed === 'boolean' ? last.passed : null }
+  })
+}
+
 export function normalizeReport(report, cases, runId, blocked = {}) {
   const known = new Set(cases.map((c) => c.id)), found = new Map()
   const errors = (report.errors || []).map((e) => e.message || String(e))
@@ -139,6 +160,7 @@ export function normalizeReport(report, cases, runId, blocked = {}) {
             const session = read(sessionPath)
             if (session.caseId !== id || result.caseId !== id) throw new Error('证据用例编号与审核用例不一致')
             if ((session.checks || []).some((check) => !check.evidence || !fs.existsSync(check.evidence))) throw new Error('缺少实际检查的截图证据')
+            rec.actual = actualsOf(testCase, session.checks || [])
             const finished = session.actions?.some((a) => a.name === 'finish' && a.ok)
             const verdict = agentVerdict(testCase, { checks: session.checks, review: session.review, actions: session.actions,
               finished, error: (session.errors || []).join('；') || result.error,
@@ -151,6 +173,16 @@ export function normalizeReport(report, cases, runId, blocked = {}) {
             } else rec.error = 'Agent 证据判定与 Playwright 结果不一致'
           } catch (error) { rec.error = `Agent 验证证据不可读：${error.message}` }
         } else rec.error ||= 'Agent 没有产出完整的执行证据'
+      } else {
+        // Script 实际值：Oracle 在断言过程中把逐条实际值挂成 attachment，不允许改断言结果。
+        const actualFile = runs.flatMap((r) => r.attachments || [])
+          .find((a) => a.name === 'actual-values' && a.path)
+        if (actualFile) {
+          try {
+            const parsed = read(actualFile.path)
+            if (Array.isArray(parsed)) rec.actual = parsed
+          } catch (error) { errors.push(`${id} 的实际值附件不可读：${error.message}`) }
+        }
       }
       if (found.has(id)) errors.push(`同一审核用例重复执行：${id}`)
       for (const attachment of rec.evidence) if (!fs.existsSync(attachment)) {

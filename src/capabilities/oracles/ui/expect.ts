@@ -1,7 +1,7 @@
 import { expect as pwExpect } from '@playwright/test'
 import { EXPECT_PREDICATES, PAGE_REF } from '../../../../config/expects.mjs'
 import type { UiOraclePages } from '../../oracle-context'
-import type { OracleMeta } from '../index'
+import type { OracleMeta, OracleTestInfo } from '../index'
 import { UI_ACTIONS, UI_ELEMENTS } from '../../../pages/elements'
 
 /**
@@ -31,7 +31,8 @@ type Setup = { action: string; args?: Record<string, any> }
 export async function expect(
   pages: UiOraclePages,
   spec: { setup?: Setup[]; checks?: Check[] },
-  meta: OracleMeta
+  meta: OracleMeta,
+  testInfo?: OracleTestInfo
 ): Promise<void> {
   const ctx = { pages: { detail: pages.detail } }
 
@@ -58,7 +59,8 @@ export async function expect(
     )
   }
 
-  for (const check of checks) {
+  const actuals: Array<{ expectedId: string; expected: any; actual: any; passed: boolean }> = []
+  for (const [i, check] of checks.entries()) {
     // config 是 .mjs，类型推断拿不到索引签名；这里按运行时契约取值，并用 selftest 兜住口径漂移
     const rules = EXPECT_PREDICATES as Record<string, { value: boolean | 'object'; summary: string }>
     const rule = rules[check.pred]
@@ -74,8 +76,84 @@ export async function expect(
     if (!rule.value && check.value !== undefined) {
       throw new Error(`${meta.id} 的谓词 "${check.pred}" 不接受 value（${rule.summary}），多余取值会被忽略，先删掉`)
     }
-    await runCheck(pages, check, meta)
+    try {
+      await runCheck(pages, check, meta)
+      actuals.push(await recordActual(pages, check, i, true))
+    } catch (error) {
+      actuals.push(await recordActual(pages, check, i, false))
+      await attachActuals(testInfo, actuals)
+      throw error
+    }
   }
+  await attachActuals(testInfo, actuals)
+}
+
+/** 实际值附件：只读观测，不改变断言的通过/失败。 */
+async function attachActuals(testInfo: OracleTestInfo | undefined, actuals: any[]): Promise<void> {
+  if (!testInfo?.attach) return
+  try {
+    await testInfo.attach('actual-values', { body: JSON.stringify(actuals), contentType: 'application/json' })
+  } catch {
+    // 附件失败不能反过来把一条本来通过的断言判失败；缺实际值时 Excel 会显示「未记录实际值」。
+  }
+}
+
+function expectedOf(check: Check): any {
+  if (check.value !== undefined) return check.value
+  if (check.pred === 'visible' || check.pred === 'enabled') return true
+  if (check.pred === 'hidden' || check.pred === 'disabled') return false
+  if (check.pred === 'textNonEmpty') return '非空'
+  return null
+}
+
+async function recordActual(
+  pages: UiOraclePages,
+  check: Check,
+  index: number,
+  passed: boolean
+): Promise<{ expectedId: string; expected: any; actual: any; passed: boolean }> {
+  const record = { expectedId: `E${index + 1}`, expected: expectedOf(check), actual: null as any, passed }
+  try {
+    record.actual = await readActual(pages, check)
+  } catch {
+    record.actual = null
+  }
+  return record
+}
+
+/** 逐条谓词的真实观测值。读不到时返回 null，绝不编造。 */
+async function readActual(pages: UiOraclePages, check: Check): Promise<any> {
+  if (check.ref === PAGE_REF) {
+    if (!['urlContains', 'urlEquals'].includes(check.pred)) return null
+    return new URL(pages.detail.url()).pathname
+  }
+  const resolve = UI_ELEMENTS[check.ref]
+  if (!resolve) return null
+  const locator = resolve({ detail: pages.detail })
+  const first = locator.first()
+  if (check.pred === 'count' || check.pred === 'countGte') return await locator.count()
+  if (check.pred === 'hasText') return await locator.filter({ hasText: String(check.value) }).count()
+  if (check.pred === 'visible') {
+    try { return await first.isVisible() } catch { return false }
+  }
+  if (check.pred === 'hidden') {
+    try { return !(await first.isVisible()) } catch { return true }
+  }
+  if (check.pred === 'enabled') {
+    try { return await first.isEnabled() } catch { return false }
+  }
+  if (check.pred === 'disabled') {
+    try { return !(await first.isEnabled()) } catch { return true }
+  }
+  if (check.pred === 'valueEquals') {
+    try { return await first.inputValue() } catch { return null }
+  }
+  if (check.pred === 'attrEquals') {
+    const name = String((check.value as any)?.name || '')
+    if (!name) return null
+    try { return await first.getAttribute(name) } catch { return null }
+  }
+  try { return (await first.innerText()).trim() } catch { return null }
 }
 
 async function runCheck(pages: UiOraclePages, check: Check, meta: OracleMeta): Promise<void> {

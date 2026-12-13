@@ -204,6 +204,59 @@ HISTORY = "执行历史"
 HISTORY_HEADERS = ["批次", "用例编号", "结果", "耗时(ms)", "证据", "错误指纹", "记录时间"]
 
 
+def task_relative_evidence(xlsx, evidence):
+    """证据列只允许任务目录内的相对路径。
+
+    绝对路径既暴露本机目录，也会让表格换机器后全部失效；`..` 越界一律丢弃。
+    返回 (相对路径列表, 可点击目标)。多份证据共用同一目录时链接到目录，否则链第一份。
+    """
+    base = os.path.dirname(os.path.abspath(xlsx))
+    rels = []
+    for item in evidence or []:
+        if not isinstance(item, str) or not item.strip():
+            continue
+        absolute = os.path.abspath(item if os.path.isabs(item) else os.path.join(base, item))
+        try:
+            rel = os.path.relpath(absolute, base)
+        except ValueError:
+            continue
+        if rel == ".." or rel.startswith(".." + os.sep) or os.path.isabs(rel):
+            continue
+        rels.append(rel.replace("\\", "/"))
+    rels = list(dict.fromkeys(rels))
+    if not rels:
+        return [], None
+    if len(rels) == 1:
+        return rels, rels[0]
+    common = os.path.commonpath(rels).replace("\\", "/")
+    if common and not os.path.isdir(os.path.join(base, common)):
+        common = os.path.dirname(common)
+    return rels, common or rels[0]
+
+
+def result_text(rec):
+    """执行结果列：逐条预期对比实际值，失败归因单独一行；没有实际值就明说。"""
+    lines = []
+    actuals = rec.get("actual")
+    if isinstance(actuals, list) and actuals:
+        for item in actuals:
+            if not isinstance(item, dict):
+                continue
+            expected = "未记录" if item.get("expected") is None else str(item.get("expected"))
+            actual = "未记录实际值" if item.get("actual") is None else str(item.get("actual"))
+            passed = item.get("passed")
+            conclusion = "PASS" if passed is True else "FAIL" if passed is False else "INCONCLUSIVE"
+            lines.append("%s 期望：%s 实际：%s 结论：%s" % (item.get("expectedId") or "?", expected, actual, conclusion))
+    else:
+        lines.append("未记录实际值（结论：%s）" % (str(rec.get("result") or "").strip() or "未执行"))
+    if str(rec.get("result") or "").strip() == "FAIL":
+        attribution = rec.get("attribution") or {}
+        label = attribution.get("classification") or "待归因"
+        status = attribution.get("status") or ("PENDING" if not attribution else "")
+        lines.append("归因：%s%s" % (label, "（%s）" % status if status else ""))
+    return "\n".join(lines)
+
+
 def latest_xlsx(version):
     files = sorted(glob.glob(os.path.join(DOCS, "测试用例表-%s-*.xlsx" % version)))
     return files[-1] if files else ""
@@ -356,13 +409,24 @@ def apply_results(args, xlsx, cases):
         cell.fill = PatternFill("solid", fgColor=RESULT_STYLE.get(state, RESULT_STYLE["未执行"])[0])
         cell.font = Font(size=10, bold=True, color=RESULT_STYLE.get(state, RESULT_STYLE["未执行"])[1])
 
+        # 执行批次只放批次 ID 与时间；执行结果改为「期望 vs 实际」的事实对比。
         if run_id:
-            ws.cell(row=row, column=c_result).value = "%s %s" % (run_id, at)
-        ws.cell(row=row, column=c_batch).value = run_id or None
+            ws.cell(row=row, column=c_batch).value = "%s %s" % (run_id, at)
+        else:
+            ws.cell(row=row, column=c_batch).value = None
+        ws.cell(row=row, column=c_result).value = cell_text(result_text(rec))
+        ws.cell(row=row, column=c_result).alignment = Alignment(wrap_text=True, vertical="top")
         duration = rec.get("durationMs")
         ws.cell(row=row, column=c_cost).value = int(duration) if duration else None
-        evidence = rec.get("evidence") or []
-        ws.cell(row=row, column=c_evidence).value = cell_text("；".join(evidence)) if evidence else None
+        rels, target = task_relative_evidence(xlsx, rec.get("evidence") or [])
+        evidence_cell = ws.cell(row=row, column=c_evidence)
+        evidence_cell.value = cell_text("\n".join(rels)) if rels else None
+        if rels and target:
+            # openpyxl 的相对超链接以工作簿所在目录为基准，正好对应任务目录。
+            evidence_cell.hyperlink = target
+            evidence_cell.font = Font(size=10, color="0563C1", underline="single")
+        else:
+            evidence_cell.hyperlink = None
         ws.cell(row=row, column=c_error).value = cell_text(rec.get("error"))
         for c in (c_evidence, c_error):
             ws.cell(row=row, column=c).alignment = Alignment(wrap_text=True, vertical="top")
@@ -372,7 +436,7 @@ def apply_results(args, xlsx, cases):
             hist.append([
                 run_id, cid, state,
                 int(duration) if duration else None,
-                cell_text("；".join(evidence)) if evidence else None,
+                cell_text("\n".join(rels)) if rels else None,
                 cell_text(rec.get("error")),
                 at or now,
             ])

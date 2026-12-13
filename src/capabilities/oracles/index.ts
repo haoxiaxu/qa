@@ -25,6 +25,8 @@ export type OracleMeta = { id: string; title: string }
 /** Playwright 的 testInfo 子集：解释器需要 skip 写操作/缺前置的用例 */
 export interface OracleTestInfo {
   skip(condition?: boolean, description?: string): void
+  /** 可选：挂实际值附件（U6）。没有 attach 的实现（单测替身）时跳过，不影响断言。 */
+  attach?(name: string, options: { body?: string; contentType?: string; path?: string }): Promise<void>
 }
 
 export type UiOracleHandler = (
