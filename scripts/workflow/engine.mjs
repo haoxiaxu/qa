@@ -14,6 +14,8 @@ import { referenceProviders, CASE_ENV_KEYS } from '../../src/data/references.mjs
 import { read, write, digest, modulesOf, documentVersion, buildIndex, validatePlan, validateCases, workbookRows, inspectReview, actionCatalog } from './model.mjs'
 import { validateRules, blocksOf, requirementSource, normalizeRuleBatch } from './rules.mjs'
 import { buildCoverage, validateCoverage } from './coverage.mjs'
+import { designPoints, checkPlanDesign, checkCaseDesign } from './design-quality.mjs'
+import { externalDesign, DesignPending } from './external-design.mjs'
 import { buildCoverageMap, validateCoverageMap, ruleTraceRows, ruleVerdicts, traceSummary, validateRuleScenarios, validateCapabilityOwnership } from './trace.mjs'
 import { collectRepairEvidence } from './repair-evidence.mjs'
 import { promptVersionOf, promptVersionRecord } from './prompt-versions.mjs'
@@ -266,11 +268,11 @@ function contextFile(dir) {
 }
 
 const CASE_EXAMPLE_AGENT = { schemaVersion: 3, executionMode: 'agent', sideEffects: 'read', identity: 'admin',
-  module: '成果集市', title: '按需求检查成果详情', reqs: ['从requirements取真实编号'], tier: 'ui', prio: 'P1', dimension: 'positive',
-  fingerprint: '真实需求编号|positive|detail', preconditions: ['所需角色已登录且存在需求规定的样本'], inputs: [],
-  steps: [{id:'S1',text:'进入指定成果详情'}],
-  expected: [{id:'E1',text:'详情字段与需求规定一致',ruleId:'从场景rules取真实规则编号',
-    verification:{kind:'textEquals',targetHint:'详情页的成果标题',value:'需求原文规定的标题'}}] }
+  module: 'AI 助手', title: '命中5条成果时首屏只展示前4条', reqs: ['从requirements取真实编号'], tier: 'ui', prio: 'P1', dimension: 'boundary',
+  fingerprint: '真实需求编号|boundary|initialFive', preconditions: ['已登录，测试数据中该问句恰好匹配5条成果'], inputs: ['问句：推荐智能制造领域的成果'],
+  steps: [{id:'S1',text:'进入智能数据分析，在新会话发送输入问句'}, {id:'S2',text:'等待本轮回答完成，保持默认排序，不点击查看更多'}],
+  expected: [{id:'E1',text:'本轮回答首屏展示4条成果卡片',ruleId:'从场景rules取真实规则编号',
+    verification:{kind:'count',targetHint:'本轮回答内可见的成果卡片集合，排除历史对话和骨架屏',value:4}}] }
 const directRules = `你是测试用例生成器，只按需求和规则设计测试。只输出 JSON 对象 {"cases":[...],"gaps":[...]}。
 新 Web 用例默认 schemaVersion:3、executionMode:"agent"、tier:"ui"，形态见 contract.exampleAgent。
 agent 的 steps 只写 id/text；expected 写 id/text/ruleId/verification，不需要 action/ref/check/verifies/assert，也不要求 Page Object。
@@ -282,6 +284,8 @@ sideEffects 必须显式声明 read 或 write（收藏、取消收藏、提交�
 非 Web 或首版不支持的验证（邮件、埋点、纯视觉、文件上传等）保留完整用例并标为 manual，填写 manualReason，不删测试设计。
 若明确复用已有 script，则保持 schemaVersion:2 的严格契约与断言校验。catalog 仅为复用提示，不能限制 agent/manual 测试设计。
 每条用例必须给 scenarioId，reqs 只能使用本批 requirements 的真实 id；每个场景可以产生多条独立用例，不能漏场景。
+标题写出触发条件和结果，前置写角色、入口、样本初态，输入提供可复现的具体值或数据引用。每条预期只验证一个结果，明确检查对象、作用范围和精确值。示例只说明格式，禁止照抄样本。
+保留场景 designPoints：sort 在步骤中写清按哪个字段排序并核对实际顺序（agent 使用精确相等谓词）；firstPage 前置或输入写明命中 size 条，预期写明首屏 count 条，agent 使用 count 谓词；loadMore 点击查看更多，核对下一批内容。动态排序无法自动验证时保留人工用例。
 每条 expected.ruleId 必须取自所属场景 rules，并且对应这条预期真正验证的规则。场景中每条规则都必须有对应预期，不能平摊绑定。
 预期以需求为准，产品未实现也要保留。不得用成功提示、元素可见代替记录类型、字段、权限、同一记录的持久化等业务验证。
 不要因为 catalog 没有动作/元素/Oracle 就落能力缺口；缺账号和样本写入前置条件，执行时判 BLOCKED。确实无法确定预期才在 gaps 中写明 kind:designUnclear、scenarioId、ruleIds、requiredCapability（需确认的需求事实）和 reason。
@@ -361,7 +365,16 @@ async function directGenerate({ chat, dir, n, batch, attempt, issue, part = '' }
     if (!['missingCapability', 'designUnclear'].includes(String(gap.kind || ''))) throw new Error(`缺口 ${scenarioId} 的 kind 不合法`)
     if (!String(gap.requiredCapability || '').trim()) throw new Error(`缺口 ${scenarioId} 没有写 requiredCapability`)
   }
-  for (const scenario of batch) if (!seen.has(scenario.id)) throw new Error(`场景 ${scenario.id} 既没有用例也没有缺口`)
+  for (const scenario of batch) {
+    if (!seen.has(scenario.id)) throw new Error(`场景 ${scenario.id} 既没有用例也没有缺口`)
+    if (seen.get(scenario.id) === 'case') checkCaseDesign(scenario, cases.filter((c) => c.scenarioId.trim() === scenario.id))
+    else {
+      const gap = gaps.find((item) => item.scenarioId === scenario.id)
+      if (gap.ruleIds.some((id) => !scenario.rules?.includes(id)) || scenario.rules?.some((id) => !gap.ruleIds.includes(id))) {
+        throw new Error(`场景 ${scenario.id} 缺口必须逐条列出本场景的规则，不得串用其他场景规则`)
+      }
+    }
+  }
   fs.writeFileSync(path.join(dir, 'generate', `${tag}.jsonl`), clean.map((c) => JSON.stringify(c)).join('\n') + '\n')
   write(path.join(dir, 'generate', `${tag}.gaps.json`), { gaps })
   fs.writeFileSync(path.join(dir, 'generate', `${tag}.checks.jsonl`), checks.map((c) => JSON.stringify(c)).join('\n') + '\n')
@@ -370,7 +383,7 @@ async function directGenerate({ chat, dir, n, batch, attempt, issue, part = '' }
 }
 
 const SCOPE_RULES = `读取原文块，判断每一块是否属于本任务选中的页面需求。输出 scope.json：{blocks:[{id:"B0001",module:"本任务已选模块前缀或null",priority:"高|中",reason:"排除时必填"}]}。
-每个原文块必须且只能出现一次。将属于选中页面的可测试需求分配到对应模块；标题、模板字段、目录、背景和其它模块内容排除并说明原因。不能将标题、导航中提到的模块误当作完整功能需求。只做文档归类，不访问网页、不改源代码。`
+每个原文块必须且只能出现一次。将属于选中页面的可测试需求及其有内容的输入/前置条件、输出/后置条件分配到对应模块；标题、空模板字段、目录、背景和其它模块内容排除并说明原因。不能将标题、导航中提到的模块误当作完整功能需求。只做文档归类，不访问网页、不改源代码。`
 
 // 每批块数：网关约 20–25 token/s 且非流式，单批输出必须小到能在一次调用内返回。
 // 30 块约 1.5–2.5KB 输出；60 块时实测同一份工作量出现过 50s / 351s / 超时三种情况，
@@ -411,6 +424,7 @@ async function directScope({ chat, dir, document, task }) {
     }
   }
   await Promise.all(Array.from({ length: Math.min(SCOPE_WORKERS, total) }, worker))
+  if (results.includes(null)) throw new DesignPending()
   const out = results.flat()
   write(path.join(dir, 'scope.json'), { blocks: out })
   return out
@@ -453,6 +467,7 @@ async function scopeBatch({ chat, dir, task, slice, n, total }) {
       console.log(`[workflow] 索引批次 ${n}/${total} 通过（${batch.length} 块，${elapsed(startedAt)}）`)
       return batch
     } catch (e) {
+      if (e instanceof DesignPending) return null
       issue = e.message
       console.log(`[workflow] 索引批次 ${n}/${total} 第 ${attempt} 轮未通过（${elapsed(startedAt)}）：${issue.split('\n')[0].slice(0, 160)}`)
       if (attempt === 2) throw new Error(`索引阶段第 ${n}/${total} 批两轮未通过：${issue}`)
@@ -469,7 +484,9 @@ const PLAN_RULES = `你是测试场景规划器，只根据业务规则、需求
 3. 每条规则的检查必须写明验证策略 check（Web 默认 agent.verify，人工验证 manual.verify）与 status。只要需求预期明确就保留设计；没有 Page Object/Action/Oracle 不算缺能力。缺少登录态或样本写进 conditions，执行时再判定是否 BLOCKED。预期不明确才标待确认并说明原因。
 4. observed 只能引用 pages 里给出的 url/title/headings/buttons/links/inputs/dialogs/text，或写「未验证：快照未覆盖 <具体原因>」；不许编造页面事实，不许现场点页面。
 5. status 非 ok 的页面一律在 observed 里写「未验证：快照不可达 <key>（<reason>）」，并把该页记进 discrepancies；不能因为页面缺失就删掉规则对应的场景。
-6. 预期以规则原文为准，产品未实现也不能删场景；不提交写操作。dimension 取 positive/boundary/exception/permission/idempotent/consistency/tracking/visual 之一。`
+6. 预期以规则原文为准，产品未实现也不能删场景；不提交写操作。dimension 取 positive/boundary/exception/permission/idempotent/consistency/tracking/visual 之一。
+7. 根据原文列出不同角色、入口、状态转换、互斥分支、数值边界及关联数据。按适用性覆盖，原文没定义的结果标待确认。entryConditions 是所属功能的入口条件。
+8. 对 designPoints 逐项独立设计：sort 在步骤中写明按该 key 排序，核对排序结果；firstPage 在 conditions.sample 写明命中 size 条，预期为首屏 count 条。勿合并不同样本。加载下一批另测，原文没说每批条数时不要假定。`
 const PLAN_SCHEMA = `输出 {"schemaVersion":1,"scenarios":[{"id":"SCENE-001","reqs":["需求编号"],"rules":["RULE-..."],"dimension":"positive","title":"场景","conditions":{"role":"admin|viewer","sample":"样本","state":"前置状态","channel":"无|邮件"},"steps":["步骤"],"expected":["规则预期"],"observed":["页面URL和实际观察/或『未验证：…』"],"checks":[{"ruleId":"RULE-...","check":"agent.verify","status":"可执行|缺能力|缺环境|待确认","reason":"非可执行时必填"}]}],"ruleGaps":[{"ruleId":"RULE-...","reason":"确实无法规划场景的原因"}],"discrepancies":[{"req":"需求编号","rule":"规则编号","expected":"规则要求","observed":"页面差异/缺少前置"}]}`
 
 /** 页面事实：可用页读 <key>.json 的紧凑摘要，不可用页保留状态与原因。 */
@@ -558,6 +575,7 @@ async function planBatch({ chat, dir, requirements, rules, facts, n, total }) {
       }
       for (const id of expect) if (!covered.has(id)) throw new Error(`规划遗漏需求 ${id}`)
       if (knownRules.size) {
+        checkPlanDesign(requirements, data.scenarios, batchRules)
         // 规则可以不落到场景，但必须显式登记缺口（ruleGaps），不能靠「覆盖表自动算缺场景」蒙混。
         const declared = new Map((Array.isArray(data.ruleGaps) ? data.ruleGaps : []).map((gap) => [String(gap?.ruleId || ''), gap]))
         for (const rule of batchRules) {
@@ -570,6 +588,7 @@ async function planBatch({ chat, dir, requirements, rules, facts, n, total }) {
       return { scenarios: data.scenarios, discrepancies: data.discrepancies || [],
         ruleGaps: (Array.isArray(data.ruleGaps) ? data.ruleGaps : []).filter((gap) => gap && String(gap.ruleId || '').trim() && String(gap.reason || '').trim()) }
     } catch (e) {
+      if (e instanceof DesignPending) return null
       issue = e.message
       console.log(`[workflow] 规划批次 ${n}/${total} 第 ${attempt} 轮未通过（${elapsed(startedAt)}）：${issue.split('\n')[0].slice(0, 160)}`)
       if (attempt === 2) throw new Error(`规划阶段第 ${n}/${total} 批两轮未通过：${issue}`)
@@ -580,7 +599,8 @@ async function planBatch({ chat, dir, requirements, rules, facts, n, total }) {
 
 /** 规划阶段分批直连：规则/需求 → 场景映射是纯文本，不需要浏览器与工具循环。 */
 export async function directPlan({ chat, dir, index, snapshot, snapshotError, rules = [] }) {
-  const requirements = (index.requirements || []).map((r) => ({ id: r.id, module: r.module, section: r.section || '', priority: r.priority || '', text: r.text }))
+  const requirements = (index.requirements || []).map((r) => ({ id: r.id, module: r.module, section: r.section || '', priority: r.priority || '', text: r.text,
+    entryConditions: r.entryConditions, context: r.context, designPoints: designPoints(r) }))
   if (!requirements.length) throw new Error('index.json 没有需求，无法规划')
   const facts = planPageFacts(dir, snapshot, snapshotError)
   const slices = []
@@ -594,6 +614,7 @@ export async function directPlan({ chat, dir, index, snapshot, snapshotError, ru
     }
   }
   await Promise.all(Array.from({ length: Math.min(PLAN_WORKERS, slices.length) }, worker))
+  if (results.includes(null)) throw new DesignPending()
   // 场景编号由工作流统一分配：模型给的 id 只作参考，避免跨批次重复。
   // 场景编号一律由工作流分配：模型给的 id 只作参考，避免跨批次重复导致缺口/用例绑错场景。
   const scenarios = results.flatMap((r) => r.scenarios)
@@ -636,7 +657,8 @@ const RULES_RULES = `你是需求规则拆解器，只把需求原文拆成可�
    块里有图但未解析时，程序一律按「依赖图片」处理：声明 false 会被当作「用声明绕过图片证据」拒绝。
 6. 依赖图片的规则必须写 evidenceRefs：evidenceId 只能取自输入里的 evidence 列表，claim 必须逐字来自该证据的 ocrText / visualDescription / elements。
    无法给出出处就不要造，改标 toConfirm 并写 reason。
-7. 不写测试步骤、不写断言实现、不引用清单之外的需求编号。`
+7. 不写测试步骤、不写断言实现、不引用清单之外的需求编号。
+8. 正文中并列的操作、排序字段、查询模式、状态变化、分页与导出范围分别拆解，保留数值和单位。entryConditions 只作为入口背景。正文必须有自己的规则，不能只引用前置条件。`
 
 function parseRulesJson(text) {
   const stripped = String(text).replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '').trim()
@@ -656,10 +678,10 @@ function parseRulesJson(text) {
  * 记录态解析结果（image-analyses.json）优先，CI 与离线复现都不碰网络；
  * 没有解析结果时，图片保持 unresolved，依赖它的规则只能停在 toConfirm。
  */
-export async function directEvidenceExtraction({ dir, document, documentHash = '' }) {
+export async function directEvidenceExtraction({ dir, document, documentHash = '', offline = false }) {
   const analysesFile = path.join(dir, 'image-analyses.json')
   const analyses = fs.existsSync(analysesFile) ? read(analysesFile) : {}
-  const env = qaAiEnvironment()
+  const env = offline ? {} : qaAiEnvironment()
   // 证据阶段只需要供应商/模型信息来探测视觉能力，不发起文本调用，因此不能因为
   // 没配 Key 就中断整条工作流；这里显式给 env 并关闭 Key 必填校验。
   const settings = qaAiSettings(env, ROOT, { requireKey: false })
@@ -673,7 +695,7 @@ export async function directEvidenceExtraction({ dir, document, documentHash = '
   try {
     const vision = visionSettings(env)
     const decision = liveVisionDecision(vision, env)
-    if (decision.live) {
+    if (!offline && decision.live) {
       capability = vision.capability
       analyze = createVisionAnalyze({ settings: vision, auditFile: path.join(dir, 'vision-calls.json') }).analyze
       liveReason = `实时视觉解析已启用（${vision.model}）`
@@ -714,7 +736,7 @@ async function rulesBatch({ chat, dir, requirements, blocks, ownedBy, evidence =
   const evidenceOf = (blockId) => (evidence?.items || []).filter((item) => String(item.blockId) === String(blockId))
   const input = requirements.map((requirement) => ({
     id: requirement.id, blockId: requirement.blockId, text: requirement.text,
-    context: requirement.context || [],
+    context: requirement.context || [], entryConditions: requirement.entryConditions,
     // 图片只给路径与是否已解析，不把二进制塞进请求；未解析的图必须让模型标 toConfirm。
     sources: requirementSource(requirement, blocks).map((source) => {
       const items = evidenceOf(source.blockId)
@@ -760,9 +782,19 @@ async function rulesBatch({ chat, dir, requirements, blocks, ownedBy, evidence =
       // 严格校验：缺 basis/status、inference+confirmed、sourceQuote 不在原文，一律整批拒绝。
       // 不再用默认值把不完整的输出补成 confirmed。
       const batch = normalizeRuleBatch(raw, { requirementIds, ownedBy, blocks: byId, evidence })
+      for (const req of requirements) {
+        const own = batch.filter((rule) => rule.sourceBlock === req.blockId)
+        if (!own.length) throw new Error(`${req.id} 的需求正文 ${req.blockId} 没有拆出规则`)
+        for (const p of designPoints(req)) {
+          if (p.type === 'sort' && !own.some((r) => (r.condition + r.expected).includes(p.key))) {
+            throw new Error(`${req.id} 漏拆按${p.key}排序的规则`)
+          }
+        }
+      }
       console.log(`[workflow] 规则批次 ${n}/${total} 通过（${batch.length} 条规则，${elapsed(startedAt)}）`)
       return batch
     } catch (e) {
+      if (e instanceof DesignPending) return null
       issue = e.message
       const rawDir = path.join(dir, 'rules-raw')
       fs.mkdirSync(rawDir, { recursive: true })
@@ -775,14 +807,14 @@ async function rulesBatch({ chat, dir, requirements, blocks, ownedBy, evidence =
 }
 
 /** 规则阶段直连：需求 + 前置/后置条件 → 原子规则，不开浏览器。 */
-export async function directRuleExtraction({ chat, dir, document, index }) {
+export async function directRuleExtraction({ chat, dir, document, index, offline = false }) {
   const requirements = index.requirements || []
   if (!requirements.length) throw new Error('index.json 没有需求，无法拆解规则')
   const blocks = document.blocks || []
   const ownedBy = new Map()
   for (const requirement of requirements) for (const id of blocksOf(requirement)) ownedBy.set(id, requirement.id)
   // 先出证据，再拆规则：规则要能引用 evidenceId，而不是自己描述「图里长什么样」。
-  const { evidence } = await directEvidenceExtraction({ dir, document, documentHash: digest(document) })
+  const { evidence } = await directEvidenceExtraction({ dir, document, documentHash: digest(document), offline })
   const slices = []
   for (let i = 0; i < requirements.length; i += RULES_BATCH) slices.push(requirements.slice(i, i + RULES_BATCH))
   const results = new Array(slices.length)
@@ -796,6 +828,7 @@ export async function directRuleExtraction({ chat, dir, document, index }) {
     }
   }
   await Promise.all(Array.from({ length: Math.min(RULES_WORKERS, slices.length) }, worker))
+  if (results.includes(null)) throw new DesignPending()
   const rules = results.flat()
   write(path.join(dir, 'rules.json'), { schemaVersion: 1, rules, generatedAt: stamp() })
   validateRules({ rules }, document, index, evidence)
@@ -1098,7 +1131,7 @@ export async function generateWorkbook(dir, task, deps, revision = false) {
       write(contextPath, { coverage, scenarios: batch, gaps: batchGaps, checks: batchChecks })
       return contextPath
     }
-    const reuse = revision ? null : cachedBatch(generateDir, n, inputHash)
+    const reuse = revision || task.externalDesign ? null : cachedBatch(generateDir, n, inputHash)
     if (reuse) {
       const batchGaps = fs.existsSync(gapsPath) ? read(gapsPath).gaps || [] : []
       const batchChecks = jsonl(checksPath)
@@ -1168,6 +1201,7 @@ ${revision ? '按 input.json 的 reviewFeedback 落实审核意见，保持未�
         for (const line of lines) console.log(briefCase(line))
         return { n, chunk, gaps: batchGaps, checks: batchChecks }
       } catch (e) {
+        if (e instanceof DesignPending) return null
         issue = e.message
         fs.rmSync(path.join(generateDir, `batch-${n}.ok.json`), { force: true })
         write(path.join(generateDir, `batch-${n}.issues.json`), { attempt, error: issue })
@@ -1187,6 +1221,7 @@ ${revision ? '按 input.json 的 reviewFeedback 落实审核意见，保持未�
     }
   }
   await Promise.all(Array.from({ length: Math.min(GEN_WORKERS, infos.length) }, worker))
+  if (results.includes(null)) throw new DesignPending()
   // 按批次顺序合并，保证用例编号与计划顺序一致；失败批次不写入 draft。
   for (const result of results) {
     if (result.error) { failed.push(`第 ${result.n} 批：${result.error}`); continue }
@@ -1459,7 +1494,7 @@ export async function startWorkflow(options, dependencies = {}) {
   const base = new URL(options.url || env.BASE_URL || '')
   if (!['http:', 'https:'].includes(base.protocol) || base.username || base.password || base.search || base.hash) throw new Error('被测地址必须为不含凭据或查询参数的 HTTP(S) 基地址')
   // 全直连后不再探测 Codex CLI：这里只校验网关配置，且必须是 chat_completions。
-  if (!dependencies.agent) {
+  if (!dependencies.agent && !options.externalDesign) {
     const settings = qaAiSettings(env, ROOT)
     if (settings.api !== 'chat_completions') {
       throw new Error('框架已全量直连：请在 .env 设置 QA_AI_API=chat_completions；responses 模式不再提供 codex 回退')
@@ -1471,6 +1506,7 @@ export async function startWorkflow(options, dependencies = {}) {
   const filename = `source${path.extname(source).toLowerCase()}`
   fs.copyFileSync(source, path.join(dir, filename), fs.constants.COPYFILE_EXCL)
   const task = { schemaVersion: 1, id, state: 'IMPORTED', version, modules, baseUrl: base.href.replace(/\/$/, ''),
+    ...(options.externalDesign ? { externalDesign: true } : {}),
     sourceFile: filename, sourceName: path.basename(source), sourceHash: digest(fs.readFileSync(source)),
     revision: 0, runs: [], maxRepairs: 0, headed: Boolean(options.headed), createdAt: stamp() }
   write(path.join(dir, 'task.json'), task)
@@ -1499,9 +1535,11 @@ export async function continueWorkflow(options, dependencies = {}) {
   const env = runtimeEnvironment({ ...qaAiEnvironment(), BASE_URL: task.baseUrl, BASE_URL_181: task.baseUrl,
     QA_REQUIREMENT_INDEX: path.join(dir, 'index.json') })
   // 生产默认全直连：不再把 runQaAgent 当默认执行器。agent 只保留为单测注入的替身。
+  const exchange = task.externalDesign ? externalDesign(dir) : null
   const deps = { agent: dependencies.agent || null, execute: dependencies.execute || executeTask, backfill: dependencies.backfill || backfillTask, env,
-    chat: dependencies.chat !== undefined ? dependencies.chat : (dependencies.agent ? null : callQaChat) }
+    chat: exchange ? exchange.chat : dependencies.chat !== undefined ? dependencies.chat : (dependencies.agent ? null : callQaChat) }
   try {
+    if (task.state === 'AWAITING_DESIGN') transition(dir, task, task.resumeStage, { pendingDesign: [] })
     if (task.state === 'FAILED') transition(dir, task, task.resumeStage, { error: null })
     verifyFileHash(path.join(dir, task.sourceFile), task.sourceHash)
     if (options.revise && !['IMPORTED','SCOPED','RULED','PLANNED','REVISING','AWAITING_REVIEW'].includes(task.state)) {
@@ -1535,14 +1573,15 @@ export async function continueWorkflow(options, dependencies = {}) {
       // 规则先行：规划与覆盖校验都按「原子规则」而不是「需求段落」进行。
       // 单测替身没有 chat，跳过规则阶段，保持原有的三次调用序列。
       if (deps.chat) {
-        await directRuleExtraction({ chat: deps.chat, dir, document: read(path.join(dir, 'document.json')), index: read(path.join(dir, 'index.json')) })
+        await directRuleExtraction({ chat: deps.chat, dir, document: read(path.join(dir, 'document.json')), index: read(path.join(dir, 'index.json')), offline: Boolean(exchange) })
       }
       transition(dir, task, 'RULED')
     }
     if (task.state === 'RULED') {
       // 先由脚本把页面结构采集下来；规划只读快照，不再让模型自己开浏览器。
       let snapshot = null, snapshotError = ''
-      try { snapshot = collectSnapshots({ dir, task, env: deps.env }) }
+      if (exchange) snapshotError = '外部设计模式只提供需求，未采集页面快照'
+      else try { snapshot = collectSnapshots({ dir, task, env: deps.env }) }
       catch (error) { snapshotError = String(error?.message || error).replace(/\s+/g, ' ').slice(0, 300) }
       const index = read(path.join(dir, 'index.json'))
       if (deps.chat) {
@@ -1731,7 +1770,16 @@ export async function continueWorkflow(options, dependencies = {}) {
     }
     return task
   } catch (error) {
+    if (exchange && error instanceof DesignPending) {
+      const pendingDesign = exchange.save()
+      transition(dir, task, 'AWAITING_DESIGN', { resumeStage: task.state, pendingDesign })
+      console.log(`等待外部设计回复（${pendingDesign.length} 批）：${path.join(dir, 'external-design', 'pending.json')}\n填写后运行 npm run qa:continue -- --task ${task.id}`)
+      return task
+    }
     transition(dir, task, 'FAILED', { resumeStage: task.state, error: error.message })
     throw new Error(`任务 ${task.id} 停在 ${task.resumeStage}：${error.message}\n修正后继续：npm run qa:continue -- --task ${task.id}`)
-  } finally { unlock() }
+  } finally {
+    unlock()
+    if (exchange && task.state !== 'AWAITING_DESIGN') exchange.save()
+  }
 }

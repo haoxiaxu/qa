@@ -10,6 +10,14 @@
  */
 const sameValue = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 
+// 在提交之前刷新、刷新另一个页签或刷新后又修改数据，都不能证明修改已持久化。
+const changesState = new Set(['click', 'doubleClick', 'select', 'fill', 'press', 'drag', 'navigate'])
+function afterValidReload(check, actions) {
+  const last = actions.filter((a) => a.ok && a.seq < check.seq && (a.name === 'reload' || changesState.has(a.name)))
+    .sort((a, b) => b.seq - a.seq)[0]
+  return last?.name === 'reload' && last.pageId === check.pageId
+}
+
 export function agentVerdict(testCase, { checks = [], review = null, finished = false, error = '', actions = [], evidenceExists = null } = {}) {
   const expected = testCase.expected || []
   const rows = Array.isArray(review?.expected) ? review.expected : []
@@ -17,15 +25,17 @@ export function agentVerdict(testCase, { checks = [], review = null, finished = 
   const stepsAdequate = review?.stepsAdequate === true
   const verdicts = expected.map((item) => {
     const contract = item.verification || null
-    const matches = rows.filter((row) => row.expectedId === item.id)
+    const matches = rows.filter((row) => row?.expectedId === item.id)
     const row = matches.length === 1 ? matches[0] : null
-    const records = row && Array.isArray(row.checkIds) ? checks.filter((check) => row.checkIds.includes(check.toolCallId) && check.expectedId === item.id) : []
-    const idsValid = row?.checkIds?.length > 0 && new Set(row.checkIds).size === row.checkIds.length && records.length === row.checkIds.length
+    const ids = Array.isArray(row?.checkIds) ? row.checkIds : []
+    const records = checks.filter((check) => check.expectedId === item.id)
+    const idsValid = ids.length > 0 && new Set(ids).size === ids.length && records.length === ids.length
+      && ids.every((id) => typeof id === 'string' && id && records.filter((record) => record.toolCallId === id).length === 1)
     const contractMatched = Boolean(contract) && records.every((check) => check.predicate === contract.kind
       && sameValue(check.value, contract.value)
       && (contract.kind !== 'attributeEquals' || check.attribute === contract.attribute))
     const reloadRequired = contract?.requiresReload === true
-    const afterReload = !reloadRequired || records.some((check) => actions.some((action) => action.name === 'reload' && action.ok && action.seq < check.seq))
+    const afterReload = !reloadRequired || records.every((check) => afterValidReload(check, actions))
     const evidenceReady = typeof evidenceExists !== 'function' ? true
       : records.every((check) => typeof check.evidence === 'string' && check.evidence.length > 0 && evidenceExists(check.evidence))
     const valid = Boolean(contract) && stepsAdequate && row?.adequate === true && idsValid && contractMatched && afterReload && evidenceReady
@@ -34,10 +44,11 @@ export function agentVerdict(testCase, { checks = [], review = null, finished = 
       : !afterReload ? '持久化预期缺少刷新后的检查'
       : !stepsAdequate ? '复核未确认步骤已实际覆盖'
       : !records.length ? row?.reason || '缺少有效的预期检查映射'
+        : !idsValid ? '复核未完整且唯一地映射该预期的全部检查'
         : !contractMatched ? '检查与已审核验证契约不一致（验证类型或预期值被改动）'
           : !evidenceReady ? '缺少实际的检查截图证据'
             : row?.adequate !== true ? row?.reason || '复核未确认检查足以覆盖预期'
-              : ''
+              : !valid ? '检查没有真实观测值或判定' : ''
     return { expectedId: item.id, result: !valid ? 'INCONCLUSIVE' : records.some((check) => !check.passed) ? 'FAIL' : 'PASS',
       checkIds: records.map((check) => check.toolCallId), reason }
   })
@@ -47,9 +58,10 @@ export function agentVerdict(testCase, { checks = [], review = null, finished = 
   const result = blocked ? 'INCONCLUSIVE'
     : hasValidFailedCheck ? 'FAIL'
       : allExpectedVerified && stepsAdequate && finished && !error ? 'PASS' : 'INCONCLUSIVE'
-  const failures = checks.filter((check) => check.observed && check.passed === false)
+  const failures = checks.filter((check) => check.observed && check.passed === false && verdicts.some((v) => v.expectedId === check.expectedId && v.result === 'FAIL'))
     .map((check) => `${check.expectedId}: ${check.predicate || '检查'} 预期=${JSON.stringify(check.value)} 实际=${JSON.stringify(check.actual)}`).join('；')
-  return { result, expected: verdicts, error: error || (result === 'INCONCLUSIVE' ? '执行或验证证据不足，详见逐条预期检查' : result === 'FAIL' ? failures : ''),
+  const reasons = verdicts.filter((v) => v.reason).map((v) => `${v.expectedId}：${v.reason}`).join('；')
+  return { result, expected: verdicts, error: error || (result === 'INCONCLUSIVE' ? reasons || '执行或验证证据不足，详见逐条预期检查' : result === 'FAIL' ? failures : ''),
     failureCategory: result === 'FAIL' ? 'PRODUCT' : result === 'INCONCLUSIVE'
       ? blocked ? 'POLICY' : actions.some((action) => action.ok === false) ? 'AUTOMATION' : 'VERIFICATION' : null }
 }

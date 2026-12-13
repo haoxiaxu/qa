@@ -279,7 +279,6 @@ export function ruleTraceRows({ rules = [], plan, coveragePlan, coverageMap, gap
     for (const ruleId of rulesOfScenario) {
       const record = recordOf(ruleId)
       if (!record.scenarios.includes(scenarioId)) record.scenarios.push(scenarioId)
-      if (!record.cases.includes(caseId)) record.cases.push(caseId)
     }
     for (const [expectedId, item] of Object.entries(entry.expected || {})) {
       if (!text(item.check)) continue
@@ -292,6 +291,7 @@ export function ruleTraceRows({ rules = [], plan, coveragePlan, coverageMap, gap
       }
       for (const ruleId of owners) {
         const record = recordOf(ruleId)
+        if (!record.cases.includes(caseId)) record.cases.push(caseId)
         record.expected.push(`${caseId}/${expectedId}`)
         if (!record.checks.includes(text(item.check))) record.checks.push(text(item.check))
       }
@@ -380,6 +380,21 @@ export function traceSummary(rows = []) {
   return rows.reduce((acc, row) => ({ ...acc, [row.verdict]: (acc[row.verdict] || 0) + 1 }), {})
 }
 
+// Agent 的逐项结果来自 normalizeReport 对浏览器证据的复算。整条用例未完成时不能提升为通过。
+function resultForRule(record, caseId, bindings) {
+  if (record?.executionMode !== 'agent' || !['PASS', 'FAIL'].includes(record.result)) return record
+  const ids = bindings.filter((ref) => ref.startsWith(caseId + '/')).map((ref) => ref.slice(caseId.length + 1))
+  const rows = Array.isArray(record.expected) ? record.expected : []
+  if (!ids.length) return { result: 'INCONCLUSIVE' }
+  const statuses = ids.map((id) => {
+    const found = rows.filter((v) => v.expectedId === id)
+    return found.length === 1 ? found[0].result : 'INCONCLUSIVE'
+  })
+  if (statuses.includes('FAIL')) return { result: 'FAIL' }
+  if (!statuses.every((status) => status === 'PASS')) return { result: 'INCONCLUSIVE' }
+  return { result: record.result === 'PASS' || record.completed === true ? 'PASS' : 'INCONCLUSIVE' }
+}
+
 /**
  * 规则级结论：覆盖状态 + 绑定用例 + 真实执行结果 → 每条规则一个结论。
  *
@@ -395,10 +410,12 @@ export function ruleVerdicts({ trace = [], coverage = null, results = {}, accept
     const status = text(coverageRow.status) || '缺场景'
     const caseIds = text(row.caseIds) ? text(row.caseIds).split('、').filter(Boolean) : []
     const mappingStatus = text(row.mappingStatus) || 'unmapped'
+    const bindings = text(row.expectedIds).split('、')
+    const scoped = Object.fromEntries(caseIds.map((id) => [id, resultForRule(results[id], id, bindings)]))
     const verdict = ruleVerdict({
       status, mappingStatus, unresolvedEvidence: Boolean(row.unresolvedEvidence),
       reason: text(coverageRow.reason) || text(row.gapReason),
-      caseIds, results, accepted: Boolean(accepted[ruleId])
+      caseIds, results: scoped, accepted: Boolean(accepted[ruleId])
     })
     return {
       ruleId, requirementId: text(row.requirementId), condition: text(row.condition), expected: text(row.expected),

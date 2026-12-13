@@ -120,22 +120,35 @@ export function buildIndex(document, scope, task) {
   // 原文顺序决定「这条前置条件属于哪个功能」：scope 按批次返回，不能假设已经有序。
   const ordered = [...scope.blocks].sort((a, b) => Number(String(a.id).slice(1)) - Number(String(b.id).slice(1)))
   let lastRequirement = null
-  const pendingContext = []
+  let pendingContext = []
+  function endGroup() {
+    for (const item of pendingContext) {
+      exclusions.push({ blockId: item.blockId, text: `${item.label} | ${item.text}`,
+        reason: '前置条件没有可挂靠的功能块，需人工确认归属' })
+    }
+    pendingContext = []
+    lastRequirement = null
+  }
   for (const row of ordered) {
     const block = source.get(row.id)
     if (!block || seen.has(row.id)) throw new Error(`范围划分包含未知或重复原文段落：${row.id}`)
     seen.add(row.id)
+    const value = String(block.text).trim()
+    const match = CONTEXT_FIELD.exec(value)
+    if (/^功能描述\s*\|/.test(value) || SECTION_TITLE_ONLY.test(value)
+      || (lastRequirement && (lastRequirement.section !== block.section || (row.module && row.module !== lastRequirement.prefix)))) endGroup()
+    if (match && row.module && task.modules.includes(row.module)) {
+      const label = match[1], text = value.replace(CONTEXT_FIELD, '').trim()
+      const context = { blockId: row.id, label, text }
+      if (label === '输入/前置条件') {
+        if (lastRequirement) endGroup()
+        pendingContext.push({ ...context, prefix: row.module, section: block.section })
+      } else if (lastRequirement) lastRequirement.context.push(context)
+      else exclusions.push({ blockId: row.id, text: value, reason: '后置条件缺少同模块的前序需求' })
+      continue
+    }
     // 标题和模板字段即使被模型选中也不是可测试需求，进排除清单而不是生成空场景。
     if (row.module && isBoilerplateBlock(block.text)) {
-      const match = CONTEXT_FIELD.exec(String(block.text).trim())
-      if (match) {
-        const label = match[1]
-        const text = String(block.text).replace(CONTEXT_FIELD, '').trim()
-        const context = { blockId: row.id, label, text }
-        if (lastRequirement) lastRequirement.context.push(context)
-        else pendingContext.push(context)
-        continue
-      }
       exclusions.push({ blockId: row.id, text: block.text, reason: '章节标题或模板字段，非可测试需求（索引阶段自动排除）' })
       continue
     }
@@ -145,7 +158,11 @@ export function buildIndex(document, scope, task) {
         blockId: row.id, version: task.version, section: block.section, module: MODULES[row.module].name,
         prefix: row.module, text: block.text, priority: row.priority === '高' ? '高' : '中', context: [] }
       // 前置条件写在功能块之前时，挂给紧随其后的第一条需求，不能丢。
-      if (pendingContext.length) requirement.context.push(...pendingContext.splice(0))
+      if (pendingContext.some((item) => item.prefix !== row.module || item.section !== block.section)) endGroup()
+      requirement.context.push(...pendingContext.splice(0).map(({ blockId, label, text }) => ({ blockId, label, text })))
+      // 同一功能内后续段落也需要入口信息。原文块只归属首条需求，避免规则编号冲突。
+      const entry = lastRequirement?.entryConditions || requirement.context.map((item) => item.text).filter(Boolean)
+      if (entry.length) requirement.entryConditions = entry
       requirements.push(requirement)
       lastRequirement = requirement
     } else {
@@ -153,10 +170,7 @@ export function buildIndex(document, scope, task) {
       exclusions.push({ blockId: row.id, text: block.text, reason: row.reason })
     }
   }
-  for (const item of pendingContext) {
-    exclusions.push({ blockId: item.blockId, text: `${item.label} | ${item.text}`,
-      reason: '前置/后置条件没有可挂靠的功能块，需人工确认归属' })
-  }
+  endGroup()
   if (seen.size !== source.size) throw new Error(`范围划分遗漏 ${source.size - seen.size} 段原文，不能静默跳过`)
   if (!requirements.length) throw new Error('文档没有选中模块的需求，请检查范围划分')
   const notes = task.modules.filter((p) => !requirements.some((r) => r.prefix === p))

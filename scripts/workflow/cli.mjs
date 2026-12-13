@@ -9,6 +9,7 @@ export function parseArgs(argv) {
   for (let i = 0; i < rest.length; i++) {
     const flag = rest[i]
     if (['--approved', '--headed', '--no-repair', '--explore'].includes(flag)) out[flag === '--no-repair' ? 'repair' : flag.slice(2)] = flag !== '--no-repair'
+    else if (flag === '--external-design' && command === 'start') out.externalDesign = true
     else if (['--doc', '--modules', '--task', '--version', '--url', '--regression'].includes(flag)) {
       if (!rest[i + 1] || rest[i + 1].startsWith('--')) throw new Error(`${flag} 缺少值`)
       out[flag.slice(2)] = rest[++i]
@@ -37,7 +38,8 @@ export async function main(argv = process.argv.slice(2)) {
       pendingExclusions = (index.exclusions || []).filter((item) => !approved.has(item.blockId)).length
     } catch { /* 索引还没生成 */ }
     console.log(JSON.stringify({ task: task.id, state: task.state, version: task.version,
-      revision: task.revision, runs: task.runs.map((r) => r.runId), workbook: path.join(dir, 'review.xlsx'),
+      revision: task.revision, runs: (task.runs || []).map((r) => r.runId), workbook: path.join(dir, 'review.xlsx'),
+      pendingDesign: task.pendingDesign, designFolder: task.externalDesign ? path.join(dir, 'external-design') : undefined,
       pendingExclusions, exclusionsConfirmed: task.approval?.exclusions?.length || 0,
       report: path.join(dir, 'report.md'), error: task.error || null }, null, 2))
     return task

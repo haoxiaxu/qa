@@ -69,6 +69,7 @@ export function createBrowserTools({ page, testCase, baseUrl, evidenceDir, allow
   const checks = [], actions = [], network = []
   const origins = new Set([new URL(baseUrl).origin, ...allowedOrigins.map((value) => new URL(value).origin)])
   const context = page.context()
+  const pageIds = new Map([[page, 1]])
   const assertUrl = (value) => {
     const url = new URL(value, baseUrl)
     if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || !origins.has(url.origin)) throw new Error('目标 URL 不在批准的测试环境内')
@@ -161,7 +162,8 @@ export function createBrowserTools({ page, testCase, baseUrl, evidenceDir, allow
     validate(args, schema)
     if (finished) throw new Error('用例已结束')
     const seq = ++sequence
-    const record = { seq, toolCallId, name, args: redact(args), at: new Date().toISOString(), ok: false }
+    if (!pageIds.has(current)) pageIds.set(current, pageIds.size + 1)
+    const record = { seq, toolCallId, name, pageId: pageIds.get(current), args: redact(args), at: new Date().toISOString(), ok: false }
     actions.push(record)
     try {
       if (name !== 'navigate' && current.url() !== 'about:blank') assertUrl(current.url())
@@ -219,7 +221,7 @@ export function createBrowserTools({ page, testCase, baseUrl, evidenceDir, allow
           ...(contract.attribute !== undefined ? { attribute: contract.attribute } : {}), ...observation,
           contract: { kind: contract.kind, value: contract.value ?? null,
             attribute: contract.attribute ?? null, requiresReload: contract.requiresReload === true },
-          seq, toolCallId, caseId: testCase.id, observed: true, source: 'reviewed-verification', at: record.at, url: current.url(), evidence }
+          seq, toolCallId, pageId: record.pageId, caseId: testCase.id, observed: true, source: 'reviewed-verification', at: record.at, url: current.url(), evidence }
         checks.push(redact(check)); result = check
       } else if (name === 'scroll') {
         const distance = args.amount

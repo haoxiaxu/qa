@@ -216,6 +216,16 @@ test('模型只宣称完成，没有检查时必须 INCONCLUSIVE', async () => {
   assert.equal(result.result, 'INCONCLUSIVE')
 })
 
+test('先刷新再收藏，即使页面已经显示已收藏也不能证明持久化', async () => {
+  favorite = false
+  const calls = favoriteCalls()
+  calls.splice(1, 0, ...calls.splice(5, 2))
+  const result = await executeWith(calls)
+  assert.equal(result.checks[0].actual, '已收藏')
+  assert.equal(result.result, 'INCONCLUSIVE')
+  assert.match(result.error, /刷新/)
+})
+
 test('预算耗尽和中断的模型调用保留已执行轨迹并判 INCONCLUSIVE', async () => {
   const rounds = await executeWith([toolCall('only-observe','snapshot')],review,{maxRounds:1})
   assert.equal(rounds.result,'INCONCLUSIVE');assert.match(rounds.error,/轮数/)
