@@ -9,8 +9,13 @@ import {
   classifyPatentList,
   compareDetailFields,
   detailBodyIdMatch,
+  evaluateStatusProbes,
   extractRecordPage,
   isPatentWritePath,
+  isSkippablePatentResult,
+  menuBootstrapFailure,
+  parseJsonLossless,
+  parseJsonLosslessOrNull,
   renderPatentChainMarkdown,
   selectPatentEditable
 } from '../site/lib/patent-chain.mjs'
@@ -294,4 +299,216 @@ test('报告渲染：包含列表数据、两阶段、请求体 ID 与写请求�
   assert.match(markdown, /请求体 id=2/)
   assert.match(markdown, /专利业务写请求数：0/)
   assert.match(markdown, /P1/)
+})
+
+// ============ Day 4.1 链路可靠性修复回归 ============
+
+test('D4.1-8 执行异常一票否决为 FAIL/execution-error，且不允许 skip', () => {
+  const pass = { status: 'PASS', reasonCode: 'detail-verified', reasons: [], expected: [] }
+  const agg = aggregatePatentVerdict({
+    listVerdict: { status: 'PASS', reasonCode: 'list-ready' },
+    detailVerdict: pass,
+    editVerdict: pass,
+    executionError: 'Timeout 30000ms exceeded while waiting for response'
+  })
+  assert.equal(agg.status, 'FAIL')
+  assert.equal(agg.reasonCode, 'execution-error')
+  assert.match(agg.reasons[0], /Timeout/)
+  // 各阶段原结论保留，便于定位异常发生位置。
+  assert.equal(agg.detailVerdict.reasonCode, 'detail-verified')
+
+  assert.equal(isSkippablePatentResult({
+    status: 'FAIL',
+    reasonCode: 'execution-error',
+    executionError: 'boom',
+    detailVerdict: pass
+  }), false)
+
+  // 真正的 BLOCKED 仍然允许 skip。
+  assert.equal(isSkippablePatentResult({
+    status: 'BLOCKED',
+    reasonCode: 'no-record',
+    detailVerdict: { status: 'BLOCKED', reasonCode: 'no-record' }
+  }), true)
+})
+
+test('D4.1-9 详情请求体 ID 无法证实时 BLOCKED/detail-request-id-unverified，不能 PASS', () => {
+  const detail = classifyPatentDetail(baseDetailObservation({
+    request: { observed: true, blocked: false, bodyId: '', bodyIdMatch: null }
+  }))
+  assert.equal(detail.status, 'BLOCKED')
+  assert.equal(detail.reasonCode, 'detail-request-id-unverified')
+
+  const edit = classifyPatentEdit(baseEditObservation({
+    request: { observed: true, blocked: false, bodyId: '', bodyIdMatch: null }
+  }))
+  assert.equal(edit.status, 'BLOCKED')
+  assert.equal(edit.reasonCode, 'detail-request-id-unverified')
+})
+
+test('D4.1-10 编辑链请求体 ID 不一致必须 FAIL/detail-request-id-mismatch', () => {
+  const edit = classifyPatentEdit(baseEditObservation({
+    request: { observed: true, bodyId: '999', bodyIdMatch: false }
+  }))
+  assert.equal(edit.status, 'FAIL')
+  assert.equal(edit.reasonCode, 'detail-request-id-mismatch')
+})
+
+function probeWith(overrides = {}) {
+  return {
+    draft: { attempted: true, success: true, observed: true, httpStatus: 200, code: 0, total: 0, error: null },
+    rejected: { attempted: true, success: true, observed: true, httpStatus: 200, code: 0, total: 0, error: null },
+    ...overrides
+  }
+}
+
+function zeroBrowserEligibility(probe) {
+  return {
+    eligibility: { browserEligibleCount: 0, statusCounts: { pendingReview: 3 }, probe },
+    reach: { attempted: false, reached: false, keyword: '', reason: '' }
+  }
+}
+
+test('D4.1-11 draft 探测 HTTP 失败时 BLOCKED/status-probe-failed，不能判无合格数据', () => {
+  const verdict = classifyPatentEdit(zeroBrowserEligibility(probeWith({
+    draft: { attempted: true, success: false, observed: true, httpStatus: 500, code: null, total: null, error: 'HTTP 500' }
+  })))
+  assert.equal(verdict.status, 'BLOCKED')
+  assert.equal(verdict.reasonCode, 'status-probe-failed')
+  assert.match(verdict.reasons[0], /draft/)
+
+  const evaluated = evaluateStatusProbes(probeWith({
+    draft: { attempted: true, success: false, httpStatus: 500, code: null }
+  }))
+  assert.equal(evaluated.failures.length, 1)
+  assert.equal(evaluated.allSucceeded, false)
+})
+
+test('D4.1-12 rejected 探测业务码失败时 BLOCKED/status-probe-failed', () => {
+  const verdict = classifyPatentEdit(zeroBrowserEligibility(probeWith({
+    rejected: { attempted: true, success: false, observed: true, httpStatus: 200, code: 5001, total: null, error: '业务码 5001' }
+  })))
+  assert.equal(verdict.status, 'BLOCKED')
+  assert.equal(verdict.reasonCode, 'status-probe-failed')
+  assert.match(verdict.reasons[0], /rejected/)
+  assert.match(verdict.reasons[0], /5001/)
+})
+
+test('D4.1-13 两次探测成功且总数为 0 时正常 BLOCKED/no-eligible-status', () => {
+  const verdict = classifyPatentEdit(zeroBrowserEligibility(probeWith()))
+  assert.equal(verdict.status, 'BLOCKED')
+  assert.equal(verdict.reasonCode, 'no-eligible-status')
+
+  // 兼容旧的数字探测结构（按成功总数解释）。
+  const legacy = classifyPatentEdit(zeroBrowserEligibility({ draft: 0, rejected: 0 }))
+  assert.equal(legacy.reasonCode, 'no-eligible-status')
+})
+
+test('D4.1-14 菜单初始化失败与无权限区分：menu-bootstrap-failed 优先于 no-permission', () => {
+  const menuFailed = { attempted: true, observed: false, httpStatus: 200, code: 5001, error: '业务码 5001' }
+
+  const detail = classifyPatentDetail(baseDetailObservation({
+    entry: { state: 'absent', mode: null },
+    menu: menuFailed
+  }))
+  assert.equal(detail.status, 'BLOCKED')
+  assert.equal(detail.reasonCode, 'menu-bootstrap-failed')
+  assert.match(detail.reasons[0], /5001/)
+
+  const edit = classifyPatentEdit(baseEditObservation({
+    entry: { state: 'absent', mode: 'direct' },
+    menu: menuFailed
+  }))
+  assert.equal(edit.status, 'BLOCKED')
+  assert.equal(edit.reasonCode, 'menu-bootstrap-failed')
+
+  // 菜单正常时，入口缺失仍然是 no-permission（不能一律甩锅给菜单）。
+  const menuOk = { attempted: true, observed: true, httpStatus: 200, code: 0 }
+  const noPerm = classifyPatentDetail(baseDetailObservation({
+    entry: { state: 'absent', mode: null },
+    menu: menuOk
+  }))
+  assert.equal(noPerm.reasonCode, 'no-permission')
+
+  // 未传菜单（旧调用）时 menuBootstrapFailure 不产生结论。
+  assert.equal(menuBootstrapFailure(undefined), null)
+})
+
+test('D4.1-15 表单控件不存在不能按空值假通过，必须报具体缺失字段', () => {
+  const json = detailJson({ patentName: '', applicant: '' })
+  // 接口值为空、采集值也为空，但控件实际缺失：旧逻辑会判一致。
+  const comparison = compareDetailFields(
+    json,
+    { patentName: '', applicant: '' },
+    PATENT_FORM_FIELDS.filter((f) => ['patentName', 'applicant'].includes(f.key)),
+    { presence: { patentName: false, applicant: true } }
+  )
+  const byKey = Object.fromEntries(comparison.fields.map((f) => [f.key, f]))
+  assert.equal(byKey.patentName.present, false)
+  assert.equal(byKey.patentName.missing, true)
+  assert.equal(byKey.patentName.match, false)
+  assert.equal(byKey.applicant.present, true)
+  assert.deepEqual(comparison.missingFields.map((f) => f.key), ['patentName'])
+
+  const verdict = classifyPatentEdit(baseEditObservation({
+    comparison: {
+      fields: comparison.fields,
+      mismatches: comparison.mismatches,
+      missingFields: comparison.missingFields
+    }
+  }))
+  assert.equal(verdict.status, 'FAIL')
+  assert.equal(verdict.reasonCode, 'form-control-missing')
+  assert.match(verdict.reasons[0], /专利名称/)
+})
+
+test('D4.1-16 19 位字符串 ID 全程不丢精度；数字 ID 由无损解析保留', () => {
+  const ID = '1901234567890123456'
+
+  // 后端 Patent 实体 id 为 String：原始 JSON 即带引号。
+  const page = extractRecordPage({
+    code: 0,
+    totalRecords: 1,
+    data: [{ id: ID, status: 'draft', patentName: '长ID专利' }]
+  })
+  assert.equal(page.records[0].id, ID)
+  const selection = selectPatentEditable(page.records)
+  assert.equal(selection.selected.id, ID)
+  assert.equal(detailBodyIdMatch({ id: ID }, ID), true)
+  assert.equal(detailBodyIdMatch({ id: `${ID} ` }, ID), true)
+
+  // 防御：若个别接口把长 ID 以数字下发，无损词法解析也要还原为完整数字文本。
+  const parsed = parseJsonLossless(
+    `{"id":${ID},"patentName":"名称里的数字 ${ID} 不应被改动","small":123,"zero":0}`
+  )
+  assert.equal(parsed.id, ID)
+  assert.equal(parsed.patentName, `名称里的数字 ${ID} 不应被改动`)
+  assert.equal(parsed.small, 123)
+  assert.equal(parsed.zero, 0)
+
+  // 普通 JSON.parse 对该数字确实会丢精度，证明本测试不是无效断言。
+  assert.notEqual(JSON.parse(`{"id":${ID}}`).id, ID)
+
+  // 网关 500 HTML / 空响应不能让解析抛错吞掉真实 HTTP 状态分类。
+  assert.equal(parseJsonLosslessOrNull('<html>500</html>'), null)
+  assert.equal(parseJsonLosslessOrNull(''), null)
+})
+
+test('D4.1-6 探测归一化保留 HTTP 状态、业务码与错误，不把异常当 0', () => {
+  const probes = evaluateStatusProbes({
+    draft: { attempted: true, success: false, httpStatus: 200, code: 401, error: '业务码 401' },
+    rejected: { attempted: true, success: true, httpStatus: 200, code: 0, total: 0 }
+  })
+  assert.equal(probes.draft.success, false)
+  assert.equal(probes.draft.code, 401)
+  assert.equal(probes.rejected.total, 0)
+  assert.equal(probes.failures.map((f) => f.status).join(','), 'draft')
+
+  const network = evaluateStatusProbes({
+    draft: { attempted: true, success: false, httpStatus: null, code: null, error: 'socket hang up' },
+    rejected: { attempted: true, success: true, httpStatus: 200, code: 0, total: 2 }
+  })
+  assert.equal(network.failures[0].error, 'socket hang up')
+  assert.equal(network.allSucceeded, false)
+  assert.equal(network.knownEligible, null)
 })

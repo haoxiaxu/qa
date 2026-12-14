@@ -18,6 +18,85 @@ export function statusKey(value) {
   return String(value).trim()
 }
 
+/**
+ * 无损解析响应文本。
+ *
+ * 专利等模块的主键是 19 位雪花 ID：后端实体为 String 时 JSON 中带引号，本就安全；
+ * 但若个别接口把 Long 以数字下发，原生 JSON.parse 会先按 double 丢精度（末位被
+ * 四舍五入），后续 String()/比较都无法恢复。这里在词法层跳过字符串 token，只把
+ * “超出安全整数范围的整数数字字面量”原样包成 JSON 字符串再 parse。
+ *
+ * 注意：不能用正则全局替换，否则专利名称等字符串值里出现的长数字也会被误加引号。
+ *
+ * @param {string} text 原始响应文本（response.text()）
+ * @returns {any}
+ */
+export function parseJsonLossless(text) {
+  if (text === null || text === undefined) return null
+  const source = String(text)
+  const n = source.length
+  let out = ''
+  let i = 0
+
+  while (i < n) {
+    const ch = source[i]
+
+    // 字符串 token：整体拷贝，处理转义引号，不解析其中的数字。
+    if (ch === '"') {
+      let j = i + 1
+      while (j < n) {
+        if (source[j] === '\\') {
+          j += 2
+          continue
+        }
+        if (source[j] === '"') {
+          j += 1
+          break
+        }
+        j += 1
+      }
+      out += source.slice(i, j)
+      i = j
+      continue
+    }
+
+    // 数字 token：JSON number 语法为 -?整数部分(小数/指数)?。
+    if (ch === '-' || (ch >= '0' && ch <= '9')) {
+      let j = i
+      if (source[j] === '-') j += 1
+      while (j < n && /[0-9.eE+-]/.test(source[j])) j += 1
+      const token = source.slice(i, j)
+
+      if (/^-?\d+$/.test(token)) {
+        const numeric = Number(token)
+        if (!Number.isSafeInteger(numeric)) {
+          out += `"${token}"`
+          i = j
+          continue
+        }
+      }
+      out += token
+      i = j
+      continue
+    }
+
+    out += ch
+    i += 1
+  }
+
+  return JSON.parse(out)
+}
+
+/** parseJsonLossless 的不抛错版本：空串/HTML 错误页等无法解析时返回 null。 */
+export function parseJsonLosslessOrNull(text) {
+  if (!text) return null
+  try {
+    return parseJsonLossless(text)
+  } catch {
+    return null
+  }
+}
+
 export function normalizeFieldValue(value) {
   if (value === null || value === undefined) return ''
   if (typeof value === 'boolean') return value ? 'true' : 'false'
@@ -135,12 +214,17 @@ export function selectByStatuses(records, eligibleStatuses, options = {}) {
  * @param {unknown} detailPayload 详情响应（兼容已解包 data / 原始信封）
  * @param {Record<string,string>} actualValues 执行器从页面采集的值
  * @param {ReadonlyArray<object>} fields
+ * @param {{ presence?: Record<string, boolean> }} [options]
+ *        presence[key]=false 表示页面上对应控件/描述项根本不存在；
+ *        与“控件存在但值为空”严格区分，缺失的必需字段不能按空字符串参与比较。
+ *        field.required === false 时，控件缺失只标记 missing，不判为不一致。
  */
-export function compareDetailFields(detailPayload, actualValues, fields) {
+export function compareDetailFields(detailPayload, actualValues, fields, options = {}) {
   const detail = detailPayload?.data && typeof detailPayload.data === 'object' && !Array.isArray(detailPayload.data)
     ? detailPayload.data
     : (detailPayload || {})
   const actual = actualValues && typeof actualValues === 'object' ? actualValues : {}
+  const presence = options.presence && typeof options.presence === 'object' ? options.presence : null
 
   const fieldsWithResult = (fields || []).map((field) => {
     const raw = detail?.[field.detailKey || field.key]
@@ -160,19 +244,29 @@ export function compareDetailFields(detailPayload, actualValues, fields) {
       }
     }
 
+    // 未提供 presence（旧调用方/activity 链）时按“控件存在”处理，保持原行为。
+    const present = presence ? presence[field.key] !== false : true
+    const required = field.required !== false
     const actualValue = normalizeFieldValue(actual[field.key])
+    // 缺失的必需控件直接不匹配：即使接口值与空串占位恰好相等也不能假通过。
+    const match = present || !required ? expected === actualValue : false
+
     return {
       key: field.key,
       label: field.label,
       expected,
       actual: actualValue,
-      match: expected === actualValue
+      present,
+      missing: !present,
+      required,
+      match
     }
   })
 
   return {
     fields: fieldsWithResult,
-    mismatches: fieldsWithResult.filter((item) => !item.match)
+    mismatches: fieldsWithResult.filter((item) => !item.match),
+    missingFields: fieldsWithResult.filter((item) => item.missing && item.required)
   }
 }
 

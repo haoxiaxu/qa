@@ -16,19 +16,35 @@ import {
   selectPatentEditable,
   statusKey
 } from '../../scripts/site/lib/patent-chain.mjs'
+import { parseJsonLosslessOrNull } from '../../scripts/site/lib/chain-kit.mjs'
 import {
   blockedSince,
   bootstrapRealMenu,
   captureScreenshot,
   extractRouteId,
-  readDescriptionValues,
-  readFormValuesByLabels,
+  readDescriptionStateByLabels,
+  readFormStateByLabels,
   readJsonResponse,
+  redactSensitiveText,
   summarizeWriteDecisions,
   waitForApiResponse,
   waitForTableSettled,
-  type GuardLike
+  type GuardLike,
+  type MenuBootstrapResult
 } from './dynamic-chain-kit'
+
+type ApiAuditEntry = {
+  at: string
+  kind: 'menu-bootstrap' | 'status-probe'
+  method: string
+  url: string
+  httpStatus: number | null
+  code: number | null
+  outcome: 'success' | 'http-error' | 'biz-error' | 'network-error'
+  total?: number | null
+  status?: string
+  error?: string
+}
 
 /**
  * PatentManage -> PatentDetail -> PatentEdit 单条只读业务链执行器（Day 4）。
@@ -271,10 +287,32 @@ export async function runPatentChain(
   const onRequestFailed = (request: { method: () => string; url: () => string; failure: () => { errorText?: string } | null }) => {
     const errorText = request.failure()?.errorText || ''
     if (/ERR_ABORTED|ERR_BLOCKED_BY_CLIENT/.test(errorText)) return
-    requestFailures.push(`${request.method()} ${request.url()} ${errorText}`.slice(0, 300))
+    requestFailures.push(
+      redactSensitiveText(`${request.method()} ${request.url()} ${errorText}`, [options.token])
+    )
   }
   page.on('console', onConsole)
   page.on('requestfailed', onRequestFailed)
+
+  // 菜单初始化属于独立 API 请求（context.request），先执行并写入审计，
+  // 与浏览器守卫 guard.decisions 分开存放；审计中不记录 token。
+  const menuBootstrap: MenuBootstrapResult = await bootstrapRealMenu(
+    context,
+    options.origin,
+    options.token
+  )
+  const apiAudit: ApiAuditEntry[] = [
+    {
+      at: startedAt,
+      kind: 'menu-bootstrap',
+      method: menuBootstrap.method,
+      url: menuBootstrap.url,
+      httpStatus: menuBootstrap.httpStatus,
+      code: menuBootstrap.code,
+      outcome: menuBootstrap.outcome,
+      error: menuBootstrap.error
+    }
+  ]
 
   const result: PatentChainResult = {
     chainId: 'PatentManage->PatentDetail->PatentEdit',
@@ -286,7 +324,8 @@ export async function runPatentChain(
     startedAt,
     finishedAt: '',
     durationMs: 0,
-    menuBootstrap: await bootstrapRealMenu(context, options.origin, options.token),
+    menuBootstrap,
+    apiAudit,
     list: {
       observed: false,
       httpStatus: null,
@@ -445,8 +484,13 @@ export async function runPatentChain(
           await page.waitForTimeout(800)
         }
 
-        const actualValues = await readDescriptionValues(page, PATENT_DETAIL_FIELDS)
-        const comparison = compareDetailFields(detailJson, actualValues, PATENT_DETAIL_FIELDS)
+        const formState = await readDescriptionStateByLabels(page, PATENT_DETAIL_FIELDS)
+        const comparison = compareDetailFields(
+          detailJson,
+          formState.values,
+          PATENT_DETAIL_FIELDS,
+          { presence: formState.present }
+        )
         fields = comparison.fields
         mismatches = comparison.mismatches
       }
@@ -472,6 +516,7 @@ export async function runPatentChain(
       detailVerdict = classifyPatentDetail({
         entry,
         navigation,
+        menu: result.menuBootstrap,
         request: requestInfo,
         response: result.detail.response,
         comparison: { fields, mismatches },
@@ -496,7 +541,10 @@ export async function runPatentChain(
       })
     }
   } catch (error) {
-    result.executionError = `链路执行异常：${String((error as Error)?.message || error).slice(0, 300)}`
+    result.executionError = `链路执行异常：${redactSensitiveText(
+      (error as Error)?.message || error,
+      [options.token]
+    )}`
     result.reasons.push(result.executionError)
   } finally {
     const writeSummary = summarizeWriteDecisions(options.guard, decisionStart, (pathname) =>
@@ -527,19 +575,21 @@ export async function runPatentChain(
     result.durationMs = Date.now() - started
     result.navigation = result.edit?.navigation || result.detail?.navigation || { finalUrl: '' }
 
-    const aggregate = aggregatePatentVerdict({ listVerdict, detailVerdict, editVerdict })
+    // executionError 由纯裁决统一一票否决为 FAIL/execution-error，
+    // 不允许在汇总后仅对 PASS 打补丁（那样 FAIL/BLOCKED 的原因码会被保留）。
+    const aggregate = aggregatePatentVerdict({
+      listVerdict,
+      detailVerdict,
+      editVerdict,
+      executionError: result.executionError || null
+    })
     result.status = aggregate.status
     result.reasonCode = aggregate.reasonCode
     result.expected = aggregate.expected
-    const reasons = [...(aggregate.reasons || [])]
-    if (result.executionError && aggregate.status === 'PASS') {
-      result.status = 'FAIL'
-      result.reasonCode = 'execution-error'
-      reasons.push(result.executionError)
-    }
-    result.reasons = reasons
-    result.detailVerdict = detailVerdict
-    result.editVerdict = editVerdict
+    result.reasons = [...(aggregate.reasons || [])]
+    result.listVerdict = listVerdict
+    result.detailVerdict = aggregate.detailVerdict || detailVerdict
+    result.editVerdict = aggregate.editVerdict || editVerdict
   }
 
   return result
@@ -590,30 +640,85 @@ async function runEditStage(args: {
     eligibility.strategy = 'natural-page'
   } else {
     eligibility.strategy = 'status-probe-then-name-search'
-    const probe = { draft: 0, rejected: 0 }
+    // 每个状态独立记录探测结果；失败保留 httpStatus/code/error，
+    // 绝不允许把 catch 异常或非 0 业务码转换成数量 0 后误判“无合格数据”。
+    const probe: Record<'draft' | 'rejected', any> = {
+      draft: null,
+      rejected: null
+    }
     const candidates: Array<{ id: string; title: string; status: string }> = []
+    const probeUrl = `${options.origin}${PATENT_API.page}`
 
     for (const status of ['draft', 'rejected'] as const) {
+      const at = new Date().toISOString()
       try {
-        const response = await context.request.post(
-          `${options.origin}${PATENT_API.page}`,
-          {
-            headers: { token: options.token, Accept: 'application/json', 'Content-Type': 'application/json' },
-            data: { pageSize: 10, pageNumber: 1, status },
-            timeout: 10_000
-          }
-        )
-        const json = await response.json().catch(() => null)
+        const response = await context.request.post(probeUrl, {
+          headers: { token: options.token, Accept: 'application/json', 'Content-Type': 'application/json' },
+          data: { pageSize: 10, pageNumber: 1, status },
+          timeout: 10_000
+        })
+        const httpStatus = response.status()
+        const text = await response.text().catch(() => '')
+        const json = parseJsonLosslessOrNull(text)
+        const code = json?.code ?? null
+        const success = httpStatus === 200 && code === 0
         const pageData = extractRecordPage(json)
-        probe[status] = pageData.total
-        for (const record of pageData.records) {
-          const title = String(record?.patentName ?? '').trim()
-          if (title) {
-            candidates.push({ id: statusKey(record?.id), title, status })
+
+        probe[status] = {
+          attempted: true,
+          observed: true,
+          success,
+          httpStatus,
+          code,
+          total: success ? pageData.total : null,
+          error: !success
+            ? (httpStatus !== 200
+              ? `HTTP ${httpStatus}`
+              : (code !== null ? `业务码 ${code}` : '响应体无法解析或缺少业务码'))
+            : null
+        }
+        result.apiAudit?.push({
+          at,
+          kind: 'status-probe',
+          method: 'POST',
+          url: probeUrl,
+          httpStatus,
+          code,
+          outcome: httpStatus !== 200 ? 'http-error' : (code !== 0 ? 'biz-error' : 'success'),
+          total: probe[status].total,
+          status
+        } satisfies ApiAuditEntry)
+
+        if (success) {
+          for (const record of pageData.records) {
+            const title = String(record?.patentName ?? '').trim()
+            if (title) {
+              candidates.push({ id: statusKey(record?.id), title, status })
+            }
           }
         }
-      } catch {
-        /* 探测失败按 0 处理，最终由无合格数据/不可达分支裁决 */
+      } catch (error) {
+        const message = redactSensitiveText((error as Error)?.message || error, [options.token])
+        probe[status] = {
+          attempted: true,
+          observed: false,
+          success: false,
+          httpStatus: null,
+          code: null,
+          total: null,
+          error: message
+        }
+        result.apiAudit?.push({
+          at,
+          kind: 'status-probe',
+          method: 'POST',
+          url: probeUrl,
+          httpStatus: null,
+          code: null,
+          outcome: 'network-error',
+          status,
+          error: message
+        } satisfies ApiAuditEntry)
       }
     }
 
@@ -675,7 +780,10 @@ async function runEditStage(args: {
       reach.reason = '未观察到带专利名称条件的 page 响应'
     }
   } catch (error) {
-    reach.reason = `名称搜索定位异常：${String((error as Error)?.message || error).slice(0, 200)}`
+    reach.reason = `名称搜索定位异常：${redactSensitiveText(
+      (error as Error)?.message || error,
+      [options.token]
+    )}`.slice(0, 220)
   }
 
   if (!reach.reached || targetIndex < 0) {
@@ -747,8 +855,13 @@ async function runEditStage(args: {
       await page.waitForTimeout(800)
     }
 
-    const actualValues = await readFormValuesByLabels(page, PATENT_FORM_FIELDS)
-    const comparison = compareDetailFields(detailJson, actualValues, PATENT_FORM_FIELDS)
+    const formState = await readFormStateByLabels(page, PATENT_FORM_FIELDS)
+    const comparison = compareDetailFields(
+      detailJson,
+      formState.values,
+      PATENT_FORM_FIELDS,
+      { presence: formState.present }
+    )
     fields = comparison.fields
     mismatches = comparison.mismatches
   }
@@ -777,6 +890,7 @@ async function runEditStage(args: {
   const verdict = classifyPatentEdit({
     eligibility,
     reach,
+    menu: result.menuBootstrap,
     entry,
     navigation,
     request: requestInfo,

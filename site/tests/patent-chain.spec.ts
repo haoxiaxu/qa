@@ -3,7 +3,10 @@ import path from 'node:path'
 import { expect, test } from '@playwright/test'
 import { installPolicyGuard } from '../../scripts/site/lib/policy-guard.mjs'
 import { loadPolicy } from '../../scripts/site/lib/request-policy.mjs'
-import { renderPatentChainMarkdown } from '../../scripts/site/lib/patent-chain.mjs'
+import {
+  isSkippablePatentResult,
+  renderPatentChainMarkdown
+} from '../../scripts/site/lib/patent-chain.mjs'
 import { runPatentChain, type PatentChainResult } from '../lib/patent-chain'
 import { primeSiteSession, tokenFor } from '../lib/session'
 
@@ -62,13 +65,22 @@ test('@site @patent-chain PatentManage 真实详情链，并在有草稿/退回�
   console.log(`[patent-chain] edit=${result.editVerdict?.status || '-'} ${editCode}`)
   console.log(`[patent-chain] writes=${result.safety?.patentWriteCount ?? 0} report=${path.relative(QA_ROOT, REPORT_DIR)}`)
 
-  // 列表/详情前置 BLOCKED：与 Day 3 一致，作为有效阻塞结论跳过 Playwright 失败。
-  if (result.status === 'BLOCKED' && result.detailVerdict?.status !== 'PASS') {
+  // 执行异常是 FAIL/execution-error：绝不允许走 test.skip 分支被包装成“阻塞跳过”。
+  if (result.executionError || result.reasonCode === 'execution-error') {
+    expect(
+      result.status,
+      `链路执行异常必须判 FAIL 且不得跳过：${result.reasons.join('；')}`
+    ).toBe('PASS')
+  }
+
+  // 真正的前置 BLOCKED（无记录/无权限/策略拦截/菜单初始化失败/探测失败等）：
+  // 与 Day 3 一致，作为有效阻塞结论跳过 Playwright 失败。
+  if (isSkippablePatentResult(result)) {
     test.skip(true, `${result.reasonCode}: ${result.reasons.join('；')}`)
     return
   }
 
-  // 任何 FAIL（含编辑链）都让用例失败。
+  // 任何 FAIL（含编辑链、请求体 ID 不一致/未证实、控件缺失）都让用例失败。
   expect(result.status, result.reasons.join('；')).toBe('PASS')
 
   // ---- 详情链硬断言（验收必达） ----

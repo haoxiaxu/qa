@@ -17,6 +17,8 @@ import {
   extractRecordPage,
   selectByStatuses,
   compareDetailFields,
+  parseJsonLossless,
+  parseJsonLosslessOrNull,
   blocked,
   failed,
   passed
@@ -27,7 +29,9 @@ export {
   normalizeFieldValue,
   extractRecordPage,
   selectByStatuses,
-  compareDetailFields
+  compareDetailFields,
+  parseJsonLossless,
+  parseJsonLosslessOrNull
 }
 
 export const PATENT_API = Object.freeze({
@@ -94,11 +98,116 @@ export function isPatentWritePath(pathname) {
   return PATENT_WRITE_RE.test(String(pathname || ''))
 }
 
-/** 校验详情请求体中的 id；无法解析请求体时返回 null（未知），不臆造一致。 */
+/**
+ * 校验详情请求体中的 id，三态返回：
+ * - true：请求体存在 id 且与目标记录一致；
+ * - false：请求体缺少 id 或 id 不一致（明确 FAIL / detail-request-id-mismatch）；
+ * - null：请求体未知（无请求体、JSON 无法解析），不能判一致，只能 BLOCKED
+ *         / detail-request-id-unverified。
+ *
+ * 注意：id 一律走 statusKey 字符串比较，禁止 Number() 转换，避免 19 位 ID 丢精度。
+ */
 export function detailBodyIdMatch(postData, expectedId) {
   if (!postData || typeof postData !== 'object') return null
-  if (!('id' in postData)) return false
+  if (!('id' in postData) || postData.id === null || postData.id === undefined || postData.id === '') {
+    return false
+  }
   return statusKey(postData.id) === statusKey(expectedId)
+}
+
+/**
+ * 归一化单个 draft/rejected 状态探测结果。
+ *
+ * 新结构（执行器写入）：{ observed, success, httpStatus, code, total, error }。
+ * 旧结构直接给数字（测试/历史报告）时按“探测成功且总数为该数字”兼容；
+ * 但 catch 异常绝不能再写成 0——失败必须显式 success:false + error。
+ */
+export function normalizeStatusProbe(status, raw) {
+  if (typeof raw === 'number' || (typeof raw === 'string' && raw.trim() !== '' && Number.isFinite(Number(raw)))) {
+    return {
+      status,
+      attempted: true,
+      observed: true,
+      success: true,
+      httpStatus: 200,
+      code: 0,
+      total: Number(raw),
+      error: null
+    }
+  }
+
+  if (!raw || typeof raw !== 'object') {
+    return {
+      status,
+      attempted: false,
+      observed: false,
+      success: false,
+      httpStatus: null,
+      code: null,
+      total: null,
+      error: null
+    }
+  }
+
+  const httpStatus = Number.isInteger(raw.httpStatus) ? raw.httpStatus : null
+  const code = raw.code === null || raw.code === undefined ? null : raw.code
+  const networkError = raw.error ? String(raw.error) : null
+  const success = raw.success === true
+    || (raw.observed === true && httpStatus === 200 && code === 0 && !networkError)
+
+  let error = networkError
+  if (!error && !success) {
+    if (httpStatus !== null && httpStatus !== 200) error = `HTTP ${httpStatus}`
+    else if (code !== null && code !== 0) error = `业务码 ${code}`
+    else if (httpStatus === 200) error = '响应体无法解析或缺少业务码'
+  }
+
+  return {
+    status,
+    attempted: raw.attempted !== false,
+    observed: raw.observed === true || httpStatus !== null,
+    success,
+    httpStatus,
+    code,
+    total: Number.isFinite(Number(raw.total)) ? Number(raw.total) : null,
+    error
+  }
+}
+
+/** 汇总 draft/rejected 两次探测：失败项、是否全部成功、已知可编辑总数。 */
+export function evaluateStatusProbes(probe) {
+  const draft = normalizeStatusProbe('draft', probe?.draft)
+  const rejected = normalizeStatusProbe('rejected', probe?.rejected)
+  const all = [draft, rejected]
+  const attempted = all.filter((item) => item.attempted)
+  const failures = attempted.filter((item) => !item.success)
+  const allSucceeded = attempted.length === 2 && failures.length === 0
+  const knownEligible = allSucceeded ? (draft.total || 0) + (rejected.total || 0) : null
+  return { draft, rejected, attempted, failures, allSucceeded, knownEligible }
+}
+
+/**
+ * 菜单初始化失败裁决。
+ *
+ * 菜单接口失败时按钮缺失/禁用不能直接归因于 no-permission：
+ * 只有菜单真实初始化成功后，入口 absent/disabled 才是权限问题。
+ * 未传入 menu（旧单元测试/未尝试）时返回 null，不改变原裁决。
+ */
+export function menuBootstrapFailure(menu, expected = []) {
+  if (!menu || menu.observed === true || menu.attempted === false) return null
+  const detail = menu.error
+    || (menu.httpStatus !== null && menu.httpStatus !== undefined && menu.httpStatus !== 200
+      ? `HTTP ${menu.httpStatus}`
+      : null)
+    || (menu.code !== null && menu.code !== undefined && menu.code !== 0
+      ? `业务码 ${menu.code}`
+      : null)
+    || '菜单接口未成功返回'
+  return blocked(
+    'menu-bootstrap-failed',
+    [`真实菜单初始化失败（${detail}）；入口缺失/禁用不能直接判定为无权限`],
+    expected
+  )
 }
 
 export function selectPatentEditable(records) {
@@ -194,9 +303,25 @@ function responseVerdict(stage, { request = {}, response = {}, navigation = {}, 
       `${labels.surface}详情请求体 id=${request.bodyId ?? '(空)'} 与目标记录 ${navigation.expectedId || '(空)'} 不一致`
     ], expected)
   }
+  if (request.bodyIdMatch === null || request.bodyIdMatch === undefined) {
+    return blocked('detail-request-id-unverified', [
+      `${labels.surface}详情请求体 id 无法解析或未观察到可校验请求体，不能判定请求 ID 与目标记录一致`
+    ], expected)
+  }
+  if (Array.isArray(comparison.missingFields) && comparison.missingFields.length > 0) {
+    const names = comparison.missingFields.map((item) => item.label).join('、')
+    return failed(labels.missingCode || labels.mismatchCode, [
+      `${labels.surface}缺少必需控件/字段：${names}（页面未渲染对应控件，不能按空值参与比对）`
+    ], expected)
+  }
   if (Array.isArray(comparison.mismatches) && comparison.mismatches.length > 0) {
-    const names = comparison.mismatches.map((item) => item.label).join('、')
-    return failed(labels.mismatchCode, [`${labels.surface}字段与详情接口不一致：${names}`], expected)
+    const names = comparison.mismatches
+      .filter((item) => !item.missing)
+      .map((item) => item.label)
+      .join('、')
+    if (names) {
+      return failed(labels.mismatchCode, [`${labels.surface}字段与详情接口不一致：${names}`], expected)
+    }
   }
   if ((safety.unexpectedWriteCount || 0) > 0) {
     return failed('unexpected-write-request', [
@@ -208,17 +333,24 @@ function responseVerdict(stage, { request = {}, response = {}, navigation = {}, 
 
 /** 详情链裁决。 */
 export function classifyPatentDetail(observation = {}) {
-  const entryVerdict = permissionVerdict(observation.entry, DETAIL_EXPECTED, '详情')
-  if (entryVerdict) return entryVerdict
+  const expected = DETAIL_EXPECTED
+  const menuFailure = menuBootstrapFailure(observation.menu, expected)
+  const entryVerdict = permissionVerdict(observation.entry, expected, '详情')
+  if (entryVerdict) {
+    // 菜单初始化失败导致入口未渲染时，不得误报为 no-permission。
+    if (menuFailure && entryVerdict.status === 'BLOCKED') return menuFailure
+    return entryVerdict
+  }
 
-  const downstream = responseVerdict('detail', observation, DETAIL_EXPECTED, {
+  const downstream = responseVerdict('detail', observation, expected, {
     page: '详情页',
     surface: '详情页',
-    mismatchCode: 'detail-field-mismatch'
+    mismatchCode: 'detail-field-mismatch',
+    missingCode: 'detail-field-missing'
   })
   if (downstream) return downstream
 
-  return passed('detail-verified', DETAIL_EXPECTED)
+  return passed('detail-verified', expected)
 }
 
 /**
@@ -227,33 +359,61 @@ export function classifyPatentDetail(observation = {}) {
  * edit.eligibility：浏览器真实列表中的合格数 + 只读状态探测结果。
  * edit.reach：当合格记录只能通过名称搜索定位时，是否成功在真实 UI 中浮出目标行。
  */
+function describeProbeItem(item) {
+  if (!item) return '未探测'
+  if (!item.attempted) return '未探测'
+  if (item.success) return `成功(total=${item.total ?? 0})`
+  const reason = item.error
+    || (item.httpStatus !== null ? `HTTP ${item.httpStatus}` : null)
+    || (item.code !== null ? `业务码 ${item.code}` : null)
+    || '未知失败'
+  return `失败(${reason})`
+}
+
+function describeProbes(probeEval) {
+  if (!probeEval) return 'draft=-，rejected=-'
+  return `draft=${describeProbeItem(probeEval.draft)}，rejected=${describeProbeItem(probeEval.rejected)}`
+}
+
 export function classifyPatentEdit(edit = {}) {
   const expected = EDIT_EXPECTED
   const eligibility = edit.eligibility || {}
   const reach = edit.reach || {}
+  const probeEval = eligibility.probe ? evaluateStatusProbes(eligibility.probe) : null
 
   if (eligibility.browserEligibleCount === 0) {
-    const probe = eligibility.probe
-    const knownEligibleOutsidePage = probe &&
-      ((Number(probe.draft) || 0) + (Number(probe.rejected) || 0) > 0)
-
     if (reach.attempted && reach.reached === false) {
       return blocked('eligible-not-reachable', [
-        `存在 draft/rejected 专利（只读探测 draft=${probe?.draft ?? '-'}，rejected=${probe?.rejected ?? '-'}），` +
+        `存在 draft/rejected 专利（只读探测 ${describeProbes(probeEval)}），` +
         `但通过真实名称搜索未能在列表中定位目标行：${reach.reason || '搜索结果未包含目标 ID'}`
       ], expected)
     }
 
-    if (knownEligibleOutsidePage) {
+    // 探测请求本身失败（HTTP/业务码/网络异常）时，不能把异常吞成数量 0，
+    // 更不能据此判定“无合格状态”。
+    if (probeEval && probeEval.failures.length > 0) {
+      const names = probeEval.failures.map((item) => item.status).join('、')
+      return blocked('status-probe-failed', [
+        `draft/rejected 状态探测未全部成功（${describeProbes(probeEval)}），失败状态：${names}；` +
+        '无法确认是否存在可编辑数据，不能判定为无合格状态'
+      ], expected)
+    }
+
+    if (probeEval?.allSucceeded && (probeEval.knownEligible || 0) > 0) {
       return blocked('eligible-not-reachable', [
-        `当前浏览器列表页没有可编辑记录；只读状态探测显示 draft=${probe.draft}、rejected=${probe.rejected}，` +
-        '但未通过真实搜索浮出可点击行'
+        `当前浏览器列表页没有可编辑记录；只读状态探测显示 draft=${probeEval.draft.total}、` +
+        `rejected=${probeEval.rejected.total}，但未通过真实搜索浮出可点击行`
       ], expected)
     }
 
     const statusCounts = JSON.stringify(eligibility.statusCounts || {})
+    if (probeEval?.allSucceeded) {
+      return blocked('no-eligible-status', [
+        `draft/rejected 探测均成功且总数为 0；当前真实列表也没有可编辑记录（状态分布 ${statusCounts}）`
+      ], expected)
+    }
     return blocked('no-eligible-status', [
-      `当前真实列表没有 status=draft 或 status=rejected 的记录（状态分布 ${statusCounts}）`
+      `当前真实列表没有 status=draft 或 status=rejected 的记录（状态分布 ${statusCounts}；状态探测未完整执行，未将失败按 0 处理）`
     ], expected)
   }
 
@@ -261,13 +421,18 @@ export function classifyPatentEdit(edit = {}) {
     return blocked('eligible-not-reachable', [reach.reason || '未能在搜索结果中定位目标记录'], expected)
   }
 
+  const menuFailure = menuBootstrapFailure(edit.menu, expected)
   const entryVerdict = permissionVerdict(edit.entry, expected, '编辑')
-  if (entryVerdict) return entryVerdict
+  if (entryVerdict) {
+    if (menuFailure && entryVerdict.status === 'BLOCKED') return menuFailure
+    return entryVerdict
+  }
 
   const downstream = responseVerdict('edit', edit, expected, {
     page: '编辑页',
     surface: '编辑表单',
-    mismatchCode: 'form-backfill-mismatch'
+    mismatchCode: 'form-backfill-mismatch',
+    missingCode: 'form-control-missing'
   })
   if (downstream) return downstream
 
@@ -281,7 +446,24 @@ export function classifyPatentEdit(edit = {}) {
  * 因此详情 PASS、编辑仅 BLOCKED（如 no-eligible-status）时，总状态仍为 PASS，
  * 但 editVerdict 原样保留 BLOCKED 原因码，报告中不得粉饰为编辑链通过。
  */
-export function aggregatePatentVerdict({ listVerdict, detailVerdict, editVerdict } = {}) {
+export function aggregatePatentVerdict({ listVerdict, detailVerdict, editVerdict, executionError } = {}) {
+  // 执行异常一票否决：无论列表/详情/编辑已裁决成什么，最终必须 FAIL，
+  // 且 reasonCode 统一为 execution-error；不得被汇总成 PASS/BLOCKED/skip。
+  if (executionError) {
+    const message = typeof executionError === 'string'
+      ? executionError
+      : String(executionError?.message || executionError)
+    return {
+      status: 'FAIL',
+      reasonCode: 'execution-error',
+      reasons: [message],
+      expected: detailVerdict?.expected || listVerdict?.expected || EDIT_EXPECTED,
+      listVerdict: listVerdict || null,
+      detailVerdict: detailVerdict || null,
+      editVerdict: editVerdict || null
+    }
+  }
+
   if (listVerdict && listVerdict.status !== 'PASS') {
     return {
       status: listVerdict.status,
@@ -337,6 +519,18 @@ export function aggregatePatentVerdict({ listVerdict, detailVerdict, editVerdict
   }
 }
 
+/**
+ * Playwright 层是否允许把本次结果作为有效 BLOCKED 跳过。
+ *
+ * 真正的 BLOCKED（无记录、无权限、策略拦截、菜单初始化失败、无合格数据等）
+ * 且详情链未 PASS 时可以 skip；但执行异常（FAIL/execution-error）永远不允许
+ * 被包装成 test.skip，必须让用例失败。
+ */
+export function isSkippablePatentResult(result = {}) {
+  if (result.executionError || result.reasonCode === 'execution-error') return false
+  return result.status === 'BLOCKED' && result.detailVerdict?.status !== 'PASS'
+}
+
 function escapeCell(value) {
   return String(value ?? '').replace(/\|/g, '\\|').replace(/\n/g, ' ').trim()
 }
@@ -348,7 +542,10 @@ function renderFieldTable(fields) {
     '|---|---|---|---|'
   ]
   for (const field of fields) {
-    lines.push(`| ${escapeCell(field.label)} | ${escapeCell(field.expected)} | ${escapeCell(field.actual)} | ${field.match ? '一致' : '不一致'} |`)
+    const resultText = field.missing
+      ? '控件缺失'
+      : (field.match ? '一致' : '不一致')
+    lines.push(`| ${escapeCell(field.label)} | ${escapeCell(field.expected)} | ${escapeCell(field.actual)} | ${resultText} |`)
   }
   return `${lines.join('\n')}\n`
 }
@@ -377,7 +574,10 @@ function renderStage(title, stage, { idLabel = '记录 ID' } = {}) {
     lines.push(`- URL：expected=${stage.navigation.expectedId || '-'}，actual=${stage.navigation.actualId || '-'}，match=${stage.navigation.idMatch ?? '-'}，最终=${escapeCell(stage.navigation.finalUrl)}`)
   }
   if (stage.request) {
-    lines.push(`- 详情请求：${stage.request.method || 'POST'} ${escapeCell(stage.request.url || PATENT_API.detail)}；请求体 id=${stage.request.bodyId ?? '-'}，bodyIdMatch=${stage.request.bodyIdMatch ?? '-'}，blocked=${stage.request.blocked ?? false}`)
+    const bodyMatchText = stage.request.bodyIdMatch === undefined
+      ? '-'
+      : (stage.request.bodyIdMatch === null ? 'unverified' : String(stage.request.bodyIdMatch))
+    lines.push(`- 详情请求：${stage.request.method || 'POST'} ${escapeCell(stage.request.url || PATENT_API.detail)}；请求体 id=${stage.request.bodyId ?? '-'}，bodyIdMatch=${bodyMatchText}，blocked=${stage.request.blocked ?? false}`)
   }
   if (stage.response) {
     lines.push(`- 详情响应：observed=${stage.response.observed}，HTTP=${stage.response.httpStatus ?? '-'}，code=${stage.response.code ?? '-'}，blocked=${stage.response.blocked ?? false}`)
@@ -413,12 +613,15 @@ export function renderPatentChainMarkdown(result) {
   lines.push('## 列表真实数据')
   lines.push('')
   lines.push(`- 接口：observed=${list.observed}，HTTP=${list.httpStatus ?? '-'}，code=${list.code ?? '-'}，total=${list.total ?? '-'}，当前页=${list.recordCount ?? '-'}，blocked=${list.blocked}`)
+  if (result.menuBootstrap) {
+    const menu = result.menuBootstrap
+    lines.push(`- 菜单初始化：observed=${menu.observed}，HTTP=${menu.httpStatus ?? '-'}，code=${menu.code ?? '-'}，menuCount=${menu.menuCount ?? '-'}${menu.error ? `，错误=${escapeCell(menu.error)}` : ''}`)
+  }
   if (result.selection?.statusCounts) {
     lines.push(`- 当前页状态分布：${escapeCell(JSON.stringify(result.selection.statusCounts))}`)
   }
   if (result.edit?.eligibility?.probe) {
-    const probe = result.edit.eligibility.probe
-    lines.push(`- 只读状态探测：draft=${probe.draft ?? '-'}，rejected=${probe.rejected ?? '-'}`)
+    lines.push(`- 只读状态探测：${escapeCell(describeProbes(evaluateStatusProbes(result.edit.eligibility.probe)))}`)
   }
   if (Array.isArray(result.records) && result.records.length) {
     lines.push('')
@@ -455,6 +658,28 @@ export function renderPatentChainMarkdown(result) {
   if ((result.consoleErrors || []).length) {
     lines.push('### 控制台错误（前 10 条）')
     for (const item of result.consoleErrors.slice(0, 10)) lines.push(`- ${escapeCell(item)}`)
+    lines.push('')
+  }
+
+  // 独立 API 请求（context.request：菜单初始化、状态探测）不经浏览器路由守卫，
+  // 与 guard.decisions 分开审计；只记录方法/URL/状态/业务码/结果，不含 token。
+  if (Array.isArray(result.apiAudit) && result.apiAudit.length) {
+    lines.push('## 独立 API 请求审计（不经浏览器守卫）')
+    lines.push('')
+    lines.push('| 时间 | 类型 | 方法 | URL | HTTP | 业务码 | 结果 | 说明 |')
+    lines.push('|---|---|---|---|---|---|---|---|')
+    for (const item of result.apiAudit.slice(0, 50)) {
+      lines.push([
+        escapeCell(item.at || '-'),
+        escapeCell(item.kind || '-'),
+        escapeCell(item.method || '-'),
+        escapeCell(item.url || '-'),
+        escapeCell(item.httpStatus ?? '-'),
+        escapeCell(item.code ?? '-'),
+        escapeCell(item.outcome || '-'),
+        escapeCell(item.error || '')
+      ].join(' | ').replace(/^/, '| ').replace(/$/, ' |'))
+    }
     lines.push('')
   }
 
