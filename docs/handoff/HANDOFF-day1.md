@@ -11,7 +11,7 @@
 | 路由扫描 → 页面注册表 | 完成 | 106 业务页面 / 95 组件 / 26 动态路由，与评审基线完全一致 |
 | API 扫描与写操作审计 | 完成 | 426 前端接口，395 条与后端对上；2 条危险 GET 进入 deny 名单 |
 | 请求安全守卫（顺序 + 放行 + 纵深） | 完成，已离线实测 | `site/tests/guard-order.spec.ts` 1 passed |
-| 路由解析 / 策略单测 | 完成 | 8 passed |
+| 路由解析 / 策略 / 判定单测 | 完成 | 15 passed |
 | 环境与账号验证 | **未通过** | 平台 `192.168.100.153:8861` 从本机超时，`fetch failed` |
 | AI 网关验证 | **未通过** | `HTTP 401 Invalid token`（`/v1/models` 同样 401） |
 | 5 条代表性页面冒烟 | **阻塞** | 依赖上面两项；且无真实身份文件，执行器会主动拒绝启动 |
@@ -53,7 +53,7 @@ allowGet 85；allowPost 83；denyGet 2；suspectGet 4
 | ① 对比拆成「页面探索」与「同场景执行」两个实验 | 计划文档 §4；Day 3 产物拆 `explore.json` / `same-scenario.json` | 待 Day 3 |
 | ② 守卫真实集成测试（注册作用域 / SW / 非 `/api` 写通道） | `scripts/site/lib/policy-guard.mjs`、`site/tests/guard-order.spec.ts`、`playwright.site.config.ts` 的 `serviceWorkers: 'block'` | **已实测**：危险 GET 拦下、只读 POST 双层放行、未知请求拦下、站点放行但原守卫拒绝的写仍被拦 |
 | ③ 登录态不伪造 | `site/lib/session.ts` 只读 `config/site/identity.<role>.json`（`site:env` 用真实 token 调 `/api/auth/getUserInfo` 落盘）；不写 `menuList` | 无身份文件时执行器直接报错退出（已实测） |
-| ④ L2 按页面类型判定 | `site/lib/judge.ts`：列表看表格+查询区、详情看详情块、表单看表单、看板看图表；主查询被策略拦截 → `BLOCKED` | 单测覆盖判定分支（待补 case，见"下一步"） |
+| ④ L2 按页面类型判定 | `scripts/site/lib/judge.mjs`（`site/lib/judge.ts` 只是类型门面）：列表看表格+查询区、详情看详情块、表单看表单、看板看图表；主查询被策略拦截 → `BLOCKED` | 7 个判定单测覆盖 PASS/WARN/FAIL/BLOCKED |
 | ⑤ Git 分支矛盾 | 直接 `git checkout -b feat/site-inventory`（HEAD 即 `a3333de`，无 WIP 提交） | `git log --oneline -1` 核对 |
 
 另外三个优化点：
@@ -80,6 +80,7 @@ scripts/site/lib/route-parse.mjs       去注释 + 括号配对 + 顶层字段�
 scripts/site/lib/classify.mjs          写操作风险分级（camelCase 词元）
 scripts/site/lib/request-policy.mjs    策略加载 + 路径模板匹配 + 请求裁决
 scripts/site/lib/policy-guard.mjs      context 级只读守卫（fallback 给原守卫）
+scripts/site/lib/judge.mjs             L2 分类判定（纯函数）
 scripts/site/scan-routes.mjs           路由扫描 + 基线比对
 scripts/site/scan-apis.mjs             前后端接口扫描 + 页面↔接口关联
 scripts/site/registry.mjs              生成 pages.json（保留人工字段）
@@ -89,8 +90,9 @@ scripts/site/ai-check.mjs              模型网关连通 + usage 记录
 scripts/site/site-cli.mjs              day1 / inventory / scan / audit 入口
 scripts/tests/site-policy.test.mjs     策略与分级单测
 scripts/tests/site-route-parse.test.mjs 路由基线单测
+scripts/tests/site-judge.test.mjs      判定器单测
 site/lib/session.ts                    真实身份注入（不写 menuList）
-site/lib/judge.ts                      L2 分类判定器
+site/lib/judge.ts                     判定器的类型门面（逻辑在 scripts/site/lib/judge.mjs）
 site/tests/guard-order.spec.ts         守卫顺序离线集成测试
 site/tests/inventory.spec.ts           逐路由巡检采集器（断点续跑）
 playwright.site.config.ts              独立巡检配置（serviceWorkers: block）
@@ -110,7 +112,7 @@ docs/handoff/HANDOFF-day1.md           本文件
 
 ```powershell
 cd D:\KEC1.8.2\qa-automation
-npm run site:policy:test          # 8 passed
+npm run site:policy:test          # 15 passed（策略 / 路由基线 / 判定器）
 npm run site:guard:test           # 1 passed（不需要被测平台）
 npm run site:scan                 # 106 / 95 / 26，与基线不一致会 exit 1
 npm run site:audit                # 生成 request-policy.json
@@ -123,7 +125,7 @@ npm run site:smoke                # 5 条冒烟；当前因缺 identity.admin.js
 1. **解阻塞**：连内网 / 换可达环境；换有效 `DEEPSEEK_API_KEY`（或 `QA_AI_API_KEY`）。然后 `npm run site:env` 应写出 `identity.admin.json` 与 `identity.viewer.json`。
 2. **验证门禁脚本本身**：`site:env` 第一次在真实网络下跑通后，核对 `roleDivergence`（管理员与普通用户菜单数是否真的不同）——这是判断「有没有权限差异可测」的第一手证据。
 3. **5 条冒烟**：建议先取有数据的列表页 + 1 个详情页 + 1 个看板，`npm run site:smoke`，人工核对截图与 `routes.json` 判定是否符合直觉；判定器偏差先改 `judge.ts`，不要改采集器。
-4. **补 judge 单测**：`decide()` 的 5 类页面×PASS/WARN/FAIL/BLOCKED 组合还没有 case，Day 2 之前补上，否则 106 条结果只能靠肉眼信。
+4. **判定器阈值校准**：`decide()` 的 7 个 case 已覆盖类型与主查询分支，但「文本多长算挂载」「详情块选择器是否命中真实页面」只能用真页面校准；5 条冒烟跑完后先调 `judge.mjs` 阈值，别改采集器。
 5. **动态路由样本**：26 条仍为 `sample: null`，需业务方给真实 ID，或授权从测试环境现有数据里取；没有样本就记 BLOCKED，不猜 ID。
 
 ## 八、口径提醒（写报告时必须坚持）
