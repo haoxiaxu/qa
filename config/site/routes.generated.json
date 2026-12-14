@@ -1,0 +1,5021 @@
+{
+  "generatedAt": "2026-12-14T04:52:00.179Z",
+  "summary": {
+    "total": 108,
+    "layout": 2,
+    "pages": 106,
+    "web": 17,
+    "platform": 91,
+    "distinctComponents": 95,
+    "dynamic": 26,
+    "list": 32,
+    "detail": 35,
+    "form": 23,
+    "dashboard": 2,
+    "custom": 14,
+    "commonTable": 36,
+    "searchForm": 25,
+    "searchAndTable": 23
+  },
+  "routes": [
+    {
+      "id": "web.Innovationachievementweb",
+      "source": "web",
+      "path": "/innovationachievementweb",
+      "name": "Innovationachievementweb",
+      "title": "",
+      "parentPath": "",
+      "layout": "src/layout/base.vue",
+      "component": "../v1.8.2/web/src/layout/base.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\layout\\base.vue",
+      "params": [],
+      "clues": {
+        "exists": true,
+        "bytes": 5285,
+        "commonTable": false,
+        "searchForm": false,
+        "elTable": false,
+        "elForm": false,
+        "elTabs": false,
+        "elDescriptions": false,
+        "dialogs": false,
+        "sse": false
+      },
+      "line": 13,
+      "pageType": "layout",
+      "apis": []
+    },
+    {
+      "id": "web.AIAssitant",
+      "source": "web",
+      "path": "/aiassitant",
+      "name": "AIAssitant",
+      "title": "",
+      "parentPath": "/innovationachievementweb",
+      "layout": "src/views/aiassitant/index.vue",
+      "component": "../v1.8.2/web/src/views/aiassitant/index.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\aiassitant\\index.vue",
+      "params": [],
+      "clues": {
+        "exists": true,
+        "bytes": 15129,
+        "commonTable": false,
+        "searchForm": false,
+        "elTable": false,
+        "elForm": false,
+        "elTabs": false,
+        "elDescriptions": false,
+        "dialogs": false,
+        "sse": false
+      },
+      "line": 21,
+      "pageType": "custom",
+      "apis": [
+        {
+          "file": "../v1.8.2/web/src/apis/aiAssistant/index.ts",
+          "name": "getAgentCapabilities",
+          "url": "/api/sys/aichat/capabilities",
+          "method": "get",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/aiAssistant"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/aiAssistant/index.ts",
+          "name": "GetAichatDetail",
+          "url": "/api/sys/aichat/${id}",
+          "method": "get",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/aiAssistant"
+        }
+      ]
+    },
+    {
+      "id": "web.Main",
+      "source": "web",
+      "path": "/main",
+      "name": "Main",
+      "title": "",
+      "parentPath": "/innovationachievementweb",
+      "layout": "src/views/main/index.vue",
+      "component": "../v1.8.2/web/src/views/main/index.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\main\\index.vue",
+      "params": [],
+      "clues": {
+        "exists": true,
+        "bytes": 4541,
+        "commonTable": false,
+        "searchForm": false,
+        "elTable": false,
+        "elForm": false,
+        "elTabs": false,
+        "elDescriptions": false,
+        "dialogs": false,
+        "sse": false
+      },
+      "line": 28,
+      "pageType": "custom",
+      "apis": []
+    },
+    {
+      "id": "web.achievementfair",
+      "source": "web",
+      "path": "/achievementfair",
+      "name": "achievementfair",
+      "title": "",
+      "parentPath": "/innovationachievementweb",
+      "layout": "src/views/achievementFair/index.vue",
+      "component": "../v1.8.2/web/src/views/achievementFair/index.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\achievementFair\\index.vue",
+      "params": [],
+      "clues": {
+        "exists": true,
+        "bytes": 6150,
+        "commonTable": false,
+        "searchForm": false,
+        "elTable": false,
+        "elForm": false,
+        "elTabs": false,
+        "elDescriptions": false,
+        "dialogs": false,
+        "sse": false
+      },
+      "line": 34,
+      "pageType": "custom",
+      "apis": [
+        {
+          "file": "../v1.8.2/web/src/apis/achievementFair/index.ts",
+          "name": "getmyTags",
+          "url": "/api/sys/market/myTags",
+          "method": "get",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/achievementFair"
+        }
+      ]
+    },
+    {
+      "id": "web.achievementFairFirstlevel",
+      "source": "web",
+      "path": "/achievementfair/firstlevel",
+      "name": "achievementFairFirstlevel",
+      "title": "",
+      "parentPath": "/innovationachievementweb",
+      "layout": "src/views/achievementFair/firstLevelFilter/index.vue",
+      "component": "../v1.8.2/web/src/views/achievementFair/firstLevelFilter/index.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\achievementFair\\firstLevelFilter\\index.vue",
+      "params": [],
+      "clues": {
+        "exists": true,
+        "bytes": 7033,
+        "commonTable": false,
+        "searchForm": false,
+        "elTable": false,
+        "elForm": false,
+        "elTabs": false,
+        "elDescriptions": false,
+        "dialogs": false,
+        "sse": false
+      },
+      "line": 40,
+      "pageType": "custom",
+      "apis": []
+    },
+    {
+      "id": "web.achievementFairDetail",
+      "source": "web",
+      "path": "/achievementfair/detail/:id",
+      "name": "achievementFairDetail",
+      "title": "",
+      "parentPath": "/innovationachievementweb",
+      "layout": "src/views/achievementFair/detail/index.vue",
+      "component": "../v1.8.2/web/src/views/achievementFair/detail/index.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\achievementFair\\detail\\index.vue",
+      "params": [
+        "id"
+      ],
+      "clues": {
+        "exists": true,
+        "bytes": 55577,
+        "commonTable": false,
+        "searchForm": false,
+        "elTable": false,
+        "elForm": false,
+        "elTabs": false,
+        "elDescriptions": false,
+        "dialogs": true,
+        "sse": false
+      },
+      "line": 46,
+      "pageType": "detail",
+      "apis": [
+        {
+          "file": "../v1.8.2/web/src/apis/achievementDetail/index.ts",
+          "name": "GetOutcomeDetail",
+          "url": "/api/outcome/detail/${id}",
+          "method": "get",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/achievementDetail/index"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/achievementDetail/index.ts",
+          "name": "GetOutcomeEvaluation",
+          "url": "/api/sys/market/evaluation/score",
+          "method": "get",
+          "hasData": false,
+          "hasParams": true,
+          "module": "@/apis/achievementDetail/index"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/achievementDetail/index.ts",
+          "name": "GetNumberByOutcomeId",
+          "url": "/api/sys/homepage/queryNumberByOutcomeId",
+          "method": "get",
+          "hasData": false,
+          "hasParams": true,
+          "module": "@/apis/achievementDetail/index"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/achievementFair/index.ts",
+          "name": "toggleCollect",
+          "url": "/api/sys/market/toggleCollect",
+          "method": "post",
+          "hasData": true,
+          "hasParams": false,
+          "module": "@/apis/achievementFair"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/achievementFair/index.ts",
+          "name": "toggleLike",
+          "url": "/api/sys/market/toggleLike",
+          "method": "post",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/achievementFair"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/achievementFair/index.ts",
+          "name": "toggleDislike",
+          "url": "/api/sys/market/toggleDislike",
+          "method": "post",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/achievementFair"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/achievementFair/index.ts",
+          "name": "mailToContactUser",
+          "url": "/api/outcome/mailToContactUser/${id}",
+          "method": "post",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/achievementFair"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/outcomeTransfer/businessManage.ts",
+          "name": "addBusinessOpportunityByAchievement",
+          "url": "/api/businessOpportunity/addBusinessOpportunityByAchievement/${achievementId}",
+          "method": "post",
+          "hasData": false,
+          "hasParams": true,
+          "module": "@/apis/outcomeTransfer/businessManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/achievementFair/index.ts",
+          "name": "getAIPrompt",
+          "url": "/api/sys/market/recommend",
+          "method": "post",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/achievementFair"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/achievementFair/index.ts",
+          "name": "getSimilarPrompt",
+          "url": "/api/outcome/recommend",
+          "method": "post",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/achievementFair"
+        }
+      ]
+    },
+    {
+      "id": "web.SpecialArea",
+      "source": "web",
+      "path": "/SpecialArea",
+      "name": "SpecialArea",
+      "title": "",
+      "parentPath": "/innovationachievementweb",
+      "layout": "src/views/specialArea/index.vue",
+      "component": "../v1.8.2/web/src/views/specialArea/index.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\specialArea\\index.vue",
+      "params": [],
+      "clues": {
+        "exists": true,
+        "bytes": 6606,
+        "commonTable": false,
+        "searchForm": false,
+        "elTable": false,
+        "elForm": false,
+        "elTabs": false,
+        "elDescriptions": false,
+        "dialogs": false,
+        "sse": false
+      },
+      "line": 52,
+      "pageType": "custom",
+      "apis": [
+        {
+          "file": "../v1.8.2/web/src/apis/specialArea/index.ts",
+          "name": "getSpecialAreaPage",
+          "url": "/api/sys/specialarea/page",
+          "method": "post",
+          "hasData": true,
+          "hasParams": true,
+          "module": "@/apis/specialArea"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/specialArea/index.ts",
+          "name": "getSpecialAreaDeptPage",
+          "url": "/api/sys/specialarea/deptPage",
+          "method": "post",
+          "hasData": true,
+          "hasParams": true,
+          "module": "@/apis/specialArea"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/common/index.ts",
+          "name": "getFileInfo",
+          "url": "/api/sys/file/getFileInfo",
+          "method": "get",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/common"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/common/index.ts",
+          "name": "GetpresetData",
+          "url": "/api/sys/presetData/${module}",
+          "method": "get",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/common"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/achievementFair/index.ts",
+          "name": "addOutcomeStatistic",
+          "url": "/api/sys/market/addOutcomeStatistic",
+          "method": "get",
+          "hasData": false,
+          "hasParams": true,
+          "module": "@/apis/achievementFair"
+        }
+      ]
+    },
+    {
+      "id": "web.SpecialAreaDetail",
+      "source": "web",
+      "path": "/SpecialArea/detail/:id",
+      "name": "SpecialAreaDetail",
+      "title": "",
+      "parentPath": "/innovationachievementweb",
+      "layout": "src/views/specialArea/detail.vue",
+      "component": "../v1.8.2/web/src/views/specialArea/detail.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\specialArea\\detail.vue",
+      "params": [
+        "id"
+      ],
+      "clues": {
+        "exists": true,
+        "bytes": 20944,
+        "commonTable": false,
+        "searchForm": false,
+        "elTable": false,
+        "elForm": false,
+        "elTabs": false,
+        "elDescriptions": false,
+        "dialogs": false,
+        "sse": false
+      },
+      "line": 58,
+      "pageType": "detail",
+      "apis": [
+        {
+          "file": "../v1.8.2/web/src/apis/common/index.ts",
+          "name": "GetpresetData",
+          "url": "/api/sys/presetData/${module}",
+          "method": "get",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/common"
+        }
+      ]
+    },
+    {
+      "id": "web.DispatchingCenter",
+      "source": "web",
+      "path": "/dispatchingCenter",
+      "name": "DispatchingCenter",
+      "title": "",
+      "parentPath": "/innovationachievementweb",
+      "layout": "src/views/dispatchingCenter/index.vue",
+      "component": "../v1.8.2/web/src/views/dispatchingCenter/index.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\dispatchingCenter\\index.vue",
+      "params": [],
+      "clues": {
+        "exists": true,
+        "bytes": 13053,
+        "commonTable": false,
+        "searchForm": true,
+        "elTable": false,
+        "elForm": false,
+        "elTabs": false,
+        "elDescriptions": false,
+        "dialogs": false,
+        "sse": false
+      },
+      "line": 64,
+      "pageType": "list",
+      "apis": [
+        {
+          "file": "../v1.8.2/web/src/apis/dispatchingCenter/index.ts",
+          "name": "GetFlowCategoryList",
+          "url": "/api/flow/category/list",
+          "method": "get",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/dispatchingCenter"
+        }
+      ]
+    },
+    {
+      "id": "web.InfoManage",
+      "source": "web",
+      "path": "/infoManage",
+      "name": "InfoManage",
+      "title": "",
+      "parentPath": "/innovationachievementweb",
+      "layout": "src/views/main/infoManage/index.vue",
+      "component": "../v1.8.2/web/src/views/main/infoManage/index.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\main\\infoManage\\index.vue",
+      "params": [],
+      "clues": {
+        "exists": true,
+        "bytes": 4822,
+        "commonTable": true,
+        "searchForm": true,
+        "elTable": false,
+        "elForm": false,
+        "elTabs": false,
+        "elDescriptions": false,
+        "dialogs": false,
+        "sse": false
+      },
+      "line": 70,
+      "pageType": "list",
+      "apis": []
+    },
+    {
+      "id": "web.NoticeDetailWeb",
+      "source": "web",
+      "path": "/noticeDetailWeb",
+      "name": "NoticeDetailWeb",
+      "title": "",
+      "parentPath": "/innovationachievementweb",
+      "layout": "src/views/main/noticeDetailWeb.vue",
+      "component": "../v1.8.2/web/src/views/main/noticeDetailWeb.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\main\\noticeDetailWeb.vue",
+      "params": [],
+      "clues": {
+        "exists": true,
+        "bytes": 4218,
+        "commonTable": false,
+        "searchForm": false,
+        "elTable": false,
+        "elForm": false,
+        "elTabs": false,
+        "elDescriptions": false,
+        "dialogs": false,
+        "sse": false
+      },
+      "line": 76,
+      "pageType": "detail",
+      "apis": [
+        {
+          "file": "../v1.8.2/web/src/apis/systemManage/infohelp/index.ts",
+          "name": "infohelpdetail",
+          "url": "/api/sys/infohelp/detail",
+          "method": "get",
+          "hasData": false,
+          "hasParams": true,
+          "module": "@/apis/systemManage/infohelp"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/systemManage/tabletManage/index.ts",
+          "name": "GetNoticeDetail",
+          "url": "/api/sys/systemnotice/detail",
+          "method": "get",
+          "hasData": false,
+          "hasParams": true,
+          "module": "@/apis/systemManage/tabletManage"
+        }
+      ]
+    },
+    {
+      "id": "web.PromotionManage",
+      "source": "web",
+      "path": "/promotionManage",
+      "name": "PromotionManage",
+      "title": "",
+      "parentPath": "/innovationachievementweb",
+      "layout": "src/views/promotionManage/index.vue",
+      "component": "../v1.8.2/web/src/views/promotionManage/index.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\promotionManage\\index.vue",
+      "params": [],
+      "clues": {
+        "exists": true,
+        "bytes": 11963,
+        "commonTable": false,
+        "searchForm": false,
+        "elTable": false,
+        "elForm": false,
+        "elTabs": false,
+        "elDescriptions": false,
+        "dialogs": false,
+        "sse": false
+      },
+      "line": 82,
+      "pageType": "custom",
+      "apis": [
+        {
+          "file": "../v1.8.2/web/src/apis/promotion/index.ts",
+          "name": "queryActivityNavigationTree",
+          "url": "/api/sys/achievementpromotion/queryActivityNavigationTree",
+          "method": "get",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/promotion/index"
+        }
+      ]
+    },
+    {
+      "id": "web.activityDetail",
+      "source": "web",
+      "path": "/promotionManage/detail",
+      "name": "activityDetail",
+      "title": "",
+      "parentPath": "/innovationachievementweb",
+      "layout": "src/views/activityManage/activityList/detail.vue",
+      "component": "../v1.8.2/web/src/views/activityManage/activityList/detail.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\activityManage\\activityList\\detail.vue",
+      "params": [],
+      "clues": {
+        "exists": true,
+        "bytes": 23016,
+        "commonTable": false,
+        "searchForm": false,
+        "elTable": false,
+        "elForm": false,
+        "elTabs": false,
+        "elDescriptions": false,
+        "dialogs": false,
+        "sse": false
+      },
+      "line": 88,
+      "pageType": "detail",
+      "apis": [
+        {
+          "file": "../v1.8.2/web/src/apis/basicManage/listManage/index.ts",
+          "name": "add",
+          "url": "/api/sys/outcomemanage/achivementconversion/add",
+          "method": "post",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/basicManage/listManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/activityManage/index.ts",
+          "name": "getActivityData",
+          "url": "/api/sys/achievementpromotion/detail/getActivityData",
+          "method": "get",
+          "hasData": false,
+          "hasParams": true,
+          "module": "@/apis/activityManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/activityManage/index.ts",
+          "name": "addViewCount",
+          "url": "/api/sys/achievementpromotion/detail/addViewCount?activityId=${data}",
+          "method": "post",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/activityManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/activityManage/index.ts",
+          "name": "readActivity",
+          "url": "/api/activity/readActivityExplicit",
+          "method": "post",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/activityManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/achievementFair/index.ts",
+          "name": "getAIPrompt",
+          "url": "/api/sys/market/recommend",
+          "method": "post",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/achievementFair"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/achievementDetail/index.ts",
+          "name": "GetOutcomeDetail",
+          "url": "/api/outcome/detail/${id}",
+          "method": "get",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/achievementDetail"
+        }
+      ]
+    },
+    {
+      "id": "web.NewsSection",
+      "source": "web",
+      "path": "/newsSection",
+      "name": "NewsSection",
+      "title": "",
+      "parentPath": "/innovationachievementweb",
+      "layout": "src/views/newsSection/index.vue",
+      "component": "../v1.8.2/web/src/views/newsSection/index.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\newsSection\\index.vue",
+      "params": [],
+      "clues": {
+        "exists": true,
+        "bytes": 8195,
+        "commonTable": false,
+        "searchForm": false,
+        "elTable": false,
+        "elForm": false,
+        "elTabs": false,
+        "elDescriptions": false,
+        "dialogs": false,
+        "sse": false
+      },
+      "line": 100,
+      "pageType": "custom",
+      "apis": [
+        {
+          "file": "../v1.8.2/web/src/apis/achievementFair/index.ts",
+          "name": "pagesearch",
+          "url": "/api/sys/market/outcome/search",
+          "method": "post",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/achievementFair"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/systemManage/informationManage/index.ts",
+          "name": "portalPage",
+          "url": "/api/news/portalPage",
+          "method": "post",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/systemManage/informationManage"
+        }
+      ]
+    },
+    {
+      "id": "web.NewsSectionDetail",
+      "source": "web",
+      "path": "/newsSection/detail",
+      "name": "NewsSectionDetail",
+      "title": "",
+      "parentPath": "/innovationachievementweb",
+      "layout": "src/views/newsSection/detail.vue",
+      "component": "../v1.8.2/web/src/views/newsSection/detail.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\newsSection\\detail.vue",
+      "params": [],
+      "clues": {
+        "exists": true,
+        "bytes": 19306,
+        "commonTable": false,
+        "searchForm": false,
+        "elTable": false,
+        "elForm": false,
+        "elTabs": false,
+        "elDescriptions": false,
+        "dialogs": false,
+        "sse": false
+      },
+      "line": 106,
+      "pageType": "detail",
+      "apis": [
+        {
+          "file": "../v1.8.2/web/src/apis/achievementFair/index.ts",
+          "name": "getAIPrompt",
+          "url": "/api/sys/market/recommend",
+          "method": "post",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/achievementFair"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/common/index.ts",
+          "name": "downloadImport",
+          "url": "/api/sys/product/template/product",
+          "method": "get",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/common"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/systemManage/informationManage/index.ts",
+          "name": "portalDetail",
+          "url": "/api/news/portalDetail/${id}",
+          "method": "get",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/systemManage/informationManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/systemManage/informationManage/index.ts",
+          "name": "recommendNews",
+          "url": "/api/news/recommendNews",
+          "method": "post",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/systemManage/informationManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/systemManage/informationManage/index.ts",
+          "name": "likeNews",
+          "url": "/api/news/likeNews",
+          "method": "post",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/systemManage/informationManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/systemManage/informationManage/index.ts",
+          "name": "cancelLikeNews",
+          "url": "/api/news/cancelLikeNews",
+          "method": "post",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/systemManage/informationManage"
+        }
+      ]
+    },
+    {
+      "id": "web.DataGovernance",
+      "source": "web",
+      "path": "/dataGovernance",
+      "name": "DataGovernance",
+      "title": "",
+      "parentPath": "/innovationachievementweb",
+      "layout": "src/views/dataGovernance/index.vue",
+      "component": "../v1.8.2/web/src/views/dataGovernance/index.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\dataGovernance\\index.vue",
+      "params": [],
+      "clues": {
+        "exists": true,
+        "bytes": 4676,
+        "commonTable": false,
+        "searchForm": false,
+        "elTable": false,
+        "elForm": false,
+        "elTabs": false,
+        "elDescriptions": false,
+        "dialogs": false,
+        "sse": false
+      },
+      "line": 112,
+      "pageType": "dashboard",
+      "apis": []
+    },
+    {
+      "id": "web.DataSolute",
+      "source": "web",
+      "path": "/dataSolute",
+      "name": "DataSolute",
+      "title": "",
+      "parentPath": "/innovationachievementweb",
+      "layout": "src/views/dataSolute/index.vue",
+      "component": "../v1.8.2/web/src/views/dataSolute/index.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\dataSolute\\index.vue",
+      "params": [],
+      "clues": {
+        "exists": true,
+        "bytes": 4702,
+        "commonTable": false,
+        "searchForm": false,
+        "elTable": false,
+        "elForm": false,
+        "elTabs": false,
+        "elDescriptions": false,
+        "dialogs": false,
+        "sse": false
+      },
+      "line": 118,
+      "pageType": "dashboard",
+      "apis": []
+    },
+    {
+      "id": "platform.InnovationachievementPlatform",
+      "source": "platform",
+      "path": "/innovationachievementplatform",
+      "name": "InnovationachievementPlatform",
+      "title": "",
+      "parentPath": "",
+      "layout": "src/layout/base.vue",
+      "component": "../v1.8.2/web/src/layout/base.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\layout\\base.vue",
+      "params": [],
+      "clues": {
+        "exists": true,
+        "bytes": 5285,
+        "commonTable": false,
+        "searchForm": false,
+        "elTable": false,
+        "elForm": false,
+        "elTabs": false,
+        "elDescriptions": false,
+        "dialogs": false,
+        "sse": false
+      },
+      "line": 5,
+      "pageType": "layout",
+      "apis": []
+    },
+    {
+      "id": "platform.UserInfo",
+      "source": "platform",
+      "path": "/userInfo",
+      "name": "UserInfo",
+      "title": "",
+      "parentPath": "/innovationachievementplatform",
+      "layout": "src/views/userInfo/index.vue",
+      "component": "../v1.8.2/web/src/views/userInfo/index.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\userInfo\\index.vue",
+      "params": [],
+      "clues": {
+        "exists": true,
+        "bytes": 1095,
+        "commonTable": false,
+        "searchForm": false,
+        "elTable": false,
+        "elForm": false,
+        "elTabs": false,
+        "elDescriptions": false,
+        "dialogs": false,
+        "sse": false
+      },
+      "line": 14,
+      "pageType": "custom",
+      "apis": []
+    },
+    {
+      "id": "platform.RoleManage",
+      "source": "platform",
+      "path": "/roleManage",
+      "name": "RoleManage",
+      "title": "",
+      "parentPath": "/innovationachievementplatform",
+      "layout": "src/views/systemManage/roleManage/index.vue",
+      "component": "../v1.8.2/web/src/views/systemManage/roleManage/index.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\systemManage\\roleManage\\index.vue",
+      "params": [],
+      "clues": {
+        "exists": true,
+        "bytes": 5603,
+        "commonTable": true,
+        "searchForm": false,
+        "elTable": false,
+        "elForm": false,
+        "elTabs": false,
+        "elDescriptions": false,
+        "dialogs": false,
+        "sse": false
+      },
+      "line": 20,
+      "pageType": "list",
+      "apis": []
+    },
+    {
+      "id": "platform.UserManage",
+      "source": "platform",
+      "path": "/userManage",
+      "name": "UserManage",
+      "title": "",
+      "parentPath": "/innovationachievementplatform",
+      "layout": "src/views/systemManage/userManage/index.vue",
+      "component": "../v1.8.2/web/src/views/systemManage/userManage/index.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\systemManage\\userManage\\index.vue",
+      "params": [],
+      "clues": {
+        "exists": true,
+        "bytes": 7112,
+        "commonTable": true,
+        "searchForm": true,
+        "elTable": false,
+        "elForm": false,
+        "elTabs": false,
+        "elDescriptions": false,
+        "dialogs": false,
+        "sse": false
+      },
+      "line": 26,
+      "pageType": "list",
+      "apis": []
+    },
+    {
+      "id": "platform.AddUser",
+      "source": "platform",
+      "path": "/addUser",
+      "name": "AddUser",
+      "title": "",
+      "parentPath": "/innovationachievementplatform",
+      "layout": "src/views/systemManage/userManage/addUser.vue",
+      "component": "../v1.8.2/web/src/views/systemManage/userManage/addUser.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\systemManage\\userManage\\addUser.vue",
+      "params": [],
+      "clues": {
+        "exists": true,
+        "bytes": 977,
+        "commonTable": false,
+        "searchForm": false,
+        "elTable": false,
+        "elForm": false,
+        "elTabs": false,
+        "elDescriptions": false,
+        "dialogs": false,
+        "sse": false
+      },
+      "line": 32,
+      "pageType": "form",
+      "apis": []
+    },
+    {
+      "id": "platform.UpdateUser",
+      "source": "platform",
+      "path": "/updateUser",
+      "name": "UpdateUser",
+      "title": "",
+      "parentPath": "/innovationachievementplatform",
+      "layout": "src/views/systemManage/userManage/updateUser.vue",
+      "component": "../v1.8.2/web/src/views/systemManage/userManage/updateUser.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\systemManage\\userManage\\updateUser.vue",
+      "params": [],
+      "clues": {
+        "exists": true,
+        "bytes": 985,
+        "commonTable": false,
+        "searchForm": false,
+        "elTable": false,
+        "elForm": false,
+        "elTabs": false,
+        "elDescriptions": false,
+        "dialogs": false,
+        "sse": false
+      },
+      "line": 38,
+      "pageType": "form",
+      "apis": []
+    },
+    {
+      "id": "platform.OrgManage",
+      "source": "platform",
+      "path": "/orgManage",
+      "name": "OrgManage",
+      "title": "",
+      "parentPath": "/innovationachievementplatform",
+      "layout": "src/views/systemManage/orgManage/index.vue",
+      "component": "../v1.8.2/web/src/views/systemManage/orgManage/index.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\systemManage\\orgManage\\index.vue",
+      "params": [],
+      "clues": {
+        "exists": true,
+        "bytes": 5457,
+        "commonTable": true,
+        "searchForm": true,
+        "elTable": false,
+        "elForm": false,
+        "elTabs": false,
+        "elDescriptions": false,
+        "dialogs": false,
+        "sse": false
+      },
+      "line": 45,
+      "pageType": "list",
+      "apis": []
+    },
+    {
+      "id": "platform.TagManage",
+      "source": "platform",
+      "path": "/tagManage",
+      "name": "TagManage",
+      "title": "",
+      "parentPath": "/innovationachievementplatform",
+      "layout": "src/views/systemManage/tagManage/index.vue",
+      "component": "../v1.8.2/web/src/views/systemManage/tagManage/index.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\systemManage\\tagManage\\index.vue",
+      "params": [],
+      "clues": {
+        "exists": true,
+        "bytes": 4588,
+        "commonTable": true,
+        "searchForm": false,
+        "elTable": false,
+        "elForm": false,
+        "elTabs": false,
+        "elDescriptions": false,
+        "dialogs": false,
+        "sse": false
+      },
+      "line": 51,
+      "pageType": "list",
+      "apis": []
+    },
+    {
+      "id": "platform.LineManage",
+      "source": "platform",
+      "path": "/lineManage",
+      "name": "LineManage",
+      "title": "",
+      "parentPath": "/innovationachievementplatform",
+      "layout": "src/views/systemManage/LineManage/index.vue",
+      "component": "../v1.8.2/web/src/views/systemManage/LineManage/index.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\systemManage\\LineManage\\index.vue",
+      "params": [],
+      "clues": {
+        "exists": true,
+        "bytes": 4241,
+        "commonTable": true,
+        "searchForm": true,
+        "elTable": false,
+        "elForm": false,
+        "elTabs": false,
+        "elDescriptions": false,
+        "dialogs": false,
+        "sse": false
+      },
+      "line": 57,
+      "pageType": "list",
+      "apis": []
+    },
+    {
+      "id": "platform.MessageManage",
+      "source": "platform",
+      "path": "/messageManage",
+      "name": "MessageManage",
+      "title": "",
+      "parentPath": "/innovationachievementplatform",
+      "layout": "src/views/systemManage/messageManage/index.vue",
+      "component": "../v1.8.2/web/src/views/systemManage/messageManage/index.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\systemManage\\messageManage\\index.vue",
+      "params": [],
+      "clues": {
+        "exists": true,
+        "bytes": 4782,
+        "commonTable": true,
+        "searchForm": true,
+        "elTable": false,
+        "elForm": false,
+        "elTabs": false,
+        "elDescriptions": false,
+        "dialogs": false,
+        "sse": false
+      },
+      "line": 63,
+      "pageType": "list",
+      "apis": []
+    },
+    {
+      "id": "platform.TabletManage",
+      "source": "platform",
+      "path": "/tabletManage",
+      "name": "TabletManage",
+      "title": "",
+      "parentPath": "/innovationachievementplatform",
+      "layout": "src/views/systemManage/tabletManage/index.vue",
+      "component": "../v1.8.2/web/src/views/systemManage/tabletManage/index.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\systemManage\\tabletManage\\index.vue",
+      "params": [],
+      "clues": {
+        "exists": true,
+        "bytes": 4324,
+        "commonTable": true,
+        "searchForm": true,
+        "elTable": false,
+        "elForm": false,
+        "elTabs": false,
+        "elDescriptions": false,
+        "dialogs": false,
+        "sse": false
+      },
+      "line": 69,
+      "pageType": "list",
+      "apis": []
+    },
+    {
+      "id": "platform.Configuration",
+      "source": "platform",
+      "path": "/configuration",
+      "name": "Configuration",
+      "title": "",
+      "parentPath": "/innovationachievementplatform",
+      "layout": "src/views/systemManage/configuration/index.vue",
+      "component": "../v1.8.2/web/src/views/systemManage/configuration/index.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\systemManage\\configuration\\index.vue",
+      "params": [],
+      "clues": {
+        "exists": true,
+        "bytes": 8360,
+        "commonTable": true,
+        "searchForm": false,
+        "elTable": false,
+        "elForm": false,
+        "elTabs": false,
+        "elDescriptions": false,
+        "dialogs": false,
+        "sse": false
+      },
+      "line": 75,
+      "pageType": "form",
+      "apis": []
+    },
+    {
+      "id": "platform.InformationManage",
+      "source": "platform",
+      "path": "/informationManage",
+      "name": "InformationManage",
+      "title": "",
+      "parentPath": "/innovationachievementplatform",
+      "layout": "src/views/systemManage/informationManage/index.vue",
+      "component": "../v1.8.2/web/src/views/systemManage/informationManage/index.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\systemManage\\informationManage\\index.vue",
+      "params": [],
+      "clues": {
+        "exists": true,
+        "bytes": 5922,
+        "commonTable": true,
+        "searchForm": true,
+        "elTable": false,
+        "elForm": false,
+        "elTabs": false,
+        "elDescriptions": false,
+        "dialogs": false,
+        "sse": false
+      },
+      "line": 81,
+      "pageType": "list",
+      "apis": []
+    },
+    {
+      "id": "platform.AddInfoManage",
+      "source": "platform",
+      "path": "/addInfoManage",
+      "name": "AddInfoManage",
+      "title": "",
+      "parentPath": "/innovationachievementplatform",
+      "layout": "src/views/systemManage/informationManage/components/addEditInfoManage.vue",
+      "component": "../v1.8.2/web/src/views/systemManage/informationManage/components/addEditInfoManage.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\systemManage\\informationManage\\components\\addEditInfoManage.vue",
+      "params": [],
+      "clues": {
+        "exists": true,
+        "bytes": 11640,
+        "commonTable": false,
+        "searchForm": false,
+        "elTable": false,
+        "elForm": false,
+        "elTabs": false,
+        "elDescriptions": false,
+        "dialogs": true,
+        "sse": false
+      },
+      "line": 87,
+      "pageType": "form",
+      "apis": [
+        {
+          "file": "../v1.8.2/web/src/apis/outcomeManage/index.ts",
+          "name": "GetOutcomeDetail",
+          "url": "/api/outcome/detail/${id}",
+          "method": "get",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/outcomeManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/outcomeManage/index.ts",
+          "name": "UpdateOutcome",
+          "url": "/api/outcome/update",
+          "method": "post",
+          "hasData": true,
+          "hasParams": false,
+          "module": "@/apis/outcomeManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/systemManage/informationManage/index.ts",
+          "name": "addNews",
+          "url": "/api/news/addNews",
+          "method": "post",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/systemManage/informationManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/systemManage/informationManage/index.ts",
+          "name": "queryNewsDetail",
+          "url": "/api/news/queryNewsDetail",
+          "method": "post",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/systemManage/informationManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/systemManage/informationManage/index.ts",
+          "name": "updateNews",
+          "url": "/api/news/updateNews",
+          "method": "post",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/systemManage/informationManage"
+        }
+      ]
+    },
+    {
+      "id": "platform.EditInfoManage",
+      "source": "platform",
+      "path": "/editInfoManage",
+      "name": "EditInfoManage",
+      "title": "",
+      "parentPath": "/innovationachievementplatform",
+      "layout": "src/views/systemManage/informationManage/components/addEditInfoManage.vue",
+      "component": "../v1.8.2/web/src/views/systemManage/informationManage/components/addEditInfoManage.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\systemManage\\informationManage\\components\\addEditInfoManage.vue",
+      "params": [],
+      "clues": {
+        "exists": true,
+        "bytes": 11640,
+        "commonTable": false,
+        "searchForm": false,
+        "elTable": false,
+        "elForm": false,
+        "elTabs": false,
+        "elDescriptions": false,
+        "dialogs": true,
+        "sse": false
+      },
+      "line": 93,
+      "pageType": "form",
+      "apis": [
+        {
+          "file": "../v1.8.2/web/src/apis/outcomeManage/index.ts",
+          "name": "GetOutcomeDetail",
+          "url": "/api/outcome/detail/${id}",
+          "method": "get",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/outcomeManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/outcomeManage/index.ts",
+          "name": "UpdateOutcome",
+          "url": "/api/outcome/update",
+          "method": "post",
+          "hasData": true,
+          "hasParams": false,
+          "module": "@/apis/outcomeManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/systemManage/informationManage/index.ts",
+          "name": "addNews",
+          "url": "/api/news/addNews",
+          "method": "post",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/systemManage/informationManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/systemManage/informationManage/index.ts",
+          "name": "queryNewsDetail",
+          "url": "/api/news/queryNewsDetail",
+          "method": "post",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/systemManage/informationManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/systemManage/informationManage/index.ts",
+          "name": "updateNews",
+          "url": "/api/news/updateNews",
+          "method": "post",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/systemManage/informationManage"
+        }
+      ]
+    },
+    {
+      "id": "platform.DetailInfoManage",
+      "source": "platform",
+      "path": "/detailInfoManage",
+      "name": "DetailInfoManage",
+      "title": "",
+      "parentPath": "/innovationachievementplatform",
+      "layout": "src/views/systemManage/informationManage/components/detailInfoManage.vue",
+      "component": "../v1.8.2/web/src/views/systemManage/informationManage/components/detailInfoManage.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\systemManage\\informationManage\\components\\detailInfoManage.vue",
+      "params": [],
+      "clues": {
+        "exists": true,
+        "bytes": 30711,
+        "commonTable": false,
+        "searchForm": false,
+        "elTable": true,
+        "elForm": false,
+        "elTabs": false,
+        "elDescriptions": false,
+        "dialogs": false,
+        "sse": false
+      },
+      "line": 99,
+      "pageType": "detail",
+      "apis": [
+        {
+          "file": "../v1.8.2/web/src/apis/systemManage/informationManage/index.ts",
+          "name": "queryNewsDetail",
+          "url": "/api/news/queryNewsDetail",
+          "method": "post",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/systemManage/informationManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/systemManage/informationManage/index.ts",
+          "name": "downloadPushUsers",
+          "url": "/api/news/downloadPushUsers",
+          "method": "post",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/systemManage/informationManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/systemManage/informationManage/index.ts",
+          "name": "queryNewsList",
+          "url": "/api/news/queryNewsList",
+          "method": "post",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/systemManage/informationManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/systemManage/informationManage/index.ts",
+          "name": "queryPushBatchList",
+          "url": "/api/news/queryPushBatchList",
+          "method": "get",
+          "hasData": false,
+          "hasParams": true,
+          "module": "@/apis/systemManage/informationManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/systemManage/tagManage/index.ts",
+          "name": "GetTagtree",
+          "url": "/api/sys/tag/tree",
+          "method": "get",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/systemManage/tagManage"
+        }
+      ]
+    },
+    {
+      "id": "platform.MyOutcome",
+      "source": "platform",
+      "path": "/myoutcome",
+      "name": "MyOutcome",
+      "title": "",
+      "parentPath": "/innovationachievementplatform",
+      "layout": "src/views/outcomeManage/myoutcome/index.vue",
+      "component": "../v1.8.2/web/src/views/outcomeManage/myoutcome/index.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\outcomeManage\\myoutcome\\index.vue",
+      "params": [],
+      "clues": {
+        "exists": true,
+        "bytes": 35400,
+        "commonTable": true,
+        "searchForm": false,
+        "elTable": false,
+        "elForm": true,
+        "elTabs": false,
+        "elDescriptions": false,
+        "dialogs": true,
+        "sse": false
+      },
+      "line": 105,
+      "pageType": "list",
+      "apis": [
+        {
+          "file": "../v1.8.2/web/src/apis/outcomeManage/index.ts",
+          "name": "GetOutcomeDetail",
+          "url": "/api/outcome/detail/${id}",
+          "method": "get",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/outcomeManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/outcomeManage/index.ts",
+          "name": "DeleteOutcome",
+          "url": "/api/outcome/delete/${id}",
+          "method": "post",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/outcomeManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/outcomeManage/index.ts",
+          "name": "GetDynamicQueryProperty",
+          "url": "/api/outcome/getDynamicQueryProperty",
+          "method": "get",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/outcomeManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/outcomeManage/index.ts",
+          "name": "GetDynamicShowProperty",
+          "url": "/api/outcome/getDynamicShowProperty",
+          "method": "get",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/outcomeManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/outcomeManage/index.ts",
+          "name": "GetDuplicateResult",
+          "url": "/api/outcome/getDuplicateResult",
+          "method": "get",
+          "hasData": false,
+          "hasParams": true,
+          "module": "@/apis/outcomeManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/dispatchingCenter/index.ts",
+          "name": "outcomeRevoke",
+          "url": "/api/outcome/revoke",
+          "method": "post",
+          "hasData": true,
+          "hasParams": false,
+          "module": "@/apis/dispatchingCenter"
+        }
+      ]
+    },
+    {
+      "id": "platform.AddOutcome",
+      "source": "platform",
+      "path": "/addOutcome",
+      "name": "AddOutcome",
+      "title": "",
+      "parentPath": "/innovationachievementplatform",
+      "layout": "src/views/outcomeManage/myoutcome/addOutcome.vue",
+      "component": "../v1.8.2/web/src/views/outcomeManage/myoutcome/addOutcome.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\outcomeManage\\myoutcome\\addOutcome.vue",
+      "params": [],
+      "clues": {
+        "exists": true,
+        "bytes": 26928,
+        "commonTable": false,
+        "searchForm": false,
+        "elTable": false,
+        "elForm": false,
+        "elTabs": true,
+        "elDescriptions": false,
+        "dialogs": true,
+        "sse": false
+      },
+      "line": 111,
+      "pageType": "form",
+      "apis": [
+        {
+          "file": "../v1.8.2/web/src/apis/outcomeManage/index.ts",
+          "name": "SubmitOutcome",
+          "url": "/api/outcome/add",
+          "method": "post",
+          "hasData": true,
+          "hasParams": false,
+          "module": "@/apis/outcomeManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/outcomeManage/index.ts",
+          "name": "GetDynamicTabProperty",
+          "url": "/api/outcome/getDynamicTabProperty",
+          "method": "get",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/outcomeManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/outcomeManage/index.ts",
+          "name": "GetDynamicQueryProperty",
+          "url": "/api/outcome/getDynamicQueryProperty",
+          "method": "get",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/outcomeManage"
+        }
+      ]
+    },
+    {
+      "id": "platform.EditOutcome",
+      "source": "platform",
+      "path": "/editOutcome",
+      "name": "EditOutcome",
+      "title": "",
+      "parentPath": "/innovationachievementplatform",
+      "layout": "src/views/outcomeManage/myoutcome/editOutcome.vue",
+      "component": "../v1.8.2/web/src/views/outcomeManage/myoutcome/editOutcome.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\outcomeManage\\myoutcome\\editOutcome.vue",
+      "params": [],
+      "clues": {
+        "exists": true,
+        "bytes": 32971,
+        "commonTable": false,
+        "searchForm": false,
+        "elTable": false,
+        "elForm": false,
+        "elTabs": true,
+        "elDescriptions": false,
+        "dialogs": true,
+        "sse": false
+      },
+      "line": 117,
+      "pageType": "form",
+      "apis": [
+        {
+          "file": "../v1.8.2/web/src/apis/outcomeManage/index.ts",
+          "name": "GetOutcomeDetail",
+          "url": "/api/outcome/detail/${id}",
+          "method": "get",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/outcomeManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/outcomeManage/index.ts",
+          "name": "UpdateOutcome",
+          "url": "/api/outcome/update",
+          "method": "post",
+          "hasData": true,
+          "hasParams": false,
+          "module": "@/apis/outcomeManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/outcomeManage/index.ts",
+          "name": "GetDynamicTabProperty",
+          "url": "/api/outcome/getDynamicTabProperty",
+          "method": "get",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/outcomeManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/outcomeManage/index.ts",
+          "name": "GetDynamicQueryProperty",
+          "url": "/api/outcome/getDynamicQueryProperty",
+          "method": "get",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/outcomeManage"
+        }
+      ]
+    },
+    {
+      "id": "platform.DetailOutcome",
+      "source": "platform",
+      "path": "/detailOutcome/:id",
+      "name": "DetailOutcome",
+      "title": "",
+      "parentPath": "/innovationachievementplatform",
+      "layout": "src/views/outcomeManage/myoutcome/outcomeDetail.vue",
+      "component": "../v1.8.2/web/src/views/outcomeManage/myoutcome/outcomeDetail.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\outcomeManage\\myoutcome\\outcomeDetail.vue",
+      "params": [
+        "id"
+      ],
+      "clues": {
+        "exists": true,
+        "bytes": 11939,
+        "commonTable": false,
+        "searchForm": false,
+        "elTable": false,
+        "elForm": false,
+        "elTabs": false,
+        "elDescriptions": false,
+        "dialogs": false,
+        "sse": false
+      },
+      "line": 123,
+      "pageType": "detail",
+      "apis": []
+    },
+    {
+      "id": "platform.ProjectInputs",
+      "source": "platform",
+      "path": "/projectInputs",
+      "name": "ProjectInputs",
+      "title": "",
+      "parentPath": "/innovationachievementplatform",
+      "layout": "src/views/outcomeManage/myoutcome/projectInputs.vue",
+      "component": "../v1.8.2/web/src/views/outcomeManage/myoutcome/projectInputs.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\outcomeManage\\myoutcome\\projectInputs.vue",
+      "params": [],
+      "clues": {
+        "exists": true,
+        "bytes": 3514,
+        "commonTable": true,
+        "searchForm": false,
+        "elTable": false,
+        "elForm": false,
+        "elTabs": false,
+        "elDescriptions": false,
+        "dialogs": false,
+        "sse": false
+      },
+      "line": 129,
+      "pageType": "list",
+      "apis": []
+    },
+    {
+      "id": "platform.MyApplication",
+      "source": "platform",
+      "path": "/myapplication",
+      "name": "MyApplication",
+      "title": "",
+      "parentPath": "/innovationachievementplatform",
+      "layout": "src/views/outcomeManage/myapplication/index.vue",
+      "component": "../v1.8.2/web/src/views/outcomeManage/myapplication/index.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\outcomeManage\\myapplication\\index.vue",
+      "params": [],
+      "clues": {
+        "exists": true,
+        "bytes": 3954,
+        "commonTable": true,
+        "searchForm": true,
+        "elTable": false,
+        "elForm": false,
+        "elTabs": false,
+        "elDescriptions": false,
+        "dialogs": false,
+        "sse": false
+      },
+      "line": 136,
+      "pageType": "list",
+      "apis": []
+    },
+    {
+      "id": "platform.ProfitMaintenance",
+      "source": "platform",
+      "path": "/profitMaintenance",
+      "name": "ProfitMaintenance",
+      "title": "",
+      "parentPath": "/innovationachievementplatform",
+      "layout": "src/views/outcomeManage/myapplication/profitMaintenance.vue",
+      "component": "../v1.8.2/web/src/views/outcomeManage/myapplication/profitMaintenance.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\outcomeManage\\myapplication\\profitMaintenance.vue",
+      "params": [],
+      "clues": {
+        "exists": true,
+        "bytes": 1092,
+        "commonTable": false,
+        "searchForm": false,
+        "elTable": false,
+        "elForm": false,
+        "elTabs": false,
+        "elDescriptions": false,
+        "dialogs": false,
+        "sse": false
+      },
+      "line": 142,
+      "pageType": "custom",
+      "apis": []
+    },
+    {
+      "id": "platform.BenefitOverview",
+      "source": "platform",
+      "path": "/benefitOverview",
+      "name": "BenefitOverview",
+      "title": "",
+      "parentPath": "/innovationachievementplatform",
+      "layout": "src/views/outcomeManage/myapplication/benefitOverview.vue",
+      "component": "../v1.8.2/web/src/views/outcomeManage/myapplication/benefitOverview.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\outcomeManage\\myapplication\\benefitOverview.vue",
+      "params": [],
+      "clues": {
+        "exists": true,
+        "bytes": 711,
+        "commonTable": false,
+        "searchForm": false,
+        "elTable": false,
+        "elForm": false,
+        "elTabs": false,
+        "elDescriptions": false,
+        "dialogs": false,
+        "sse": false
+      },
+      "line": 148,
+      "pageType": "detail",
+      "apis": []
+    },
+    {
+      "id": "platform.FlowTrack",
+      "source": "platform",
+      "path": "/flowTrack/:id?",
+      "name": "FlowTrack",
+      "title": "",
+      "parentPath": "/innovationachievementplatform",
+      "layout": "src/views/outcomeManage/myapplication/benefitDetail.vue",
+      "component": "../v1.8.2/web/src/views/outcomeManage/myapplication/benefitDetail.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\outcomeManage\\myapplication\\benefitDetail.vue",
+      "params": [
+        "id"
+      ],
+      "clues": {
+        "exists": true,
+        "bytes": 11379,
+        "commonTable": false,
+        "searchForm": false,
+        "elTable": false,
+        "elForm": false,
+        "elTabs": false,
+        "elDescriptions": false,
+        "dialogs": false,
+        "sse": false
+      },
+      "line": 154,
+      "pageType": "detail",
+      "apis": [
+        {
+          "file": "../v1.8.2/web/src/apis/outcomeManage/index.ts",
+          "name": "GetDetail",
+          "url": "/api/sys/application/${type}/detail",
+          "method": "post",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/outcomeManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/dispatchingCenter/index.ts",
+          "name": "GetApprovalProcess",
+          "url": "/api/approval/process/${instanceId}",
+          "method": "get",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/dispatchingCenter"
+        }
+      ]
+    },
+    {
+      "id": "platform.MyManage",
+      "source": "platform",
+      "path": "/mymanage",
+      "name": "MyManage",
+      "title": "",
+      "parentPath": "/innovationachievementplatform",
+      "layout": "src/views/outcomeManage/myManage/index.vue",
+      "component": "../v1.8.2/web/src/views/outcomeManage/myManage/index.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\outcomeManage\\myManage\\index.vue",
+      "params": [],
+      "clues": {
+        "exists": true,
+        "bytes": 34549,
+        "commonTable": true,
+        "searchForm": false,
+        "elTable": false,
+        "elForm": true,
+        "elTabs": false,
+        "elDescriptions": false,
+        "dialogs": true,
+        "sse": false
+      },
+      "line": 160,
+      "pageType": "list",
+      "apis": [
+        {
+          "file": "../v1.8.2/web/src/apis/outcomeManage/index.ts",
+          "name": "MyManageGetOutcomeList",
+          "url": "/api/outcome/manage/page",
+          "method": "post",
+          "hasData": true,
+          "hasParams": false,
+          "module": "@/apis/outcomeManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/outcomeManage/index.ts",
+          "name": "GetOutcomeDetail",
+          "url": "/api/outcome/detail/${id}",
+          "method": "get",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/outcomeManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/outcomeManage/index.ts",
+          "name": "DeleteOutcome",
+          "url": "/api/outcome/delete/${id}",
+          "method": "post",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/outcomeManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/outcomeManage/index.ts",
+          "name": "SetTopShow",
+          "url": "/api/outcome/setTopShow",
+          "method": "post",
+          "hasData": true,
+          "hasParams": false,
+          "module": "@/apis/outcomeManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/outcomeManage/index.ts",
+          "name": "GetManageDashboard",
+          "url": "/api/outcome/manage/daskboard",
+          "method": "get",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/outcomeManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/outcomeManage/index.ts",
+          "name": "GetDuplicateResult",
+          "url": "/api/outcome/getDuplicateResult",
+          "method": "get",
+          "hasData": false,
+          "hasParams": true,
+          "module": "@/apis/outcomeManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/dispatchingCenter/index.ts",
+          "name": "ApprovalRevoke",
+          "url": "/api/approval/revoke",
+          "method": "post",
+          "hasData": true,
+          "hasParams": false,
+          "module": "@/apis/dispatchingCenter"
+        }
+      ]
+    },
+    {
+      "id": "platform.OutcomeSetting",
+      "source": "platform",
+      "path": "/outcomeSetting",
+      "name": "OutcomeSetting",
+      "title": "",
+      "parentPath": "/innovationachievementplatform",
+      "layout": "src/views/outcomeManage/outcomeSetting/index.vue",
+      "component": "../v1.8.2/web/src/views/outcomeManage/outcomeSetting/index.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\outcomeManage\\outcomeSetting\\index.vue",
+      "params": [],
+      "clues": {
+        "exists": true,
+        "bytes": 96,
+        "commonTable": false,
+        "searchForm": false,
+        "elTable": false,
+        "elForm": false,
+        "elTabs": false,
+        "elDescriptions": false,
+        "dialogs": false,
+        "sse": false
+      },
+      "line": 166,
+      "pageType": "form",
+      "apis": []
+    },
+    {
+      "id": "platform.PatentManage",
+      "source": "platform",
+      "path": "/patentManage",
+      "name": "PatentManage",
+      "title": "",
+      "parentPath": "/innovationachievementplatform",
+      "layout": "src/views/basicManage/patentManage/index.vue",
+      "component": "../v1.8.2/web/src/views/basicManage/patentManage/index.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\basicManage\\patentManage\\index.vue",
+      "params": [],
+      "clues": {
+        "exists": true,
+        "bytes": 6518,
+        "commonTable": true,
+        "searchForm": true,
+        "elTable": false,
+        "elForm": false,
+        "elTabs": false,
+        "elDescriptions": false,
+        "dialogs": false,
+        "sse": false
+      },
+      "line": 172,
+      "pageType": "list",
+      "apis": []
+    },
+    {
+      "id": "platform.PatentDetail",
+      "source": "platform",
+      "path": "/patentManage/detail/:id",
+      "name": "PatentDetail",
+      "title": "",
+      "parentPath": "/innovationachievementplatform",
+      "layout": "src/views/basicManage/patentManage/detail.vue",
+      "component": "../v1.8.2/web/src/views/basicManage/patentManage/detail.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\basicManage\\patentManage\\detail.vue",
+      "params": [
+        "id"
+      ],
+      "clues": {
+        "exists": true,
+        "bytes": 13326,
+        "commonTable": false,
+        "searchForm": false,
+        "elTable": true,
+        "elForm": false,
+        "elTabs": false,
+        "elDescriptions": true,
+        "dialogs": false,
+        "sse": false
+      },
+      "line": 178,
+      "pageType": "detail",
+      "apis": [
+        {
+          "file": "../v1.8.2/web/src/apis/basicManage/patentManage/index.ts",
+          "name": "detail",
+          "url": "/api/sys/outcomemanage/patent/detail",
+          "method": "post",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/basicManage/patentManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/common/index.ts",
+          "name": "getFileInfo",
+          "url": "/api/sys/file/getFileInfo",
+          "method": "get",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/common"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/dispatchingCenter/index.ts",
+          "name": "GetApprovalProcess",
+          "url": "/api/approval/process/${instanceId}",
+          "method": "get",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/dispatchingCenter"
+        }
+      ]
+    },
+    {
+      "id": "platform.PatentAdd",
+      "source": "platform",
+      "path": "/patentManage/add",
+      "name": "PatentAdd",
+      "title": "",
+      "parentPath": "/innovationachievementplatform",
+      "layout": "src/views/basicManage/patentManage/addEdit.vue",
+      "component": "../v1.8.2/web/src/views/basicManage/patentManage/addEdit.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\basicManage\\patentManage\\addEdit.vue",
+      "params": [],
+      "clues": {
+        "exists": true,
+        "bytes": 15398,
+        "commonTable": false,
+        "searchForm": false,
+        "elTable": false,
+        "elForm": true,
+        "elTabs": false,
+        "elDescriptions": false,
+        "dialogs": false,
+        "sse": false
+      },
+      "line": 184,
+      "pageType": "form",
+      "apis": [
+        {
+          "file": "../v1.8.2/web/src/apis/basicManage/patentManage/index.ts",
+          "name": "add",
+          "url": "/api/sys/outcomemanage/patent/add",
+          "method": "post",
+          "hasData": true,
+          "hasParams": false,
+          "module": "@/apis/basicManage/patentManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/basicManage/patentManage/index.ts",
+          "name": "edit",
+          "url": "/api/sys/outcomemanage/patent/edit",
+          "method": "post",
+          "hasData": true,
+          "hasParams": false,
+          "module": "@/apis/basicManage/patentManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/basicManage/patentManage/index.ts",
+          "name": "detail",
+          "url": "/api/sys/outcomemanage/patent/detail",
+          "method": "post",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/basicManage/patentManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/common/index.ts",
+          "name": "getFileInfo",
+          "url": "/api/sys/file/getFileInfo",
+          "method": "get",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/common"
+        }
+      ]
+    },
+    {
+      "id": "platform.PatentEdit",
+      "source": "platform",
+      "path": "/patentManage/edit/:id",
+      "name": "PatentEdit",
+      "title": "",
+      "parentPath": "/innovationachievementplatform",
+      "layout": "src/views/basicManage/patentManage/addEdit.vue",
+      "component": "../v1.8.2/web/src/views/basicManage/patentManage/addEdit.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\basicManage\\patentManage\\addEdit.vue",
+      "params": [
+        "id"
+      ],
+      "clues": {
+        "exists": true,
+        "bytes": 15398,
+        "commonTable": false,
+        "searchForm": false,
+        "elTable": false,
+        "elForm": true,
+        "elTabs": false,
+        "elDescriptions": false,
+        "dialogs": false,
+        "sse": false
+      },
+      "line": 190,
+      "pageType": "detail",
+      "apis": [
+        {
+          "file": "../v1.8.2/web/src/apis/basicManage/patentManage/index.ts",
+          "name": "add",
+          "url": "/api/sys/outcomemanage/patent/add",
+          "method": "post",
+          "hasData": true,
+          "hasParams": false,
+          "module": "@/apis/basicManage/patentManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/basicManage/patentManage/index.ts",
+          "name": "edit",
+          "url": "/api/sys/outcomemanage/patent/edit",
+          "method": "post",
+          "hasData": true,
+          "hasParams": false,
+          "module": "@/apis/basicManage/patentManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/basicManage/patentManage/index.ts",
+          "name": "detail",
+          "url": "/api/sys/outcomemanage/patent/detail",
+          "method": "post",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/basicManage/patentManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/common/index.ts",
+          "name": "getFileInfo",
+          "url": "/api/sys/file/getFileInfo",
+          "method": "get",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/common"
+        }
+      ]
+    },
+    {
+      "id": "platform.PaperManage",
+      "source": "platform",
+      "path": "/paperManage",
+      "name": "PaperManage",
+      "title": "",
+      "parentPath": "/innovationachievementplatform",
+      "layout": "src/views/basicManage/paperManage/index.vue",
+      "component": "../v1.8.2/web/src/views/basicManage/paperManage/index.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\basicManage\\paperManage\\index.vue",
+      "params": [],
+      "clues": {
+        "exists": true,
+        "bytes": 6382,
+        "commonTable": true,
+        "searchForm": true,
+        "elTable": false,
+        "elForm": false,
+        "elTabs": false,
+        "elDescriptions": false,
+        "dialogs": false,
+        "sse": false
+      },
+      "line": 196,
+      "pageType": "list",
+      "apis": []
+    },
+    {
+      "id": "platform.PaperDetail",
+      "source": "platform",
+      "path": "/paperManage/detail/:id",
+      "name": "PaperDetail",
+      "title": "",
+      "parentPath": "/innovationachievementplatform",
+      "layout": "src/views/basicManage/paperManage/detail.vue",
+      "component": "../v1.8.2/web/src/views/basicManage/paperManage/detail.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\basicManage\\paperManage\\detail.vue",
+      "params": [
+        "id"
+      ],
+      "clues": {
+        "exists": true,
+        "bytes": 12855,
+        "commonTable": false,
+        "searchForm": false,
+        "elTable": true,
+        "elForm": false,
+        "elTabs": false,
+        "elDescriptions": true,
+        "dialogs": false,
+        "sse": false
+      },
+      "line": 202,
+      "pageType": "detail",
+      "apis": [
+        {
+          "file": "../v1.8.2/web/src/apis/basicManage/paperManage/index.ts",
+          "name": "detail",
+          "url": "/api/sys/outcomemanage/thesis/detail",
+          "method": "post",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/basicManage/paperManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/common/index.ts",
+          "name": "getFileInfo",
+          "url": "/api/sys/file/getFileInfo",
+          "method": "get",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/common"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/dispatchingCenter/index.ts",
+          "name": "GetApprovalProcess",
+          "url": "/api/approval/process/${instanceId}",
+          "method": "get",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/dispatchingCenter"
+        }
+      ]
+    },
+    {
+      "id": "platform.PaperAdd",
+      "source": "platform",
+      "path": "/paperManage/add",
+      "name": "PaperAdd",
+      "title": "",
+      "parentPath": "/innovationachievementplatform",
+      "layout": "src/views/basicManage/paperManage/addEdit.vue",
+      "component": "../v1.8.2/web/src/views/basicManage/paperManage/addEdit.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\basicManage\\paperManage\\addEdit.vue",
+      "params": [],
+      "clues": {
+        "exists": true,
+        "bytes": 12346,
+        "commonTable": false,
+        "searchForm": false,
+        "elTable": false,
+        "elForm": true,
+        "elTabs": false,
+        "elDescriptions": false,
+        "dialogs": false,
+        "sse": false
+      },
+      "line": 208,
+      "pageType": "form",
+      "apis": [
+        {
+          "file": "../v1.8.2/web/src/apis/basicManage/paperManage/index.ts",
+          "name": "add",
+          "url": "/api/sys/outcomemanage/thesis/add",
+          "method": "post",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/basicManage/paperManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/basicManage/paperManage/index.ts",
+          "name": "edit",
+          "url": "/api/sys/outcomemanage/thesis/edit",
+          "method": "post",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/basicManage/paperManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/basicManage/paperManage/index.ts",
+          "name": "detail",
+          "url": "/api/sys/outcomemanage/thesis/detail",
+          "method": "post",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/basicManage/paperManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/common/index.ts",
+          "name": "getFileInfo",
+          "url": "/api/sys/file/getFileInfo",
+          "method": "get",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/common"
+        }
+      ]
+    },
+    {
+      "id": "platform.PaperEdit",
+      "source": "platform",
+      "path": "/paperManage/edit/:id",
+      "name": "PaperEdit",
+      "title": "",
+      "parentPath": "/innovationachievementplatform",
+      "layout": "src/views/basicManage/paperManage/addEdit.vue",
+      "component": "../v1.8.2/web/src/views/basicManage/paperManage/addEdit.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\basicManage\\paperManage\\addEdit.vue",
+      "params": [
+        "id"
+      ],
+      "clues": {
+        "exists": true,
+        "bytes": 12346,
+        "commonTable": false,
+        "searchForm": false,
+        "elTable": false,
+        "elForm": true,
+        "elTabs": false,
+        "elDescriptions": false,
+        "dialogs": false,
+        "sse": false
+      },
+      "line": 214,
+      "pageType": "detail",
+      "apis": [
+        {
+          "file": "../v1.8.2/web/src/apis/basicManage/paperManage/index.ts",
+          "name": "add",
+          "url": "/api/sys/outcomemanage/thesis/add",
+          "method": "post",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/basicManage/paperManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/basicManage/paperManage/index.ts",
+          "name": "edit",
+          "url": "/api/sys/outcomemanage/thesis/edit",
+          "method": "post",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/basicManage/paperManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/basicManage/paperManage/index.ts",
+          "name": "detail",
+          "url": "/api/sys/outcomemanage/thesis/detail",
+          "method": "post",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/basicManage/paperManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/common/index.ts",
+          "name": "getFileInfo",
+          "url": "/api/sys/file/getFileInfo",
+          "method": "get",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/common"
+        }
+      ]
+    },
+    {
+      "id": "platform.StandardManage",
+      "source": "platform",
+      "path": "/standardManage",
+      "name": "StandardManage",
+      "title": "",
+      "parentPath": "/innovationachievementplatform",
+      "layout": "src/views/basicManage/standardManage/index.vue",
+      "component": "../v1.8.2/web/src/views/basicManage/standardManage/index.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\basicManage\\standardManage\\index.vue",
+      "params": [],
+      "clues": {
+        "exists": true,
+        "bytes": 6396,
+        "commonTable": true,
+        "searchForm": true,
+        "elTable": false,
+        "elForm": false,
+        "elTabs": false,
+        "elDescriptions": false,
+        "dialogs": false,
+        "sse": false
+      },
+      "line": 220,
+      "pageType": "list",
+      "apis": []
+    },
+    {
+      "id": "platform.StandardDetail",
+      "source": "platform",
+      "path": "/standardManage/detail/:id",
+      "name": "StandardDetail",
+      "title": "",
+      "parentPath": "/innovationachievementplatform",
+      "layout": "src/views/basicManage/standardManage/detail.vue",
+      "component": "../v1.8.2/web/src/views/basicManage/standardManage/detail.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\basicManage\\standardManage\\detail.vue",
+      "params": [
+        "id"
+      ],
+      "clues": {
+        "exists": true,
+        "bytes": 13044,
+        "commonTable": false,
+        "searchForm": false,
+        "elTable": true,
+        "elForm": false,
+        "elTabs": false,
+        "elDescriptions": true,
+        "dialogs": false,
+        "sse": false
+      },
+      "line": 226,
+      "pageType": "detail",
+      "apis": [
+        {
+          "file": "../v1.8.2/web/src/apis/basicManage/standardManage/index.ts",
+          "name": "detail",
+          "url": "/api/sys/outcomemanage/standard/detail",
+          "method": "post",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/basicManage/standardManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/common/index.ts",
+          "name": "getFileInfo",
+          "url": "/api/sys/file/getFileInfo",
+          "method": "get",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/common"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/dispatchingCenter/index.ts",
+          "name": "GetApprovalProcess",
+          "url": "/api/approval/process/${instanceId}",
+          "method": "get",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/dispatchingCenter"
+        }
+      ]
+    },
+    {
+      "id": "platform.StandardAdd",
+      "source": "platform",
+      "path": "/standardManage/add",
+      "name": "StandardAdd",
+      "title": "",
+      "parentPath": "/innovationachievementplatform",
+      "layout": "src/views/basicManage/standardManage/addEdit.vue",
+      "component": "../v1.8.2/web/src/views/basicManage/standardManage/addEdit.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\basicManage\\standardManage\\addEdit.vue",
+      "params": [],
+      "clues": {
+        "exists": true,
+        "bytes": 11696,
+        "commonTable": false,
+        "searchForm": false,
+        "elTable": false,
+        "elForm": true,
+        "elTabs": false,
+        "elDescriptions": false,
+        "dialogs": false,
+        "sse": false
+      },
+      "line": 232,
+      "pageType": "form",
+      "apis": [
+        {
+          "file": "../v1.8.2/web/src/apis/basicManage/standardManage/index.ts",
+          "name": "add",
+          "url": "/api/sys/outcomemanage/standard/add",
+          "method": "post",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/basicManage/standardManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/basicManage/standardManage/index.ts",
+          "name": "edit",
+          "url": "/api/sys/outcomemanage/standard/edit",
+          "method": "post",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/basicManage/standardManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/basicManage/standardManage/index.ts",
+          "name": "detail",
+          "url": "/api/sys/outcomemanage/standard/detail",
+          "method": "post",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/basicManage/standardManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/common/index.ts",
+          "name": "getFileInfo",
+          "url": "/api/sys/file/getFileInfo",
+          "method": "get",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/common"
+        }
+      ]
+    },
+    {
+      "id": "platform.StandardEdit",
+      "source": "platform",
+      "path": "/standardManage/edit/:id",
+      "name": "StandardEdit",
+      "title": "",
+      "parentPath": "/innovationachievementplatform",
+      "layout": "src/views/basicManage/standardManage/addEdit.vue",
+      "component": "../v1.8.2/web/src/views/basicManage/standardManage/addEdit.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\basicManage\\standardManage\\addEdit.vue",
+      "params": [
+        "id"
+      ],
+      "clues": {
+        "exists": true,
+        "bytes": 11696,
+        "commonTable": false,
+        "searchForm": false,
+        "elTable": false,
+        "elForm": true,
+        "elTabs": false,
+        "elDescriptions": false,
+        "dialogs": false,
+        "sse": false
+      },
+      "line": 238,
+      "pageType": "detail",
+      "apis": [
+        {
+          "file": "../v1.8.2/web/src/apis/basicManage/standardManage/index.ts",
+          "name": "add",
+          "url": "/api/sys/outcomemanage/standard/add",
+          "method": "post",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/basicManage/standardManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/basicManage/standardManage/index.ts",
+          "name": "edit",
+          "url": "/api/sys/outcomemanage/standard/edit",
+          "method": "post",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/basicManage/standardManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/basicManage/standardManage/index.ts",
+          "name": "detail",
+          "url": "/api/sys/outcomemanage/standard/detail",
+          "method": "post",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/basicManage/standardManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/common/index.ts",
+          "name": "getFileInfo",
+          "url": "/api/sys/file/getFileInfo",
+          "method": "get",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/common"
+        }
+      ]
+    },
+    {
+      "id": "platform.CopyrightManage",
+      "source": "platform",
+      "path": "/copyrightManage",
+      "name": "CopyrightManage",
+      "title": "",
+      "parentPath": "/innovationachievementplatform",
+      "layout": "src/views/basicManage/copyrightManage/index.vue",
+      "component": "../v1.8.2/web/src/views/basicManage/copyrightManage/index.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\basicManage\\copyrightManage\\index.vue",
+      "params": [],
+      "clues": {
+        "exists": true,
+        "bytes": 6381,
+        "commonTable": true,
+        "searchForm": true,
+        "elTable": false,
+        "elForm": false,
+        "elTabs": false,
+        "elDescriptions": false,
+        "dialogs": false,
+        "sse": false
+      },
+      "line": 244,
+      "pageType": "list",
+      "apis": []
+    },
+    {
+      "id": "platform.CopyrightDetail",
+      "source": "platform",
+      "path": "/copyrightManage/detail/:id",
+      "name": "CopyrightDetail",
+      "title": "",
+      "parentPath": "/innovationachievementplatform",
+      "layout": "src/views/basicManage/copyrightManage/detail.vue",
+      "component": "../v1.8.2/web/src/views/basicManage/copyrightManage/detail.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\basicManage\\copyrightManage\\detail.vue",
+      "params": [
+        "id"
+      ],
+      "clues": {
+        "exists": true,
+        "bytes": 12345,
+        "commonTable": false,
+        "searchForm": false,
+        "elTable": true,
+        "elForm": false,
+        "elTabs": false,
+        "elDescriptions": true,
+        "dialogs": false,
+        "sse": false
+      },
+      "line": 250,
+      "pageType": "detail",
+      "apis": [
+        {
+          "file": "../v1.8.2/web/src/apis/basicManage/copyrightManage/index.ts",
+          "name": "detail",
+          "url": "/api/sys/outcomemanage/softwareright/detail",
+          "method": "post",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/basicManage/copyrightManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/common/index.ts",
+          "name": "getFileInfo",
+          "url": "/api/sys/file/getFileInfo",
+          "method": "get",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/common"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/dispatchingCenter/index.ts",
+          "name": "GetApprovalProcess",
+          "url": "/api/approval/process/${instanceId}",
+          "method": "get",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/dispatchingCenter"
+        }
+      ]
+    },
+    {
+      "id": "platform.CopyrightAdd",
+      "source": "platform",
+      "path": "/copyrightManage/add",
+      "name": "CopyrightAdd",
+      "title": "",
+      "parentPath": "/innovationachievementplatform",
+      "layout": "src/views/basicManage/copyrightManage/addEdit.vue",
+      "component": "../v1.8.2/web/src/views/basicManage/copyrightManage/addEdit.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\basicManage\\copyrightManage\\addEdit.vue",
+      "params": [],
+      "clues": {
+        "exists": true,
+        "bytes": 11126,
+        "commonTable": false,
+        "searchForm": false,
+        "elTable": false,
+        "elForm": true,
+        "elTabs": false,
+        "elDescriptions": false,
+        "dialogs": false,
+        "sse": false
+      },
+      "line": 256,
+      "pageType": "form",
+      "apis": [
+        {
+          "file": "../v1.8.2/web/src/apis/basicManage/copyrightManage/index.ts",
+          "name": "add",
+          "url": "/api/sys/outcomemanage/softwareright/add",
+          "method": "post",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/basicManage/copyrightManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/basicManage/copyrightManage/index.ts",
+          "name": "edit",
+          "url": "/api/sys/outcomemanage/softwareright/edit",
+          "method": "post",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/basicManage/copyrightManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/basicManage/copyrightManage/index.ts",
+          "name": "detail",
+          "url": "/api/sys/outcomemanage/softwareright/detail",
+          "method": "post",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/basicManage/copyrightManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/common/index.ts",
+          "name": "getFileInfo",
+          "url": "/api/sys/file/getFileInfo",
+          "method": "get",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/common"
+        }
+      ]
+    },
+    {
+      "id": "platform.CopyrightEdit",
+      "source": "platform",
+      "path": "/copyrightManage/edit/:id",
+      "name": "CopyrightEdit",
+      "title": "",
+      "parentPath": "/innovationachievementplatform",
+      "layout": "src/views/basicManage/copyrightManage/addEdit.vue",
+      "component": "../v1.8.2/web/src/views/basicManage/copyrightManage/addEdit.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\basicManage\\copyrightManage\\addEdit.vue",
+      "params": [
+        "id"
+      ],
+      "clues": {
+        "exists": true,
+        "bytes": 11126,
+        "commonTable": false,
+        "searchForm": false,
+        "elTable": false,
+        "elForm": true,
+        "elTabs": false,
+        "elDescriptions": false,
+        "dialogs": false,
+        "sse": false
+      },
+      "line": 262,
+      "pageType": "detail",
+      "apis": [
+        {
+          "file": "../v1.8.2/web/src/apis/basicManage/copyrightManage/index.ts",
+          "name": "add",
+          "url": "/api/sys/outcomemanage/softwareright/add",
+          "method": "post",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/basicManage/copyrightManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/basicManage/copyrightManage/index.ts",
+          "name": "edit",
+          "url": "/api/sys/outcomemanage/softwareright/edit",
+          "method": "post",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/basicManage/copyrightManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/basicManage/copyrightManage/index.ts",
+          "name": "detail",
+          "url": "/api/sys/outcomemanage/softwareright/detail",
+          "method": "post",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/basicManage/copyrightManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/common/index.ts",
+          "name": "getFileInfo",
+          "url": "/api/sys/file/getFileInfo",
+          "method": "get",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/common"
+        }
+      ]
+    },
+    {
+      "id": "platform.AwardManage",
+      "source": "platform",
+      "path": "/awardManage",
+      "name": "AwardManage",
+      "title": "",
+      "parentPath": "/innovationachievementplatform",
+      "layout": "src/views/basicManage/awardManage/index.vue",
+      "component": "../v1.8.2/web/src/views/basicManage/awardManage/index.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\basicManage\\awardManage\\index.vue",
+      "params": [],
+      "clues": {
+        "exists": true,
+        "bytes": 6374,
+        "commonTable": true,
+        "searchForm": true,
+        "elTable": false,
+        "elForm": false,
+        "elTabs": false,
+        "elDescriptions": false,
+        "dialogs": false,
+        "sse": false
+      },
+      "line": 268,
+      "pageType": "list",
+      "apis": []
+    },
+    {
+      "id": "platform.AwardDetail",
+      "source": "platform",
+      "path": "/awardManage/detail/:id",
+      "name": "AwardDetail",
+      "title": "",
+      "parentPath": "/innovationachievementplatform",
+      "layout": "src/views/basicManage/awardManage/detail.vue",
+      "component": "../v1.8.2/web/src/views/basicManage/awardManage/detail.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\basicManage\\awardManage\\detail.vue",
+      "params": [
+        "id"
+      ],
+      "clues": {
+        "exists": true,
+        "bytes": 13564,
+        "commonTable": false,
+        "searchForm": false,
+        "elTable": true,
+        "elForm": false,
+        "elTabs": false,
+        "elDescriptions": true,
+        "dialogs": false,
+        "sse": false
+      },
+      "line": 274,
+      "pageType": "detail",
+      "apis": [
+        {
+          "file": "../v1.8.2/web/src/apis/basicManage/awardManage/index.ts",
+          "name": "detail",
+          "url": "/api/sys/outcomemanage/award/detail",
+          "method": "post",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/basicManage/awardManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/dispatchingCenter/index.ts",
+          "name": "GetApprovalProcess",
+          "url": "/api/approval/process/${instanceId}",
+          "method": "get",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/dispatchingCenter"
+        }
+      ]
+    },
+    {
+      "id": "platform.AwardAdd",
+      "source": "platform",
+      "path": "/awardManage/add",
+      "name": "AwardAdd",
+      "title": "",
+      "parentPath": "/innovationachievementplatform",
+      "layout": "src/views/basicManage/awardManage/addEdit.vue",
+      "component": "../v1.8.2/web/src/views/basicManage/awardManage/addEdit.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\basicManage\\awardManage\\addEdit.vue",
+      "params": [],
+      "clues": {
+        "exists": true,
+        "bytes": 18387,
+        "commonTable": false,
+        "searchForm": false,
+        "elTable": false,
+        "elForm": true,
+        "elTabs": false,
+        "elDescriptions": false,
+        "dialogs": false,
+        "sse": false
+      },
+      "line": 280,
+      "pageType": "form",
+      "apis": [
+        {
+          "file": "../v1.8.2/web/src/apis/basicManage/awardManage/index.ts",
+          "name": "catalogList",
+          "url": "/api/sys/outcomemanage/award/catalog/list",
+          "method": "get",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/basicManage/awardManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/basicManage/awardManage/index.ts",
+          "name": "catalogDetail",
+          "url": "/api/sys/outcomemanage/award/catalog/detail",
+          "method": "get",
+          "hasData": false,
+          "hasParams": true,
+          "module": "@/apis/basicManage/awardManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/basicManage/awardManage/index.ts",
+          "name": "add",
+          "url": "/api/sys/outcomemanage/award/add",
+          "method": "post",
+          "hasData": true,
+          "hasParams": false,
+          "module": "@/apis/basicManage/awardManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/basicManage/awardManage/index.ts",
+          "name": "edit",
+          "url": "/api/sys/outcomemanage/award/edit",
+          "method": "post",
+          "hasData": true,
+          "hasParams": false,
+          "module": "@/apis/basicManage/awardManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/basicManage/awardManage/index.ts",
+          "name": "detail",
+          "url": "/api/sys/outcomemanage/award/detail",
+          "method": "post",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/basicManage/awardManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/systemManage/orgManage/index.ts",
+          "name": "GetOrgtree",
+          "url": "/api/sys/dept/tree",
+          "method": "get",
+          "hasData": false,
+          "hasParams": true,
+          "module": "@/apis/systemManage/orgManage"
+        }
+      ]
+    },
+    {
+      "id": "platform.AwardEdit",
+      "source": "platform",
+      "path": "/awardManage/edit/:id",
+      "name": "AwardEdit",
+      "title": "",
+      "parentPath": "/innovationachievementplatform",
+      "layout": "src/views/basicManage/awardManage/addEdit.vue",
+      "component": "../v1.8.2/web/src/views/basicManage/awardManage/addEdit.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\basicManage\\awardManage\\addEdit.vue",
+      "params": [
+        "id"
+      ],
+      "clues": {
+        "exists": true,
+        "bytes": 18387,
+        "commonTable": false,
+        "searchForm": false,
+        "elTable": false,
+        "elForm": true,
+        "elTabs": false,
+        "elDescriptions": false,
+        "dialogs": false,
+        "sse": false
+      },
+      "line": 286,
+      "pageType": "detail",
+      "apis": [
+        {
+          "file": "../v1.8.2/web/src/apis/basicManage/awardManage/index.ts",
+          "name": "catalogList",
+          "url": "/api/sys/outcomemanage/award/catalog/list",
+          "method": "get",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/basicManage/awardManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/basicManage/awardManage/index.ts",
+          "name": "catalogDetail",
+          "url": "/api/sys/outcomemanage/award/catalog/detail",
+          "method": "get",
+          "hasData": false,
+          "hasParams": true,
+          "module": "@/apis/basicManage/awardManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/basicManage/awardManage/index.ts",
+          "name": "add",
+          "url": "/api/sys/outcomemanage/award/add",
+          "method": "post",
+          "hasData": true,
+          "hasParams": false,
+          "module": "@/apis/basicManage/awardManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/basicManage/awardManage/index.ts",
+          "name": "edit",
+          "url": "/api/sys/outcomemanage/award/edit",
+          "method": "post",
+          "hasData": true,
+          "hasParams": false,
+          "module": "@/apis/basicManage/awardManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/basicManage/awardManage/index.ts",
+          "name": "detail",
+          "url": "/api/sys/outcomemanage/award/detail",
+          "method": "post",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/basicManage/awardManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/systemManage/orgManage/index.ts",
+          "name": "GetOrgtree",
+          "url": "/api/sys/dept/tree",
+          "method": "get",
+          "hasData": false,
+          "hasParams": true,
+          "module": "@/apis/systemManage/orgManage"
+        }
+      ]
+    },
+    {
+      "id": "platform.ThreeTopManage",
+      "source": "platform",
+      "path": "/threeTopManage",
+      "name": "ThreeTopManage",
+      "title": "",
+      "parentPath": "/innovationachievementplatform",
+      "layout": "src/views/basicManage/threeTopManage/index.vue",
+      "component": "../v1.8.2/web/src/views/basicManage/threeTopManage/index.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\basicManage\\threeTopManage\\index.vue",
+      "params": [],
+      "clues": {
+        "exists": true,
+        "bytes": 7470,
+        "commonTable": true,
+        "searchForm": true,
+        "elTable": false,
+        "elForm": false,
+        "elTabs": false,
+        "elDescriptions": false,
+        "dialogs": false,
+        "sse": false
+      },
+      "line": 292,
+      "pageType": "list",
+      "apis": []
+    },
+    {
+      "id": "platform.ThreeTopDetail",
+      "source": "platform",
+      "path": "/threeTopManage/detail/:id",
+      "name": "ThreeTopDetail",
+      "title": "",
+      "parentPath": "/innovationachievementplatform",
+      "layout": "src/views/basicManage/threeTopManage/detail.vue",
+      "component": "../v1.8.2/web/src/views/basicManage/threeTopManage/detail.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\basicManage\\threeTopManage\\detail.vue",
+      "params": [
+        "id"
+      ],
+      "clues": {
+        "exists": true,
+        "bytes": 13077,
+        "commonTable": false,
+        "searchForm": false,
+        "elTable": true,
+        "elForm": false,
+        "elTabs": false,
+        "elDescriptions": true,
+        "dialogs": false,
+        "sse": false
+      },
+      "line": 298,
+      "pageType": "detail",
+      "apis": [
+        {
+          "file": "../v1.8.2/web/src/apis/basicManage/threeTopManage/index.ts",
+          "name": "detail",
+          "url": "/api/sys/outcomemanage/threefirst/detail",
+          "method": "post",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/basicManage/threeTopManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/common/index.ts",
+          "name": "getFileInfo",
+          "url": "/api/sys/file/getFileInfo",
+          "method": "get",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/common"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/dispatchingCenter/index.ts",
+          "name": "GetApprovalProcess",
+          "url": "/api/approval/process/${instanceId}",
+          "method": "get",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/dispatchingCenter"
+        }
+      ]
+    },
+    {
+      "id": "platform.ThreeTopAdd",
+      "source": "platform",
+      "path": "/threeTopManage/add",
+      "name": "ThreeTopAdd",
+      "title": "",
+      "parentPath": "/innovationachievementplatform",
+      "layout": "src/views/basicManage/threeTopManage/addEdit.vue",
+      "component": "../v1.8.2/web/src/views/basicManage/threeTopManage/addEdit.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\basicManage\\threeTopManage\\addEdit.vue",
+      "params": [],
+      "clues": {
+        "exists": true,
+        "bytes": 12561,
+        "commonTable": false,
+        "searchForm": false,
+        "elTable": false,
+        "elForm": true,
+        "elTabs": false,
+        "elDescriptions": false,
+        "dialogs": false,
+        "sse": false
+      },
+      "line": 304,
+      "pageType": "form",
+      "apis": [
+        {
+          "file": "../v1.8.2/web/src/apis/basicManage/threeTopManage/index.ts",
+          "name": "add",
+          "url": "/api/sys/outcomemanage/threefirst/add",
+          "method": "post",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/basicManage/threeTopManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/basicManage/threeTopManage/index.ts",
+          "name": "edit",
+          "url": "/api/sys/outcomemanage/threefirst/edit",
+          "method": "post",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/basicManage/threeTopManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/basicManage/threeTopManage/index.ts",
+          "name": "detail",
+          "url": "/api/sys/outcomemanage/threefirst/detail",
+          "method": "post",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/basicManage/threeTopManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/common/index.ts",
+          "name": "getFileInfo",
+          "url": "/api/sys/file/getFileInfo",
+          "method": "get",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/common"
+        }
+      ]
+    },
+    {
+      "id": "platform.ThreeTopEdit",
+      "source": "platform",
+      "path": "/threeTopManage/edit/:id",
+      "name": "ThreeTopEdit",
+      "title": "",
+      "parentPath": "/innovationachievementplatform",
+      "layout": "src/views/basicManage/threeTopManage/addEdit.vue",
+      "component": "../v1.8.2/web/src/views/basicManage/threeTopManage/addEdit.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\basicManage\\threeTopManage\\addEdit.vue",
+      "params": [
+        "id"
+      ],
+      "clues": {
+        "exists": true,
+        "bytes": 12561,
+        "commonTable": false,
+        "searchForm": false,
+        "elTable": false,
+        "elForm": true,
+        "elTabs": false,
+        "elDescriptions": false,
+        "dialogs": false,
+        "sse": false
+      },
+      "line": 310,
+      "pageType": "detail",
+      "apis": [
+        {
+          "file": "../v1.8.2/web/src/apis/basicManage/threeTopManage/index.ts",
+          "name": "add",
+          "url": "/api/sys/outcomemanage/threefirst/add",
+          "method": "post",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/basicManage/threeTopManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/basicManage/threeTopManage/index.ts",
+          "name": "edit",
+          "url": "/api/sys/outcomemanage/threefirst/edit",
+          "method": "post",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/basicManage/threeTopManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/basicManage/threeTopManage/index.ts",
+          "name": "detail",
+          "url": "/api/sys/outcomemanage/threefirst/detail",
+          "method": "post",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/basicManage/threeTopManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/common/index.ts",
+          "name": "getFileInfo",
+          "url": "/api/sys/file/getFileInfo",
+          "method": "get",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/common"
+        }
+      ]
+    },
+    {
+      "id": "platform.ListManage",
+      "source": "platform",
+      "path": "/listManage",
+      "name": "ListManage",
+      "title": "",
+      "parentPath": "/innovationachievementplatform",
+      "layout": "src/views/basicManage/listManage/index.vue",
+      "component": "../v1.8.2/web/src/views/basicManage/listManage/index.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\basicManage\\listManage\\index.vue",
+      "params": [],
+      "clues": {
+        "exists": true,
+        "bytes": 6380,
+        "commonTable": true,
+        "searchForm": true,
+        "elTable": false,
+        "elForm": false,
+        "elTabs": false,
+        "elDescriptions": false,
+        "dialogs": false,
+        "sse": false
+      },
+      "line": 316,
+      "pageType": "list",
+      "apis": []
+    },
+    {
+      "id": "platform.ListDetail",
+      "source": "platform",
+      "path": "/listManage/detail/:id",
+      "name": "ListDetail",
+      "title": "",
+      "parentPath": "/innovationachievementplatform",
+      "layout": "src/views/basicManage/listManage/detail.vue",
+      "component": "../v1.8.2/web/src/views/basicManage/listManage/detail.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\basicManage\\listManage\\detail.vue",
+      "params": [
+        "id"
+      ],
+      "clues": {
+        "exists": true,
+        "bytes": 13843,
+        "commonTable": false,
+        "searchForm": false,
+        "elTable": true,
+        "elForm": false,
+        "elTabs": false,
+        "elDescriptions": true,
+        "dialogs": false,
+        "sse": false
+      },
+      "line": 322,
+      "pageType": "detail",
+      "apis": [
+        {
+          "file": "../v1.8.2/web/src/apis/basicManage/listManage/index.ts",
+          "name": "detail",
+          "url": "/api/sys/outcomemanage/achivementconversion/detail",
+          "method": "post",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/basicManage/listManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/common/index.ts",
+          "name": "getFileInfo",
+          "url": "/api/sys/file/getFileInfo",
+          "method": "get",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/common"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/dispatchingCenter/index.ts",
+          "name": "GetApprovalProcess",
+          "url": "/api/approval/process/${instanceId}",
+          "method": "get",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/dispatchingCenter"
+        }
+      ]
+    },
+    {
+      "id": "platform.ListAdd",
+      "source": "platform",
+      "path": "/listManage/add",
+      "name": "ListAdd",
+      "title": "",
+      "parentPath": "/innovationachievementplatform",
+      "layout": "src/views/basicManage/listManage/addEdit.vue",
+      "component": "../v1.8.2/web/src/views/basicManage/listManage/addEdit.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\basicManage\\listManage\\addEdit.vue",
+      "params": [],
+      "clues": {
+        "exists": true,
+        "bytes": 16019,
+        "commonTable": false,
+        "searchForm": false,
+        "elTable": false,
+        "elForm": true,
+        "elTabs": false,
+        "elDescriptions": false,
+        "dialogs": false,
+        "sse": false
+      },
+      "line": 328,
+      "pageType": "form",
+      "apis": [
+        {
+          "file": "../v1.8.2/web/src/apis/basicManage/listManage/index.ts",
+          "name": "add",
+          "url": "/api/sys/outcomemanage/achivementconversion/add",
+          "method": "post",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/basicManage/listManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/basicManage/listManage/index.ts",
+          "name": "edit",
+          "url": "/api/sys/outcomemanage/achivementconversion/edit",
+          "method": "post",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/basicManage/listManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/basicManage/listManage/index.ts",
+          "name": "detail",
+          "url": "/api/sys/outcomemanage/achivementconversion/detail",
+          "method": "post",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/basicManage/listManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/common/index.ts",
+          "name": "getFileInfo",
+          "url": "/api/sys/file/getFileInfo",
+          "method": "get",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/common"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/systemManage/orgManage/index.ts",
+          "name": "GetOrgtree",
+          "url": "/api/sys/dept/tree",
+          "method": "get",
+          "hasData": false,
+          "hasParams": true,
+          "module": "@/apis/systemManage/orgManage"
+        }
+      ]
+    },
+    {
+      "id": "platform.ListEdit",
+      "source": "platform",
+      "path": "/listManage/edit/:id",
+      "name": "ListEdit",
+      "title": "",
+      "parentPath": "/innovationachievementplatform",
+      "layout": "src/views/basicManage/listManage/addEdit.vue",
+      "component": "../v1.8.2/web/src/views/basicManage/listManage/addEdit.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\basicManage\\listManage\\addEdit.vue",
+      "params": [
+        "id"
+      ],
+      "clues": {
+        "exists": true,
+        "bytes": 16019,
+        "commonTable": false,
+        "searchForm": false,
+        "elTable": false,
+        "elForm": true,
+        "elTabs": false,
+        "elDescriptions": false,
+        "dialogs": false,
+        "sse": false
+      },
+      "line": 334,
+      "pageType": "detail",
+      "apis": [
+        {
+          "file": "../v1.8.2/web/src/apis/basicManage/listManage/index.ts",
+          "name": "add",
+          "url": "/api/sys/outcomemanage/achivementconversion/add",
+          "method": "post",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/basicManage/listManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/basicManage/listManage/index.ts",
+          "name": "edit",
+          "url": "/api/sys/outcomemanage/achivementconversion/edit",
+          "method": "post",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/basicManage/listManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/basicManage/listManage/index.ts",
+          "name": "detail",
+          "url": "/api/sys/outcomemanage/achivementconversion/detail",
+          "method": "post",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/basicManage/listManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/common/index.ts",
+          "name": "getFileInfo",
+          "url": "/api/sys/file/getFileInfo",
+          "method": "get",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/common"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/systemManage/orgManage/index.ts",
+          "name": "GetOrgtree",
+          "url": "/api/sys/dept/tree",
+          "method": "get",
+          "hasData": false,
+          "hasParams": true,
+          "module": "@/apis/systemManage/orgManage"
+        }
+      ]
+    },
+    {
+      "id": "platform.ResearchManage",
+      "source": "platform",
+      "path": "/researchManage",
+      "name": "ResearchManage",
+      "title": "",
+      "parentPath": "/innovationachievementplatform",
+      "layout": "src/views/basicManage/researchManage/index.vue",
+      "component": "../v1.8.2/web/src/views/basicManage/researchManage/index.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\basicManage\\researchManage\\index.vue",
+      "params": [],
+      "clues": {
+        "exists": true,
+        "bytes": 6383,
+        "commonTable": true,
+        "searchForm": true,
+        "elTable": false,
+        "elForm": false,
+        "elTabs": false,
+        "elDescriptions": false,
+        "dialogs": false,
+        "sse": false
+      },
+      "line": 340,
+      "pageType": "list",
+      "apis": []
+    },
+    {
+      "id": "platform.ResearchDetail",
+      "source": "platform",
+      "path": "/researchManage/detail/:id",
+      "name": "ResearchDetail",
+      "title": "",
+      "parentPath": "/innovationachievementplatform",
+      "layout": "src/views/basicManage/researchManage/detail.vue",
+      "component": "../v1.8.2/web/src/views/basicManage/researchManage/detail.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\basicManage\\researchManage\\detail.vue",
+      "params": [
+        "id"
+      ],
+      "clues": {
+        "exists": true,
+        "bytes": 13051,
+        "commonTable": false,
+        "searchForm": false,
+        "elTable": true,
+        "elForm": false,
+        "elTabs": false,
+        "elDescriptions": true,
+        "dialogs": false,
+        "sse": false
+      },
+      "line": 346,
+      "pageType": "detail",
+      "apis": [
+        {
+          "file": "../v1.8.2/web/src/apis/basicManage/researchManage/index.ts",
+          "name": "detail",
+          "url": "/api/sys/outcomemanage/project/detail",
+          "method": "post",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/basicManage/researchManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/common/index.ts",
+          "name": "getFileInfo",
+          "url": "/api/sys/file/getFileInfo",
+          "method": "get",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/common"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/dispatchingCenter/index.ts",
+          "name": "GetApprovalProcess",
+          "url": "/api/approval/process/${instanceId}",
+          "method": "get",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/dispatchingCenter"
+        }
+      ]
+    },
+    {
+      "id": "platform.ResearchAdd",
+      "source": "platform",
+      "path": "/researchManage/add",
+      "name": "ResearchAdd",
+      "title": "",
+      "parentPath": "/innovationachievementplatform",
+      "layout": "src/views/basicManage/researchManage/addEdit.vue",
+      "component": "../v1.8.2/web/src/views/basicManage/researchManage/addEdit.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\basicManage\\researchManage\\addEdit.vue",
+      "params": [],
+      "clues": {
+        "exists": true,
+        "bytes": 13966,
+        "commonTable": false,
+        "searchForm": false,
+        "elTable": false,
+        "elForm": true,
+        "elTabs": false,
+        "elDescriptions": false,
+        "dialogs": false,
+        "sse": false
+      },
+      "line": 352,
+      "pageType": "form",
+      "apis": [
+        {
+          "file": "../v1.8.2/web/src/apis/basicManage/researchManage/index.ts",
+          "name": "add",
+          "url": "/api/sys/outcomemanage/project/add",
+          "method": "post",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/basicManage/researchManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/basicManage/researchManage/index.ts",
+          "name": "edit",
+          "url": "/api/sys/outcomemanage/project/edit",
+          "method": "post",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/basicManage/researchManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/basicManage/researchManage/index.ts",
+          "name": "detail",
+          "url": "/api/sys/outcomemanage/project/detail",
+          "method": "post",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/basicManage/researchManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/common/index.ts",
+          "name": "getFileInfo",
+          "url": "/api/sys/file/getFileInfo",
+          "method": "get",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/common"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/systemManage/orgManage/index.ts",
+          "name": "GetOrgtree",
+          "url": "/api/sys/dept/tree",
+          "method": "get",
+          "hasData": false,
+          "hasParams": true,
+          "module": "@/apis/systemManage/orgManage"
+        }
+      ]
+    },
+    {
+      "id": "platform.ResearchEdit",
+      "source": "platform",
+      "path": "/researchManage/edit/:id",
+      "name": "ResearchEdit",
+      "title": "",
+      "parentPath": "/innovationachievementplatform",
+      "layout": "src/views/basicManage/researchManage/addEdit.vue",
+      "component": "../v1.8.2/web/src/views/basicManage/researchManage/addEdit.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\basicManage\\researchManage\\addEdit.vue",
+      "params": [
+        "id"
+      ],
+      "clues": {
+        "exists": true,
+        "bytes": 13966,
+        "commonTable": false,
+        "searchForm": false,
+        "elTable": false,
+        "elForm": true,
+        "elTabs": false,
+        "elDescriptions": false,
+        "dialogs": false,
+        "sse": false
+      },
+      "line": 358,
+      "pageType": "detail",
+      "apis": [
+        {
+          "file": "../v1.8.2/web/src/apis/basicManage/researchManage/index.ts",
+          "name": "add",
+          "url": "/api/sys/outcomemanage/project/add",
+          "method": "post",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/basicManage/researchManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/basicManage/researchManage/index.ts",
+          "name": "edit",
+          "url": "/api/sys/outcomemanage/project/edit",
+          "method": "post",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/basicManage/researchManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/basicManage/researchManage/index.ts",
+          "name": "detail",
+          "url": "/api/sys/outcomemanage/project/detail",
+          "method": "post",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/basicManage/researchManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/common/index.ts",
+          "name": "getFileInfo",
+          "url": "/api/sys/file/getFileInfo",
+          "method": "get",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/common"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/systemManage/orgManage/index.ts",
+          "name": "GetOrgtree",
+          "url": "/api/sys/dept/tree",
+          "method": "get",
+          "hasData": false,
+          "hasParams": true,
+          "module": "@/apis/systemManage/orgManage"
+        }
+      ]
+    },
+    {
+      "id": "platform.ProductManage",
+      "source": "platform",
+      "path": "/productManage",
+      "name": "ProductManage",
+      "title": "",
+      "parentPath": "/innovationachievementplatform",
+      "layout": "src/views/basicManage/productManage/index.vue",
+      "component": "../v1.8.2/web/src/views/basicManage/productManage/index.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\basicManage\\productManage\\index.vue",
+      "params": [],
+      "clues": {
+        "exists": true,
+        "bytes": 5397,
+        "commonTable": true,
+        "searchForm": true,
+        "elTable": false,
+        "elForm": false,
+        "elTabs": false,
+        "elDescriptions": false,
+        "dialogs": false,
+        "sse": false
+      },
+      "line": 364,
+      "pageType": "list",
+      "apis": []
+    },
+    {
+      "id": "platform.ProductDetail",
+      "source": "platform",
+      "path": "/productManage/detail/:id",
+      "name": "ProductDetail",
+      "title": "",
+      "parentPath": "/innovationachievementplatform",
+      "layout": "src/views/basicManage/productManage/detail.vue",
+      "component": "../v1.8.2/web/src/views/basicManage/productManage/detail.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\basicManage\\productManage\\detail.vue",
+      "params": [
+        "id"
+      ],
+      "clues": {
+        "exists": true,
+        "bytes": 9324,
+        "commonTable": true,
+        "searchForm": false,
+        "elTable": false,
+        "elForm": false,
+        "elTabs": false,
+        "elDescriptions": true,
+        "dialogs": false,
+        "sse": false
+      },
+      "line": 370,
+      "pageType": "detail",
+      "apis": [
+        {
+          "file": "../v1.8.2/web/src/apis/product/index.ts",
+          "name": "productInfoPage",
+          "url": "/api/sys/product/productInfoPage",
+          "method": "post",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/product"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/product/index.ts",
+          "name": "productInfoImportDetail",
+          "url": "/api/sys/product/productInfoImportDetail/${id}",
+          "method": "get",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/product"
+        }
+      ]
+    },
+    {
+      "id": "platform.RevolutionManage",
+      "source": "platform",
+      "path": "/revolutionManage",
+      "name": "RevolutionManage",
+      "title": "",
+      "parentPath": "/innovationachievementplatform",
+      "layout": "src/views/basicManage/revolutionManage/index.vue",
+      "component": "../v1.8.2/web/src/views/basicManage/revolutionManage/index.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\basicManage\\revolutionManage\\index.vue",
+      "params": [],
+      "clues": {
+        "exists": true,
+        "bytes": 5401,
+        "commonTable": true,
+        "searchForm": true,
+        "elTable": false,
+        "elForm": false,
+        "elTabs": false,
+        "elDescriptions": false,
+        "dialogs": false,
+        "sse": false
+      },
+      "line": 376,
+      "pageType": "list",
+      "apis": []
+    },
+    {
+      "id": "platform.revolutionDetail",
+      "source": "platform",
+      "path": "/revolutionManage/detail/:id",
+      "name": "revolutionDetail",
+      "title": "",
+      "parentPath": "/innovationachievementplatform",
+      "layout": "src/views/basicManage/revolutionManage/detail.vue",
+      "component": "../v1.8.2/web/src/views/basicManage/revolutionManage/detail.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\basicManage\\revolutionManage\\detail.vue",
+      "params": [
+        "id"
+      ],
+      "clues": {
+        "exists": true,
+        "bytes": 5743,
+        "commonTable": true,
+        "searchForm": false,
+        "elTable": false,
+        "elForm": false,
+        "elTabs": false,
+        "elDescriptions": true,
+        "dialogs": false,
+        "sse": false
+      },
+      "line": 382,
+      "pageType": "detail",
+      "apis": [
+        {
+          "file": "../v1.8.2/web/src/apis/innovation/index.ts",
+          "name": "onTheJobInnovationPage",
+          "url": "/api/sys/innovation/onTheJobInnovationPage",
+          "method": "post",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/innovation"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/innovation/index.ts",
+          "name": "onTheJobInnovationImportDetail",
+          "url": "/api/sys/innovation/onTheJobInnovationImportDetail/${id}",
+          "method": "get",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/innovation"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/dispatchingCenter/index.ts",
+          "name": "GetApprovalProcess",
+          "url": "/api/approval/process/${instanceId}",
+          "method": "get",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/dispatchingCenter"
+        }
+      ]
+    },
+    {
+      "id": "platform.QuestionFeedback",
+      "source": "platform",
+      "path": "/questionFeedback",
+      "name": "QuestionFeedback",
+      "title": "",
+      "parentPath": "/innovationachievementplatform",
+      "layout": "src/views/questionFeedback/index.vue",
+      "component": "../v1.8.2/web/src/views/questionFeedback/index.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\questionFeedback\\index.vue",
+      "params": [],
+      "clues": {
+        "exists": true,
+        "bytes": 3722,
+        "commonTable": true,
+        "searchForm": true,
+        "elTable": false,
+        "elForm": false,
+        "elTabs": false,
+        "elDescriptions": false,
+        "dialogs": false,
+        "sse": false
+      },
+      "line": 388,
+      "pageType": "list",
+      "apis": []
+    },
+    {
+      "id": "platform.QuestionView",
+      "source": "platform",
+      "path": "/questionView",
+      "name": "QuestionView",
+      "title": "",
+      "parentPath": "/innovationachievementplatform",
+      "layout": "src/views/questionFeedback/questionView.vue",
+      "component": "../v1.8.2/web/src/views/questionFeedback/questionView.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\questionFeedback\\questionView.vue",
+      "params": [],
+      "clues": {
+        "exists": true,
+        "bytes": 2817,
+        "commonTable": false,
+        "searchForm": false,
+        "elTable": false,
+        "elForm": false,
+        "elTabs": false,
+        "elDescriptions": false,
+        "dialogs": false,
+        "sse": false
+      },
+      "line": 394,
+      "pageType": "detail",
+      "apis": [
+        {
+          "file": "../v1.8.2/web/src/apis/questionFeedback/index.ts",
+          "name": "GetQuestionDetail",
+          "url": "/api/sys/personal/questionfeedback/detail?id=${id}",
+          "method": "get",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/questionFeedback"
+        }
+      ]
+    },
+    {
+      "id": "platform.TaskCenter",
+      "source": "platform",
+      "path": "/taskCenter",
+      "name": "TaskCenter",
+      "title": "",
+      "parentPath": "/innovationachievementplatform",
+      "layout": "src/views/taskCenter/index.vue",
+      "component": "../v1.8.2/web/src/views/taskCenter/index.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\taskCenter\\index.vue",
+      "params": [],
+      "clues": {
+        "exists": true,
+        "bytes": 4184,
+        "commonTable": true,
+        "searchForm": true,
+        "elTable": false,
+        "elForm": false,
+        "elTabs": false,
+        "elDescriptions": false,
+        "dialogs": false,
+        "sse": false
+      },
+      "line": 400,
+      "pageType": "list",
+      "apis": []
+    },
+    {
+      "id": "platform.Flowconfig",
+      "source": "platform",
+      "path": "/flowconfig/:id",
+      "name": "Flowconfig",
+      "title": "",
+      "parentPath": "/innovationachievementplatform",
+      "layout": "src/views/systemManage/LineManage/flowconfig/index.vue",
+      "component": "../v1.8.2/web/src/views/systemManage/LineManage/flowconfig/index.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\systemManage\\LineManage\\flowconfig\\index.vue",
+      "params": [
+        "id"
+      ],
+      "clues": {
+        "exists": true,
+        "bytes": 9882,
+        "commonTable": false,
+        "searchForm": false,
+        "elTable": false,
+        "elForm": false,
+        "elTabs": false,
+        "elDescriptions": false,
+        "dialogs": true,
+        "sse": false
+      },
+      "line": 406,
+      "pageType": "detail",
+      "apis": [
+        {
+          "file": "../v1.8.2/web/src/apis/systemManage/lineManage/index.ts",
+          "name": "saveConfigApi",
+          "url": "/api/flow/design/saveConfig",
+          "method": "post",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/systemManage/lineManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/systemManage/lineManage/index.ts",
+          "name": "detailApi",
+          "url": "/api/flow/design/detail/${id}",
+          "method": "get",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/systemManage/lineManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/systemManage/lineManage/index.ts",
+          "name": "TaskPublish",
+          "url": "/api/flow/design/publish/${id}",
+          "method": "post",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/systemManage/lineManage"
+        }
+      ]
+    },
+    {
+      "id": "platform.MenuManage",
+      "source": "platform",
+      "path": "/menuManage",
+      "name": "MenuManage",
+      "title": "",
+      "parentPath": "/innovationachievementplatform",
+      "layout": "src/views/systemManage/menuManage/index.vue",
+      "component": "../v1.8.2/web/src/views/systemManage/menuManage/index.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\systemManage\\menuManage\\index.vue",
+      "params": [],
+      "clues": {
+        "exists": true,
+        "bytes": 3219,
+        "commonTable": true,
+        "searchForm": false,
+        "elTable": false,
+        "elForm": false,
+        "elTabs": false,
+        "elDescriptions": false,
+        "dialogs": false,
+        "sse": false
+      },
+      "line": 412,
+      "pageType": "list",
+      "apis": []
+    },
+    {
+      "id": "platform.DataBoard",
+      "source": "platform",
+      "path": "/dataBoard",
+      "name": "DataBoard",
+      "title": "",
+      "parentPath": "/innovationachievementplatform",
+      "layout": "src/views/dataBoard/index.vue",
+      "component": "../v1.8.2/web/src/views/dataBoard/index.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\dataBoard\\index.vue",
+      "params": [],
+      "clues": {
+        "exists": true,
+        "bytes": 3488,
+        "commonTable": false,
+        "searchForm": true,
+        "elTable": false,
+        "elForm": false,
+        "elTabs": false,
+        "elDescriptions": false,
+        "dialogs": false,
+        "sse": false
+      },
+      "line": 418,
+      "pageType": "list",
+      "apis": []
+    },
+    {
+      "id": "platform.BasicSetting",
+      "source": "platform",
+      "path": "/basicSetting",
+      "name": "BasicSetting",
+      "title": "",
+      "parentPath": "/innovationachievementplatform",
+      "layout": "src/views/userInfo/userProfile.vue",
+      "component": "../v1.8.2/web/src/views/userInfo/userProfile.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\userInfo\\userProfile.vue",
+      "params": [],
+      "clues": {
+        "exists": true,
+        "bytes": 27481,
+        "commonTable": false,
+        "searchForm": false,
+        "elTable": false,
+        "elForm": false,
+        "elTabs": false,
+        "elDescriptions": false,
+        "dialogs": false,
+        "sse": false
+      },
+      "line": 424,
+      "pageType": "form",
+      "apis": [
+        {
+          "file": "../v1.8.2/web/src/apis/systemManage/userMange/index.ts",
+          "name": "GetUserDetail",
+          "url": "/api/sys/user/detail/${id}",
+          "method": "get",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/systemManage/userMange"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/userInfo/index.ts",
+          "name": "GetUserPortrait",
+          "url": "/api/sys/user/queryUserPortrait",
+          "method": "get",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/userInfo"
+        }
+      ]
+    },
+    {
+      "id": "platform.MyFavorite",
+      "source": "platform",
+      "path": "/myFavorite",
+      "name": "MyFavorite",
+      "title": "",
+      "parentPath": "/innovationachievementplatform",
+      "layout": "src/views/userInfo/myFavorites.vue",
+      "component": "../v1.8.2/web/src/views/userInfo/myFavorites.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\userInfo\\myFavorites.vue",
+      "params": [],
+      "clues": {
+        "exists": true,
+        "bytes": 14569,
+        "commonTable": false,
+        "searchForm": false,
+        "elTable": false,
+        "elForm": false,
+        "elTabs": false,
+        "elDescriptions": false,
+        "dialogs": false,
+        "sse": false
+      },
+      "line": 430,
+      "pageType": "custom",
+      "apis": [
+        {
+          "file": "../v1.8.2/web/src/apis/userInfo/index.ts",
+          "name": "GetmyFavoriteList",
+          "url": "/api/sys/personal/collection/page",
+          "method": "post",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/userInfo"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/achievementFair/index.ts",
+          "name": "toggleCollect",
+          "url": "/api/sys/market/toggleCollect",
+          "method": "post",
+          "hasData": true,
+          "hasParams": false,
+          "module": "@/apis/achievementFair"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/achievementFair/index.ts",
+          "name": "addOutcomeStatistic",
+          "url": "/api/sys/market/addOutcomeStatistic",
+          "method": "get",
+          "hasData": false,
+          "hasParams": true,
+          "module": "@/apis/achievementFair"
+        }
+      ]
+    },
+    {
+      "id": "platform.MyComment",
+      "source": "platform",
+      "path": "/myComment",
+      "name": "MyComment",
+      "title": "",
+      "parentPath": "/innovationachievementplatform",
+      "layout": "src/views/userInfo/myComments.vue",
+      "component": "../v1.8.2/web/src/views/userInfo/myComments.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\userInfo\\myComments.vue",
+      "params": [],
+      "clues": {
+        "exists": true,
+        "bytes": 4594,
+        "commonTable": true,
+        "searchForm": false,
+        "elTable": false,
+        "elForm": false,
+        "elTabs": true,
+        "elDescriptions": false,
+        "dialogs": false,
+        "sse": false
+      },
+      "line": 436,
+      "pageType": "list",
+      "apis": []
+    },
+    {
+      "id": "platform.MyQuestion",
+      "source": "platform",
+      "path": "/myQuestion",
+      "name": "MyQuestion",
+      "title": "",
+      "parentPath": "/innovationachievementplatform",
+      "layout": "src/views/userInfo/myQuestions.vue",
+      "component": "../v1.8.2/web/src/views/userInfo/myQuestions.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\userInfo\\myQuestions.vue",
+      "params": [],
+      "clues": {
+        "exists": true,
+        "bytes": 4843,
+        "commonTable": true,
+        "searchForm": true,
+        "elTable": false,
+        "elForm": false,
+        "elTabs": false,
+        "elDescriptions": false,
+        "dialogs": false,
+        "sse": false
+      },
+      "line": 442,
+      "pageType": "list",
+      "apis": []
+    },
+    {
+      "id": "platform.NoticeDetail",
+      "source": "platform",
+      "path": "/noticeDetail",
+      "name": "NoticeDetail",
+      "title": "",
+      "parentPath": "/innovationachievementplatform",
+      "layout": "src/views/systemManage/messageManage/helpDetail.vue",
+      "component": "../v1.8.2/web/src/views/systemManage/messageManage/helpDetail.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\systemManage\\messageManage\\helpDetail.vue",
+      "params": [],
+      "clues": {
+        "exists": true,
+        "bytes": 3352,
+        "commonTable": false,
+        "searchForm": false,
+        "elTable": false,
+        "elForm": false,
+        "elTabs": false,
+        "elDescriptions": false,
+        "dialogs": false,
+        "sse": false
+      },
+      "line": 448,
+      "pageType": "detail",
+      "apis": [
+        {
+          "file": "../v1.8.2/web/src/apis/systemManage/infohelp/index.ts",
+          "name": "infohelpdetail",
+          "url": "/api/sys/infohelp/detail",
+          "method": "get",
+          "hasData": false,
+          "hasParams": true,
+          "module": "@/apis/systemManage/infohelp"
+        }
+      ]
+    },
+    {
+      "id": "platform.HelpDetail",
+      "source": "platform",
+      "path": "/helpDetail",
+      "name": "HelpDetail",
+      "title": "",
+      "parentPath": "/innovationachievementplatform",
+      "layout": "src/views/systemManage/messageManage/helpDetail.vue",
+      "component": "../v1.8.2/web/src/views/systemManage/messageManage/helpDetail.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\systemManage\\messageManage\\helpDetail.vue",
+      "params": [],
+      "clues": {
+        "exists": true,
+        "bytes": 3352,
+        "commonTable": false,
+        "searchForm": false,
+        "elTable": false,
+        "elForm": false,
+        "elTabs": false,
+        "elDescriptions": false,
+        "dialogs": false,
+        "sse": false
+      },
+      "line": 454,
+      "pageType": "detail",
+      "apis": [
+        {
+          "file": "../v1.8.2/web/src/apis/systemManage/infohelp/index.ts",
+          "name": "infohelpdetail",
+          "url": "/api/sys/infohelp/detail",
+          "method": "get",
+          "hasData": false,
+          "hasParams": true,
+          "module": "@/apis/systemManage/infohelp"
+        }
+      ]
+    },
+    {
+      "id": "platform.ActivityList",
+      "source": "platform",
+      "path": "/activityList",
+      "name": "ActivityList",
+      "title": "",
+      "parentPath": "/innovationachievementplatform",
+      "layout": "src/views/activityManage/activityList/index.vue",
+      "component": "../v1.8.2/web/src/views/activityManage/activityList/index.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\activityManage\\activityList\\index.vue",
+      "params": [],
+      "clues": {
+        "exists": true,
+        "bytes": 21334,
+        "commonTable": false,
+        "searchForm": false,
+        "elTable": true,
+        "elForm": true,
+        "elTabs": false,
+        "elDescriptions": false,
+        "dialogs": true,
+        "sse": false
+      },
+      "line": 460,
+      "pageType": "list",
+      "apis": [
+        {
+          "file": "../v1.8.2/web/src/apis/activityManage/index.ts",
+          "name": "queryActivityPage",
+          "url": "/api/activity/queryActivityPage",
+          "method": "post",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/activityManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/activityManage/index.ts",
+          "name": "deleteActivity",
+          "url": "/api/activity/deleteActivity/${id}",
+          "method": "delete",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/activityManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/activityManage/index.ts",
+          "name": "cancelTopActivity",
+          "url": "/api/activity/cancelTopActivity/${id}",
+          "method": "get",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/activityManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/activityManage/index.ts",
+          "name": "withdrawActivity",
+          "url": "/api/activity/withdrawActivity/${id}",
+          "method": "post",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/activityManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/activityManage/index.ts",
+          "name": "queryTopActivityNumber",
+          "url": "/api/activity/queryTopActivityNumber",
+          "method": "get",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/activityManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/activityManage/index.ts",
+          "name": "activityExport",
+          "url": "/api/activity/activityExport",
+          "method": "post",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/activityManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/systemManage/tagManage/index.ts",
+          "name": "GetTagtree",
+          "url": "/api/sys/tag/tree",
+          "method": "get",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/systemManage/tagManage"
+        }
+      ]
+    },
+    {
+      "id": "platform.ActivityListAdd",
+      "source": "platform",
+      "path": "/activityListAdd",
+      "name": "ActivityListAdd",
+      "title": "",
+      "parentPath": "/innovationachievementplatform",
+      "layout": "src/views/activityManage/activityList/addEdit.vue",
+      "component": "../v1.8.2/web/src/views/activityManage/activityList/addEdit.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\activityManage\\activityList\\addEdit.vue",
+      "params": [],
+      "clues": {
+        "exists": true,
+        "bytes": 81560,
+        "commonTable": false,
+        "searchForm": false,
+        "elTable": false,
+        "elForm": true,
+        "elTabs": false,
+        "elDescriptions": false,
+        "dialogs": true,
+        "sse": false
+      },
+      "line": 466,
+      "pageType": "form",
+      "apis": [
+        {
+          "file": "../v1.8.2/web/src/apis/common/index.ts",
+          "name": "UploadFile",
+          "url": "/api/sys/file/upload",
+          "method": "post",
+          "hasData": true,
+          "hasParams": false,
+          "module": "@/apis/common"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/activityManage/index.ts",
+          "name": "addActivity",
+          "url": "/api/activity/addActivity",
+          "method": "post",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/activityManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/activityManage/index.ts",
+          "name": "updateActivity",
+          "url": "/api/activity/updateActivity",
+          "method": "post",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/activityManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/systemManage/tagManage/index.ts",
+          "name": "GetTagtree",
+          "url": "/api/sys/tag/tree",
+          "method": "get",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/systemManage/tagManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/activityManage/index.ts",
+          "name": "querySelectedPushUser",
+          "url": "/api/activity/querySelectedPushUser/${id}",
+          "method": "post",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/activityManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/activityManage/index.ts",
+          "name": "editQueryActivityDetail",
+          "url": "/api/activity/queryActivityDetail/${data.id}",
+          "method": "get",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/activityManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/activityManage/index.ts",
+          "name": "startActivity",
+          "url": "/api/activity/startActivity",
+          "method": "post",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/activityManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/outcomeManage/index.ts",
+          "name": "GetAllOutcomeList",
+          "url": "/api/outcome/outcomeList",
+          "method": "post",
+          "hasData": true,
+          "hasParams": false,
+          "module": "@/apis/outcomeManage"
+        }
+      ]
+    },
+    {
+      "id": "platform.ActivityListEdit",
+      "source": "platform",
+      "path": "/activityListEdit/:id",
+      "name": "ActivityListEdit",
+      "title": "",
+      "parentPath": "/innovationachievementplatform",
+      "layout": "src/views/activityManage/activityList/addEdit.vue",
+      "component": "../v1.8.2/web/src/views/activityManage/activityList/addEdit.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\activityManage\\activityList\\addEdit.vue",
+      "params": [
+        "id"
+      ],
+      "clues": {
+        "exists": true,
+        "bytes": 81560,
+        "commonTable": false,
+        "searchForm": false,
+        "elTable": false,
+        "elForm": true,
+        "elTabs": false,
+        "elDescriptions": false,
+        "dialogs": true,
+        "sse": false
+      },
+      "line": 472,
+      "pageType": "detail",
+      "apis": [
+        {
+          "file": "../v1.8.2/web/src/apis/common/index.ts",
+          "name": "UploadFile",
+          "url": "/api/sys/file/upload",
+          "method": "post",
+          "hasData": true,
+          "hasParams": false,
+          "module": "@/apis/common"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/activityManage/index.ts",
+          "name": "addActivity",
+          "url": "/api/activity/addActivity",
+          "method": "post",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/activityManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/activityManage/index.ts",
+          "name": "updateActivity",
+          "url": "/api/activity/updateActivity",
+          "method": "post",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/activityManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/systemManage/tagManage/index.ts",
+          "name": "GetTagtree",
+          "url": "/api/sys/tag/tree",
+          "method": "get",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/systemManage/tagManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/activityManage/index.ts",
+          "name": "querySelectedPushUser",
+          "url": "/api/activity/querySelectedPushUser/${id}",
+          "method": "post",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/activityManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/activityManage/index.ts",
+          "name": "editQueryActivityDetail",
+          "url": "/api/activity/queryActivityDetail/${data.id}",
+          "method": "get",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/activityManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/activityManage/index.ts",
+          "name": "startActivity",
+          "url": "/api/activity/startActivity",
+          "method": "post",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/activityManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/outcomeManage/index.ts",
+          "name": "GetAllOutcomeList",
+          "url": "/api/outcome/outcomeList",
+          "method": "post",
+          "hasData": true,
+          "hasParams": false,
+          "module": "@/apis/outcomeManage"
+        }
+      ]
+    },
+    {
+      "id": "platform.ActivitySubmit",
+      "source": "platform",
+      "path": "/activitySubmit",
+      "name": "ActivitySubmit",
+      "title": "",
+      "parentPath": "/innovationachievementplatform",
+      "layout": "src/views/systemManage/activitySubmit/index.vue",
+      "component": "../v1.8.2/web/src/views/systemManage/activitySubmit/index.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\systemManage\\activitySubmit\\index.vue",
+      "params": [],
+      "clues": {
+        "exists": true,
+        "bytes": 4480,
+        "commonTable": true,
+        "searchForm": true,
+        "elTable": false,
+        "elForm": false,
+        "elTabs": false,
+        "elDescriptions": false,
+        "dialogs": false,
+        "sse": false
+      },
+      "line": 478,
+      "pageType": "form",
+      "apis": []
+    },
+    {
+      "id": "platform.BusinessManage",
+      "source": "platform",
+      "path": "/businessManage",
+      "name": "BusinessManage",
+      "title": "",
+      "parentPath": "/innovationachievementplatform",
+      "layout": "src/views/outcomeTransfer/businessManage/index.vue",
+      "component": "../v1.8.2/web/src/views/outcomeTransfer/businessManage/index.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\outcomeTransfer\\businessManage\\index.vue",
+      "params": [],
+      "clues": {
+        "exists": true,
+        "bytes": 182,
+        "commonTable": false,
+        "searchForm": false,
+        "elTable": false,
+        "elForm": false,
+        "elTabs": false,
+        "elDescriptions": false,
+        "dialogs": false,
+        "sse": false
+      },
+      "line": 485,
+      "pageType": "custom",
+      "apis": []
+    },
+    {
+      "id": "platform.AutoOutcomeProcess",
+      "source": "platform",
+      "path": "/AutoOutcomeProcess",
+      "name": "AutoOutcomeProcess",
+      "title": "",
+      "parentPath": "/innovationachievementplatform",
+      "layout": "src/views/outcomeTransfer/independentOutcomeProcess/index.vue",
+      "component": "../v1.8.2/web/src/views/outcomeTransfer/independentOutcomeProcess/index.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\outcomeTransfer\\independentOutcomeProcess\\index.vue",
+      "params": [],
+      "clues": {
+        "exists": true,
+        "bytes": 201,
+        "commonTable": false,
+        "searchForm": false,
+        "elTable": false,
+        "elForm": false,
+        "elTabs": false,
+        "elDescriptions": false,
+        "dialogs": false,
+        "sse": false
+      },
+      "line": 492,
+      "pageType": "custom",
+      "apis": []
+    },
+    {
+      "id": "platform.AddBusiness",
+      "source": "platform",
+      "path": "/addBusiness",
+      "name": "AddBusiness",
+      "title": "",
+      "parentPath": "/innovationachievementplatform",
+      "layout": "src/views/outcomeTransfer/businessManage/add.vue",
+      "component": "../v1.8.2/web/src/views/outcomeTransfer/businessManage/add.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\outcomeTransfer\\businessManage\\add.vue",
+      "params": [],
+      "clues": {
+        "exists": true,
+        "bytes": 6309,
+        "commonTable": false,
+        "searchForm": false,
+        "elTable": false,
+        "elForm": false,
+        "elTabs": true,
+        "elDescriptions": false,
+        "dialogs": true,
+        "sse": false
+      },
+      "line": 499,
+      "pageType": "form",
+      "apis": [
+        {
+          "file": "../v1.8.2/web/src/apis/outcomeTransfer/businessManage.ts",
+          "name": "addBusiness",
+          "url": "/api/businessOpportunity/addBusinessOpportunity",
+          "method": "post",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/outcomeTransfer/businessManage"
+        }
+      ]
+    },
+    {
+      "id": "platform.EditBusiness",
+      "source": "platform",
+      "path": "/editBusiness",
+      "name": "EditBusiness",
+      "title": "",
+      "parentPath": "/innovationachievementplatform",
+      "layout": "src/views/outcomeTransfer/businessManage/edit.vue",
+      "component": "../v1.8.2/web/src/views/outcomeTransfer/businessManage/edit.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\outcomeTransfer\\businessManage\\edit.vue",
+      "params": [],
+      "clues": {
+        "exists": true,
+        "bytes": 5943,
+        "commonTable": false,
+        "searchForm": false,
+        "elTable": false,
+        "elForm": false,
+        "elTabs": true,
+        "elDescriptions": false,
+        "dialogs": true,
+        "sse": false
+      },
+      "line": 506,
+      "pageType": "form",
+      "apis": [
+        {
+          "file": "../v1.8.2/web/src/apis/outcomeTransfer/businessManage.ts",
+          "name": "updateBusiness",
+          "url": "/api/businessOpportunity/updateBusinessOpportunity",
+          "method": "post",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/outcomeTransfer/businessManage"
+        }
+      ]
+    },
+    {
+      "id": "platform.PlanConfrimBusiness",
+      "source": "platform",
+      "path": "/planConfrimBusiness",
+      "name": "PlanConfrimBusiness",
+      "title": "",
+      "parentPath": "/innovationachievementplatform",
+      "layout": "src/views/outcomeTransfer/businessManage/planConfrimBusiness.vue",
+      "component": "../v1.8.2/web/src/views/outcomeTransfer/businessManage/planConfrimBusiness.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\outcomeTransfer\\businessManage\\planConfrimBusiness.vue",
+      "params": [],
+      "clues": {
+        "exists": true,
+        "bytes": 10601,
+        "commonTable": false,
+        "searchForm": false,
+        "elTable": false,
+        "elForm": false,
+        "elTabs": true,
+        "elDescriptions": false,
+        "dialogs": true,
+        "sse": false
+      },
+      "line": 513,
+      "pageType": "custom",
+      "apis": [
+        {
+          "file": "../v1.8.2/web/src/apis/outcomeTransfer/businessManage.ts",
+          "name": "updateBusiness",
+          "url": "/api/businessOpportunity/updateBusinessOpportunity",
+          "method": "post",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/outcomeTransfer/businessManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/outcomeTransfer/businessManage.ts",
+          "name": "addProfitShareConfig",
+          "url": "/api/businessOpportunity/addProfitShareConfig",
+          "method": "post",
+          "hasData": true,
+          "hasParams": false,
+          "module": "@/apis/outcomeTransfer/businessManage"
+        }
+      ]
+    },
+    {
+      "id": "platform.ProfitShareAudit",
+      "source": "platform",
+      "path": "/profitShareAudit",
+      "name": "ProfitShareAudit",
+      "title": "",
+      "parentPath": "/innovationachievementplatform",
+      "layout": "src/views/outcomeTransfer/businessManage/profitShareAudit.vue",
+      "component": "../v1.8.2/web/src/views/outcomeTransfer/businessManage/profitShareAudit.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\outcomeTransfer\\businessManage\\profitShareAudit.vue",
+      "params": [],
+      "clues": {
+        "exists": true,
+        "bytes": 10511,
+        "commonTable": false,
+        "searchForm": false,
+        "elTable": false,
+        "elForm": false,
+        "elTabs": true,
+        "elDescriptions": false,
+        "dialogs": true,
+        "sse": false
+      },
+      "line": 520,
+      "pageType": "custom",
+      "apis": [
+        {
+          "file": "../v1.8.2/web/src/apis/outcomeTransfer/businessManage.ts",
+          "name": "confirmProfitShareConfig",
+          "url": "/api/businessOpportunity/confirmProfitShareConfig",
+          "method": "post",
+          "hasData": true,
+          "hasParams": false,
+          "module": "@/apis/outcomeTransfer/businessManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/outcomeTransfer/businessManage.ts",
+          "name": "updateBusiness",
+          "url": "/api/businessOpportunity/updateBusinessOpportunity",
+          "method": "post",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/outcomeTransfer/businessManage"
+        }
+      ]
+    },
+    {
+      "id": "platform.BusinessFinish",
+      "source": "platform",
+      "path": "/businessFinish/:id",
+      "name": "BusinessFinish",
+      "title": "",
+      "parentPath": "/innovationachievementplatform",
+      "layout": "src/views/outcomeTransfer/businessManage/businessFinish.vue",
+      "component": "../v1.8.2/web/src/views/outcomeTransfer/businessManage/businessFinish.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\outcomeTransfer\\businessManage\\businessFinish.vue",
+      "params": [
+        "id"
+      ],
+      "clues": {
+        "exists": true,
+        "bytes": 10666,
+        "commonTable": false,
+        "searchForm": false,
+        "elTable": false,
+        "elForm": false,
+        "elTabs": true,
+        "elDescriptions": false,
+        "dialogs": true,
+        "sse": false
+      },
+      "line": 527,
+      "pageType": "detail",
+      "apis": [
+        {
+          "file": "../v1.8.2/web/src/apis/outcomeTransfer/businessManage.ts",
+          "name": "updateBusiness",
+          "url": "/api/businessOpportunity/updateBusinessOpportunity",
+          "method": "post",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/outcomeTransfer/businessManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/outcomeTransfer/businessManage.ts",
+          "name": "projectCompletion",
+          "url": "/api/businessOpportunity/projectCompletion",
+          "method": "post",
+          "hasData": true,
+          "hasParams": false,
+          "module": "@/apis/outcomeTransfer/businessManage"
+        }
+      ]
+    },
+    {
+      "id": "platform.DetailsBusiness",
+      "source": "platform",
+      "path": "/detailsBusiness/:id",
+      "name": "DetailsBusiness",
+      "title": "",
+      "parentPath": "/innovationachievementplatform",
+      "layout": "src/views/outcomeTransfer/businessManage/detailsBusiness.vue",
+      "component": "../v1.8.2/web/src/views/outcomeTransfer/businessManage/detailsBusiness.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\outcomeTransfer\\businessManage\\detailsBusiness.vue",
+      "params": [
+        "id"
+      ],
+      "clues": {
+        "exists": true,
+        "bytes": 17741,
+        "commonTable": false,
+        "searchForm": false,
+        "elTable": false,
+        "elForm": false,
+        "elTabs": true,
+        "elDescriptions": false,
+        "dialogs": true,
+        "sse": false
+      },
+      "line": 534,
+      "pageType": "detail",
+      "apis": [
+        {
+          "file": "../v1.8.2/web/src/apis/outcomeTransfer/businessManage.ts",
+          "name": "activateBusinessOpportunity",
+          "url": "/api/businessOpportunity/activateBusinessOpportunity/${id}",
+          "method": "post",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/outcomeTransfer/businessManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/outcomeTransfer/businessManage.ts",
+          "name": "projectCompletion",
+          "url": "/api/businessOpportunity/projectCompletion",
+          "method": "post",
+          "hasData": true,
+          "hasParams": false,
+          "module": "@/apis/outcomeTransfer/businessManage"
+        },
+        {
+          "file": "../v1.8.2/web/src/apis/basicManage/listManage/index.ts",
+          "name": "add",
+          "url": "/api/sys/outcomemanage/achivementconversion/add",
+          "method": "post",
+          "hasData": false,
+          "hasParams": false,
+          "module": "@/apis/basicManage/listManage"
+        }
+      ]
+    },
+    {
+      "id": "platform.AutoOutcome",
+      "source": "platform",
+      "path": "/autoOutcome",
+      "name": "AutoOutcome",
+      "title": "",
+      "parentPath": "/innovationachievementplatform",
+      "layout": "src/views/outcomeManage/autoOutcome/index.vue",
+      "component": "../v1.8.2/web/src/views/outcomeManage/autoOutcome/index.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\outcomeManage\\autoOutcome\\index.vue",
+      "params": [],
+      "clues": {
+        "exists": true,
+        "bytes": 6097,
+        "commonTable": true,
+        "searchForm": true,
+        "elTable": false,
+        "elForm": false,
+        "elTabs": false,
+        "elDescriptions": false,
+        "dialogs": false,
+        "sse": false
+      },
+      "line": 540,
+      "pageType": "list",
+      "apis": []
+    },
+    {
+      "id": "platform.AddAutoOutcome",
+      "source": "platform",
+      "path": "/addAutoOutcome",
+      "name": "AddAutoOutcome",
+      "title": "",
+      "parentPath": "/innovationachievementplatform",
+      "layout": "src/views/outcomeManage/autoOutcome/addAutoOutcome.vue",
+      "component": "../v1.8.2/web/src/views/outcomeManage/autoOutcome/addAutoOutcome.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\outcomeManage\\autoOutcome\\addAutoOutcome.vue",
+      "params": [],
+      "clues": {
+        "exists": true,
+        "bytes": 10905,
+        "commonTable": true,
+        "searchForm": false,
+        "elTable": false,
+        "elForm": false,
+        "elTabs": false,
+        "elDescriptions": false,
+        "dialogs": false,
+        "sse": false
+      },
+      "line": 546,
+      "pageType": "form",
+      "apis": []
+    },
+    {
+      "id": "platform.EditAutoOutcome",
+      "source": "platform",
+      "path": "/editAutoOutcome",
+      "name": "EditAutoOutcome",
+      "title": "",
+      "parentPath": "/innovationachievementplatform",
+      "layout": "src/views/outcomeManage/autoOutcome/editAutoOutcome.vue",
+      "component": "../v1.8.2/web/src/views/outcomeManage/autoOutcome/editAutoOutcome.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\outcomeManage\\autoOutcome\\editAutoOutcome.vue",
+      "params": [],
+      "clues": {
+        "exists": true,
+        "bytes": 10438,
+        "commonTable": true,
+        "searchForm": false,
+        "elTable": false,
+        "elForm": false,
+        "elTabs": false,
+        "elDescriptions": false,
+        "dialogs": false,
+        "sse": false
+      },
+      "line": 552,
+      "pageType": "form",
+      "apis": []
+    },
+    {
+      "id": "platform.AutoOutcomeDetail",
+      "source": "platform",
+      "path": "/autoOutcomeDetail",
+      "name": "AutoOutcomeDetail",
+      "title": "",
+      "parentPath": "/innovationachievementplatform",
+      "layout": "src/views/outcomeManage/autoOutcome/autoOutcomeDetail.vue",
+      "component": "../v1.8.2/web/src/views/outcomeManage/autoOutcome/autoOutcomeDetail.vue",
+      "componentFile": "D:\\KEC1.8.2\\v1.8.2\\web\\src\\views\\outcomeManage\\autoOutcome\\autoOutcomeDetail.vue",
+      "params": [],
+      "clues": {
+        "exists": true,
+        "bytes": 10069,
+        "commonTable": true,
+        "searchForm": false,
+        "elTable": false,
+        "elForm": false,
+        "elTabs": false,
+        "elDescriptions": false,
+        "dialogs": false,
+        "sse": false
+      },
+      "line": 558,
+      "pageType": "detail",
+      "apis": []
+    }
+  ]
+}

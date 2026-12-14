@@ -1,0 +1,3216 @@
+{
+  "note": "页面注册表：自动扫描生成，人工只补 menuStatus / roles / sample / notes；重新生成会保留这四项",
+  "generatedAt": "2026-12-14T04:52:00.678Z",
+  "totals": {
+    "pages": 108,
+    "pageLevel": 106,
+    "layout": 2,
+    "withMainQuery": 13,
+    "dynamicWithoutSample": 26
+  },
+  "pages": [
+    {
+      "id": "web.Innovationachievementweb",
+      "source": "web",
+      "path": "/innovationachievementweb",
+      "title": "",
+      "name": "Innovationachievementweb",
+      "parentPath": "",
+      "pageType": "layout",
+      "component": "../v1.8.2/web/src/layout/base.vue",
+      "params": [],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": null,
+      "apiCount": 0,
+      "apis": [],
+      "notes": ""
+    },
+    {
+      "id": "web.AIAssitant",
+      "source": "web",
+      "path": "/aiassitant",
+      "title": "",
+      "name": "AIAssitant",
+      "parentPath": "/innovationachievementweb",
+      "pageType": "custom",
+      "component": "../v1.8.2/web/src/views/aiassitant/index.vue",
+      "params": [],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": null,
+      "apiCount": 2,
+      "apis": [
+        {
+          "name": "getAgentCapabilities",
+          "url": "/api/sys/aichat/capabilities",
+          "method": "get"
+        },
+        {
+          "name": "GetAichatDetail",
+          "url": "/api/sys/aichat/${id}",
+          "method": "get"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "web.Main",
+      "source": "web",
+      "path": "/main",
+      "title": "",
+      "name": "Main",
+      "parentPath": "/innovationachievementweb",
+      "pageType": "custom",
+      "component": "../v1.8.2/web/src/views/main/index.vue",
+      "params": [],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": null,
+      "apiCount": 0,
+      "apis": [],
+      "notes": ""
+    },
+    {
+      "id": "web.achievementfair",
+      "source": "web",
+      "path": "/achievementfair",
+      "title": "",
+      "name": "achievementfair",
+      "parentPath": "/innovationachievementweb",
+      "pageType": "custom",
+      "component": "../v1.8.2/web/src/views/achievementFair/index.vue",
+      "params": [],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": null,
+      "apiCount": 1,
+      "apis": [
+        {
+          "name": "getmyTags",
+          "url": "/api/sys/market/myTags",
+          "method": "get"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "web.achievementFairFirstlevel",
+      "source": "web",
+      "path": "/achievementfair/firstlevel",
+      "title": "",
+      "name": "achievementFairFirstlevel",
+      "parentPath": "/innovationachievementweb",
+      "pageType": "custom",
+      "component": "../v1.8.2/web/src/views/achievementFair/firstLevelFilter/index.vue",
+      "params": [],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": null,
+      "apiCount": 0,
+      "apis": [],
+      "notes": ""
+    },
+    {
+      "id": "web.achievementFairDetail",
+      "source": "web",
+      "path": "/achievementfair/detail/:id",
+      "title": "",
+      "name": "achievementFairDetail",
+      "parentPath": "/innovationachievementweb",
+      "pageType": "detail",
+      "component": "../v1.8.2/web/src/views/achievementFair/detail/index.vue",
+      "params": [
+        "id"
+      ],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": null,
+      "apiCount": 10,
+      "apis": [
+        {
+          "name": "GetOutcomeDetail",
+          "url": "/api/outcome/detail/${id}",
+          "method": "get"
+        },
+        {
+          "name": "GetOutcomeEvaluation",
+          "url": "/api/sys/market/evaluation/score",
+          "method": "get"
+        },
+        {
+          "name": "GetNumberByOutcomeId",
+          "url": "/api/sys/homepage/queryNumberByOutcomeId",
+          "method": "get"
+        },
+        {
+          "name": "toggleCollect",
+          "url": "/api/sys/market/toggleCollect",
+          "method": "post"
+        },
+        {
+          "name": "toggleLike",
+          "url": "/api/sys/market/toggleLike",
+          "method": "post"
+        },
+        {
+          "name": "toggleDislike",
+          "url": "/api/sys/market/toggleDislike",
+          "method": "post"
+        },
+        {
+          "name": "mailToContactUser",
+          "url": "/api/outcome/mailToContactUser/${id}",
+          "method": "post"
+        },
+        {
+          "name": "addBusinessOpportunityByAchievement",
+          "url": "/api/businessOpportunity/addBusinessOpportunityByAchievement/${achievementId}",
+          "method": "post"
+        },
+        {
+          "name": "getAIPrompt",
+          "url": "/api/sys/market/recommend",
+          "method": "post"
+        },
+        {
+          "name": "getSimilarPrompt",
+          "url": "/api/outcome/recommend",
+          "method": "post"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "web.SpecialArea",
+      "source": "web",
+      "path": "/SpecialArea",
+      "title": "",
+      "name": "SpecialArea",
+      "parentPath": "/innovationachievementweb",
+      "pageType": "custom",
+      "component": "../v1.8.2/web/src/views/specialArea/index.vue",
+      "params": [],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": {
+        "name": "getSpecialAreaPage",
+        "url": "/api/sys/specialarea/page",
+        "method": "post"
+      },
+      "apiCount": 5,
+      "apis": [
+        {
+          "name": "getSpecialAreaPage",
+          "url": "/api/sys/specialarea/page",
+          "method": "post"
+        },
+        {
+          "name": "getSpecialAreaDeptPage",
+          "url": "/api/sys/specialarea/deptPage",
+          "method": "post"
+        },
+        {
+          "name": "getFileInfo",
+          "url": "/api/sys/file/getFileInfo",
+          "method": "get"
+        },
+        {
+          "name": "GetpresetData",
+          "url": "/api/sys/presetData/${module}",
+          "method": "get"
+        },
+        {
+          "name": "addOutcomeStatistic",
+          "url": "/api/sys/market/addOutcomeStatistic",
+          "method": "get"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "web.SpecialAreaDetail",
+      "source": "web",
+      "path": "/SpecialArea/detail/:id",
+      "title": "",
+      "name": "SpecialAreaDetail",
+      "parentPath": "/innovationachievementweb",
+      "pageType": "detail",
+      "component": "../v1.8.2/web/src/views/specialArea/detail.vue",
+      "params": [
+        "id"
+      ],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": null,
+      "apiCount": 1,
+      "apis": [
+        {
+          "name": "GetpresetData",
+          "url": "/api/sys/presetData/${module}",
+          "method": "get"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "web.DispatchingCenter",
+      "source": "web",
+      "path": "/dispatchingCenter",
+      "title": "",
+      "name": "DispatchingCenter",
+      "parentPath": "/innovationachievementweb",
+      "pageType": "list",
+      "component": "../v1.8.2/web/src/views/dispatchingCenter/index.vue",
+      "params": [],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": {
+        "name": "GetFlowCategoryList",
+        "url": "/api/flow/category/list",
+        "method": "get"
+      },
+      "apiCount": 1,
+      "apis": [
+        {
+          "name": "GetFlowCategoryList",
+          "url": "/api/flow/category/list",
+          "method": "get"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "web.InfoManage",
+      "source": "web",
+      "path": "/infoManage",
+      "title": "",
+      "name": "InfoManage",
+      "parentPath": "/innovationachievementweb",
+      "pageType": "list",
+      "component": "../v1.8.2/web/src/views/main/infoManage/index.vue",
+      "params": [],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": null,
+      "apiCount": 0,
+      "apis": [],
+      "notes": ""
+    },
+    {
+      "id": "web.NoticeDetailWeb",
+      "source": "web",
+      "path": "/noticeDetailWeb",
+      "title": "",
+      "name": "NoticeDetailWeb",
+      "parentPath": "/innovationachievementweb",
+      "pageType": "detail",
+      "component": "../v1.8.2/web/src/views/main/noticeDetailWeb.vue",
+      "params": [],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": null,
+      "apiCount": 2,
+      "apis": [
+        {
+          "name": "infohelpdetail",
+          "url": "/api/sys/infohelp/detail",
+          "method": "get"
+        },
+        {
+          "name": "GetNoticeDetail",
+          "url": "/api/sys/systemnotice/detail",
+          "method": "get"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "web.PromotionManage",
+      "source": "web",
+      "path": "/promotionManage",
+      "title": "",
+      "name": "PromotionManage",
+      "parentPath": "/innovationachievementweb",
+      "pageType": "custom",
+      "component": "../v1.8.2/web/src/views/promotionManage/index.vue",
+      "params": [],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": null,
+      "apiCount": 1,
+      "apis": [
+        {
+          "name": "queryActivityNavigationTree",
+          "url": "/api/sys/achievementpromotion/queryActivityNavigationTree",
+          "method": "get"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "web.activityDetail",
+      "source": "web",
+      "path": "/promotionManage/detail",
+      "title": "",
+      "name": "activityDetail",
+      "parentPath": "/innovationachievementweb",
+      "pageType": "detail",
+      "component": "../v1.8.2/web/src/views/activityManage/activityList/detail.vue",
+      "params": [],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": null,
+      "apiCount": 6,
+      "apis": [
+        {
+          "name": "add",
+          "url": "/api/sys/outcomemanage/achivementconversion/add",
+          "method": "post"
+        },
+        {
+          "name": "getActivityData",
+          "url": "/api/sys/achievementpromotion/detail/getActivityData",
+          "method": "get"
+        },
+        {
+          "name": "addViewCount",
+          "url": "/api/sys/achievementpromotion/detail/addViewCount",
+          "method": "post"
+        },
+        {
+          "name": "readActivity",
+          "url": "/api/activity/readActivityExplicit",
+          "method": "post"
+        },
+        {
+          "name": "getAIPrompt",
+          "url": "/api/sys/market/recommend",
+          "method": "post"
+        },
+        {
+          "name": "GetOutcomeDetail",
+          "url": "/api/outcome/detail/${id}",
+          "method": "get"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "web.NewsSection",
+      "source": "web",
+      "path": "/newsSection",
+      "title": "",
+      "name": "NewsSection",
+      "parentPath": "/innovationachievementweb",
+      "pageType": "custom",
+      "component": "../v1.8.2/web/src/views/newsSection/index.vue",
+      "params": [],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": {
+        "name": "pagesearch",
+        "url": "/api/sys/market/outcome/search",
+        "method": "post"
+      },
+      "apiCount": 2,
+      "apis": [
+        {
+          "name": "pagesearch",
+          "url": "/api/sys/market/outcome/search",
+          "method": "post"
+        },
+        {
+          "name": "portalPage",
+          "url": "/api/news/portalPage",
+          "method": "post"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "web.NewsSectionDetail",
+      "source": "web",
+      "path": "/newsSection/detail",
+      "title": "",
+      "name": "NewsSectionDetail",
+      "parentPath": "/innovationachievementweb",
+      "pageType": "detail",
+      "component": "../v1.8.2/web/src/views/newsSection/detail.vue",
+      "params": [],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": null,
+      "apiCount": 6,
+      "apis": [
+        {
+          "name": "getAIPrompt",
+          "url": "/api/sys/market/recommend",
+          "method": "post"
+        },
+        {
+          "name": "downloadImport",
+          "url": "/api/sys/product/template/product",
+          "method": "get"
+        },
+        {
+          "name": "portalDetail",
+          "url": "/api/news/portalDetail/${id}",
+          "method": "get"
+        },
+        {
+          "name": "recommendNews",
+          "url": "/api/news/recommendNews",
+          "method": "post"
+        },
+        {
+          "name": "likeNews",
+          "url": "/api/news/likeNews",
+          "method": "post"
+        },
+        {
+          "name": "cancelLikeNews",
+          "url": "/api/news/cancelLikeNews",
+          "method": "post"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "web.DataGovernance",
+      "source": "web",
+      "path": "/dataGovernance",
+      "title": "",
+      "name": "DataGovernance",
+      "parentPath": "/innovationachievementweb",
+      "pageType": "dashboard",
+      "component": "../v1.8.2/web/src/views/dataGovernance/index.vue",
+      "params": [],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": null,
+      "apiCount": 0,
+      "apis": [],
+      "notes": ""
+    },
+    {
+      "id": "web.DataSolute",
+      "source": "web",
+      "path": "/dataSolute",
+      "title": "",
+      "name": "DataSolute",
+      "parentPath": "/innovationachievementweb",
+      "pageType": "dashboard",
+      "component": "../v1.8.2/web/src/views/dataSolute/index.vue",
+      "params": [],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": null,
+      "apiCount": 0,
+      "apis": [],
+      "notes": ""
+    },
+    {
+      "id": "platform.InnovationachievementPlatform",
+      "source": "platform",
+      "path": "/innovationachievementplatform",
+      "title": "",
+      "name": "InnovationachievementPlatform",
+      "parentPath": "",
+      "pageType": "layout",
+      "component": "../v1.8.2/web/src/layout/base.vue",
+      "params": [],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": null,
+      "apiCount": 0,
+      "apis": [],
+      "notes": ""
+    },
+    {
+      "id": "platform.UserInfo",
+      "source": "platform",
+      "path": "/userInfo",
+      "title": "",
+      "name": "UserInfo",
+      "parentPath": "/innovationachievementplatform",
+      "pageType": "custom",
+      "component": "../v1.8.2/web/src/views/userInfo/index.vue",
+      "params": [],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": null,
+      "apiCount": 0,
+      "apis": [],
+      "notes": ""
+    },
+    {
+      "id": "platform.RoleManage",
+      "source": "platform",
+      "path": "/roleManage",
+      "title": "",
+      "name": "RoleManage",
+      "parentPath": "/innovationachievementplatform",
+      "pageType": "list",
+      "component": "../v1.8.2/web/src/views/systemManage/roleManage/index.vue",
+      "params": [],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": null,
+      "apiCount": 0,
+      "apis": [],
+      "notes": ""
+    },
+    {
+      "id": "platform.UserManage",
+      "source": "platform",
+      "path": "/userManage",
+      "title": "",
+      "name": "UserManage",
+      "parentPath": "/innovationachievementplatform",
+      "pageType": "list",
+      "component": "../v1.8.2/web/src/views/systemManage/userManage/index.vue",
+      "params": [],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": null,
+      "apiCount": 0,
+      "apis": [],
+      "notes": ""
+    },
+    {
+      "id": "platform.AddUser",
+      "source": "platform",
+      "path": "/addUser",
+      "title": "",
+      "name": "AddUser",
+      "parentPath": "/innovationachievementplatform",
+      "pageType": "form",
+      "component": "../v1.8.2/web/src/views/systemManage/userManage/addUser.vue",
+      "params": [],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": null,
+      "apiCount": 0,
+      "apis": [],
+      "notes": ""
+    },
+    {
+      "id": "platform.UpdateUser",
+      "source": "platform",
+      "path": "/updateUser",
+      "title": "",
+      "name": "UpdateUser",
+      "parentPath": "/innovationachievementplatform",
+      "pageType": "form",
+      "component": "../v1.8.2/web/src/views/systemManage/userManage/updateUser.vue",
+      "params": [],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": null,
+      "apiCount": 0,
+      "apis": [],
+      "notes": ""
+    },
+    {
+      "id": "platform.OrgManage",
+      "source": "platform",
+      "path": "/orgManage",
+      "title": "",
+      "name": "OrgManage",
+      "parentPath": "/innovationachievementplatform",
+      "pageType": "list",
+      "component": "../v1.8.2/web/src/views/systemManage/orgManage/index.vue",
+      "params": [],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": null,
+      "apiCount": 0,
+      "apis": [],
+      "notes": ""
+    },
+    {
+      "id": "platform.TagManage",
+      "source": "platform",
+      "path": "/tagManage",
+      "title": "",
+      "name": "TagManage",
+      "parentPath": "/innovationachievementplatform",
+      "pageType": "list",
+      "component": "../v1.8.2/web/src/views/systemManage/tagManage/index.vue",
+      "params": [],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": null,
+      "apiCount": 0,
+      "apis": [],
+      "notes": ""
+    },
+    {
+      "id": "platform.LineManage",
+      "source": "platform",
+      "path": "/lineManage",
+      "title": "",
+      "name": "LineManage",
+      "parentPath": "/innovationachievementplatform",
+      "pageType": "list",
+      "component": "../v1.8.2/web/src/views/systemManage/LineManage/index.vue",
+      "params": [],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": null,
+      "apiCount": 0,
+      "apis": [],
+      "notes": ""
+    },
+    {
+      "id": "platform.MessageManage",
+      "source": "platform",
+      "path": "/messageManage",
+      "title": "",
+      "name": "MessageManage",
+      "parentPath": "/innovationachievementplatform",
+      "pageType": "list",
+      "component": "../v1.8.2/web/src/views/systemManage/messageManage/index.vue",
+      "params": [],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": null,
+      "apiCount": 0,
+      "apis": [],
+      "notes": ""
+    },
+    {
+      "id": "platform.TabletManage",
+      "source": "platform",
+      "path": "/tabletManage",
+      "title": "",
+      "name": "TabletManage",
+      "parentPath": "/innovationachievementplatform",
+      "pageType": "list",
+      "component": "../v1.8.2/web/src/views/systemManage/tabletManage/index.vue",
+      "params": [],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": null,
+      "apiCount": 0,
+      "apis": [],
+      "notes": ""
+    },
+    {
+      "id": "platform.Configuration",
+      "source": "platform",
+      "path": "/configuration",
+      "title": "",
+      "name": "Configuration",
+      "parentPath": "/innovationachievementplatform",
+      "pageType": "form",
+      "component": "../v1.8.2/web/src/views/systemManage/configuration/index.vue",
+      "params": [],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": null,
+      "apiCount": 0,
+      "apis": [],
+      "notes": ""
+    },
+    {
+      "id": "platform.InformationManage",
+      "source": "platform",
+      "path": "/informationManage",
+      "title": "",
+      "name": "InformationManage",
+      "parentPath": "/innovationachievementplatform",
+      "pageType": "list",
+      "component": "../v1.8.2/web/src/views/systemManage/informationManage/index.vue",
+      "params": [],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": null,
+      "apiCount": 0,
+      "apis": [],
+      "notes": ""
+    },
+    {
+      "id": "platform.AddInfoManage",
+      "source": "platform",
+      "path": "/addInfoManage",
+      "title": "",
+      "name": "AddInfoManage",
+      "parentPath": "/innovationachievementplatform",
+      "pageType": "form",
+      "component": "../v1.8.2/web/src/views/systemManage/informationManage/components/addEditInfoManage.vue",
+      "params": [],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": null,
+      "apiCount": 5,
+      "apis": [
+        {
+          "name": "GetOutcomeDetail",
+          "url": "/api/outcome/detail/${id}",
+          "method": "get"
+        },
+        {
+          "name": "UpdateOutcome",
+          "url": "/api/outcome/update",
+          "method": "post"
+        },
+        {
+          "name": "addNews",
+          "url": "/api/news/addNews",
+          "method": "post"
+        },
+        {
+          "name": "queryNewsDetail",
+          "url": "/api/news/queryNewsDetail",
+          "method": "post"
+        },
+        {
+          "name": "updateNews",
+          "url": "/api/news/updateNews",
+          "method": "post"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "platform.EditInfoManage",
+      "source": "platform",
+      "path": "/editInfoManage",
+      "title": "",
+      "name": "EditInfoManage",
+      "parentPath": "/innovationachievementplatform",
+      "pageType": "form",
+      "component": "../v1.8.2/web/src/views/systemManage/informationManage/components/addEditInfoManage.vue",
+      "params": [],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": null,
+      "apiCount": 5,
+      "apis": [
+        {
+          "name": "GetOutcomeDetail",
+          "url": "/api/outcome/detail/${id}",
+          "method": "get"
+        },
+        {
+          "name": "UpdateOutcome",
+          "url": "/api/outcome/update",
+          "method": "post"
+        },
+        {
+          "name": "addNews",
+          "url": "/api/news/addNews",
+          "method": "post"
+        },
+        {
+          "name": "queryNewsDetail",
+          "url": "/api/news/queryNewsDetail",
+          "method": "post"
+        },
+        {
+          "name": "updateNews",
+          "url": "/api/news/updateNews",
+          "method": "post"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "platform.DetailInfoManage",
+      "source": "platform",
+      "path": "/detailInfoManage",
+      "title": "",
+      "name": "DetailInfoManage",
+      "parentPath": "/innovationachievementplatform",
+      "pageType": "detail",
+      "component": "../v1.8.2/web/src/views/systemManage/informationManage/components/detailInfoManage.vue",
+      "params": [],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": {
+        "name": "queryNewsList",
+        "url": "/api/news/queryNewsList",
+        "method": "post"
+      },
+      "apiCount": 5,
+      "apis": [
+        {
+          "name": "queryNewsDetail",
+          "url": "/api/news/queryNewsDetail",
+          "method": "post"
+        },
+        {
+          "name": "downloadPushUsers",
+          "url": "/api/news/downloadPushUsers",
+          "method": "post"
+        },
+        {
+          "name": "queryNewsList",
+          "url": "/api/news/queryNewsList",
+          "method": "post"
+        },
+        {
+          "name": "queryPushBatchList",
+          "url": "/api/news/queryPushBatchList",
+          "method": "get"
+        },
+        {
+          "name": "GetTagtree",
+          "url": "/api/sys/tag/tree",
+          "method": "get"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "platform.MyOutcome",
+      "source": "platform",
+      "path": "/myoutcome",
+      "title": "",
+      "name": "MyOutcome",
+      "parentPath": "/innovationachievementplatform",
+      "pageType": "list",
+      "component": "../v1.8.2/web/src/views/outcomeManage/myoutcome/index.vue",
+      "params": [],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": null,
+      "apiCount": 6,
+      "apis": [
+        {
+          "name": "GetOutcomeDetail",
+          "url": "/api/outcome/detail/${id}",
+          "method": "get"
+        },
+        {
+          "name": "DeleteOutcome",
+          "url": "/api/outcome/delete/${id}",
+          "method": "post"
+        },
+        {
+          "name": "GetDynamicQueryProperty",
+          "url": "/api/outcome/getDynamicQueryProperty",
+          "method": "get"
+        },
+        {
+          "name": "GetDynamicShowProperty",
+          "url": "/api/outcome/getDynamicShowProperty",
+          "method": "get"
+        },
+        {
+          "name": "GetDuplicateResult",
+          "url": "/api/outcome/getDuplicateResult",
+          "method": "get"
+        },
+        {
+          "name": "outcomeRevoke",
+          "url": "/api/outcome/revoke",
+          "method": "post"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "platform.AddOutcome",
+      "source": "platform",
+      "path": "/addOutcome",
+      "title": "",
+      "name": "AddOutcome",
+      "parentPath": "/innovationachievementplatform",
+      "pageType": "form",
+      "component": "../v1.8.2/web/src/views/outcomeManage/myoutcome/addOutcome.vue",
+      "params": [],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": null,
+      "apiCount": 3,
+      "apis": [
+        {
+          "name": "SubmitOutcome",
+          "url": "/api/outcome/add",
+          "method": "post"
+        },
+        {
+          "name": "GetDynamicTabProperty",
+          "url": "/api/outcome/getDynamicTabProperty",
+          "method": "get"
+        },
+        {
+          "name": "GetDynamicQueryProperty",
+          "url": "/api/outcome/getDynamicQueryProperty",
+          "method": "get"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "platform.EditOutcome",
+      "source": "platform",
+      "path": "/editOutcome",
+      "title": "",
+      "name": "EditOutcome",
+      "parentPath": "/innovationachievementplatform",
+      "pageType": "form",
+      "component": "../v1.8.2/web/src/views/outcomeManage/myoutcome/editOutcome.vue",
+      "params": [],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": null,
+      "apiCount": 4,
+      "apis": [
+        {
+          "name": "GetOutcomeDetail",
+          "url": "/api/outcome/detail/${id}",
+          "method": "get"
+        },
+        {
+          "name": "UpdateOutcome",
+          "url": "/api/outcome/update",
+          "method": "post"
+        },
+        {
+          "name": "GetDynamicTabProperty",
+          "url": "/api/outcome/getDynamicTabProperty",
+          "method": "get"
+        },
+        {
+          "name": "GetDynamicQueryProperty",
+          "url": "/api/outcome/getDynamicQueryProperty",
+          "method": "get"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "platform.DetailOutcome",
+      "source": "platform",
+      "path": "/detailOutcome/:id",
+      "title": "",
+      "name": "DetailOutcome",
+      "parentPath": "/innovationachievementplatform",
+      "pageType": "detail",
+      "component": "../v1.8.2/web/src/views/outcomeManage/myoutcome/outcomeDetail.vue",
+      "params": [
+        "id"
+      ],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": null,
+      "apiCount": 0,
+      "apis": [],
+      "notes": ""
+    },
+    {
+      "id": "platform.ProjectInputs",
+      "source": "platform",
+      "path": "/projectInputs",
+      "title": "",
+      "name": "ProjectInputs",
+      "parentPath": "/innovationachievementplatform",
+      "pageType": "list",
+      "component": "../v1.8.2/web/src/views/outcomeManage/myoutcome/projectInputs.vue",
+      "params": [],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": null,
+      "apiCount": 0,
+      "apis": [],
+      "notes": ""
+    },
+    {
+      "id": "platform.MyApplication",
+      "source": "platform",
+      "path": "/myapplication",
+      "title": "",
+      "name": "MyApplication",
+      "parentPath": "/innovationachievementplatform",
+      "pageType": "list",
+      "component": "../v1.8.2/web/src/views/outcomeManage/myapplication/index.vue",
+      "params": [],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": null,
+      "apiCount": 0,
+      "apis": [],
+      "notes": ""
+    },
+    {
+      "id": "platform.ProfitMaintenance",
+      "source": "platform",
+      "path": "/profitMaintenance",
+      "title": "",
+      "name": "ProfitMaintenance",
+      "parentPath": "/innovationachievementplatform",
+      "pageType": "custom",
+      "component": "../v1.8.2/web/src/views/outcomeManage/myapplication/profitMaintenance.vue",
+      "params": [],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": null,
+      "apiCount": 0,
+      "apis": [],
+      "notes": ""
+    },
+    {
+      "id": "platform.BenefitOverview",
+      "source": "platform",
+      "path": "/benefitOverview",
+      "title": "",
+      "name": "BenefitOverview",
+      "parentPath": "/innovationachievementplatform",
+      "pageType": "detail",
+      "component": "../v1.8.2/web/src/views/outcomeManage/myapplication/benefitOverview.vue",
+      "params": [],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": null,
+      "apiCount": 0,
+      "apis": [],
+      "notes": ""
+    },
+    {
+      "id": "platform.FlowTrack",
+      "source": "platform",
+      "path": "/flowTrack/:id?",
+      "title": "",
+      "name": "FlowTrack",
+      "parentPath": "/innovationachievementplatform",
+      "pageType": "detail",
+      "component": "../v1.8.2/web/src/views/outcomeManage/myapplication/benefitDetail.vue",
+      "params": [
+        "id"
+      ],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": null,
+      "apiCount": 2,
+      "apis": [
+        {
+          "name": "GetDetail",
+          "url": "/api/sys/application/${type}/detail",
+          "method": "post"
+        },
+        {
+          "name": "GetApprovalProcess",
+          "url": "/api/approval/process/${instanceId}",
+          "method": "get"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "platform.MyManage",
+      "source": "platform",
+      "path": "/mymanage",
+      "title": "",
+      "name": "MyManage",
+      "parentPath": "/innovationachievementplatform",
+      "pageType": "list",
+      "component": "../v1.8.2/web/src/views/outcomeManage/myManage/index.vue",
+      "params": [],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": {
+        "name": "MyManageGetOutcomeList",
+        "url": "/api/outcome/manage/page",
+        "method": "post"
+      },
+      "apiCount": 7,
+      "apis": [
+        {
+          "name": "MyManageGetOutcomeList",
+          "url": "/api/outcome/manage/page",
+          "method": "post"
+        },
+        {
+          "name": "GetOutcomeDetail",
+          "url": "/api/outcome/detail/${id}",
+          "method": "get"
+        },
+        {
+          "name": "DeleteOutcome",
+          "url": "/api/outcome/delete/${id}",
+          "method": "post"
+        },
+        {
+          "name": "SetTopShow",
+          "url": "/api/outcome/setTopShow",
+          "method": "post"
+        },
+        {
+          "name": "GetManageDashboard",
+          "url": "/api/outcome/manage/daskboard",
+          "method": "get"
+        },
+        {
+          "name": "GetDuplicateResult",
+          "url": "/api/outcome/getDuplicateResult",
+          "method": "get"
+        },
+        {
+          "name": "ApprovalRevoke",
+          "url": "/api/approval/revoke",
+          "method": "post"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "platform.OutcomeSetting",
+      "source": "platform",
+      "path": "/outcomeSetting",
+      "title": "",
+      "name": "OutcomeSetting",
+      "parentPath": "/innovationachievementplatform",
+      "pageType": "form",
+      "component": "../v1.8.2/web/src/views/outcomeManage/outcomeSetting/index.vue",
+      "params": [],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": null,
+      "apiCount": 0,
+      "apis": [],
+      "notes": ""
+    },
+    {
+      "id": "platform.PatentManage",
+      "source": "platform",
+      "path": "/patentManage",
+      "title": "",
+      "name": "PatentManage",
+      "parentPath": "/innovationachievementplatform",
+      "pageType": "list",
+      "component": "../v1.8.2/web/src/views/basicManage/patentManage/index.vue",
+      "params": [],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": null,
+      "apiCount": 0,
+      "apis": [],
+      "notes": ""
+    },
+    {
+      "id": "platform.PatentDetail",
+      "source": "platform",
+      "path": "/patentManage/detail/:id",
+      "title": "",
+      "name": "PatentDetail",
+      "parentPath": "/innovationachievementplatform",
+      "pageType": "detail",
+      "component": "../v1.8.2/web/src/views/basicManage/patentManage/detail.vue",
+      "params": [
+        "id"
+      ],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": null,
+      "apiCount": 3,
+      "apis": [
+        {
+          "name": "detail",
+          "url": "/api/sys/outcomemanage/patent/detail",
+          "method": "post"
+        },
+        {
+          "name": "getFileInfo",
+          "url": "/api/sys/file/getFileInfo",
+          "method": "get"
+        },
+        {
+          "name": "GetApprovalProcess",
+          "url": "/api/approval/process/${instanceId}",
+          "method": "get"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "platform.PatentAdd",
+      "source": "platform",
+      "path": "/patentManage/add",
+      "title": "",
+      "name": "PatentAdd",
+      "parentPath": "/innovationachievementplatform",
+      "pageType": "form",
+      "component": "../v1.8.2/web/src/views/basicManage/patentManage/addEdit.vue",
+      "params": [],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": null,
+      "apiCount": 4,
+      "apis": [
+        {
+          "name": "add",
+          "url": "/api/sys/outcomemanage/patent/add",
+          "method": "post"
+        },
+        {
+          "name": "edit",
+          "url": "/api/sys/outcomemanage/patent/edit",
+          "method": "post"
+        },
+        {
+          "name": "detail",
+          "url": "/api/sys/outcomemanage/patent/detail",
+          "method": "post"
+        },
+        {
+          "name": "getFileInfo",
+          "url": "/api/sys/file/getFileInfo",
+          "method": "get"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "platform.PatentEdit",
+      "source": "platform",
+      "path": "/patentManage/edit/:id",
+      "title": "",
+      "name": "PatentEdit",
+      "parentPath": "/innovationachievementplatform",
+      "pageType": "detail",
+      "component": "../v1.8.2/web/src/views/basicManage/patentManage/addEdit.vue",
+      "params": [
+        "id"
+      ],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": null,
+      "apiCount": 4,
+      "apis": [
+        {
+          "name": "add",
+          "url": "/api/sys/outcomemanage/patent/add",
+          "method": "post"
+        },
+        {
+          "name": "edit",
+          "url": "/api/sys/outcomemanage/patent/edit",
+          "method": "post"
+        },
+        {
+          "name": "detail",
+          "url": "/api/sys/outcomemanage/patent/detail",
+          "method": "post"
+        },
+        {
+          "name": "getFileInfo",
+          "url": "/api/sys/file/getFileInfo",
+          "method": "get"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "platform.PaperManage",
+      "source": "platform",
+      "path": "/paperManage",
+      "title": "",
+      "name": "PaperManage",
+      "parentPath": "/innovationachievementplatform",
+      "pageType": "list",
+      "component": "../v1.8.2/web/src/views/basicManage/paperManage/index.vue",
+      "params": [],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": null,
+      "apiCount": 0,
+      "apis": [],
+      "notes": ""
+    },
+    {
+      "id": "platform.PaperDetail",
+      "source": "platform",
+      "path": "/paperManage/detail/:id",
+      "title": "",
+      "name": "PaperDetail",
+      "parentPath": "/innovationachievementplatform",
+      "pageType": "detail",
+      "component": "../v1.8.2/web/src/views/basicManage/paperManage/detail.vue",
+      "params": [
+        "id"
+      ],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": null,
+      "apiCount": 3,
+      "apis": [
+        {
+          "name": "detail",
+          "url": "/api/sys/outcomemanage/thesis/detail",
+          "method": "post"
+        },
+        {
+          "name": "getFileInfo",
+          "url": "/api/sys/file/getFileInfo",
+          "method": "get"
+        },
+        {
+          "name": "GetApprovalProcess",
+          "url": "/api/approval/process/${instanceId}",
+          "method": "get"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "platform.PaperAdd",
+      "source": "platform",
+      "path": "/paperManage/add",
+      "title": "",
+      "name": "PaperAdd",
+      "parentPath": "/innovationachievementplatform",
+      "pageType": "form",
+      "component": "../v1.8.2/web/src/views/basicManage/paperManage/addEdit.vue",
+      "params": [],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": null,
+      "apiCount": 4,
+      "apis": [
+        {
+          "name": "add",
+          "url": "/api/sys/outcomemanage/thesis/add",
+          "method": "post"
+        },
+        {
+          "name": "edit",
+          "url": "/api/sys/outcomemanage/thesis/edit",
+          "method": "post"
+        },
+        {
+          "name": "detail",
+          "url": "/api/sys/outcomemanage/thesis/detail",
+          "method": "post"
+        },
+        {
+          "name": "getFileInfo",
+          "url": "/api/sys/file/getFileInfo",
+          "method": "get"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "platform.PaperEdit",
+      "source": "platform",
+      "path": "/paperManage/edit/:id",
+      "title": "",
+      "name": "PaperEdit",
+      "parentPath": "/innovationachievementplatform",
+      "pageType": "detail",
+      "component": "../v1.8.2/web/src/views/basicManage/paperManage/addEdit.vue",
+      "params": [
+        "id"
+      ],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": null,
+      "apiCount": 4,
+      "apis": [
+        {
+          "name": "add",
+          "url": "/api/sys/outcomemanage/thesis/add",
+          "method": "post"
+        },
+        {
+          "name": "edit",
+          "url": "/api/sys/outcomemanage/thesis/edit",
+          "method": "post"
+        },
+        {
+          "name": "detail",
+          "url": "/api/sys/outcomemanage/thesis/detail",
+          "method": "post"
+        },
+        {
+          "name": "getFileInfo",
+          "url": "/api/sys/file/getFileInfo",
+          "method": "get"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "platform.StandardManage",
+      "source": "platform",
+      "path": "/standardManage",
+      "title": "",
+      "name": "StandardManage",
+      "parentPath": "/innovationachievementplatform",
+      "pageType": "list",
+      "component": "../v1.8.2/web/src/views/basicManage/standardManage/index.vue",
+      "params": [],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": null,
+      "apiCount": 0,
+      "apis": [],
+      "notes": ""
+    },
+    {
+      "id": "platform.StandardDetail",
+      "source": "platform",
+      "path": "/standardManage/detail/:id",
+      "title": "",
+      "name": "StandardDetail",
+      "parentPath": "/innovationachievementplatform",
+      "pageType": "detail",
+      "component": "../v1.8.2/web/src/views/basicManage/standardManage/detail.vue",
+      "params": [
+        "id"
+      ],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": null,
+      "apiCount": 3,
+      "apis": [
+        {
+          "name": "detail",
+          "url": "/api/sys/outcomemanage/standard/detail",
+          "method": "post"
+        },
+        {
+          "name": "getFileInfo",
+          "url": "/api/sys/file/getFileInfo",
+          "method": "get"
+        },
+        {
+          "name": "GetApprovalProcess",
+          "url": "/api/approval/process/${instanceId}",
+          "method": "get"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "platform.StandardAdd",
+      "source": "platform",
+      "path": "/standardManage/add",
+      "title": "",
+      "name": "StandardAdd",
+      "parentPath": "/innovationachievementplatform",
+      "pageType": "form",
+      "component": "../v1.8.2/web/src/views/basicManage/standardManage/addEdit.vue",
+      "params": [],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": null,
+      "apiCount": 4,
+      "apis": [
+        {
+          "name": "add",
+          "url": "/api/sys/outcomemanage/standard/add",
+          "method": "post"
+        },
+        {
+          "name": "edit",
+          "url": "/api/sys/outcomemanage/standard/edit",
+          "method": "post"
+        },
+        {
+          "name": "detail",
+          "url": "/api/sys/outcomemanage/standard/detail",
+          "method": "post"
+        },
+        {
+          "name": "getFileInfo",
+          "url": "/api/sys/file/getFileInfo",
+          "method": "get"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "platform.StandardEdit",
+      "source": "platform",
+      "path": "/standardManage/edit/:id",
+      "title": "",
+      "name": "StandardEdit",
+      "parentPath": "/innovationachievementplatform",
+      "pageType": "detail",
+      "component": "../v1.8.2/web/src/views/basicManage/standardManage/addEdit.vue",
+      "params": [
+        "id"
+      ],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": null,
+      "apiCount": 4,
+      "apis": [
+        {
+          "name": "add",
+          "url": "/api/sys/outcomemanage/standard/add",
+          "method": "post"
+        },
+        {
+          "name": "edit",
+          "url": "/api/sys/outcomemanage/standard/edit",
+          "method": "post"
+        },
+        {
+          "name": "detail",
+          "url": "/api/sys/outcomemanage/standard/detail",
+          "method": "post"
+        },
+        {
+          "name": "getFileInfo",
+          "url": "/api/sys/file/getFileInfo",
+          "method": "get"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "platform.CopyrightManage",
+      "source": "platform",
+      "path": "/copyrightManage",
+      "title": "",
+      "name": "CopyrightManage",
+      "parentPath": "/innovationachievementplatform",
+      "pageType": "list",
+      "component": "../v1.8.2/web/src/views/basicManage/copyrightManage/index.vue",
+      "params": [],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": null,
+      "apiCount": 0,
+      "apis": [],
+      "notes": ""
+    },
+    {
+      "id": "platform.CopyrightDetail",
+      "source": "platform",
+      "path": "/copyrightManage/detail/:id",
+      "title": "",
+      "name": "CopyrightDetail",
+      "parentPath": "/innovationachievementplatform",
+      "pageType": "detail",
+      "component": "../v1.8.2/web/src/views/basicManage/copyrightManage/detail.vue",
+      "params": [
+        "id"
+      ],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": null,
+      "apiCount": 3,
+      "apis": [
+        {
+          "name": "detail",
+          "url": "/api/sys/outcomemanage/softwareright/detail",
+          "method": "post"
+        },
+        {
+          "name": "getFileInfo",
+          "url": "/api/sys/file/getFileInfo",
+          "method": "get"
+        },
+        {
+          "name": "GetApprovalProcess",
+          "url": "/api/approval/process/${instanceId}",
+          "method": "get"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "platform.CopyrightAdd",
+      "source": "platform",
+      "path": "/copyrightManage/add",
+      "title": "",
+      "name": "CopyrightAdd",
+      "parentPath": "/innovationachievementplatform",
+      "pageType": "form",
+      "component": "../v1.8.2/web/src/views/basicManage/copyrightManage/addEdit.vue",
+      "params": [],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": null,
+      "apiCount": 4,
+      "apis": [
+        {
+          "name": "add",
+          "url": "/api/sys/outcomemanage/softwareright/add",
+          "method": "post"
+        },
+        {
+          "name": "edit",
+          "url": "/api/sys/outcomemanage/softwareright/edit",
+          "method": "post"
+        },
+        {
+          "name": "detail",
+          "url": "/api/sys/outcomemanage/softwareright/detail",
+          "method": "post"
+        },
+        {
+          "name": "getFileInfo",
+          "url": "/api/sys/file/getFileInfo",
+          "method": "get"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "platform.CopyrightEdit",
+      "source": "platform",
+      "path": "/copyrightManage/edit/:id",
+      "title": "",
+      "name": "CopyrightEdit",
+      "parentPath": "/innovationachievementplatform",
+      "pageType": "detail",
+      "component": "../v1.8.2/web/src/views/basicManage/copyrightManage/addEdit.vue",
+      "params": [
+        "id"
+      ],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": null,
+      "apiCount": 4,
+      "apis": [
+        {
+          "name": "add",
+          "url": "/api/sys/outcomemanage/softwareright/add",
+          "method": "post"
+        },
+        {
+          "name": "edit",
+          "url": "/api/sys/outcomemanage/softwareright/edit",
+          "method": "post"
+        },
+        {
+          "name": "detail",
+          "url": "/api/sys/outcomemanage/softwareright/detail",
+          "method": "post"
+        },
+        {
+          "name": "getFileInfo",
+          "url": "/api/sys/file/getFileInfo",
+          "method": "get"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "platform.AwardManage",
+      "source": "platform",
+      "path": "/awardManage",
+      "title": "",
+      "name": "AwardManage",
+      "parentPath": "/innovationachievementplatform",
+      "pageType": "list",
+      "component": "../v1.8.2/web/src/views/basicManage/awardManage/index.vue",
+      "params": [],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": null,
+      "apiCount": 0,
+      "apis": [],
+      "notes": ""
+    },
+    {
+      "id": "platform.AwardDetail",
+      "source": "platform",
+      "path": "/awardManage/detail/:id",
+      "title": "",
+      "name": "AwardDetail",
+      "parentPath": "/innovationachievementplatform",
+      "pageType": "detail",
+      "component": "../v1.8.2/web/src/views/basicManage/awardManage/detail.vue",
+      "params": [
+        "id"
+      ],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": null,
+      "apiCount": 2,
+      "apis": [
+        {
+          "name": "detail",
+          "url": "/api/sys/outcomemanage/award/detail",
+          "method": "post"
+        },
+        {
+          "name": "GetApprovalProcess",
+          "url": "/api/approval/process/${instanceId}",
+          "method": "get"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "platform.AwardAdd",
+      "source": "platform",
+      "path": "/awardManage/add",
+      "title": "",
+      "name": "AwardAdd",
+      "parentPath": "/innovationachievementplatform",
+      "pageType": "form",
+      "component": "../v1.8.2/web/src/views/basicManage/awardManage/addEdit.vue",
+      "params": [],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": {
+        "name": "catalogList",
+        "url": "/api/sys/outcomemanage/award/catalog/list",
+        "method": "get"
+      },
+      "apiCount": 6,
+      "apis": [
+        {
+          "name": "catalogList",
+          "url": "/api/sys/outcomemanage/award/catalog/list",
+          "method": "get"
+        },
+        {
+          "name": "catalogDetail",
+          "url": "/api/sys/outcomemanage/award/catalog/detail",
+          "method": "get"
+        },
+        {
+          "name": "add",
+          "url": "/api/sys/outcomemanage/award/add",
+          "method": "post"
+        },
+        {
+          "name": "edit",
+          "url": "/api/sys/outcomemanage/award/edit",
+          "method": "post"
+        },
+        {
+          "name": "detail",
+          "url": "/api/sys/outcomemanage/award/detail",
+          "method": "post"
+        },
+        {
+          "name": "GetOrgtree",
+          "url": "/api/sys/dept/tree",
+          "method": "get"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "platform.AwardEdit",
+      "source": "platform",
+      "path": "/awardManage/edit/:id",
+      "title": "",
+      "name": "AwardEdit",
+      "parentPath": "/innovationachievementplatform",
+      "pageType": "detail",
+      "component": "../v1.8.2/web/src/views/basicManage/awardManage/addEdit.vue",
+      "params": [
+        "id"
+      ],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": {
+        "name": "catalogList",
+        "url": "/api/sys/outcomemanage/award/catalog/list",
+        "method": "get"
+      },
+      "apiCount": 6,
+      "apis": [
+        {
+          "name": "catalogList",
+          "url": "/api/sys/outcomemanage/award/catalog/list",
+          "method": "get"
+        },
+        {
+          "name": "catalogDetail",
+          "url": "/api/sys/outcomemanage/award/catalog/detail",
+          "method": "get"
+        },
+        {
+          "name": "add",
+          "url": "/api/sys/outcomemanage/award/add",
+          "method": "post"
+        },
+        {
+          "name": "edit",
+          "url": "/api/sys/outcomemanage/award/edit",
+          "method": "post"
+        },
+        {
+          "name": "detail",
+          "url": "/api/sys/outcomemanage/award/detail",
+          "method": "post"
+        },
+        {
+          "name": "GetOrgtree",
+          "url": "/api/sys/dept/tree",
+          "method": "get"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "platform.ThreeTopManage",
+      "source": "platform",
+      "path": "/threeTopManage",
+      "title": "",
+      "name": "ThreeTopManage",
+      "parentPath": "/innovationachievementplatform",
+      "pageType": "list",
+      "component": "../v1.8.2/web/src/views/basicManage/threeTopManage/index.vue",
+      "params": [],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": null,
+      "apiCount": 0,
+      "apis": [],
+      "notes": ""
+    },
+    {
+      "id": "platform.ThreeTopDetail",
+      "source": "platform",
+      "path": "/threeTopManage/detail/:id",
+      "title": "",
+      "name": "ThreeTopDetail",
+      "parentPath": "/innovationachievementplatform",
+      "pageType": "detail",
+      "component": "../v1.8.2/web/src/views/basicManage/threeTopManage/detail.vue",
+      "params": [
+        "id"
+      ],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": null,
+      "apiCount": 3,
+      "apis": [
+        {
+          "name": "detail",
+          "url": "/api/sys/outcomemanage/threefirst/detail",
+          "method": "post"
+        },
+        {
+          "name": "getFileInfo",
+          "url": "/api/sys/file/getFileInfo",
+          "method": "get"
+        },
+        {
+          "name": "GetApprovalProcess",
+          "url": "/api/approval/process/${instanceId}",
+          "method": "get"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "platform.ThreeTopAdd",
+      "source": "platform",
+      "path": "/threeTopManage/add",
+      "title": "",
+      "name": "ThreeTopAdd",
+      "parentPath": "/innovationachievementplatform",
+      "pageType": "form",
+      "component": "../v1.8.2/web/src/views/basicManage/threeTopManage/addEdit.vue",
+      "params": [],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": null,
+      "apiCount": 4,
+      "apis": [
+        {
+          "name": "add",
+          "url": "/api/sys/outcomemanage/threefirst/add",
+          "method": "post"
+        },
+        {
+          "name": "edit",
+          "url": "/api/sys/outcomemanage/threefirst/edit",
+          "method": "post"
+        },
+        {
+          "name": "detail",
+          "url": "/api/sys/outcomemanage/threefirst/detail",
+          "method": "post"
+        },
+        {
+          "name": "getFileInfo",
+          "url": "/api/sys/file/getFileInfo",
+          "method": "get"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "platform.ThreeTopEdit",
+      "source": "platform",
+      "path": "/threeTopManage/edit/:id",
+      "title": "",
+      "name": "ThreeTopEdit",
+      "parentPath": "/innovationachievementplatform",
+      "pageType": "detail",
+      "component": "../v1.8.2/web/src/views/basicManage/threeTopManage/addEdit.vue",
+      "params": [
+        "id"
+      ],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": null,
+      "apiCount": 4,
+      "apis": [
+        {
+          "name": "add",
+          "url": "/api/sys/outcomemanage/threefirst/add",
+          "method": "post"
+        },
+        {
+          "name": "edit",
+          "url": "/api/sys/outcomemanage/threefirst/edit",
+          "method": "post"
+        },
+        {
+          "name": "detail",
+          "url": "/api/sys/outcomemanage/threefirst/detail",
+          "method": "post"
+        },
+        {
+          "name": "getFileInfo",
+          "url": "/api/sys/file/getFileInfo",
+          "method": "get"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "platform.ListManage",
+      "source": "platform",
+      "path": "/listManage",
+      "title": "",
+      "name": "ListManage",
+      "parentPath": "/innovationachievementplatform",
+      "pageType": "list",
+      "component": "../v1.8.2/web/src/views/basicManage/listManage/index.vue",
+      "params": [],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": null,
+      "apiCount": 0,
+      "apis": [],
+      "notes": ""
+    },
+    {
+      "id": "platform.ListDetail",
+      "source": "platform",
+      "path": "/listManage/detail/:id",
+      "title": "",
+      "name": "ListDetail",
+      "parentPath": "/innovationachievementplatform",
+      "pageType": "detail",
+      "component": "../v1.8.2/web/src/views/basicManage/listManage/detail.vue",
+      "params": [
+        "id"
+      ],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": null,
+      "apiCount": 3,
+      "apis": [
+        {
+          "name": "detail",
+          "url": "/api/sys/outcomemanage/achivementconversion/detail",
+          "method": "post"
+        },
+        {
+          "name": "getFileInfo",
+          "url": "/api/sys/file/getFileInfo",
+          "method": "get"
+        },
+        {
+          "name": "GetApprovalProcess",
+          "url": "/api/approval/process/${instanceId}",
+          "method": "get"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "platform.ListAdd",
+      "source": "platform",
+      "path": "/listManage/add",
+      "title": "",
+      "name": "ListAdd",
+      "parentPath": "/innovationachievementplatform",
+      "pageType": "form",
+      "component": "../v1.8.2/web/src/views/basicManage/listManage/addEdit.vue",
+      "params": [],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": null,
+      "apiCount": 5,
+      "apis": [
+        {
+          "name": "add",
+          "url": "/api/sys/outcomemanage/achivementconversion/add",
+          "method": "post"
+        },
+        {
+          "name": "edit",
+          "url": "/api/sys/outcomemanage/achivementconversion/edit",
+          "method": "post"
+        },
+        {
+          "name": "detail",
+          "url": "/api/sys/outcomemanage/achivementconversion/detail",
+          "method": "post"
+        },
+        {
+          "name": "getFileInfo",
+          "url": "/api/sys/file/getFileInfo",
+          "method": "get"
+        },
+        {
+          "name": "GetOrgtree",
+          "url": "/api/sys/dept/tree",
+          "method": "get"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "platform.ListEdit",
+      "source": "platform",
+      "path": "/listManage/edit/:id",
+      "title": "",
+      "name": "ListEdit",
+      "parentPath": "/innovationachievementplatform",
+      "pageType": "detail",
+      "component": "../v1.8.2/web/src/views/basicManage/listManage/addEdit.vue",
+      "params": [
+        "id"
+      ],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": null,
+      "apiCount": 5,
+      "apis": [
+        {
+          "name": "add",
+          "url": "/api/sys/outcomemanage/achivementconversion/add",
+          "method": "post"
+        },
+        {
+          "name": "edit",
+          "url": "/api/sys/outcomemanage/achivementconversion/edit",
+          "method": "post"
+        },
+        {
+          "name": "detail",
+          "url": "/api/sys/outcomemanage/achivementconversion/detail",
+          "method": "post"
+        },
+        {
+          "name": "getFileInfo",
+          "url": "/api/sys/file/getFileInfo",
+          "method": "get"
+        },
+        {
+          "name": "GetOrgtree",
+          "url": "/api/sys/dept/tree",
+          "method": "get"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "platform.ResearchManage",
+      "source": "platform",
+      "path": "/researchManage",
+      "title": "",
+      "name": "ResearchManage",
+      "parentPath": "/innovationachievementplatform",
+      "pageType": "list",
+      "component": "../v1.8.2/web/src/views/basicManage/researchManage/index.vue",
+      "params": [],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": null,
+      "apiCount": 0,
+      "apis": [],
+      "notes": ""
+    },
+    {
+      "id": "platform.ResearchDetail",
+      "source": "platform",
+      "path": "/researchManage/detail/:id",
+      "title": "",
+      "name": "ResearchDetail",
+      "parentPath": "/innovationachievementplatform",
+      "pageType": "detail",
+      "component": "../v1.8.2/web/src/views/basicManage/researchManage/detail.vue",
+      "params": [
+        "id"
+      ],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": null,
+      "apiCount": 3,
+      "apis": [
+        {
+          "name": "detail",
+          "url": "/api/sys/outcomemanage/project/detail",
+          "method": "post"
+        },
+        {
+          "name": "getFileInfo",
+          "url": "/api/sys/file/getFileInfo",
+          "method": "get"
+        },
+        {
+          "name": "GetApprovalProcess",
+          "url": "/api/approval/process/${instanceId}",
+          "method": "get"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "platform.ResearchAdd",
+      "source": "platform",
+      "path": "/researchManage/add",
+      "title": "",
+      "name": "ResearchAdd",
+      "parentPath": "/innovationachievementplatform",
+      "pageType": "form",
+      "component": "../v1.8.2/web/src/views/basicManage/researchManage/addEdit.vue",
+      "params": [],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": null,
+      "apiCount": 5,
+      "apis": [
+        {
+          "name": "add",
+          "url": "/api/sys/outcomemanage/project/add",
+          "method": "post"
+        },
+        {
+          "name": "edit",
+          "url": "/api/sys/outcomemanage/project/edit",
+          "method": "post"
+        },
+        {
+          "name": "detail",
+          "url": "/api/sys/outcomemanage/project/detail",
+          "method": "post"
+        },
+        {
+          "name": "getFileInfo",
+          "url": "/api/sys/file/getFileInfo",
+          "method": "get"
+        },
+        {
+          "name": "GetOrgtree",
+          "url": "/api/sys/dept/tree",
+          "method": "get"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "platform.ResearchEdit",
+      "source": "platform",
+      "path": "/researchManage/edit/:id",
+      "title": "",
+      "name": "ResearchEdit",
+      "parentPath": "/innovationachievementplatform",
+      "pageType": "detail",
+      "component": "../v1.8.2/web/src/views/basicManage/researchManage/addEdit.vue",
+      "params": [
+        "id"
+      ],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": null,
+      "apiCount": 5,
+      "apis": [
+        {
+          "name": "add",
+          "url": "/api/sys/outcomemanage/project/add",
+          "method": "post"
+        },
+        {
+          "name": "edit",
+          "url": "/api/sys/outcomemanage/project/edit",
+          "method": "post"
+        },
+        {
+          "name": "detail",
+          "url": "/api/sys/outcomemanage/project/detail",
+          "method": "post"
+        },
+        {
+          "name": "getFileInfo",
+          "url": "/api/sys/file/getFileInfo",
+          "method": "get"
+        },
+        {
+          "name": "GetOrgtree",
+          "url": "/api/sys/dept/tree",
+          "method": "get"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "platform.ProductManage",
+      "source": "platform",
+      "path": "/productManage",
+      "title": "",
+      "name": "ProductManage",
+      "parentPath": "/innovationachievementplatform",
+      "pageType": "list",
+      "component": "../v1.8.2/web/src/views/basicManage/productManage/index.vue",
+      "params": [],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": null,
+      "apiCount": 0,
+      "apis": [],
+      "notes": ""
+    },
+    {
+      "id": "platform.ProductDetail",
+      "source": "platform",
+      "path": "/productManage/detail/:id",
+      "title": "",
+      "name": "ProductDetail",
+      "parentPath": "/innovationachievementplatform",
+      "pageType": "detail",
+      "component": "../v1.8.2/web/src/views/basicManage/productManage/detail.vue",
+      "params": [
+        "id"
+      ],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": {
+        "name": "productInfoPage",
+        "url": "/api/sys/product/productInfoPage",
+        "method": "post"
+      },
+      "apiCount": 2,
+      "apis": [
+        {
+          "name": "productInfoPage",
+          "url": "/api/sys/product/productInfoPage",
+          "method": "post"
+        },
+        {
+          "name": "productInfoImportDetail",
+          "url": "/api/sys/product/productInfoImportDetail/${id}",
+          "method": "get"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "platform.RevolutionManage",
+      "source": "platform",
+      "path": "/revolutionManage",
+      "title": "",
+      "name": "RevolutionManage",
+      "parentPath": "/innovationachievementplatform",
+      "pageType": "list",
+      "component": "../v1.8.2/web/src/views/basicManage/revolutionManage/index.vue",
+      "params": [],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": null,
+      "apiCount": 0,
+      "apis": [],
+      "notes": ""
+    },
+    {
+      "id": "platform.revolutionDetail",
+      "source": "platform",
+      "path": "/revolutionManage/detail/:id",
+      "title": "",
+      "name": "revolutionDetail",
+      "parentPath": "/innovationachievementplatform",
+      "pageType": "detail",
+      "component": "../v1.8.2/web/src/views/basicManage/revolutionManage/detail.vue",
+      "params": [
+        "id"
+      ],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": {
+        "name": "onTheJobInnovationPage",
+        "url": "/api/sys/innovation/onTheJobInnovationPage",
+        "method": "post"
+      },
+      "apiCount": 3,
+      "apis": [
+        {
+          "name": "onTheJobInnovationPage",
+          "url": "/api/sys/innovation/onTheJobInnovationPage",
+          "method": "post"
+        },
+        {
+          "name": "onTheJobInnovationImportDetail",
+          "url": "/api/sys/innovation/onTheJobInnovationImportDetail/${id}",
+          "method": "get"
+        },
+        {
+          "name": "GetApprovalProcess",
+          "url": "/api/approval/process/${instanceId}",
+          "method": "get"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "platform.QuestionFeedback",
+      "source": "platform",
+      "path": "/questionFeedback",
+      "title": "",
+      "name": "QuestionFeedback",
+      "parentPath": "/innovationachievementplatform",
+      "pageType": "list",
+      "component": "../v1.8.2/web/src/views/questionFeedback/index.vue",
+      "params": [],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": null,
+      "apiCount": 0,
+      "apis": [],
+      "notes": ""
+    },
+    {
+      "id": "platform.QuestionView",
+      "source": "platform",
+      "path": "/questionView",
+      "title": "",
+      "name": "QuestionView",
+      "parentPath": "/innovationachievementplatform",
+      "pageType": "detail",
+      "component": "../v1.8.2/web/src/views/questionFeedback/questionView.vue",
+      "params": [],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": null,
+      "apiCount": 1,
+      "apis": [
+        {
+          "name": "GetQuestionDetail",
+          "url": "/api/sys/personal/questionfeedback/detail",
+          "method": "get"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "platform.TaskCenter",
+      "source": "platform",
+      "path": "/taskCenter",
+      "title": "",
+      "name": "TaskCenter",
+      "parentPath": "/innovationachievementplatform",
+      "pageType": "list",
+      "component": "../v1.8.2/web/src/views/taskCenter/index.vue",
+      "params": [],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": null,
+      "apiCount": 0,
+      "apis": [],
+      "notes": ""
+    },
+    {
+      "id": "platform.Flowconfig",
+      "source": "platform",
+      "path": "/flowconfig/:id",
+      "title": "",
+      "name": "Flowconfig",
+      "parentPath": "/innovationachievementplatform",
+      "pageType": "detail",
+      "component": "../v1.8.2/web/src/views/systemManage/LineManage/flowconfig/index.vue",
+      "params": [
+        "id"
+      ],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": null,
+      "apiCount": 3,
+      "apis": [
+        {
+          "name": "saveConfigApi",
+          "url": "/api/flow/design/saveConfig",
+          "method": "post"
+        },
+        {
+          "name": "detailApi",
+          "url": "/api/flow/design/detail/${id}",
+          "method": "get"
+        },
+        {
+          "name": "TaskPublish",
+          "url": "/api/flow/design/publish/${id}",
+          "method": "post"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "platform.MenuManage",
+      "source": "platform",
+      "path": "/menuManage",
+      "title": "",
+      "name": "MenuManage",
+      "parentPath": "/innovationachievementplatform",
+      "pageType": "list",
+      "component": "../v1.8.2/web/src/views/systemManage/menuManage/index.vue",
+      "params": [],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": null,
+      "apiCount": 0,
+      "apis": [],
+      "notes": ""
+    },
+    {
+      "id": "platform.DataBoard",
+      "source": "platform",
+      "path": "/dataBoard",
+      "title": "",
+      "name": "DataBoard",
+      "parentPath": "/innovationachievementplatform",
+      "pageType": "list",
+      "component": "../v1.8.2/web/src/views/dataBoard/index.vue",
+      "params": [],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": null,
+      "apiCount": 0,
+      "apis": [],
+      "notes": ""
+    },
+    {
+      "id": "platform.BasicSetting",
+      "source": "platform",
+      "path": "/basicSetting",
+      "title": "",
+      "name": "BasicSetting",
+      "parentPath": "/innovationachievementplatform",
+      "pageType": "form",
+      "component": "../v1.8.2/web/src/views/userInfo/userProfile.vue",
+      "params": [],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": null,
+      "apiCount": 2,
+      "apis": [
+        {
+          "name": "GetUserDetail",
+          "url": "/api/sys/user/detail/${id}",
+          "method": "get"
+        },
+        {
+          "name": "GetUserPortrait",
+          "url": "/api/sys/user/queryUserPortrait",
+          "method": "get"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "platform.MyFavorite",
+      "source": "platform",
+      "path": "/myFavorite",
+      "title": "",
+      "name": "MyFavorite",
+      "parentPath": "/innovationachievementplatform",
+      "pageType": "custom",
+      "component": "../v1.8.2/web/src/views/userInfo/myFavorites.vue",
+      "params": [],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": {
+        "name": "GetmyFavoriteList",
+        "url": "/api/sys/personal/collection/page",
+        "method": "post"
+      },
+      "apiCount": 3,
+      "apis": [
+        {
+          "name": "GetmyFavoriteList",
+          "url": "/api/sys/personal/collection/page",
+          "method": "post"
+        },
+        {
+          "name": "toggleCollect",
+          "url": "/api/sys/market/toggleCollect",
+          "method": "post"
+        },
+        {
+          "name": "addOutcomeStatistic",
+          "url": "/api/sys/market/addOutcomeStatistic",
+          "method": "get"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "platform.MyComment",
+      "source": "platform",
+      "path": "/myComment",
+      "title": "",
+      "name": "MyComment",
+      "parentPath": "/innovationachievementplatform",
+      "pageType": "list",
+      "component": "../v1.8.2/web/src/views/userInfo/myComments.vue",
+      "params": [],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": null,
+      "apiCount": 0,
+      "apis": [],
+      "notes": ""
+    },
+    {
+      "id": "platform.MyQuestion",
+      "source": "platform",
+      "path": "/myQuestion",
+      "title": "",
+      "name": "MyQuestion",
+      "parentPath": "/innovationachievementplatform",
+      "pageType": "list",
+      "component": "../v1.8.2/web/src/views/userInfo/myQuestions.vue",
+      "params": [],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": null,
+      "apiCount": 0,
+      "apis": [],
+      "notes": ""
+    },
+    {
+      "id": "platform.NoticeDetail",
+      "source": "platform",
+      "path": "/noticeDetail",
+      "title": "",
+      "name": "NoticeDetail",
+      "parentPath": "/innovationachievementplatform",
+      "pageType": "detail",
+      "component": "../v1.8.2/web/src/views/systemManage/messageManage/helpDetail.vue",
+      "params": [],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": null,
+      "apiCount": 1,
+      "apis": [
+        {
+          "name": "infohelpdetail",
+          "url": "/api/sys/infohelp/detail",
+          "method": "get"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "platform.HelpDetail",
+      "source": "platform",
+      "path": "/helpDetail",
+      "title": "",
+      "name": "HelpDetail",
+      "parentPath": "/innovationachievementplatform",
+      "pageType": "detail",
+      "component": "../v1.8.2/web/src/views/systemManage/messageManage/helpDetail.vue",
+      "params": [],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": null,
+      "apiCount": 1,
+      "apis": [
+        {
+          "name": "infohelpdetail",
+          "url": "/api/sys/infohelp/detail",
+          "method": "get"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "platform.ActivityList",
+      "source": "platform",
+      "path": "/activityList",
+      "title": "",
+      "name": "ActivityList",
+      "parentPath": "/innovationachievementplatform",
+      "pageType": "list",
+      "component": "../v1.8.2/web/src/views/activityManage/activityList/index.vue",
+      "params": [],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": {
+        "name": "queryActivityPage",
+        "url": "/api/activity/queryActivityPage",
+        "method": "post"
+      },
+      "apiCount": 7,
+      "apis": [
+        {
+          "name": "queryActivityPage",
+          "url": "/api/activity/queryActivityPage",
+          "method": "post"
+        },
+        {
+          "name": "deleteActivity",
+          "url": "/api/activity/deleteActivity/${id}",
+          "method": "delete"
+        },
+        {
+          "name": "cancelTopActivity",
+          "url": "/api/activity/cancelTopActivity/${id}",
+          "method": "get"
+        },
+        {
+          "name": "withdrawActivity",
+          "url": "/api/activity/withdrawActivity/${id}",
+          "method": "post"
+        },
+        {
+          "name": "queryTopActivityNumber",
+          "url": "/api/activity/queryTopActivityNumber",
+          "method": "get"
+        },
+        {
+          "name": "activityExport",
+          "url": "/api/activity/activityExport",
+          "method": "post"
+        },
+        {
+          "name": "GetTagtree",
+          "url": "/api/sys/tag/tree",
+          "method": "get"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "platform.ActivityListAdd",
+      "source": "platform",
+      "path": "/activityListAdd",
+      "title": "",
+      "name": "ActivityListAdd",
+      "parentPath": "/innovationachievementplatform",
+      "pageType": "form",
+      "component": "../v1.8.2/web/src/views/activityManage/activityList/addEdit.vue",
+      "params": [],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": {
+        "name": "GetAllOutcomeList",
+        "url": "/api/outcome/outcomeList",
+        "method": "post"
+      },
+      "apiCount": 8,
+      "apis": [
+        {
+          "name": "UploadFile",
+          "url": "/api/sys/file/upload",
+          "method": "post"
+        },
+        {
+          "name": "addActivity",
+          "url": "/api/activity/addActivity",
+          "method": "post"
+        },
+        {
+          "name": "updateActivity",
+          "url": "/api/activity/updateActivity",
+          "method": "post"
+        },
+        {
+          "name": "GetTagtree",
+          "url": "/api/sys/tag/tree",
+          "method": "get"
+        },
+        {
+          "name": "querySelectedPushUser",
+          "url": "/api/activity/querySelectedPushUser/${id}",
+          "method": "post"
+        },
+        {
+          "name": "editQueryActivityDetail",
+          "url": "/api/activity/queryActivityDetail/${data.id}",
+          "method": "get"
+        },
+        {
+          "name": "startActivity",
+          "url": "/api/activity/startActivity",
+          "method": "post"
+        },
+        {
+          "name": "GetAllOutcomeList",
+          "url": "/api/outcome/outcomeList",
+          "method": "post"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "platform.ActivityListEdit",
+      "source": "platform",
+      "path": "/activityListEdit/:id",
+      "title": "",
+      "name": "ActivityListEdit",
+      "parentPath": "/innovationachievementplatform",
+      "pageType": "detail",
+      "component": "../v1.8.2/web/src/views/activityManage/activityList/addEdit.vue",
+      "params": [
+        "id"
+      ],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": {
+        "name": "GetAllOutcomeList",
+        "url": "/api/outcome/outcomeList",
+        "method": "post"
+      },
+      "apiCount": 8,
+      "apis": [
+        {
+          "name": "UploadFile",
+          "url": "/api/sys/file/upload",
+          "method": "post"
+        },
+        {
+          "name": "addActivity",
+          "url": "/api/activity/addActivity",
+          "method": "post"
+        },
+        {
+          "name": "updateActivity",
+          "url": "/api/activity/updateActivity",
+          "method": "post"
+        },
+        {
+          "name": "GetTagtree",
+          "url": "/api/sys/tag/tree",
+          "method": "get"
+        },
+        {
+          "name": "querySelectedPushUser",
+          "url": "/api/activity/querySelectedPushUser/${id}",
+          "method": "post"
+        },
+        {
+          "name": "editQueryActivityDetail",
+          "url": "/api/activity/queryActivityDetail/${data.id}",
+          "method": "get"
+        },
+        {
+          "name": "startActivity",
+          "url": "/api/activity/startActivity",
+          "method": "post"
+        },
+        {
+          "name": "GetAllOutcomeList",
+          "url": "/api/outcome/outcomeList",
+          "method": "post"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "platform.ActivitySubmit",
+      "source": "platform",
+      "path": "/activitySubmit",
+      "title": "",
+      "name": "ActivitySubmit",
+      "parentPath": "/innovationachievementplatform",
+      "pageType": "form",
+      "component": "../v1.8.2/web/src/views/systemManage/activitySubmit/index.vue",
+      "params": [],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": null,
+      "apiCount": 0,
+      "apis": [],
+      "notes": ""
+    },
+    {
+      "id": "platform.BusinessManage",
+      "source": "platform",
+      "path": "/businessManage",
+      "title": "",
+      "name": "BusinessManage",
+      "parentPath": "/innovationachievementplatform",
+      "pageType": "custom",
+      "component": "../v1.8.2/web/src/views/outcomeTransfer/businessManage/index.vue",
+      "params": [],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": null,
+      "apiCount": 0,
+      "apis": [],
+      "notes": ""
+    },
+    {
+      "id": "platform.AutoOutcomeProcess",
+      "source": "platform",
+      "path": "/AutoOutcomeProcess",
+      "title": "",
+      "name": "AutoOutcomeProcess",
+      "parentPath": "/innovationachievementplatform",
+      "pageType": "custom",
+      "component": "../v1.8.2/web/src/views/outcomeTransfer/independentOutcomeProcess/index.vue",
+      "params": [],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": null,
+      "apiCount": 0,
+      "apis": [],
+      "notes": ""
+    },
+    {
+      "id": "platform.AddBusiness",
+      "source": "platform",
+      "path": "/addBusiness",
+      "title": "",
+      "name": "AddBusiness",
+      "parentPath": "/innovationachievementplatform",
+      "pageType": "form",
+      "component": "../v1.8.2/web/src/views/outcomeTransfer/businessManage/add.vue",
+      "params": [],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": null,
+      "apiCount": 1,
+      "apis": [
+        {
+          "name": "addBusiness",
+          "url": "/api/businessOpportunity/addBusinessOpportunity",
+          "method": "post"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "platform.EditBusiness",
+      "source": "platform",
+      "path": "/editBusiness",
+      "title": "",
+      "name": "EditBusiness",
+      "parentPath": "/innovationachievementplatform",
+      "pageType": "form",
+      "component": "../v1.8.2/web/src/views/outcomeTransfer/businessManage/edit.vue",
+      "params": [],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": null,
+      "apiCount": 1,
+      "apis": [
+        {
+          "name": "updateBusiness",
+          "url": "/api/businessOpportunity/updateBusinessOpportunity",
+          "method": "post"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "platform.PlanConfrimBusiness",
+      "source": "platform",
+      "path": "/planConfrimBusiness",
+      "title": "",
+      "name": "PlanConfrimBusiness",
+      "parentPath": "/innovationachievementplatform",
+      "pageType": "custom",
+      "component": "../v1.8.2/web/src/views/outcomeTransfer/businessManage/planConfrimBusiness.vue",
+      "params": [],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": null,
+      "apiCount": 2,
+      "apis": [
+        {
+          "name": "updateBusiness",
+          "url": "/api/businessOpportunity/updateBusinessOpportunity",
+          "method": "post"
+        },
+        {
+          "name": "addProfitShareConfig",
+          "url": "/api/businessOpportunity/addProfitShareConfig",
+          "method": "post"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "platform.ProfitShareAudit",
+      "source": "platform",
+      "path": "/profitShareAudit",
+      "title": "",
+      "name": "ProfitShareAudit",
+      "parentPath": "/innovationachievementplatform",
+      "pageType": "custom",
+      "component": "../v1.8.2/web/src/views/outcomeTransfer/businessManage/profitShareAudit.vue",
+      "params": [],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": null,
+      "apiCount": 2,
+      "apis": [
+        {
+          "name": "confirmProfitShareConfig",
+          "url": "/api/businessOpportunity/confirmProfitShareConfig",
+          "method": "post"
+        },
+        {
+          "name": "updateBusiness",
+          "url": "/api/businessOpportunity/updateBusinessOpportunity",
+          "method": "post"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "platform.BusinessFinish",
+      "source": "platform",
+      "path": "/businessFinish/:id",
+      "title": "",
+      "name": "BusinessFinish",
+      "parentPath": "/innovationachievementplatform",
+      "pageType": "detail",
+      "component": "../v1.8.2/web/src/views/outcomeTransfer/businessManage/businessFinish.vue",
+      "params": [
+        "id"
+      ],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": null,
+      "apiCount": 2,
+      "apis": [
+        {
+          "name": "updateBusiness",
+          "url": "/api/businessOpportunity/updateBusinessOpportunity",
+          "method": "post"
+        },
+        {
+          "name": "projectCompletion",
+          "url": "/api/businessOpportunity/projectCompletion",
+          "method": "post"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "platform.DetailsBusiness",
+      "source": "platform",
+      "path": "/detailsBusiness/:id",
+      "title": "",
+      "name": "DetailsBusiness",
+      "parentPath": "/innovationachievementplatform",
+      "pageType": "detail",
+      "component": "../v1.8.2/web/src/views/outcomeTransfer/businessManage/detailsBusiness.vue",
+      "params": [
+        "id"
+      ],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": null,
+      "apiCount": 3,
+      "apis": [
+        {
+          "name": "activateBusinessOpportunity",
+          "url": "/api/businessOpportunity/activateBusinessOpportunity/${id}",
+          "method": "post"
+        },
+        {
+          "name": "projectCompletion",
+          "url": "/api/businessOpportunity/projectCompletion",
+          "method": "post"
+        },
+        {
+          "name": "add",
+          "url": "/api/sys/outcomemanage/achivementconversion/add",
+          "method": "post"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "platform.AutoOutcome",
+      "source": "platform",
+      "path": "/autoOutcome",
+      "title": "",
+      "name": "AutoOutcome",
+      "parentPath": "/innovationachievementplatform",
+      "pageType": "list",
+      "component": "../v1.8.2/web/src/views/outcomeManage/autoOutcome/index.vue",
+      "params": [],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": null,
+      "apiCount": 0,
+      "apis": [],
+      "notes": ""
+    },
+    {
+      "id": "platform.AddAutoOutcome",
+      "source": "platform",
+      "path": "/addAutoOutcome",
+      "title": "",
+      "name": "AddAutoOutcome",
+      "parentPath": "/innovationachievementplatform",
+      "pageType": "form",
+      "component": "../v1.8.2/web/src/views/outcomeManage/autoOutcome/addAutoOutcome.vue",
+      "params": [],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": null,
+      "apiCount": 0,
+      "apis": [],
+      "notes": ""
+    },
+    {
+      "id": "platform.EditAutoOutcome",
+      "source": "platform",
+      "path": "/editAutoOutcome",
+      "title": "",
+      "name": "EditAutoOutcome",
+      "parentPath": "/innovationachievementplatform",
+      "pageType": "form",
+      "component": "../v1.8.2/web/src/views/outcomeManage/autoOutcome/editAutoOutcome.vue",
+      "params": [],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": null,
+      "apiCount": 0,
+      "apis": [],
+      "notes": ""
+    },
+    {
+      "id": "platform.AutoOutcomeDetail",
+      "source": "platform",
+      "path": "/autoOutcomeDetail",
+      "title": "",
+      "name": "AutoOutcomeDetail",
+      "parentPath": "/innovationachievementplatform",
+      "pageType": "detail",
+      "component": "../v1.8.2/web/src/views/outcomeManage/autoOutcome/autoOutcomeDetail.vue",
+      "params": [],
+      "menuStatus": "unknown",
+      "roles": [],
+      "sample": null,
+      "mainQuery": null,
+      "apiCount": 0,
+      "apis": [],
+      "notes": ""
+    }
+  ]
+}

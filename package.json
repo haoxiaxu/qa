@@ -134,7 +134,19 @@
     "defect:list": "node scripts/workflow/quality-cli.mjs defect:list",
     "quality:report": "node scripts/workflow/quality-cli.mjs quality:report",
     "check:eval": "node --test eval/tests/evaluation.test.mjs",
-    "check:agent-runtime": "node --test scripts/tests/agent-runtime.test.mjs"
+    "check:agent-runtime": "node --test scripts/tests/agent-runtime.test.mjs",
+    "site:scan": "node scripts/site/scan-routes.mjs && node scripts/site/scan-apis.mjs && node scripts/site/registry.mjs",
+    "site:scan:routes": "node scripts/site/scan-routes.mjs",
+    "site:scan:api": "node scripts/site/scan-apis.mjs",
+    "site:registry": "node scripts/site/registry.mjs",
+    "site:audit": "node scripts/site/audit-writes.mjs",
+    "site:env": "node scripts/site/env-check.mjs",
+    "site:ai": "node scripts/site/ai-check.mjs",
+    "site:policy:test": "node --test scripts/tests/site-policy.test.mjs scripts/tests/site-route-parse.test.mjs",
+    "site:day1": "node scripts/site/site-cli.mjs day1",
+    "site:inventory": "node scripts/site/site-cli.mjs inventory",
+    "site:smoke": "node scripts/site/site-cli.mjs inventory --limit 5 --fresh",
+    "site:guard:test": "playwright test --config playwright.site.config.ts site/tests/guard-order.spec.ts"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",
