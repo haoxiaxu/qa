@@ -1,139 +1,158 @@
-# HANDOFF · 全站测试 Day 1
+# HANDOFF · 全站测试 Day 1 / Day 1.5 整改
 
-- 分支：`feat/site-inventory`（从 `a3333de` 创建；创建前 `git status` 的 246 项全是未跟踪垃圾文件，已跟踪改动为 0，因此无需 WIP 提交、也无需 cherry-pick）
-- 时间：2026-12-14
-- 结论：**Day 1 代码与静态资产已完成；14:06 起环境可达、AI 切火山方舟并验证通过，5 条冒烟已跑出结果（4 PASS / 1 BLOCKED）。**
-- 14:06 状态更新：平台 `192.168.100.153:8861` 恢复可达，`site:env` 抓到 admin/viewer 两套真实身份（admin 菜单 9 项、viewer 菜单为空）；AI 主通道切到火山方舟 `deepseek-v4-1-flash-261017`，连通性与 `usage` 均有数据。下表保留 13:00 的首次记录并在末尾补「最新状态」列。
+- 分支：`feat/site-inventory`
+- 基线提交：`018daa7 feat(site): 接通火山方舟并完成 5 条冒烟`
+- 整改时间：2026-12-14
+- 当前状态：Day 1.5 整改代码与测试已落地，工作区改动尚未提交。
+- 结论：**请求安全、巡检准确性、路由注册表、门禁交接四类问题已修复；`site:policy:test`、`site:guard:test`、`site:typecheck`、`site:scan` 全部通过，`site:day1` 门禁通过。Day 2 可以开始，但 26 条动态路由仍缺真实样本，全量巡检中会如实记 BLOCKED。**
 
-## 一、结论先行
+## 一、修正后的基线数字
 
-| 项目 | 状态 | 依据 |
-| --- | --- | --- |
-| 路由扫描 → 页面注册表 | 完成 | 106 业务页面 / 95 组件 / 26 动态路由，与评审基线完全一致 |
-| API 扫描与写操作审计 | 完成 | 426 前端接口，395 条与后端对上；2 条危险 GET 进入 deny 名单 |
-| 请求安全守卫（顺序 + 放行 + 纵深） | 完成，已离线实测 | `site/tests/guard-order.spec.ts` 1 passed |
-| 路由解析 / 策略 / 判定单测 | 完成 | 15 passed |
-| 环境与账号验证 | ~~未通过~~ **已通过（14:06）** | 首次超时；复测 admin / viewer 的 `getUserInfo` 与 `/api/auth/menu` 都返回 0 |
-| AI 网关验证 | ~~未通过~~ **已通过（14:06 起）** | 首次 401；现为火山方舟 `deepseek-v4-1-flash-261017`，`usage` 35/27/62 |
-| 5 条代表性页面冒烟 | ~~阻塞~~ **已完成** | 4 PASS + 1 BLOCKED：`web.achievementFairDetail` 缺动态样本，未猜 ID |
-
-## 二、已验证的数字（可复核）
+旧版 HANDOFF 中的 `detail 35 / form 23 / custom 14`、`allowPost 83 / denyGet 2 / suspectGet 4`、`5 条冒烟 4 PASS / 1 BLOCKED` 均已过时，以下为当前可复核结果。
 
 ```
-node scripts/site/scan-routes.mjs --no-baseline
+node scripts/site/scan-routes.mjs
 total 108 = 106 业务页面 + 2 布局容器
 web 17 = 16 页面 + 1 布局；platform 91 = 90 页面 + 1 布局
 distinctComponents 95；dynamic 26
-list 32 / detail 35 / form 23 / dashboard 2 / custom 14
+list 32 / detail 26 / form 32 / dashboard 2 / custom 14
 CommonTable 36；SearchForm 25；两者都有 23
 ```
-
-- 106 / 95 / 26 三个关键数与评审给出的基线一致；`CommonTable 36 / SearchForm 25 / 23` 也与评审独立清点一致。
-- 第一次扫描曾得到 37 / 29 / 25，原因是把注释里出现的组件名和「引入未使用」算成了页面能力；改为只认模板标签后与基线吻合。这条差异已写进单测，后续谁改坏了会直接红。
 
 ```
 node scripts/site/scan-apis.mjs
 frontendApis 426；backendEndpoints 503；matched 395；httpMismatch 0
-get 97；post 323；pagesWithApis 60；pagesWithoutApis 46
+get 97；post 323；dangerGets 4；suspectGets 2；readPosts 102
+pagesWithApis 60；pagesWithoutApis 46
 ```
-
-- 危险 GET 确认两条（与代码审查结论一致）：
-  - `/api/businessOpportunity/deleteProgress/${businessOppId}`
-  - `/api/activity/cancelTopActivity/${id}`
-- 只读 POST 白名单 83 条（`page/list/detail/query/search/...` 语义），其余 240 条 POST 一律视为写。
 
 ```
 node scripts/site/audit-writes.mjs
-allowGet 85；allowPost 83；denyGet 2；suspectGet 4
+allowGet 85；allowPost 94；denyGet 4；suspectGet 2；writePost 227
+manualExceptions：get 0 / post 1（/api/approval/todo）
+addViewCount：write（不在 allow.get / allow.post）
+websocket：found false
 ```
 
-## 三、五个评审修正点的落地位置
+- 危险 GET 4 条：`cancelTopActivity`、`sso/login`、`deleteProgress`、`emailAccess`。
+- 待人工确认 GET 2 条：`/api/sys/market/top`、`/api/sys/market/addOutcomeStatistic`。
+- 路由核心基线仍为 **106 / 95 / 26**；`route-baseline.json` 的内部类型分布已同步为本次扫描结果，避免文件自身数字与现状矛盾。
 
-| 修正点 | 落地 | 验证 |
+## 二、Day 1.5 逐项修复
+
+| 问题 | 修复 | 对应验证 |
 | --- | --- | --- |
-| ① 对比拆成「页面探索」与「同场景执行」两个实验 | 计划文档 §4；Day 3 产物拆 `explore.json` / `same-scenario.json` | 待 Day 3 |
-| ② 守卫真实集成测试（注册作用域 / SW / 非 `/api` 写通道） | `scripts/site/lib/policy-guard.mjs`、`site/tests/guard-order.spec.ts`、`playwright.site.config.ts` 的 `serviceWorkers: 'block'` | **已实测**：危险 GET 拦下、只读 POST 双层放行、未知请求拦下、站点放行但原守卫拒绝的写仍被拦 |
-| ③ 登录态不伪造 | `site/lib/session.ts` 只读 `config/site/identity.<role>.json`（`site:env` 用真实 token 调 `/api/auth/getUserInfo` 落盘）；不写 `menuList` | 无身份文件时执行器直接报错退出（已实测） |
-| ④ L2 按页面类型判定 | `scripts/site/lib/judge.mjs`（`site/lib/judge.ts` 只是类型门面）：列表看表格+查询区、详情看详情块、表单看表单、看板看图表；主查询被策略拦截 → `BLOCKED` | 7 个判定单测覆盖 PASS/WARN/FAIL/BLOCKED |
-| ⑤ Git 分支矛盾 | 直接 `git checkout -b feat/site-inventory`（HEAD 即 `a3333de`，无 WIP 提交） | `git log --oneline -1` 核对 |
+| 未知 GET 默认放行 | `classify.mjs` 改为读/写词元分级：URL 尾段命中硬写词直接 danger；动作位是读动词才 read；动作位软写词记 suspect；其余默认 suspect | `site-policy.test.mjs` 未知 GET 拦截 |
+| `addViewCount` 因 `count` 尾词被判只读 | 写语义判断先于只读名词判断，`addViewCount` 明确归 write | 单测 + `site:audit` 输出 `addViewCount: write` |
+| 旧策略永久续期 | 新增 `policy-build.mjs`：每次从当前 API 全量重建，不读取旧 allow/deny；`staleEntries` 只用于报告失效授权 | 单测「旧白名单不能残留失效授权」 |
+| 同源 `document` / `other` 被当静态资源放行 | 静态资源仅允许 script/stylesheet/image/font/media/manifest/texttrack；document 仅允许 GET/HEAD 顶层导航；iframe document 记 `document-not-navigation`；`other` 记 `unknown-other` | guard-order 拦截 iframe document / other |
+| POST 文档导航未拦截 | 写方法的 document 请求一律记 `post-navigation` 并拦截 | guard-order POST 表单导航拦截 |
+| 人工例外分散 | 仅从 `request-policy.override.json` 合并，matcher 标记 `manual-override` | 单测人工例外标记 |
+| WebSocket 未审计 | `policy-guard.mjs` 用 `context.routeWebSocket(/.*/)` 关闭全部 WS 并记 `websocket-blocked`；源码扫描 `new WebSocket/socket.io/SockJS/EventSource/text/event-stream` | `site:audit` 源码扫描 found:false；运行期计数 |
+| 无运行期请求统计 | 守卫返回 `stats`：allowed / blocked / allowedWrites / blockedWrites / unknown / byReason / byMethod | guard-order 统计断言 |
+| 主查询监听晚于 `page.goto` | `inspect-route.ts` 在 `page.goto` 前建立 `waitForResponse` 并立即挂 `.catch` | route-runner「导航期间发出仍能捕获」 |
+| 未配置主查询与未观察到混淆 | 新增 `mainQueryState`：`not-configured / observed / not-observed / blocked`；前两者分别 WARN 并给出不同原因 | route-runner 两状态用例 |
+| 超时任务污染下一条路由 | 每条路由独立 `context.newPage()`；`finally` 先 `page.off` 再 5s 限时 `page.close()`；DOM 计数与截图均带 deadline | route-runner 超时隔离用例 |
+| 未记录最终 URL / 标题 / 登录重定向 | 结果增加 `finalUrl`、`pageTitle`、`loginRedirect`；登录 URL 或 `redirect=` 判 BLOCKED | route-runner 登录重定向用例 |
+| 自定义页面仅凭文本长度 PASS | custom 仅有文本、无表格/表单/画布/详情块时 WARN；登录重定向优先 BLOCKED | `site-judge.test.mjs` |
+| 动态编辑页误归详情页 | 动态路由名称含 add/edit/create/update 且存在 `elForm` 时归 form；9 条编辑页已归 form | 路由单测断言 9 条 form |
+| `meta.title` 提取失败 | `route-parse.mjs` 在原始文本中定位 `meta:` 后的 `{`，解析顶层字段；不再先抹掉对象 | 路由单测断言 title 非空 |
+| 生成文件带本机绝对路径 | `scan-routes.mjs` / `scan-apis.mjs` 落盘剥离 `componentFile`，只保留 QA_ROOT 相对 `component` | 路由单测无绝对路径 |
+| `site:day1` 不拦失败步骤 | 所有必需步骤退出码写入 `gate.reasons`；新增 `site:typecheck`；校验 106/95/26、admin/viewer 身份、viewer 菜单 count、roleDivergence、BASE_URL | `site:day1` 实跑 exit 0 |
+| `site:smoke` 用前五条冒充代表路由 | 改为读取 `config/site/smoke-routes.json` 的人工清单；路由不在 `pages.json` 直接失败 | 本次冒烟按 5 条人工路由执行 |
+| 普通用户零菜单被记 null | `env-check.mjs` 的 `countMenu` 把成功响应且 `data` 为空记 0；结构无法识别才返回 null | 新增 `site-env.test.mjs` 5 条 |
 
-另外三个优化点：
+## 三、测试与门禁结果
 
-- Agent 探索总量上限 10 页：写进计划 §3.6（本轮未动 Agent 代码）。
-- Token 用量：`ai-check.mjs` 只在响应含 `usage` 时记录数字，否则写 `"unavailable"`；本轮实测就是 `unavailable`。
-- 最小闭环：只做 `PageInspector` 的四类 DOM 计数 + `judge.ts`，没有建 7 个 POM，也没有注册进 `config/oracles.mjs`。
+| 命令 | 结果 |
+| --- | --- |
+| `npm run site:policy:test` | 32 tests / 32 pass / 0 fail，exit 0 |
+| `npm run site:guard:test` | 5 tests / 5 pass / 0 fail，exit 0 |
+| `npm run site:typecheck` | exit 0 |
+| `npm run site:scan` | 106 页面 / 95 组件 / 26 动态，exit 0 |
+| `npm run site:audit` | allowGet 85 / allowPost 94 / denyGet 4 / suspectGet 2，exit 0 |
+| `npm run site:day1` | 7 个必需步骤全部 exit 0，gate passed，exit 0 |
+| `npm run site:smoke` | 采集器 exit 0；5 条人工路由结果 2 PASS / 2 WARN / 1 FAIL |
 
-## 四、为什么环境门禁没过（需要你处理）
+`site:guard:test` 覆盖 5 条集成用例：站点守卫顺序与纵深、主查询导航期间捕获、登录重定向、超时隔离、未配置/未观察区分。`site:policy:test` 同时覆盖未知 GET/POST、已知只读 POST、POST 表单导航、document 顶层/iframe、other、运行期统计、addViewCount、旧授权不续期、人工例外、路由基线与判定器。
 
-> 本节是 13:00 的首次记录。14:06 起平台已可达（VPN/内网恢复），AI 已切火山方舟并通过，以下两条均不再阻塞。
+本次冒烟明细：
 
-1. **平台不可达**：`Test-NetConnection 192.168.100.153:8861` 为 False；`fetch` 报 `TimeoutError`。本机当前没有到该内网的链路，需要连 VPN / 换到能访问的机器。
-2. **AI 网关 401**：`36.155.92.159:33301` 端口通，`/v1/chat/completions` 与 `/v1/models` 都返回 `Invalid token`。`.env` 里只有一个 `DEEPSEEK_API_KEY`（51 位，`sk-DYU...`），判断为密钥失效或被网关吊销，需要换一把有效 key。
-3. `PROVIDER_TOKEN` 仍然缺失（相关页面按计划记 BLOCKED，不作为产品缺陷）。
+- PASS：`platform.MyManage`（list，主查询 observed）、`platform.AwardAdd`（form，主查询 observed）。
+- WARN：`web.Main`、`web.DataGovernance`，均因未配置主查询，按页面结构判定；这是准确性修正后的预期状态，不是回归。
+- FAIL：`platform.DetailInfoManage`，文本过短且无详情块，主查询 `queryNewsList` 未观察到响应。该路由 pageType 为 detail，但页面实际可能无数据或分类需复核，先作为待确认项，不直接认定产品缺陷。
 
-按计划的 GO/NO-GO：这两项不过，Day 2 的 106 条巡检不能开跑，Day 3 的 Agent 对照也不能开跑。代码可以先就位（本轮就是这样做的），但不能假装跑过。
+## 四、交付文件清单
 
-## 五、本轮落盘清单
-
-新增（全部在隔离目录，未改任何共享入口）：
+修改：
 
 ```
-scripts/site/lib/util.mjs              通用路径 / JSON / .env / CLI 参数
-scripts/site/lib/route-parse.mjs       去注释 + 括号配对 + 顶层字段提取
-scripts/site/lib/classify.mjs          写操作风险分级（camelCase 词元）
-scripts/site/lib/request-policy.mjs    策略加载 + 路径模板匹配 + 请求裁决
-scripts/site/lib/policy-guard.mjs      context 级只读守卫（fallback 给原守卫）
-scripts/site/lib/judge.mjs             L2 分类判定（纯函数）
-scripts/site/scan-routes.mjs           路由扫描 + 基线比对
-scripts/site/scan-apis.mjs             前后端接口扫描 + 页面↔接口关联
-scripts/site/registry.mjs              生成 pages.json（保留人工字段）
-scripts/site/audit-writes.mjs          写操作审计 + 生成 request-policy.json
-scripts/site/env-check.mjs             环境 / 双账号 / 真实身份落盘
-scripts/site/ai-check.mjs              模型网关连通 + usage 记录
-scripts/site/site-cli.mjs              day1 / inventory / scan / audit 入口
-scripts/tests/site-policy.test.mjs     策略与分级单测
-scripts/tests/site-route-parse.test.mjs 路由基线单测
-scripts/tests/site-judge.test.mjs      判定器单测
-site/lib/session.ts                    真实身份注入（不写 menuList）
-site/lib/judge.ts                     判定器的类型门面（逻辑在 scripts/site/lib/judge.mjs）
-site/tests/guard-order.spec.ts         守卫顺序离线集成测试
-site/tests/inventory.spec.ts           逐路由巡检采集器（断点续跑）
-playwright.site.config.ts              独立巡检配置（serviceWorkers: block）
-tsconfig.site.json                     站点侧类型配置
-config/site/route-baseline.json        路由数量基线（冻结）
-config/site/routes.generated.json      路由明细
-config/site/apis.generated.json        接口明细
-config/site/pages.json                 页面注册表（menuStatus/roles/sample 待人工补）
-config/site/request-policy.json        请求白名单（生成）
-config/site/request-policy.override.json 人工补充位
-docs/handoff/HANDOFF-day1.md           本文件
+package.json
+scripts/site/audit-writes.mjs
+scripts/site/env-check.mjs
+scripts/site/lib/classify.mjs
+scripts/site/lib/judge.mjs
+scripts/site/lib/policy-guard.mjs
+scripts/site/lib/request-policy.mjs
+scripts/site/lib/route-parse.mjs
+scripts/site/scan-apis.mjs
+scripts/site/scan-routes.mjs
+scripts/site/site-cli.mjs
+scripts/tests/site-judge.test.mjs
+scripts/tests/site-policy.test.mjs
+scripts/tests/site-route-parse.test.mjs
+site/lib/judge.ts
+site/tests/guard-order.spec.ts
+site/tests/inventory.spec.ts
+config/site/apis.generated.json
+config/site/pages.json
+config/site/request-policy.json
+config/site/route-baseline.json
+config/site/routes.generated.json
 ```
 
-改动既有文件仅 1 个：`package.json`（新增 13 条 `site:*` / `site:guard:test` 脚本，未动既有脚本）。
+新增：
 
-## 六、可复现命令
+```
+scripts/site/lib/policy-build.mjs
+scripts/tests/site-env.test.mjs
+site/lib/inspect-route.ts
+site/tests/route-runner.spec.ts
+config/site/smoke-routes.json
+```
+
+未改动 `scripts/workflow/`、`src/fixtures/`、`src/capabilities/`、`specs/`；`git status` 可复核。未新增 POM 基类、Oracle 注册或 Agent 探索能力，`qa:start → review.xlsx → qa:continue` 工作流保持原样。
+
+## 五、尚未解决的问题
+
+1. **26 条动态路由仍无真实样本**：`sample: null`。Day 2 全量巡检会逐条记 BLOCKED，不会猜 ID，也不会伪造 PASS。需要业务方提供测试环境真实 ID，或授权从现有数据中取样。
+2. **`PROVIDER_TOKEN` 缺失**：依赖第三方 provider 的页面按计划记 BLOCKED，不作为产品缺陷。
+3. **`platform.DetailInfoManage` 冒烟 FAIL 需人工复核**：确认是页面无数据、路由分类错误，还是详情容器/主查询配置问题；在复核前不调整判定阈值。
+4. **`route-baseline.json` 的内部类型分布已更新**：核心比较仍是 106/95/26，类型分布用于报告口径，不参与 gate 拦截。
+5. 当前整改改动尚未提交；提交时建议单独一个 `fix(site): ...`，不要与 Day 2 功能混在一起。
+
+## 六、Day 2 是否可开始
+
+**可以开始。** 请求安全策略已重新生成，未知请求默认拦截，`addViewCount` 已归写，旧授权不再续期，Service Worker 仍禁用，WebSocket 未发现且已有运行期拦截；巡检执行器已做到监听先行、超时隔离、登录重定向不误判。106 条全量巡检可以启动。
+
+启动前需明确一条验收口径：26 条无样本动态路由会以 BLOCKED 出现，这是“缺测试数据”，不是“页面失败”。若 Day 2 要求 106 条全部有结论，必须先把 26 条样本补齐；否则 Day 2 的通过率分母应剔除这 26 条，或单独列为待补数据项。
+
+## 七、复现命令
 
 ```powershell
 cd D:\KEC1.8.2\qa-automation
-npm run site:policy:test          # 15 passed（策略 / 路由基线 / 判定器）
-npm run site:guard:test           # 1 passed（不需要被测平台）
-npm run site:scan                 # 106 / 95 / 26，与基线不一致会 exit 1
-npm run site:audit                # 生成 request-policy.json
-npm run site:day1                 # 门禁汇总；当前 exit 2
-npm run site:smoke                # 5 条冒烟；当前因缺 identity.admin.json 直接拒绝
+npm run site:policy:test
+npm run site:guard:test
+npm run site:typecheck
+npm run site:scan
+npm run site:audit
+npm run site:day1
+npm run site:smoke
 ```
 
-## 七、下一步（按优先级）
+## 八、口径提醒
 
-1. **解阻塞**：连内网 / 换可达环境；换有效 `DEEPSEEK_API_KEY`（或 `QA_AI_API_KEY`）。然后 `npm run site:env` 应写出 `identity.admin.json` 与 `identity.viewer.json`。
-2. **验证门禁脚本本身**：`site:env` 第一次在真实网络下跑通后，核对 `roleDivergence`（管理员与普通用户菜单数是否真的不同）——这是判断「有没有权限差异可测」的第一手证据。
-3. **5 条冒烟**：建议先取有数据的列表页 + 1 个详情页 + 1 个看板，`npm run site:smoke`，人工核对截图与 `routes.json` 判定是否符合直觉；判定器偏差先改 `judge.ts`，不要改采集器。
-4. **判定器阈值校准**：`decide()` 的 7 个 case 已覆盖类型与主查询分支，但「文本多长算挂载」「详情块选择器是否命中真实页面」只能用真页面校准；5 条冒烟跑完后先调 `judge.mjs` 阈值，别改采集器。
-5. **动态路由样本**：26 条仍为 `sample: null`，需业务方给真实 ID，或授权从测试环境现有数据里取；没有样本就记 BLOCKED，不猜 ID。
-
-## 八、口径提醒（写报告时必须坚持）
-
-- 106 条是「路由条数」，不是「106 个独立页面」；2 条是布局容器，95 个不同组件。
-- 巡检的 `PASS` 只代表「页面挂载 + 类型对应的容器在 + 主查询成功」，**不代表业务正确**。
-- 主查询被策略拦截记 `BLOCKED`，不算产品失败；`FAIL` 只留给页面打不开、容器缺失、接口非 200/非 0。
-- 本轮没有执行任何新增/编辑/删除/审批，危险 GET 一条都没发出去（离线测试里服务端 0 命中）。
+- 106 是路由条数，不是 106 个独立页面；2 条是布局容器，95 个不同组件。
+- PASS 只代表页面挂载、类型容器存在、主查询成功，不代表业务正确。
+- 主查询被策略拦截、未配置或未观察到，分别记录，不混为一个 FAIL。
+- 本轮未执行 106 条全站巡检，未开发 Day 2 功能，未执行任何新增/编辑/删除/审批写操作。

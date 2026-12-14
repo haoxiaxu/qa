@@ -6,14 +6,16 @@ import { installPolicyGuard } from '../../scripts/site/lib/policy-guard.mjs'
 /**
  * 守卫顺序的离线集成测试：不依赖被测平台，用本机 HTTP 服务模拟写入通道。
  *
- * 验证四件事（对应评审修正意见 #2）：
+ * 验证：
  *   1. 明确危险 GET 被站点守卫拦截，服务端收不到；
  *   2. 只读 POST 在「站点守卫 + 原 Agent 守卫」两层都放行；
- *   3. 未知请求被拦截，且不会因为原有守卫先放行 GET 而漏过去；
- *   4. 站点守卫放行、但原守卫拒绝的写请求仍被原守卫拦下（纵深防御没被短路）。
+ *   3. 未知 GET / 未知 POST 被拦截，不会因为原有守卫先放行 GET 而漏过去；
+ *   4. 站点守卫放行、但原守卫拒绝的写请求仍被原守卫拦下（纵深防御没被短路）；
+ *   5. POST 表单导航（document）即使路径在白名单也默认拦截；
+ *   6. 同源 iframe 的 document 请求不享受静态资源放行；
+ *   7. 运行期统计能数出真实放行的写请求、被拦截请求与未知请求。
  */
 
-const ALLOWED = ['/api/read', '/api/allow']
 const SERVICE = { hits: [] as { method: string; path: string }[] }
 
 function startServer() {
@@ -35,7 +37,10 @@ function startServer() {
 }
 
 const POLICY = {
-  allow: { get: ['/api/allow'], post: ['/api/read', '/api/allowed-but-inner-denies'] },
+  allow: {
+    get: ['/api/allow'],
+    post: ['/api/read', '/api/allowed-but-inner-denies', '/form-submit']
+  },
   deny: { get: ['/api/danger'] }
 }
 
@@ -53,7 +58,7 @@ test('站点守卫注册于 Agent 守卫之后：拦截优先、放行回退、�
       readPostPaths: ['/api/read']
     })
     // 后装站点守卫：同作用域后注册 → 先执行
-    const guard = installPolicyGuard(page.context(), { policy: POLICY, origin })
+    const guard = await installPolicyGuard(page.context(), { policy: POLICY, origin })
 
     await page.goto(`${origin}/`)
 
@@ -68,7 +73,7 @@ test('站点守卫注册于 Agent 守卫之后：拦截优先、放行回退、�
 
     const read = await call('POST', '/api/read')
     expect(read.ok).toBe(true)
-    expect(SERVICE.hits.some((hit) => hit.path === '/api/read')).toBe(true)
+    expect(SERVICE.hits.some((hit) => hit.method === 'POST' && hit.path === '/api/read')).toBe(true)
 
     const danger = await call('GET', '/api/danger')
     expect(danger.ok).toBe(false)
@@ -90,9 +95,33 @@ test('站点守卫注册于 Agent 守卫之后：拦截优先、放行回退、�
     const allowGet = await call('GET', '/api/allow')
     expect(allowGet.ok).toBe(true)
 
+    // POST 表单导航：resourceType=document，即便 /form-submit 在白名单也必须拦
+    await page.setContent(`<form method="POST" action="${origin}/form-submit"><input name="x" value="1"></form>`)
+    await page.evaluate(() => (document.querySelector('form') as HTMLFormElement).submit())
+    await page.waitForTimeout(600)
+    expect(SERVICE.hits.some((hit) => hit.method === 'POST' && hit.path === '/form-submit')).toBe(false)
+
+    // 同源 iframe 的 document 不是顶层导航，不能按静态资源放行
+    await page.setContent(`<iframe src="${origin}/iframe-page"></iframe>`)
+    await page.waitForTimeout(600)
+    expect(SERVICE.hits.some((hit) => hit.path === '/iframe-page')).toBe(false)
+
     const reasons = guard.decisions.map((item) => item.reason)
     expect(reasons).toContain('deny-list')
+    expect(reasons).toContain('unknown-get')
     expect(reasons).toContain('unknown-post')
+    expect(reasons).toContain('post-navigation')
+    expect(reasons).toContain('document-not-navigation')
+
+    // 运行期统计：站点策略层放行 2 个写请求（/api/read 与内层守卫最终拒绝的
+    // /api/allowed-but-inner-denies）；真正的业务放行由内层守卫再收窄。
+    // 这里断言的是「站点层允许的写请求数」，不是整条链路最终成功的写请求数。
+    const stats = guard.stats as { allowedWrites: number; blockedWrites: number; unknown: number; byReason: Record<string, number> }
+    expect(stats.allowedWrites).toBe(2)
+    expect(stats.blockedWrites).toBeGreaterThanOrEqual(2)
+    expect(stats.unknown).toBeGreaterThanOrEqual(2)
+    expect(stats.byReason['unknown-get']).toBe(1)
+
     // 纵深：这一条是「站点守卫放行、原 Agent 守卫拒绝」，必须能在原守卫的动作日志里看到
     expect(tools.actions.some((action) => action.name === 'requestBlocked' && String(action.url).includes('allowed-but-inner-denies'))).toBe(true)
   } finally {

@@ -7,6 +7,14 @@ import { decide as decideImpl } from '../../scripts/site/lib/judge.mjs'
 export type PageType = 'list' | 'detail' | 'form' | 'dashboard' | 'custom' | 'layout'
 export type Status = 'PASS' | 'WARN' | 'FAIL' | 'BLOCKED'
 
+export type MainQueryObservation = {
+  configured: boolean
+  observed: boolean
+  status: number | null
+  code: number | null
+  blocked: boolean
+}
+
 export type Observation = {
   pageType: PageType
   docStatus: number | null
@@ -17,9 +25,11 @@ export type Observation = {
   forms: number
   canvases: number
   detailBlocks: number
-  mainQuery: { status: number | null; code: number | null; blocked: boolean } | null
+  mainQuery: MainQueryObservation | null
   consoleErrors: number
   requestFailures: number
+  loginRedirect?: boolean
+  finalUrl?: string
 }
 
 export type Verdict = { status: Status; reasons: string[]; expected: string[] }

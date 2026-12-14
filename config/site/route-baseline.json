@@ -1,5 +1,5 @@
 {
-  "note": "首次扫描生成，人工确认后冻结",
+  "note": "Day 1.5 整改后按动态表单/布局修正重新冻结；核心基线 106/95/26 不变",
   "total": 108,
   "layout": 2,
   "pages": 106,
@@ -8,11 +8,11 @@
   "distinctComponents": 95,
   "dynamic": 26,
   "list": 32,
-  "detail": 35,
-  "form": 25,
+  "detail": 26,
+  "form": 32,
   "dashboard": 2,
-  "custom": 12,
-  "commonTable": 37,
-  "searchForm": 29,
-  "searchAndTable": 25
+  "custom": 14,
+  "commonTable": 36,
+  "searchForm": 25,
+  "searchAndTable": 23
 }

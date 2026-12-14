@@ -1,4 +1,5 @@
 import path from 'node:path'
+import { pathToFileURL } from 'node:url'
 import {
   argValues, ensureDir, loadEnv, readJson, relative, runId, runDir, siteConfigDir, writeJson
 } from './lib/util.mjs'
@@ -17,10 +18,24 @@ async function call(baseUrl, token, pathname) {
   return { status: response.status, code: json?.code, msg: json?.msg, data: json?.data, raw: json ? undefined : body.slice(0, 300) }
 }
 
+/**
+ * 菜单接口成功但 data 为 null 时，普通用户就是「零菜单」，应记 0 而不是 null。
+ * 只有响应结构无法识别时才返回 null，避免把「解析不了」当成「没有权限」。
+ */
+export function countMenu(data) {
+  if (Array.isArray(data)) return data.length
+  if (Array.isArray(data?.data)) return data.data.length
+  if (data == null) return 0
+  for (const key of ['list', 'records', 'menuList', 'menus', 'children']) {
+    if (Array.isArray(data[key])) return data[key].length
+  }
+  return null
+}
+
 async function checkIdentity(baseUrl, label, token) {
   const user = await call(baseUrl, token, '/api/auth/getUserInfo')
   const menu = await call(baseUrl, token, '/api/auth/menu')
-  const menuCount = Array.isArray(menu.data) ? menu.data.length : Array.isArray(menu.data?.data) ? menu.data.data.length : null
+  const menuCount = countMenu(menu.data)
   return {
     label,
     tokenPresent: Boolean(token),
@@ -87,4 +102,4 @@ async function main() {
   if (!result.gate.passed) process.exitCode = 2
 }
 
-main()
+if (import.meta.url === pathToFileURL(process.argv[1] || '').href) main()

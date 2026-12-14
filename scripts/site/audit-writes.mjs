@@ -1,8 +1,28 @@
+import fs from 'node:fs'
 import path from 'node:path'
 import {
-  argValues, ensureDir, readJson, relative, runId, runDir, siteConfigDir, writeJson
+  WEB_ROOT, argValues, ensureDir, readJson, relative, runId, runDir, siteConfigDir, writeJson
 } from './lib/util.mjs'
-import { cleanPath, getRisk, postReadOnly } from './lib/classify.mjs'
+import { buildPolicy, staleEntries } from './lib/policy-build.mjs'
+import { stripComments } from './lib/route-parse.mjs'
+
+/** 源码里是否存在 WebSocket / SSE 通道；注释里的字眼不算。 */
+function scanStreamingChannels(root) {
+  const hits = []
+  const pattern = /new\s+WebSocket\s*\(|WebSocket\s*\(|socket\.io|SockJS|EventSource|text\/event-stream/i
+  const walk = (dir) => {
+    if (!fs.existsSync(dir)) return
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name)
+      if (entry.isDirectory()) { walk(full); continue }
+      if (!/\.(ts|js|vue)$/.test(entry.name)) continue
+      const source = stripComments(fs.readFileSync(full, 'utf8'))
+      if (pattern.test(source)) hits.push(relative(full))
+    }
+  }
+  walk(root)
+  return { found: hits.length > 0, files: hits.slice(0, 20), scannedRoot: relative(root) }
+}
 
 function main() {
   const flags = argValues()
@@ -12,48 +32,48 @@ function main() {
   const generated = readJson(source, null)
   if (!generated) throw new Error('缺少 apis.generated.json，请先执行 npm run site:scan:api')
 
-  const rows = generated.apis.map((api) => ({ ...api, tier: api.method === 'get' ? getRisk(api.url) : (postReadOnly(api.url) ? 'read-post' : 'write') }))
-  const allowGet = rows.filter((item) => item.method === 'get' && item.tier === 'read').map((item) => cleanPath(item.url))
-  const denyGet = rows.filter((item) => item.method === 'get' && item.tier === 'danger').map((item) => cleanPath(item.url))
-  const suspectGet = rows.filter((item) => item.method === 'get' && item.tier === 'suspect').map((item) => cleanPath(item.url))
-  const allowPost = rows.filter((item) => item.method === 'post' && item.tier === 'read-post').map((item) => cleanPath(item.url))
-
   const policyFile = path.join(siteConfigDir(), 'request-policy.json')
-  const previous = flags.get('fresh') ? null : readJson(policyFile, null)
-  const policy = {
-    version: previous?.version || 1,
-    generatedAt: new Date().toISOString(),
-    note: '未列出的请求一律拦截；override 由人工维护，生成时不会被覆盖',
-    allow: {
-      get: [...new Set([...(previous?.allow?.get || []), ...allowGet])],
-      post: [...new Set([...(previous?.allow?.post || []), ...allowPost])],
-      other: previous?.allow?.other || ['HEAD', 'OPTIONS']
-    },
-    deny: { get: [...new Set([...(previous?.deny?.get || []), ...denyGet])], post: previous?.deny?.post || [], hosts: previous?.deny?.hosts || [] },
-    overrideFile: 'config/site/request-policy.override.json'
-  }
-  writeJson(policyFile, policy)
-  const overrideFile = path.join(siteConfigDir(), 'request-policy.override.json')
-  if (!readJson(overrideFile, null)) writeJson(overrideFile, { note: '人工补充：只能追加 allow/deny，不能删除生成项', allow: { get: [], post: [] }, deny: { get: [], post: [] } })
+  const previous = readJson(policyFile, null)
+  const { policy, rows, summary, suspectGet } = buildPolicy(generated.apis)
+  const stale = staleEntries(previous, policy)
 
-  const summary = {
-    total: rows.length,
-    get: rows.filter((item) => item.method === 'get').length,
-    post: rows.filter((item) => item.method === 'post').length,
-    allowGet: policy.allow.get.length,
-    allowPost: policy.allow.post.length,
-    denyGet: policy.deny.get.length,
-    suspectGet: suspectGet.length,
-    writePost: rows.filter((item) => item.tier === 'write').length
+  // 全量重建：这里刻意不读 previous.allow / previous.deny，旧授权不续期。
+  writeJson(policyFile, policy)
+
+  const overrideFile = path.join(siteConfigDir(), 'request-policy.override.json')
+  const override = readJson(overrideFile, null)
+  if (!override) {
+    writeJson(overrideFile, {
+      note: '人工例外唯一入口：只能追加 allow / deny，生成脚本不会写入本文件',
+      allow: { get: [], post: [] },
+      deny: { get: [], post: [] }
+    })
   }
+
+  const addViewCount = rows.find((item) => /addViewCount/i.test(item.url))
+  const websocket = scanStreamingChannels(path.join(WEB_ROOT, 'src'))
+
   writeJson(path.join(dir, 'write-audit.json'), {
     generatedAt: new Date().toISOString(),
     summary,
+    staleRemoved: stale,
     dangerGets: rows.filter((item) => item.tier === 'danger'),
-    suspectGets: rows.filter((item) => item.tier === 'suspect').map((item) => ({ url: item.url, name: item.name, file: item.file })),
-    allowPostSample: policy.allow.post.slice(0, 20)
+    suspectGets: suspectGet.map((url) => ({ url })),
+    writePost: rows.filter((item) => item.tier === 'write').map((item) => ({ name: item.name, url: item.url, file: item.file })),
+    addViewCount: addViewCount
+      ? { name: addViewCount.name, url: addViewCount.url, tier: addViewCount.tier }
+      : null,
+    manualExceptions: override?.allow || null,
+    websocket
   })
-  console.log(JSON.stringify({ summary, policy: relative(policyFile) }, null, 2))
+  console.log(JSON.stringify({
+    summary,
+    policy: relative(policyFile),
+    staleRemoved: { get: stale.get.length, post: stale.post.length },
+    addViewCount: addViewCount ? addViewCount.tier : 'not-found',
+    websocket: { found: websocket.found, files: websocket.files },
+    manualExceptions: { get: override?.allow?.get?.length || 0, post: override?.allow?.post?.length || 0 }
+  }, null, 2))
 }
 
 main()

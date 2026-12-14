@@ -1,11 +1,10 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import {
-  SERVER_ROOT, WEB_ROOT, argValues, ensureDir, readJson, relative, runId, runDir, siteConfigDir, writeJson
+  QA_ROOT, SERVER_ROOT, WEB_ROOT, argValues, ensureDir, readJson, relative, runId, runDir, siteConfigDir, writeJson
 } from './lib/util.mjs'
 import { stripComments } from './lib/route-parse.mjs'
-
-const WRITE_WORD = /delete|remove|cancel|update|edit|save|add|create|audit|approve|reject|finish|submit|import|upload|reset|top|publish|enable|disable|status|bind|assign|send|copy|move/i
+import { getRisk, postReadOnly } from './lib/classify.mjs'
 
 function walk(dir, filter, list = []) {
   if (!fs.existsSync(dir)) return list
@@ -15,6 +14,20 @@ function walk(dir, filter, list = []) {
     else if (filter(full)) list.push(full)
   }
   return list
+}
+
+/** 生成文件不允许出现本机绝对路径：组件路径统一落到 QA_ROOT 相对路径。 */
+function componentPath(record) {
+  if (record.component) return path.resolve(QA_ROOT, record.component)
+  if (record.componentFile) return path.isAbsolute(record.componentFile) ? record.componentFile : path.resolve(QA_ROOT, record.componentFile)
+  return ''
+}
+
+function portableRoutes(routes) {
+  return {
+    ...routes,
+    routes: routes.routes.map(({ componentFile, ...rest }) => ({ ...rest }))
+  }
 }
 
 /** 前端 API 定义：`export const name = (...) => defRequest({ url, method })`，按 export 切片避免跨函数误配。 */
@@ -85,8 +98,9 @@ function linkPagesToApis(records) {
     return entries
   }
   for (const record of records) {
-    if (!record.componentFile || !fs.existsSync(record.componentFile)) { record.apis = []; continue }
-    const source = stripComments(fs.readFileSync(record.componentFile, 'utf8'))
+    const file = componentPath(record)
+    if (!file || !fs.existsSync(file)) { record.apis = []; continue }
+    const source = stripComments(fs.readFileSync(file, 'utf8'))
     const importRe = /import\s*\{([^}]+)\}\s*from\s*['"](@\/apis\/[^'"]+)['"]/g
     const apis = []
     let match
@@ -123,7 +137,7 @@ function main() {
     const key = normalizeUrl(entry.url)
     const matched = backendByPath.get(key) || []
     const httpMismatch = matched.length > 0 && !matched.some((item) => item.http === entry.method.toUpperCase())
-    const risk = entry.method === 'get' ? (WRITE_WORD.test(entry.url) ? 'danger' : 'maybe-write') : 'write'
+    const risk = entry.method === 'get' ? getRisk(entry.url, entry.name) : (postReadOnly(entry.url, entry.name) ? 'read' : 'write')
     return { ...entry, key, backend: matched.map((item) => ({ controller: item.controller, http: item.http, file: item.file })), httpMismatch, risk }
   })
 
@@ -136,17 +150,20 @@ function main() {
     httpMismatch: apis.filter((item) => item.httpMismatch).length,
     getApis: apis.filter((item) => item.method === 'get').length,
     postApis: apis.filter((item) => item.method === 'post').length,
-    dangerGets: apis.filter((item) => item.risk === 'danger').length,
+    dangerGets: apis.filter((item) => item.method === 'get' && item.risk === 'danger').length,
+    suspectGets: apis.filter((item) => item.method === 'get' && item.risk === 'suspect').length,
+    readPosts: apis.filter((item) => item.method === 'post' && item.risk === 'read').length,
     pagesWithApis: pages.filter((item) => item.apis.length).length,
     pagesWithoutApis: pages.filter((item) => item.pageType !== 'layout' && !item.apis.length).length
   }
 
   writeJson(path.join(siteConfigDir(), 'apis.generated.json'), { generatedAt: new Date().toISOString(), summary, apis })
-  writeJson(path.join(siteConfigDir(), 'routes.generated.json'), routes)
+  writeJson(path.join(siteConfigDir(), 'routes.generated.json'), portableRoutes(routes))
   writeJson(path.join(dir, 'api-scan.json'), {
     generatedAt: new Date().toISOString(),
     summary,
     dangerGets: apis.filter((item) => item.risk === 'danger'),
+    suspectGets: apis.filter((item) => item.method === 'get' && item.risk === 'suspect'),
     mismatches: apis.filter((item) => item.httpMismatch),
     pagesWithoutApis: pages.filter((item) => item.pageType !== 'layout' && !item.apis.length).map((item) => ({ id: item.id, path: item.path, type: item.pageType })),
     backendWithoutFrontend: backend.filter((item) => !apis.some((api) => api.key === normalizeUrl(item.url))).length

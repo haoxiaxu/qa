@@ -90,6 +90,22 @@ const stringValue = (source, key) => {
   return match ? match[2] : ''
 }
 
+/**
+ * meta 是路由块的直接子块，`topLevelText` 会把它整段抹成空格；
+ * 因此 title 必须在原始文本里重新定位 meta 的 `{`，再解析 meta 自己的顶层字段。
+ */
+function metaTitle(text, top, block, blocks) {
+  const metaIndex = top.indexOf('meta:')
+  if (metaIndex === -1) return ''
+  const from = block.start + metaIndex
+  const match = /^meta:\s*\{/.exec(text.slice(from))
+  if (!match) return ''
+  const braceAt = from + match[0].length - 1
+  const metaBlock = blocks.find((item) => item.start === braceAt)
+  if (!metaBlock) return ''
+  return stringValue(topLevelText(text, metaBlock, blocks), 'title')
+}
+
 /** 解析单份路由文件；每项保留组件绝对路径，供组件特征扫描使用。 */
 export function parseRouteFile(file) {
   const raw = fs.readFileSync(file, 'utf8')
@@ -101,16 +117,13 @@ export function parseRouteFile(file) {
     if (!/path\s*:/.test(top)) continue
     const routePath = stringValue(top, 'path')
     if (!routePath) continue
-    const metaIndex = top.indexOf('meta:')
-    let title = ''
-    if (metaIndex !== -1) {
-      const braceAt = block.start + top.indexOf('{', metaIndex)
-      const metaBlock = blocks.find((item) => item.start === braceAt)
-      if (metaBlock) title = stringValue(topLevelText(text, metaBlock, blocks), 'title')
-    }
+    const title = metaTitle(text, top, block, blocks)
     const componentMatch = /component\s*:\s*\(\s*\)\s*=>\s*import\(\s*(['"\`])([^'"\`]+)\1\s*\)/.exec(top)
     const importPath = componentMatch ? componentMatch[2] : ''
     const componentFile = importPath ? path.resolve(path.dirname(file), importPath) : ''
+    const layoutPath = componentFile
+      ? path.relative(path.resolve(path.dirname(file), '../../..'), componentFile).split(path.sep).join('/')
+      : ''
     const parent = blocks
       .filter((item) => item.start < block.start && item.end > block.end)
       .sort((a, b) => b.start - a.start)[0]
@@ -120,7 +133,8 @@ export function parseRouteFile(file) {
       name: stringValue(top, 'name'),
       title,
       hasChildren: /children\s*:/.test(top),
-      layout: componentFile ? path.relative(path.resolve(path.dirname(file), '../../..'), componentFile).split(path.sep).join('/') : '',
+      layout: layoutPath,
+      isLayoutComponent: /(^|\/)layout\//.test(layoutPath),
       component: importPath,
       componentFile,
       parentPath,

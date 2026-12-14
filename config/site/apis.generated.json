@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-14T06:04:44.544Z",
+  "generatedAt": "2026-12-14T07:05:20.810Z",
   "summary": {
     "frontendApis": 426,
     "backendEndpoints": 503,
@@ -8,7 +8,9 @@
     "httpMismatch": 0,
     "getApis": 97,
     "postApis": 323,
-    "dangerGets": 13,
+    "dangerGets": 4,
+    "suspectGets": 2,
+    "readPosts": 102,
     "pagesWithApis": 60,
     "pagesWithoutApis": 46
   },
@@ -29,7 +31,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "maybe-write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/achievementDetail/index.ts",
@@ -47,7 +49,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "maybe-write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/achievementDetail/index.ts",
@@ -65,7 +67,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/achievementDetail/index.ts",
@@ -83,7 +85,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "maybe-write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/achievementDetail/index.ts",
@@ -101,7 +103,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/achievementDetail/index.ts",
@@ -155,7 +157,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "danger"
+      "risk": "suspect"
     },
     {
       "file": "../v1.8.2/web/src/apis/achievementFair/index.ts",
@@ -173,7 +175,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/achievementFair/index.ts",
@@ -191,7 +193,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "maybe-write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/achievementFair/index.ts",
@@ -281,7 +283,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/achievementFair/index.ts",
@@ -299,7 +301,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/achievementFair/index.ts",
@@ -335,7 +337,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "maybe-write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/achievementFair/index.ts",
@@ -353,7 +355,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/achievementFair/index.ts",
@@ -401,7 +403,7 @@
       "key": "/sys/market/pagebytag",
       "backend": [],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/achievementFair/index.ts",
@@ -419,7 +421,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/achievementFair/index.ts",
@@ -437,7 +439,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "maybe-write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/achievementFair/index.ts",
@@ -455,7 +457,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "danger"
+      "risk": "suspect"
     },
     {
       "file": "../v1.8.2/web/src/apis/achievementFair/index.ts",
@@ -491,7 +493,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/achievementFair/index.ts",
@@ -545,7 +547,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/achievementFair/index.ts",
@@ -617,7 +619,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "maybe-write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/achievementFair/index.ts",
@@ -635,7 +637,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/achievementFair/index.ts",
@@ -653,7 +655,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/achievementFair/index.ts",
@@ -671,7 +673,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/achievementFair/index.ts",
@@ -689,7 +691,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "maybe-write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/achievementFair/index.ts",
@@ -707,7 +709,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "maybe-write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/achievementFair/index.ts",
@@ -761,7 +763,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/activityManage/index.ts",
@@ -887,7 +889,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "danger"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/activityManage/index.ts",
@@ -905,7 +907,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/activityManage/index.ts",
@@ -941,7 +943,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "maybe-write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/activityManage/index.ts",
@@ -977,7 +979,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "maybe-write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/activityManage/index.ts",
@@ -1067,7 +1069,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/activityManage/index.ts",
@@ -1157,7 +1159,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "maybe-write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/aiAssistant/index.ts",
@@ -1175,7 +1177,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/aiAssistant/index.ts",
@@ -1193,7 +1195,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "maybe-write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/aiAssistant/index.ts",
@@ -1234,7 +1236,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "maybe-write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/aiAssistant/index.ts",
@@ -1257,7 +1259,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "maybe-write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/aiAssistant/index.ts",
@@ -1385,7 +1387,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "maybe-write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/aiAssistant/index.ts",
@@ -1403,7 +1405,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "maybe-write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/aiAssistant/index.ts",
@@ -1421,7 +1423,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "maybe-write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/aiAssistant/index.ts",
@@ -1439,7 +1441,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "maybe-write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/aiAssistant/index.ts",
@@ -1457,7 +1459,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "maybe-write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/aiAssistant/index.ts",
@@ -1475,7 +1477,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "maybe-write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/aiAssistant/index.ts",
@@ -1529,7 +1531,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/aiAssistant/index.ts",
@@ -1565,7 +1567,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/aiAssistant/index.ts",
@@ -1601,7 +1603,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "maybe-write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/aiAssistant/index.ts",
@@ -1637,7 +1639,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "maybe-write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/aiAssistant/index.ts",
@@ -1691,7 +1693,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/aiAssistant/index.ts",
@@ -1763,7 +1765,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "maybe-write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/autoOutcome/index.ts",
@@ -1781,7 +1783,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/autoOutcome/index.ts",
@@ -1817,7 +1819,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "danger"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/autoOutcome/index.ts",
@@ -1865,7 +1867,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/autoOutcome/index.ts",
@@ -1883,7 +1885,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "maybe-write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/autoOutcome/index.ts",
@@ -1919,7 +1921,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "maybe-write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/autoOutcome/index.ts",
@@ -1955,7 +1957,7 @@
       "key": "/autooutcome/detail/{}",
       "backend": [],
       "httpMismatch": false,
-      "risk": "maybe-write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/autoOutcome/index.ts",
@@ -1985,7 +1987,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "maybe-write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/basicManage/awardManage/index.ts",
@@ -2003,7 +2005,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "maybe-write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/basicManage/awardManage/index.ts",
@@ -2021,7 +2023,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/basicManage/awardManage/index.ts",
@@ -2093,7 +2095,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/basicManage/awardManage/index.ts",
@@ -2129,7 +2131,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/basicManage/copyrightManage/index.ts",
@@ -2201,7 +2203,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/basicManage/copyrightManage/index.ts",
@@ -2237,7 +2239,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/basicManage/index.ts",
@@ -2273,7 +2275,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/basicManage/listManage/index.ts",
@@ -2345,7 +2347,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/basicManage/listManage/index.ts",
@@ -2375,7 +2377,7 @@
       "key": "/sys/innovation/onthejobinnovationlist",
       "backend": [],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/basicManage/listManage/index.ts",
@@ -2387,7 +2389,7 @@
       "key": "/sys/innovation/onthejobinnovationpage",
       "backend": [],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/basicManage/listManage/index.ts",
@@ -2399,7 +2401,7 @@
       "key": "/sys/product/productinfopage",
       "backend": [],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/basicManage/listManage/index.ts",
@@ -2417,7 +2419,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/basicManage/paperManage/index.ts",
@@ -2435,7 +2437,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/basicManage/paperManage/index.ts",
@@ -2507,7 +2509,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/basicManage/paperManage/index.ts",
@@ -2543,7 +2545,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/basicManage/patentManage/index.ts",
@@ -2615,7 +2617,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/basicManage/patentManage/index.ts",
@@ -2651,7 +2653,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/basicManage/researchManage/index.ts",
@@ -2723,7 +2725,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/basicManage/researchManage/index.ts",
@@ -2759,7 +2761,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/basicManage/standardManage/index.ts",
@@ -2831,7 +2833,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/basicManage/standardManage/index.ts",
@@ -2867,7 +2869,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/basicManage/threeTopManage/index.ts",
@@ -2939,7 +2941,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/basicManage/threeTopManage/index.ts",
@@ -2993,7 +2995,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "maybe-write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/common/index.ts",
@@ -3011,7 +3013,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "maybe-write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/common/index.ts",
@@ -3029,7 +3031,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "danger"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/common/index.ts",
@@ -3065,7 +3067,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "maybe-write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/common/index.ts",
@@ -3095,7 +3097,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "maybe-write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/dataBoard/index.ts",
@@ -3113,7 +3115,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/dataBoard/index.ts",
@@ -3131,7 +3133,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/dataBoard/index.ts",
@@ -3149,7 +3151,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/dispatchingCenter/index.ts",
@@ -3167,7 +3169,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/dispatchingCenter/index.ts",
@@ -3185,7 +3187,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/dispatchingCenter/index.ts",
@@ -3203,7 +3205,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/dispatchingCenter/index.ts",
@@ -3221,7 +3223,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "maybe-write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/dispatchingCenter/index.ts",
@@ -3239,7 +3241,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "maybe-write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/dispatchingCenter/index.ts",
@@ -3257,7 +3259,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "maybe-write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/dispatchingCenter/index.ts",
@@ -3275,7 +3277,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "maybe-write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/dispatchingCenter/index.ts",
@@ -3377,7 +3379,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "maybe-write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/dispatchingCenter/index.ts",
@@ -3395,7 +3397,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "maybe-write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/dispatchingCenter/index.ts",
@@ -3425,7 +3427,7 @@
       "key": "/sys/innovation/onthejobinnovationpage",
       "backend": [],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/innovation/index.ts",
@@ -3443,7 +3445,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "danger"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/innovation/index.ts",
@@ -3479,7 +3481,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "maybe-write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/login/index.ts",
@@ -3515,7 +3517,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "maybe-write"
+      "risk": "danger"
     },
     {
       "file": "../v1.8.2/web/src/apis/login/index.ts",
@@ -3533,7 +3535,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "maybe-write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/login/index.ts",
@@ -3569,7 +3571,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "maybe-write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/login/index.ts",
@@ -3611,7 +3613,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "maybe-write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/news/index.ts",
@@ -3623,7 +3625,7 @@
       "key": "//news/portaltopnews",
       "backend": [],
       "httpMismatch": false,
-      "risk": "danger"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/news/index.ts",
@@ -3641,7 +3643,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/news/index.ts",
@@ -3659,7 +3661,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "maybe-write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/news/index.ts",
@@ -3677,7 +3679,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/news/index.ts",
@@ -3803,7 +3805,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/outcomeManage/index.ts",
@@ -3821,7 +3823,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/outcomeManage/index.ts",
@@ -3839,7 +3841,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "maybe-write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/outcomeManage/index.ts",
@@ -3953,7 +3955,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "maybe-write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/outcomeManage/index.ts",
@@ -3971,7 +3973,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "maybe-write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/outcomeManage/index.ts",
@@ -3989,7 +3991,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "maybe-write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/outcomeManage/index.ts",
@@ -4061,7 +4063,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "maybe-write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/outcomeManage/index.ts",
@@ -4079,7 +4081,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/outcomeManage/index.ts",
@@ -4115,7 +4117,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "maybe-write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/outcomeManage/index.ts",
@@ -4529,7 +4531,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "maybe-write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/outcomeManage/index.ts",
@@ -4541,7 +4543,7 @@
       "key": "/outcome/benefit/detail/{} ",
       "backend": [],
       "httpMismatch": false,
-      "risk": "maybe-write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/outcomeManage/index.ts",
@@ -4553,7 +4555,7 @@
       "key": "/sys/application/{}/detail",
       "backend": [],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/outcomeManage/index.ts",
@@ -4571,7 +4573,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/outcomeManage/index.ts",
@@ -4589,7 +4591,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/outcomeManage/index.ts",
@@ -4607,7 +4609,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/outcomeManage/index.ts",
@@ -4625,7 +4627,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/outcomeManage/index.ts",
@@ -4643,7 +4645,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/outcomeManage/index.ts",
@@ -4661,7 +4663,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/outcomeManage/index.ts",
@@ -4679,7 +4681,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/outcomeManage/index.ts",
@@ -4697,7 +4699,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/outcomeManage/index.ts",
@@ -4715,7 +4717,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/outcomeManage/index.ts",
@@ -4751,7 +4753,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "maybe-write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/outcomeManage/index.ts",
@@ -4769,7 +4771,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/outcomeManage/index.ts",
@@ -4877,7 +4879,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "maybe-write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/outcomeManage/index.ts",
@@ -4895,7 +4897,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "maybe-write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/outcomeManage/index.ts",
@@ -4931,7 +4933,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/outcomeTransfer/businessManage.ts",
@@ -4949,7 +4951,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/outcomeTransfer/businessManage.ts",
@@ -4967,7 +4969,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/outcomeTransfer/businessManage.ts",
@@ -5105,7 +5107,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "maybe-write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/outcomeTransfer/businessManage.ts",
@@ -5141,7 +5143,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/outcomeTransfer/businessManage.ts",
@@ -5213,7 +5215,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "maybe-write"
+      "risk": "danger"
     },
     {
       "file": "../v1.8.2/web/src/apis/product/index.ts",
@@ -5225,7 +5227,7 @@
       "key": "/sys/product/productinfolist",
       "backend": [],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/product/index.ts",
@@ -5237,7 +5239,7 @@
       "key": "/sys/product/productinfopage",
       "backend": [],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/product/index.ts",
@@ -5255,7 +5257,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "danger"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/product/index.ts",
@@ -5291,7 +5293,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "danger"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/promotion/index.ts",
@@ -5309,7 +5311,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/promotion/index.ts",
@@ -5327,7 +5329,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "maybe-write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/promotion/index.ts",
@@ -5345,7 +5347,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/promotion/index.ts",
@@ -5471,7 +5473,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/questionFeedback/index.ts",
@@ -5489,7 +5491,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/questionFeedback/index.ts",
@@ -5507,7 +5509,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "maybe-write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/ranking/index.ts",
@@ -5525,7 +5527,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/ranking/index.ts",
@@ -5543,7 +5545,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/ranking/index.ts",
@@ -5615,7 +5617,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/specialArea/index.ts",
@@ -5627,7 +5629,7 @@
       "key": "/sys/specialarea/deptpage",
       "backend": [],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/specialArea/index.ts",
@@ -5639,7 +5641,7 @@
       "key": "/sys/specialarea/tagpage",
       "backend": [],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/systemManage/activitySubmit/index.ts",
@@ -5657,7 +5659,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/systemManage/activitySubmit/index.ts",
@@ -5693,7 +5695,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "maybe-write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/systemManage/configration/index.ts",
@@ -5729,7 +5731,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "maybe-write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/systemManage/configration/index.ts",
@@ -5837,7 +5839,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/systemManage/infohelp/index.ts",
@@ -5909,7 +5911,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "maybe-write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/systemManage/informationManage/index.ts",
@@ -5927,7 +5929,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/systemManage/informationManage/index.ts",
@@ -5963,7 +5965,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/systemManage/informationManage/index.ts",
@@ -6137,7 +6139,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "danger"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/systemManage/informationManage/index.ts",
@@ -6155,7 +6157,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/systemManage/informationManage/index.ts",
@@ -6173,7 +6175,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "maybe-write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/systemManage/informationManage/index.ts",
@@ -6191,7 +6193,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "maybe-write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/systemManage/informationManage/index.ts",
@@ -6209,7 +6211,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/systemManage/informationManage/index.ts",
@@ -6281,7 +6283,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/systemManage/informationManage/index.ts",
@@ -6299,7 +6301,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "maybe-write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/systemManage/informationManage/index.ts",
@@ -6317,7 +6319,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "danger"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/systemManage/lineManage/index.ts",
@@ -6335,7 +6337,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "maybe-write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/systemManage/lineManage/index.ts",
@@ -6389,7 +6391,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/systemManage/lineManage/index.ts",
@@ -6419,7 +6421,7 @@
       "key": "/flow/task/todo",
       "backend": [],
       "httpMismatch": false,
-      "risk": "maybe-write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/systemManage/lineManage/index.ts",
@@ -6455,7 +6457,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "maybe-write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/systemManage/lineManage/index.ts",
@@ -6503,7 +6505,7 @@
       "key": "/flow/task/hislist/{}",
       "backend": [],
       "httpMismatch": false,
-      "risk": "maybe-write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/systemManage/lineManage/index.ts",
@@ -6527,7 +6529,7 @@
       "key": "/flow/task/done",
       "backend": [],
       "httpMismatch": false,
-      "risk": "maybe-write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/systemManage/menuManage/index.ts",
@@ -6539,7 +6541,7 @@
       "key": "//sys/menu/tree",
       "backend": [],
       "httpMismatch": false,
-      "risk": "maybe-write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/systemManage/menuManage/index.ts",
@@ -6611,7 +6613,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "maybe-write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/systemManage/orgManage/index.ts",
@@ -6629,7 +6631,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "maybe-write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/systemManage/orgManage/index.ts",
@@ -6701,7 +6703,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "maybe-write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/systemManage/roleManage/index.ts",
@@ -6719,7 +6721,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "maybe-write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/systemManage/roleManage/index.ts",
@@ -6755,7 +6757,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "maybe-write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/systemManage/roleManage/index.ts",
@@ -6791,7 +6793,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/systemManage/tabletManage/index.ts",
@@ -6875,7 +6877,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "maybe-write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/systemManage/tagManage/index.ts",
@@ -6893,7 +6895,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "maybe-write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/systemManage/tagManage/index.ts",
@@ -7019,7 +7021,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/systemManage/userMange/index.ts",
@@ -7037,7 +7039,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/systemManage/userMange/index.ts",
@@ -7127,7 +7129,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "maybe-write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/systemManage/userMange/index.ts",
@@ -7163,7 +7165,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/systemManage/userMange/index.ts",
@@ -7181,7 +7183,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/systemManage/userMange/index.ts",
@@ -7199,7 +7201,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "maybe-write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/systemManage/userMange/index.ts",
@@ -7235,7 +7237,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/systemManage/userMange/index.ts",
@@ -7253,7 +7255,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/systemManage/userMange/index.ts",
@@ -7289,7 +7291,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/taskCenter/index.ts",
@@ -7307,7 +7309,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/traceability/index.ts",
@@ -7325,7 +7327,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/traceability/index.ts",
@@ -7343,7 +7345,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "maybe-write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/traceability/index.ts",
@@ -7361,7 +7363,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "maybe-write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/userInfo/index.ts",
@@ -7379,7 +7381,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/userInfo/index.ts",
@@ -7451,7 +7453,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/userInfo/index.ts",
@@ -7505,7 +7507,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "write"
+      "risk": "read"
     },
     {
       "file": "../v1.8.2/web/src/apis/userInfo/index.ts",
@@ -7523,7 +7525,7 @@
         }
       ],
       "httpMismatch": false,
-      "risk": "maybe-write"
+      "risk": "read"
     }
   ]
 }

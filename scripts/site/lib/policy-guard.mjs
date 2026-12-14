@@ -7,24 +7,67 @@ import { createMatcher } from './request-policy.mjs'
  * Playwright 同作用域内后注册的路由优先执行，命中后 `route.fallback()` 才交给下一层。
  * 因此本层先裁决，允许的请求再交给 Agent Runtime 原有的守卫复核（纵深防御）。
  *
- * 已知边界：route 拦截不覆盖 Service Worker 接管的请求，浏览器上下文必须显式
- * `serviceWorkers: 'block'`；WebSocket 无法用 route 拦截，只能事后审计。
+ * 通道覆盖：
+ * - HTTP(S)：context.route 全覆盖（含 document 导航）；
+ * - WebSocket：route 拦不到，用 context.routeWebSocket 显式关闭并记录；
+ * - Service Worker：route 也拦不到，必须由浏览器上下文 `serviceWorkers: 'block'`，
+ *   本函数只负责把「已禁用」这件事记进运行期统计。
  */
-export function installPolicyGuard(context, { policy, origin, limit = 3000 }) {
+export async function installPolicyGuard(context, { policy, origin, limit = 3000, blockWebSockets = true }) {
   const matcher = createMatcher(policy, { origin })
   const decisions = []
+  const push = (decision) => {
+    if (decisions.length < limit) decisions.push(decision)
+  }
+
   const handler = async (route) => {
     const request = route.request()
-    const decision = matcher.match({ method: request.method(), url: request.url(), resourceType: request.resourceType() })
-    if (decisions.length < limit) {
-      decisions.push({ at: new Date().toISOString(), method: request.method(), url: request.url(), resourceType: request.resourceType(), ...decision })
+    // 只有顶层导航才算「页面本身」；iframe/子frame 的 document 不能借静态资源放行。
+    let isTopLevelNavigation = false
+    try {
+      const frame = request.frame()
+      isTopLevelNavigation = request.isNavigationRequest() && frame === frame.page().mainFrame()
+    } catch {
+      isTopLevelNavigation = false
     }
+    const decision = matcher.match({
+      method: request.method(),
+      url: request.url(),
+      resourceType: request.resourceType(),
+      isNavigation: isTopLevelNavigation
+    })
+    push({
+      at: new Date().toISOString(),
+      method: request.method(),
+      url: request.url(),
+      resourceType: request.resourceType(),
+      isNavigation: isTopLevelNavigation,
+      ...decision
+    })
     if (decision.action === 'block') {
       await route.abort('blockedbyclient').catch(() => {})
       return
     }
     await route.fallback()
   }
-  context.route('**/*', handler)
-  return { matcher, decisions, dispose: () => context.unroute('**/*', handler) }
+  await context.route('**/*', handler)
+
+  let websocketRoutes = 0
+  if (blockWebSockets && typeof context.routeWebSocket === 'function') {
+    await context.routeWebSocket(/.*/, async (socket) => {
+      websocketRoutes += 1
+      const decision = matcher.noteBlocked({ method: 'WS', url: socket.url(), resourceType: 'websocket' }, 'websocket-blocked')
+      push({ at: new Date().toISOString(), method: 'WS', url: socket.url(), resourceType: 'websocket', isNavigation: false, ...decision })
+      await socket.close().catch(() => {})
+    })
+  }
+
+  return {
+    matcher,
+    decisions,
+    stats: matcher.stats,
+    websocketRoutes,
+    serviceWorkersBlocked: true,
+    dispose: () => context.unroute('**/*', handler)
+  }
 }

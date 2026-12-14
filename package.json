@@ -142,11 +142,12 @@
     "site:audit": "node scripts/site/audit-writes.mjs",
     "site:env": "node scripts/site/env-check.mjs",
     "site:ai": "node scripts/site/ai-check.mjs",
-    "site:policy:test": "node --test scripts/tests/site-policy.test.mjs scripts/tests/site-route-parse.test.mjs scripts/tests/site-judge.test.mjs",
+    "site:policy:test": "node --test scripts/tests/site-policy.test.mjs scripts/tests/site-route-parse.test.mjs scripts/tests/site-judge.test.mjs scripts/tests/site-env.test.mjs",
+    "site:typecheck": "tsc --noEmit -p tsconfig.site.json",
     "site:day1": "node scripts/site/site-cli.mjs day1",
     "site:inventory": "node scripts/site/site-cli.mjs inventory",
-    "site:smoke": "node scripts/site/site-cli.mjs inventory --limit 5 --fresh",
-    "site:guard:test": "playwright test --config playwright.site.config.ts site/tests/guard-order.spec.ts"
+    "site:smoke": "node scripts/site/site-cli.mjs smoke",
+    "site:guard:test": "playwright test --config playwright.site.config.ts site/tests/guard-order.spec.ts site/tests/route-runner.spec.ts"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",

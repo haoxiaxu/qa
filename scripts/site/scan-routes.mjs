@@ -4,6 +4,7 @@ import {
   WEB_ROOT, argValues, ensureDir, readJson, relative, runId, runDir, siteConfigDir, writeJson
 } from './lib/util.mjs'
 import { componentClues, parseRouteFile, pathParams } from './lib/route-parse.mjs'
+import { words } from './lib/classify.mjs'
 
 const ROUTE_FILES = [
   { source: 'web', file: path.join(WEB_ROOT, 'src/router/routes/webRoutes.ts') },
@@ -13,11 +14,20 @@ const ROUTE_FILES = [
 const DASHBOARD = /dataBoard|dataGovernance|dataSolute|benefitOverview|statistics|overview/i
 const FORM = /add|edit|update|create|config|setting|submit|import/i
 const DETAIL = /detail|infoManage.*detail|view/i
+const DYNAMIC_FORM_TOKENS = new Set(['add', 'edit', 'create', 'update'])
 
 export function classifyRoute(route) {
-  const { path: routePath, name, clues } = route
-  if (route.hasChildren || (!route.title && clues.exists && route.layout.startsWith('layout/'))) return 'layout'
-  if (pathParams(routePath).length) return 'detail'
+  const { path: routePath, name, clues, isLayoutComponent } = route
+  if (route.hasChildren || isLayoutComponent) return 'layout'
+
+  // 动态编辑页（/patentManage/edit/:id）不能因为「有路径参数」就先归成详情页。
+  // 只有名字里出现编辑动作且组件确实有表单时才判 form，避免把纯详情误升成表单。
+  if (pathParams(routePath).length) {
+    const tokens = words(name)
+    if (tokens.some((item) => DYNAMIC_FORM_TOKENS.has(item)) && clues?.elForm) return 'form'
+    return 'detail'
+  }
+
   if (DETAIL.test(name) && !clues.searchForm) return 'detail'
   if (FORM.test(name)) return 'form'
   if (clues.searchForm || clues.commonTable || clues.elTable) return 'list'
@@ -42,6 +52,7 @@ export function scanRoutes() {
         title: route.title,
         parentPath: route.parentPath,
         layout: route.layout,
+        isLayoutComponent: route.isLayoutComponent,
         component: route.componentFile ? relative(route.componentFile) : '',
         componentFile: route.componentFile,
         params: pathParams(route.path),
@@ -88,7 +99,9 @@ function main() {
   const summary = stats(records)
   const dir = runDir(id)
   ensureDir(dir)
-  writeJson(path.join(siteConfigDir(), 'routes.generated.json'), { generatedAt: new Date().toISOString(), summary, routes: records })
+  // 生成文件只写仓库相对路径；componentFile 仅作为进程内扫描用的绝对路径，不落盘。
+  const portable = records.map(({ componentFile, ...rest }) => rest)
+  writeJson(path.join(siteConfigDir(), 'routes.generated.json'), { generatedAt: new Date().toISOString(), summary, routes: portable })
   writeJson(path.join(dir, 'route-scan.json'), { generatedAt: new Date().toISOString(), files: ROUTE_FILES.map((item) => relative(item.file)), summary })
 
   const baselineFile = path.join(siteConfigDir(), 'route-baseline.json')
