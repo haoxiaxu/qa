@@ -98,6 +98,7 @@ test('@site L2 全站只读巡检', async ({ context }) => {
     total: results.length,
     summary: countBy((item) => item.status),
     mainQueryStates: countBy((item) => item.mainQueryState),
+    requiredQueryStates: countBy((item) => item.requiredQueryState),
     requestStats: guard.stats,
     requestDecisions: guard.decisions.length,
     websocketRoutes: guard.websocketRoutes,

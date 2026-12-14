@@ -22,12 +22,19 @@ function main() {
   if (!apis) throw new Error('缺少 apis.generated.json，请先执行 npm run site:scan:api')
 
   const pagesFile = path.join(siteConfigDir(), 'pages.json')
+  const overridesFile = path.join(siteConfigDir(), 'page-overrides.json')
   const previous = flags.get('force') ? null : readJson(pagesFile, null)
+  const overrides = readJson(overridesFile, { pages: {} })
   const previousById = new Map((previous?.pages || []).map((item) => [item.id, item]))
+  const overrideById = new Map(Object.entries(overrides?.pages || {}))
 
   const pages = routes.routes.map((route) => {
     const old = previousById.get(route.id) || {}
+    const override = overrideById.get(route.id) || {}
     const apisOfPage = (route.apis || []).map((item) => ({ name: item.name, url: item.url.split('?')[0], method: item.method }))
+    const mainQuery = Object.prototype.hasOwnProperty.call(override, 'mainQuery')
+      ? override.mainQuery
+      : (old.mainQuery || guessMainQuery(apisOfPage))
     return {
       id: route.id,
       source: route.source,
@@ -35,14 +42,15 @@ function main() {
       title: route.title,
       name: route.name,
       parentPath: route.parentPath,
-      pageType: route.pageType,
+      pageType: override.pageType || route.pageType,
       component: route.component,
       params: route.params,
       // 菜单与角色只能来自真实登录会话的接口返回，扫描阶段一律 unknown，不猜。
       menuStatus: old.menuStatus || 'unknown',
       roles: old.roles || [],
       sample: old.sample ?? null,
-      mainQuery: old.mainQuery || guessMainQuery(apisOfPage),
+      mainQuery,
+      requiredQueries: override.requiredQueries ?? old.requiredQueries ?? [],
       apiCount: apisOfPage.length,
       apis: apisOfPage,
       notes: old.notes || ''
@@ -53,13 +61,14 @@ function main() {
   const unmatchedDynamic = pages.filter((item) => item.params.length && !item.sample)
 
   writeJson(pagesFile, {
-    note: '页面注册表：自动扫描生成，人工只补 menuStatus / roles / sample / notes；重新生成会保留这四项',
+    note: '页面注册表：自动扫描生成；menuStatus / roles / sample / notes 从旧表保留，pageType / mainQuery / requiredQueries 的人工定点覆盖维护在 page-overrides.json',
     generatedAt: new Date().toISOString(),
     totals: {
       pages: pages.length,
       pageLevel: pages.filter((item) => item.pageType !== 'layout').length,
       layout: pages.filter((item) => item.pageType === 'layout').length,
       withMainQuery: pages.filter((item) => item.mainQuery).length,
+      withRequiredQueries: pages.filter((item) => item.requiredQueries?.length).length,
       dynamicWithoutSample: unmatchedDynamic.length
     },
     pages

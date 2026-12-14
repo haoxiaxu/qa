@@ -1,0 +1,85 @@
+{
+  "note": "页面扫描结果的人工定点覆盖。只放已通过源码或真实响应确认的页面类型、主查询和必需查询；重新执行 registry 时优先合并本文件。",
+  "pages": {
+    "platform.DataBoard": {
+      "pageType": "dashboard",
+      "requiredQueries": [
+        {
+          "name": "基础信息关联度统计",
+          "method": "POST",
+          "url": "/api/datadashboard/outcome/relation-rate",
+          "expectedStatus": 200,
+          "expectedCode": 0
+        },
+        {
+          "name": "成果质量分析",
+          "method": "POST",
+          "url": "/api/datadashboard/outcome/quality-analysis",
+          "expectedStatus": 200,
+          "expectedCode": 0
+        }
+      ]
+    },
+    "web.DataGovernance": {
+      "pageType": "dashboard",
+      "requiredQueries": [
+        {
+          "name": "治理总览",
+          "method": "POST",
+          "url": "/api/sys/data-governance/dashboard/core",
+          "expectedStatus": 200,
+          "expectedCode": 0
+        },
+        {
+          "name": "成果分布",
+          "method": "POST",
+          "url": "/api/sys/data-governance/dashboard/outcomes",
+          "expectedStatus": 200,
+          "expectedCode": 0
+        },
+        {
+          "name": "产出分布",
+          "method": "POST",
+          "url": "/api/sys/data-governance/dashboard/outputs",
+          "expectedStatus": 200,
+          "expectedCode": 0
+        },
+        {
+          "name": "转化分布",
+          "method": "POST",
+          "url": "/api/sys/data-governance/dashboard/conversion",
+          "expectedStatus": 200,
+          "expectedCode": 0
+        },
+        {
+          "name": "来源分布",
+          "method": "POST",
+          "url": "/api/sys/data-governance/dashboard/sources/distribution",
+          "expectedStatus": 200,
+          "expectedCode": 0
+        },
+        {
+          "name": "来源关联",
+          "method": "POST",
+          "url": "/api/sys/data-governance/dashboard/sources/associations",
+          "expectedStatus": 200,
+          "expectedCode": 0
+        },
+        {
+          "name": "来源趋势",
+          "method": "POST",
+          "url": "/api/sys/data-governance/dashboard/sources/trend",
+          "expectedStatus": 200,
+          "expectedCode": 0
+        }
+      ]
+    },
+    "web.NewsSection": {
+      "mainQuery": {
+        "name": "portalPage",
+        "method": "POST",
+        "url": "/api/news/portalPage"
+      }
+    }
+  }
+}

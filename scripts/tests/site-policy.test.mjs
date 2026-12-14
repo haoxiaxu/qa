@@ -71,6 +71,20 @@ test('静态资源只放行 script/样式等，other 与任意 document 不享�
   assert.equal(guard.match(request('HEAD', '/whatever')).action, 'allow')
 })
 
+test('跨域对象存储仅允许登记主机的 GET 静态资源', () => {
+  const guardedPolicy = {
+    ...policy,
+    allow: { ...policy.allow, assetHosts: ['192.168.100.152:9000'] }
+  }
+  const guard = createMatcher(guardedPolicy, { origin })
+  const imageUrl = 'http://192.168.100.152:9000/innovation-achievement-test/a.png'
+  assert.equal(guard.match({ method: 'GET', url: imageUrl, resourceType: 'image' }).action, 'allow')
+  assert.equal(guard.match({ method: 'GET', url: imageUrl, resourceType: 'image' }).reason, 'allowed-asset-host')
+  assert.equal(guard.match({ method: 'GET', url: imageUrl, resourceType: 'xhr' }).action, 'block')
+  assert.equal(guard.match({ method: 'POST', url: imageUrl, resourceType: 'image' }).action, 'block')
+  assert.equal(guard.match({ method: 'GET', url: 'http://evil.example.com/a.png', resourceType: 'image' }).action, 'block')
+})
+
 test('运行期统计能区分允许的写请求、被拦截请求与未知请求', () => {
   const guard = createMatcher(policy, { origin })
   guard.match(request('POST', '/api/sys/outcomemanage/patent/page'))
@@ -138,15 +152,26 @@ test('人工例外只从 override 合入，并标记为 manual', () => {
       deny: { get: [], post: [] }
     }))
     fs.writeFileSync(path.join(dir, 'request-policy.override.json'), JSON.stringify({
-      allow: { get: ['/api/manual/read'], post: ['/api/manual/post'] },
+      allow: {
+        get: ['/api/manual/read'],
+        post: ['/api/manual/post'],
+        assetHosts: ['files.example.com']
+      },
       deny: { get: [], post: [] }
     }))
     const merged = loadPolicy(path.join(dir, 'request-policy.json'))
     assert.equal(merged.allow.get.includes('/api/manual/read'), true)
     assert.equal(merged.manual.get.includes('/api/manual/read'), true)
     assert.equal(merged.manual.post.includes('/api/manual/post'), true)
+    assert.equal(merged.allow.assetHosts.includes('files.example.com'), true)
+    assert.equal(merged.manual.assetHosts.includes('files.example.com'), true)
     const guard = createMatcher(merged, { origin })
     assert.equal(guard.match(request('GET', '/api/manual/read')).reason, 'manual-override')
+    assert.equal(guard.match({
+      method: 'GET',
+      url: 'http://files.example.com/a.png',
+      resourceType: 'image'
+    }).reason, 'allowed-asset-host')
   } finally {
     fs.rmSync(dir, { recursive: true, force: true })
   }

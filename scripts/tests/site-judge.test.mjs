@@ -94,3 +94,62 @@ test('控制台报错与请求失败只降级为 WARN，不冒充产品失败', 
   assert.equal(decide(make({ consoleErrors: 2 })).status, 'WARN')
   assert.equal(decide(make({ requestFailures: 3 })).status, 'WARN')
 })
+
+test('dashboard 多条必需查询全部成功且有图表时 PASS', () => {
+  const requiredQueries = [
+    { name: 'q1', url: '/q1', observed: true, status: 200, code: 0, blocked: false },
+    { name: 'q2', url: '/q2', observed: true, status: 200, code: 0, blocked: false }
+  ]
+  const verdict = decide(make({
+    pageType: 'dashboard',
+    tables: 0,
+    searchForms: 0,
+    canvases: 4,
+    mainQuery: null,
+    requiredQueries
+  }))
+  assert.equal(verdict.status, 'PASS')
+})
+
+test('dashboard 任一必需查询业务码失败时 FAIL', () => {
+  const verdict = decide(make({
+    pageType: 'dashboard',
+    tables: 0,
+    searchForms: 0,
+    canvases: 4,
+    mainQuery: null,
+    requiredQueries: [
+      { name: 'q1', url: '/q1', observed: true, status: 200, code: 0, blocked: false },
+      { name: 'q2', url: '/q2', observed: true, status: 200, code: 500, blocked: false }
+    ]
+  }))
+  assert.equal(verdict.status, 'FAIL')
+  assert.ok(verdict.reasons.some((item) => item.includes('q2') && item.includes('业务码 500')))
+})
+
+test('必需查询未触发时 WARN，被守卫拦截时 BLOCKED', () => {
+  const missing = decide(make({
+    pageType: 'dashboard',
+    tables: 0,
+    searchForms: 0,
+    canvases: 4,
+    mainQuery: null,
+    requiredQueries: [
+      { name: 'q1', url: '/q1', observed: false, status: null, code: null, blocked: false }
+    ]
+  }))
+  assert.equal(missing.status, 'WARN')
+  assert.ok(missing.reasons.some((item) => item.includes('未观察到响应')))
+
+  const blocked = decide(make({
+    pageType: 'dashboard',
+    tables: 0,
+    searchForms: 0,
+    canvases: 4,
+    mainQuery: null,
+    requiredQueries: [
+      { name: 'q1', url: '/q1', observed: false, status: null, code: null, blocked: true }
+    ]
+  }))
+  assert.equal(blocked.status, 'BLOCKED')
+})

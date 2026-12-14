@@ -16,6 +16,9 @@ import { createMatcher } from './request-policy.mjs'
 export async function installPolicyGuard(context, { policy, origin, limit = 3000, blockWebSockets = true }) {
   const matcher = createMatcher(policy, { origin })
   const decisions = []
+  // 拦截 URL 不能只保存在有条数上限的 decisions 中；否则请求失败监听器会把
+  // 决策日志截断后的主动 abort 误判成真实 requestfailed。
+  const blockedUrls = new Set()
   const push = (decision) => {
     if (decisions.length < limit) decisions.push(decision)
   }
@@ -45,6 +48,7 @@ export async function installPolicyGuard(context, { policy, origin, limit = 3000
       ...decision
     })
     if (decision.action === 'block') {
+      blockedUrls.add(request.url())
       await route.abort('blockedbyclient').catch(() => {})
       return
     }
@@ -57,6 +61,7 @@ export async function installPolicyGuard(context, { policy, origin, limit = 3000
     await context.routeWebSocket(/.*/, async (socket) => {
       websocketRoutes += 1
       const decision = matcher.noteBlocked({ method: 'WS', url: socket.url(), resourceType: 'websocket' }, 'websocket-blocked')
+      blockedUrls.add(socket.url())
       push({ at: new Date().toISOString(), method: 'WS', url: socket.url(), resourceType: 'websocket', isNavigation: false, ...decision })
       await socket.close().catch(() => {})
     })
@@ -65,6 +70,7 @@ export async function installPolicyGuard(context, { policy, origin, limit = 3000
   return {
     matcher,
     decisions,
+    blockedUrls,
     stats: matcher.stats,
     websocketRoutes,
     serviceWorkersBlocked: true,

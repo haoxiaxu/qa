@@ -43,17 +43,18 @@ function uniqueTrimmed(values) {
 export function loadPolicy(file) {
   const policy = readJson(file, null)
   if (!policy) throw new Error(`请求策略不存在：${file}`)
-  policy.allow ||= { get: [], post: [] }
+  policy.allow ||= { get: [], post: [], assetHosts: [] }
   policy.deny ||= { get: [], post: [] }
   for (const method of ['get', 'post']) {
     policy.allow[method] = uniqueTrimmed(policy.allow[method])
     policy.deny[method] = uniqueTrimmed(policy.deny[method])
   }
+  policy.allow.assetHosts = uniqueTrimmed(policy.allow.assetHosts)
   policy.allow.other = policy.allow.other || ['HEAD', 'OPTIONS']
 
   const overrideFile = path.join(path.dirname(file), 'request-policy.override.json')
   const override = readJson(overrideFile, null)
-  const manual = { get: [], post: [] }
+  const manual = { get: [], post: [], assetHosts: [] }
   if (override) {
     for (const method of ['get', 'post']) {
       const generated = new Set(policy.allow[method])
@@ -64,8 +65,19 @@ export function loadPolicy(file) {
       policy.deny[method] = [...new Set([...policy.deny[method], ...uniqueTrimmed(override.deny?.[method])])]
       policy.allow[method] = uniqueTrimmed(policy.allow[method])
     }
+
+    const generatedHosts = new Set(policy.allow.assetHosts)
+    for (const host of uniqueTrimmed(override.allow?.assetHosts)) {
+      if (!generatedHosts.has(host)) manual.assetHosts.push(host)
+      policy.allow.assetHosts.push(host)
+    }
+    policy.allow.assetHosts = uniqueTrimmed(policy.allow.assetHosts)
   }
-  policy.manual = { get: uniqueTrimmed(manual.get), post: uniqueTrimmed(manual.post) }
+  policy.manual = {
+    get: uniqueTrimmed(manual.get),
+    post: uniqueTrimmed(manual.post),
+    assetHosts: uniqueTrimmed(manual.assetHosts)
+  }
   policy.overrideFile = 'config/site/request-policy.override.json'
   return policy
 }
@@ -123,7 +135,14 @@ export function createMatcher(policy, { origin }) {
     const parsed = new URL(request.url)
     const pathname = parsed.pathname
     const sameOrigin = parsed.origin === origin
-    if (!sameOrigin) return block(request, 'cross-origin', write)
+    if (!sameOrigin) {
+      // 仅放行人工登记的对象存储主机上的 GET 静态资源；接口、POST 和其他主机仍拦截。
+      const allowedAssetHost = verb === 'GET'
+        && ASSET_TYPES.has(request.resourceType)
+        && (policy.allow?.assetHosts || []).includes(parsed.host)
+      if (allowedAssetHost) return allow(request, 'allowed-asset-host', write)
+      return block(request, 'cross-origin', write)
+    }
     if (verb === 'HEAD' || verb === 'OPTIONS') return allow(request, 'safe-method', write)
 
     for (const entry of policy.deny?.[verb.toLowerCase()] || []) {

@@ -1,9 +1,23 @@
 {
-  "note": "人工补充：只读巡检实测发现 /api/approval/todo 为待办查询（POST 但只读），加入白名单",
+  "note": "人工例外唯一入口：只能追加 allow / deny，生成脚本不会写入本文件。以下接口已核对后端 Controller 为查询/统计读取；assetHosts 仅放行指定对象存储的 GET 静态资源。",
   "allow": {
-    "get": [],
+    "get": [
+      "/api/sys/market/top"
+    ],
     "post": [
-      "/api/approval/todo"
+      "/api/approval/todo",
+      "/api/datadashboard/outcome/relation-rate",
+      "/api/datadashboard/outcome/quality-analysis",
+      "/api/sys/data-governance/dashboard/core",
+      "/api/sys/data-governance/dashboard/sources/distribution",
+      "/api/sys/data-governance/dashboard/sources/associations",
+      "/api/sys/data-governance/dashboard/sources/trend",
+      "/api/sys/data-governance/dashboard/outcomes",
+      "/api/sys/data-governance/dashboard/outputs",
+      "/api/sys/data-governance/dashboard/conversion"
+    ],
+    "assetHosts": [
+      "192.168.100.152:9000"
     ]
   },
   "deny": {

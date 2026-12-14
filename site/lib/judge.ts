@@ -15,6 +15,21 @@ export type MainQueryObservation = {
   blocked: boolean
 }
 
+export type RequiredQueryExpectation = {
+  name?: string
+  url: string
+  method?: string
+  expectedStatus?: number
+  expectedCode?: number
+}
+
+export type RequiredQueryObservation = RequiredQueryExpectation & {
+  observed: boolean
+  status: number | null
+  code: number | null
+  blocked: boolean
+}
+
 export type Observation = {
   pageType: PageType
   docStatus: number | null
@@ -26,6 +41,7 @@ export type Observation = {
   canvases: number
   detailBlocks: number
   mainQuery: MainQueryObservation | null
+  requiredQueries?: RequiredQueryObservation[]
   consoleErrors: number
   requestFailures: number
   loginRedirect?: boolean

@@ -18,6 +18,7 @@ const STRUCTURE_KEYS = ['tables', 'searchForms', 'forms', 'canvases', 'detailBlo
  *   docStatus: number|null, navError: string, bodyTextLength: number,
  *   tables: number, searchForms: number, forms: number, canvases: number, detailBlocks: number,
  *   mainQuery: {configured?: boolean, observed?: boolean, status: number|null, code: number|null, blocked: boolean}|null,
+ *   requiredQueries?: Array<{name?: string, url: string, method?: string, observed?: boolean, status: number|null, code: number|null, blocked: boolean, expectedStatus?: number, expectedCode?: number}>,
  *   consoleErrors: number, requestFailures: number, loginRedirect?: boolean, finalUrl?: string
  * }} observation
  * @returns {{status: 'PASS'|'WARN'|'FAIL'|'BLOCKED', reasons: string[], expected: string[]}}
@@ -68,19 +69,59 @@ export function decide(observation) {
 
   if (blocked) return { status: 'BLOCKED', reasons: [...reasons, '主查询被只读策略拦截'], expected }
 
+  const requiredQueries = Array.isArray(observation.requiredQueries) ? observation.requiredQueries : []
+
   let apiFailed = false
+  let apiProven = false
   if (!configured) {
-    reasons.push('未配置主查询，仅按页面结构判定')
+    if (requiredQueries.length === 0) reasons.push('未配置主查询，仅按页面结构判定')
   } else if (!observed) {
     reasons.push('主查询未观察到响应（可能未发出、被导航取消或超出等待时间）')
   } else {
     expected.push('主查询成功')
     if (mainQuery.status !== 200) { reasons.push(`主查询 HTTP ${mainQuery.status}`); apiFailed = true }
     else if (mainQuery.code !== 0) { reasons.push(`主查询业务码 ${mainQuery.code}（非 0）`); apiFailed = true }
+    else apiProven = true
   }
 
+  let requiredBlocked = false
+  let requiredProven = requiredQueries.length > 0
+
+  for (const query of requiredQueries) {
+    const label = query.name || query.url
+    const expectedStatus = query.expectedStatus ?? 200
+    const expectedCode = query.expectedCode ?? 0
+    expected.push(`必需查询成功：${label}`)
+
+    if (query.blocked) {
+      requiredBlocked = true
+      requiredProven = false
+      reasons.push(`必需查询被只读策略拦截：${label}`)
+      continue
+    }
+
+    const queryObserved = Boolean(query.observed ?? query.status !== null)
+    if (!queryObserved) {
+      requiredProven = false
+      reasons.push(`必需查询未观察到响应：${label}（可能需要交互触发、被导航取消或超出等待时间）`)
+      continue
+    }
+
+    if (query.status !== expectedStatus) {
+      requiredProven = false
+      apiFailed = true
+      reasons.push(`必需查询 HTTP ${query.status}（期望 ${expectedStatus}）：${label}`)
+    } else if (query.code !== expectedCode) {
+      requiredProven = false
+      apiFailed = true
+      reasons.push(`必需查询业务码 ${query.code}（期望 ${expectedCode}）：${label}`)
+    }
+  }
+
+  if (requiredBlocked) return { status: 'BLOCKED', reasons, expected }
+  if (requiredQueries.length > 0 && requiredProven) apiProven = true
+
   const structure = STRUCTURE_KEYS.reduce((sum, key) => sum + Number(observation[key] || 0), 0)
-  const apiProven = configured && observed && !blocked && mainQuery.status === 200 && mainQuery.code === 0
   if (observation.pageType === 'custom' && structure === 0 && !apiProven) {
     reasons.push('自定义页只有文本，缺少表格/表单/画布/详情块等结构证据')
   }

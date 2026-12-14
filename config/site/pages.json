@@ -1,11 +1,12 @@
 {
-  "note": "页面注册表：自动扫描生成，人工只补 menuStatus / roles / sample / notes；重新生成会保留这四项",
-  "generatedAt": "2026-12-14T07:05:21.006Z",
+  "note": "页面注册表：自动扫描生成；menuStatus / roles / sample / notes 从旧表保留，pageType / mainQuery / requiredQueries 的人工定点覆盖维护在 page-overrides.json",
+  "generatedAt": "2026-12-14T08:20:20.586Z",
   "totals": {
     "pages": 108,
     "pageLevel": 106,
     "layout": 2,
     "withMainQuery": 13,
+    "withRequiredQueries": 2,
     "dynamicWithoutSample": 26
   },
   "pages": [
@@ -23,6 +24,7 @@
       "roles": [],
       "sample": null,
       "mainQuery": null,
+      "requiredQueries": [],
       "apiCount": 0,
       "apis": [],
       "notes": ""
@@ -41,6 +43,7 @@
       "roles": [],
       "sample": null,
       "mainQuery": null,
+      "requiredQueries": [],
       "apiCount": 2,
       "apis": [
         {
@@ -70,6 +73,7 @@
       "roles": [],
       "sample": null,
       "mainQuery": null,
+      "requiredQueries": [],
       "apiCount": 0,
       "apis": [],
       "notes": ""
@@ -88,6 +92,7 @@
       "roles": [],
       "sample": null,
       "mainQuery": null,
+      "requiredQueries": [],
       "apiCount": 1,
       "apis": [
         {
@@ -112,6 +117,7 @@
       "roles": [],
       "sample": null,
       "mainQuery": null,
+      "requiredQueries": [],
       "apiCount": 0,
       "apis": [],
       "notes": ""
@@ -132,6 +138,7 @@
       "roles": [],
       "sample": null,
       "mainQuery": null,
+      "requiredQueries": [],
       "apiCount": 10,
       "apis": [
         {
@@ -205,6 +212,7 @@
         "url": "/api/sys/specialarea/page",
         "method": "post"
       },
+      "requiredQueries": [],
       "apiCount": 5,
       "apis": [
         {
@@ -251,6 +259,7 @@
       "roles": [],
       "sample": null,
       "mainQuery": null,
+      "requiredQueries": [],
       "apiCount": 1,
       "apis": [
         {
@@ -279,6 +288,7 @@
         "url": "/api/flow/category/list",
         "method": "get"
       },
+      "requiredQueries": [],
       "apiCount": 1,
       "apis": [
         {
@@ -303,6 +313,7 @@
       "roles": [],
       "sample": null,
       "mainQuery": null,
+      "requiredQueries": [],
       "apiCount": 0,
       "apis": [],
       "notes": ""
@@ -321,6 +332,7 @@
       "roles": [],
       "sample": null,
       "mainQuery": null,
+      "requiredQueries": [],
       "apiCount": 2,
       "apis": [
         {
@@ -350,6 +362,7 @@
       "roles": [],
       "sample": null,
       "mainQuery": null,
+      "requiredQueries": [],
       "apiCount": 1,
       "apis": [
         {
@@ -374,6 +387,7 @@
       "roles": [],
       "sample": null,
       "mainQuery": null,
+      "requiredQueries": [],
       "apiCount": 6,
       "apis": [
         {
@@ -423,10 +437,11 @@
       "roles": [],
       "sample": null,
       "mainQuery": {
-        "name": "pagesearch",
-        "url": "/api/sys/market/outcome/search",
-        "method": "post"
+        "name": "portalPage",
+        "method": "POST",
+        "url": "/api/news/portalPage"
       },
+      "requiredQueries": [],
       "apiCount": 2,
       "apis": [
         {
@@ -456,6 +471,7 @@
       "roles": [],
       "sample": null,
       "mainQuery": null,
+      "requiredQueries": [],
       "apiCount": 6,
       "apis": [
         {
@@ -505,6 +521,57 @@
       "roles": [],
       "sample": null,
       "mainQuery": null,
+      "requiredQueries": [
+        {
+          "name": "治理总览",
+          "method": "POST",
+          "url": "/api/sys/data-governance/dashboard/core",
+          "expectedStatus": 200,
+          "expectedCode": 0
+        },
+        {
+          "name": "成果分布",
+          "method": "POST",
+          "url": "/api/sys/data-governance/dashboard/outcomes",
+          "expectedStatus": 200,
+          "expectedCode": 0
+        },
+        {
+          "name": "产出分布",
+          "method": "POST",
+          "url": "/api/sys/data-governance/dashboard/outputs",
+          "expectedStatus": 200,
+          "expectedCode": 0
+        },
+        {
+          "name": "转化分布",
+          "method": "POST",
+          "url": "/api/sys/data-governance/dashboard/conversion",
+          "expectedStatus": 200,
+          "expectedCode": 0
+        },
+        {
+          "name": "来源分布",
+          "method": "POST",
+          "url": "/api/sys/data-governance/dashboard/sources/distribution",
+          "expectedStatus": 200,
+          "expectedCode": 0
+        },
+        {
+          "name": "来源关联",
+          "method": "POST",
+          "url": "/api/sys/data-governance/dashboard/sources/associations",
+          "expectedStatus": 200,
+          "expectedCode": 0
+        },
+        {
+          "name": "来源趋势",
+          "method": "POST",
+          "url": "/api/sys/data-governance/dashboard/sources/trend",
+          "expectedStatus": 200,
+          "expectedCode": 0
+        }
+      ],
       "apiCount": 0,
       "apis": [],
       "notes": ""
@@ -523,6 +590,7 @@
       "roles": [],
       "sample": null,
       "mainQuery": null,
+      "requiredQueries": [],
       "apiCount": 0,
       "apis": [],
       "notes": ""
@@ -541,6 +609,7 @@
       "roles": [],
       "sample": null,
       "mainQuery": null,
+      "requiredQueries": [],
       "apiCount": 0,
       "apis": [],
       "notes": ""
@@ -559,6 +628,7 @@
       "roles": [],
       "sample": null,
       "mainQuery": null,
+      "requiredQueries": [],
       "apiCount": 0,
       "apis": [],
       "notes": ""
@@ -577,6 +647,7 @@
       "roles": [],
       "sample": null,
       "mainQuery": null,
+      "requiredQueries": [],
       "apiCount": 0,
       "apis": [],
       "notes": ""
@@ -595,6 +666,7 @@
       "roles": [],
       "sample": null,
       "mainQuery": null,
+      "requiredQueries": [],
       "apiCount": 0,
       "apis": [],
       "notes": ""
@@ -613,6 +685,7 @@
       "roles": [],
       "sample": null,
       "mainQuery": null,
+      "requiredQueries": [],
       "apiCount": 0,
       "apis": [],
       "notes": ""
@@ -631,6 +704,7 @@
       "roles": [],
       "sample": null,
       "mainQuery": null,
+      "requiredQueries": [],
       "apiCount": 0,
       "apis": [],
       "notes": ""
@@ -649,6 +723,7 @@
       "roles": [],
       "sample": null,
       "mainQuery": null,
+      "requiredQueries": [],
       "apiCount": 0,
       "apis": [],
       "notes": ""
@@ -667,6 +742,7 @@
       "roles": [],
       "sample": null,
       "mainQuery": null,
+      "requiredQueries": [],
       "apiCount": 0,
       "apis": [],
       "notes": ""
@@ -685,6 +761,7 @@
       "roles": [],
       "sample": null,
       "mainQuery": null,
+      "requiredQueries": [],
       "apiCount": 0,
       "apis": [],
       "notes": ""
@@ -703,6 +780,7 @@
       "roles": [],
       "sample": null,
       "mainQuery": null,
+      "requiredQueries": [],
       "apiCount": 0,
       "apis": [],
       "notes": ""
@@ -721,6 +799,7 @@
       "roles": [],
       "sample": null,
       "mainQuery": null,
+      "requiredQueries": [],
       "apiCount": 0,
       "apis": [],
       "notes": ""
@@ -739,6 +818,7 @@
       "roles": [],
       "sample": null,
       "mainQuery": null,
+      "requiredQueries": [],
       "apiCount": 0,
       "apis": [],
       "notes": ""
@@ -757,6 +837,7 @@
       "roles": [],
       "sample": null,
       "mainQuery": null,
+      "requiredQueries": [],
       "apiCount": 0,
       "apis": [],
       "notes": ""
@@ -775,6 +856,7 @@
       "roles": [],
       "sample": null,
       "mainQuery": null,
+      "requiredQueries": [],
       "apiCount": 5,
       "apis": [
         {
@@ -819,6 +901,7 @@
       "roles": [],
       "sample": null,
       "mainQuery": null,
+      "requiredQueries": [],
       "apiCount": 5,
       "apis": [
         {
@@ -867,6 +950,7 @@
         "url": "/api/news/queryNewsList",
         "method": "post"
       },
+      "requiredQueries": [],
       "apiCount": 5,
       "apis": [
         {
@@ -911,6 +995,7 @@
       "roles": [],
       "sample": null,
       "mainQuery": null,
+      "requiredQueries": [],
       "apiCount": 6,
       "apis": [
         {
@@ -960,6 +1045,7 @@
       "roles": [],
       "sample": null,
       "mainQuery": null,
+      "requiredQueries": [],
       "apiCount": 3,
       "apis": [
         {
@@ -994,6 +1080,7 @@
       "roles": [],
       "sample": null,
       "mainQuery": null,
+      "requiredQueries": [],
       "apiCount": 4,
       "apis": [
         {
@@ -1035,6 +1122,7 @@
       "roles": [],
       "sample": null,
       "mainQuery": null,
+      "requiredQueries": [],
       "apiCount": 0,
       "apis": [],
       "notes": ""
@@ -1053,6 +1141,7 @@
       "roles": [],
       "sample": null,
       "mainQuery": null,
+      "requiredQueries": [],
       "apiCount": 0,
       "apis": [],
       "notes": ""
@@ -1071,6 +1160,7 @@
       "roles": [],
       "sample": null,
       "mainQuery": null,
+      "requiredQueries": [],
       "apiCount": 0,
       "apis": [],
       "notes": ""
@@ -1089,6 +1179,7 @@
       "roles": [],
       "sample": null,
       "mainQuery": null,
+      "requiredQueries": [],
       "apiCount": 0,
       "apis": [],
       "notes": ""
@@ -1107,6 +1198,7 @@
       "roles": [],
       "sample": null,
       "mainQuery": null,
+      "requiredQueries": [],
       "apiCount": 0,
       "apis": [],
       "notes": ""
@@ -1127,6 +1219,7 @@
       "roles": [],
       "sample": null,
       "mainQuery": null,
+      "requiredQueries": [],
       "apiCount": 2,
       "apis": [
         {
@@ -1160,6 +1253,7 @@
         "url": "/api/outcome/manage/page",
         "method": "post"
       },
+      "requiredQueries": [],
       "apiCount": 7,
       "apis": [
         {
@@ -1214,6 +1308,7 @@
       "roles": [],
       "sample": null,
       "mainQuery": null,
+      "requiredQueries": [],
       "apiCount": 0,
       "apis": [],
       "notes": ""
@@ -1232,6 +1327,7 @@
       "roles": [],
       "sample": null,
       "mainQuery": null,
+      "requiredQueries": [],
       "apiCount": 0,
       "apis": [],
       "notes": ""
@@ -1252,6 +1348,7 @@
       "roles": [],
       "sample": null,
       "mainQuery": null,
+      "requiredQueries": [],
       "apiCount": 3,
       "apis": [
         {
@@ -1286,6 +1383,7 @@
       "roles": [],
       "sample": null,
       "mainQuery": null,
+      "requiredQueries": [],
       "apiCount": 4,
       "apis": [
         {
@@ -1327,6 +1425,7 @@
       "roles": [],
       "sample": null,
       "mainQuery": null,
+      "requiredQueries": [],
       "apiCount": 4,
       "apis": [
         {
@@ -1366,6 +1465,7 @@
       "roles": [],
       "sample": null,
       "mainQuery": null,
+      "requiredQueries": [],
       "apiCount": 0,
       "apis": [],
       "notes": ""
@@ -1386,6 +1486,7 @@
       "roles": [],
       "sample": null,
       "mainQuery": null,
+      "requiredQueries": [],
       "apiCount": 3,
       "apis": [
         {
@@ -1420,6 +1521,7 @@
       "roles": [],
       "sample": null,
       "mainQuery": null,
+      "requiredQueries": [],
       "apiCount": 4,
       "apis": [
         {
@@ -1461,6 +1563,7 @@
       "roles": [],
       "sample": null,
       "mainQuery": null,
+      "requiredQueries": [],
       "apiCount": 4,
       "apis": [
         {
@@ -1500,6 +1603,7 @@
       "roles": [],
       "sample": null,
       "mainQuery": null,
+      "requiredQueries": [],
       "apiCount": 0,
       "apis": [],
       "notes": ""
@@ -1520,6 +1624,7 @@
       "roles": [],
       "sample": null,
       "mainQuery": null,
+      "requiredQueries": [],
       "apiCount": 3,
       "apis": [
         {
@@ -1554,6 +1659,7 @@
       "roles": [],
       "sample": null,
       "mainQuery": null,
+      "requiredQueries": [],
       "apiCount": 4,
       "apis": [
         {
@@ -1595,6 +1701,7 @@
       "roles": [],
       "sample": null,
       "mainQuery": null,
+      "requiredQueries": [],
       "apiCount": 4,
       "apis": [
         {
@@ -1634,6 +1741,7 @@
       "roles": [],
       "sample": null,
       "mainQuery": null,
+      "requiredQueries": [],
       "apiCount": 0,
       "apis": [],
       "notes": ""
@@ -1654,6 +1762,7 @@
       "roles": [],
       "sample": null,
       "mainQuery": null,
+      "requiredQueries": [],
       "apiCount": 3,
       "apis": [
         {
@@ -1688,6 +1797,7 @@
       "roles": [],
       "sample": null,
       "mainQuery": null,
+      "requiredQueries": [],
       "apiCount": 4,
       "apis": [
         {
@@ -1729,6 +1839,7 @@
       "roles": [],
       "sample": null,
       "mainQuery": null,
+      "requiredQueries": [],
       "apiCount": 4,
       "apis": [
         {
@@ -1768,6 +1879,7 @@
       "roles": [],
       "sample": null,
       "mainQuery": null,
+      "requiredQueries": [],
       "apiCount": 0,
       "apis": [],
       "notes": ""
@@ -1788,6 +1900,7 @@
       "roles": [],
       "sample": null,
       "mainQuery": null,
+      "requiredQueries": [],
       "apiCount": 2,
       "apis": [
         {
@@ -1821,6 +1934,7 @@
         "url": "/api/sys/outcomemanage/award/catalog/list",
         "method": "get"
       },
+      "requiredQueries": [],
       "apiCount": 6,
       "apis": [
         {
@@ -1876,6 +1990,7 @@
         "url": "/api/sys/outcomemanage/award/catalog/list",
         "method": "get"
       },
+      "requiredQueries": [],
       "apiCount": 6,
       "apis": [
         {
@@ -1925,6 +2040,7 @@
       "roles": [],
       "sample": null,
       "mainQuery": null,
+      "requiredQueries": [],
       "apiCount": 0,
       "apis": [],
       "notes": ""
@@ -1945,6 +2061,7 @@
       "roles": [],
       "sample": null,
       "mainQuery": null,
+      "requiredQueries": [],
       "apiCount": 3,
       "apis": [
         {
@@ -1979,6 +2096,7 @@
       "roles": [],
       "sample": null,
       "mainQuery": null,
+      "requiredQueries": [],
       "apiCount": 4,
       "apis": [
         {
@@ -2020,6 +2138,7 @@
       "roles": [],
       "sample": null,
       "mainQuery": null,
+      "requiredQueries": [],
       "apiCount": 4,
       "apis": [
         {
@@ -2059,6 +2178,7 @@
       "roles": [],
       "sample": null,
       "mainQuery": null,
+      "requiredQueries": [],
       "apiCount": 0,
       "apis": [],
       "notes": ""
@@ -2079,6 +2199,7 @@
       "roles": [],
       "sample": null,
       "mainQuery": null,
+      "requiredQueries": [],
       "apiCount": 3,
       "apis": [
         {
@@ -2113,6 +2234,7 @@
       "roles": [],
       "sample": null,
       "mainQuery": null,
+      "requiredQueries": [],
       "apiCount": 5,
       "apis": [
         {
@@ -2159,6 +2281,7 @@
       "roles": [],
       "sample": null,
       "mainQuery": null,
+      "requiredQueries": [],
       "apiCount": 5,
       "apis": [
         {
@@ -2203,6 +2326,7 @@
       "roles": [],
       "sample": null,
       "mainQuery": null,
+      "requiredQueries": [],
       "apiCount": 0,
       "apis": [],
       "notes": ""
@@ -2223,6 +2347,7 @@
       "roles": [],
       "sample": null,
       "mainQuery": null,
+      "requiredQueries": [],
       "apiCount": 3,
       "apis": [
         {
@@ -2257,6 +2382,7 @@
       "roles": [],
       "sample": null,
       "mainQuery": null,
+      "requiredQueries": [],
       "apiCount": 5,
       "apis": [
         {
@@ -2303,6 +2429,7 @@
       "roles": [],
       "sample": null,
       "mainQuery": null,
+      "requiredQueries": [],
       "apiCount": 5,
       "apis": [
         {
@@ -2347,6 +2474,7 @@
       "roles": [],
       "sample": null,
       "mainQuery": null,
+      "requiredQueries": [],
       "apiCount": 0,
       "apis": [],
       "notes": ""
@@ -2371,6 +2499,7 @@
         "url": "/api/sys/product/productInfoPage",
         "method": "post"
       },
+      "requiredQueries": [],
       "apiCount": 2,
       "apis": [
         {
@@ -2400,6 +2529,7 @@
       "roles": [],
       "sample": null,
       "mainQuery": null,
+      "requiredQueries": [],
       "apiCount": 0,
       "apis": [],
       "notes": ""
@@ -2424,6 +2554,7 @@
         "url": "/api/sys/innovation/onTheJobInnovationPage",
         "method": "post"
       },
+      "requiredQueries": [],
       "apiCount": 3,
       "apis": [
         {
@@ -2458,6 +2589,7 @@
       "roles": [],
       "sample": null,
       "mainQuery": null,
+      "requiredQueries": [],
       "apiCount": 0,
       "apis": [],
       "notes": ""
@@ -2476,6 +2608,7 @@
       "roles": [],
       "sample": null,
       "mainQuery": null,
+      "requiredQueries": [],
       "apiCount": 1,
       "apis": [
         {
@@ -2500,6 +2633,7 @@
       "roles": [],
       "sample": null,
       "mainQuery": null,
+      "requiredQueries": [],
       "apiCount": 0,
       "apis": [],
       "notes": ""
@@ -2520,6 +2654,7 @@
       "roles": [],
       "sample": null,
       "mainQuery": null,
+      "requiredQueries": [],
       "apiCount": 3,
       "apis": [
         {
@@ -2554,6 +2689,7 @@
       "roles": [],
       "sample": null,
       "mainQuery": null,
+      "requiredQueries": [],
       "apiCount": 0,
       "apis": [],
       "notes": ""
@@ -2565,13 +2701,29 @@
       "title": "数据看板",
       "name": "DataBoard",
       "parentPath": "/innovationachievementplatform",
-      "pageType": "list",
+      "pageType": "dashboard",
       "component": "../v1.8.2/web/src/views/dataBoard/index.vue",
       "params": [],
       "menuStatus": "unknown",
       "roles": [],
       "sample": null,
       "mainQuery": null,
+      "requiredQueries": [
+        {
+          "name": "基础信息关联度统计",
+          "method": "POST",
+          "url": "/api/datadashboard/outcome/relation-rate",
+          "expectedStatus": 200,
+          "expectedCode": 0
+        },
+        {
+          "name": "成果质量分析",
+          "method": "POST",
+          "url": "/api/datadashboard/outcome/quality-analysis",
+          "expectedStatus": 200,
+          "expectedCode": 0
+        }
+      ],
       "apiCount": 0,
       "apis": [],
       "notes": ""
@@ -2590,6 +2742,7 @@
       "roles": [],
       "sample": null,
       "mainQuery": null,
+      "requiredQueries": [],
       "apiCount": 2,
       "apis": [
         {
@@ -2623,6 +2776,7 @@
         "url": "/api/sys/personal/collection/page",
         "method": "post"
       },
+      "requiredQueries": [],
       "apiCount": 3,
       "apis": [
         {
@@ -2657,6 +2811,7 @@
       "roles": [],
       "sample": null,
       "mainQuery": null,
+      "requiredQueries": [],
       "apiCount": 0,
       "apis": [],
       "notes": ""
@@ -2675,6 +2830,7 @@
       "roles": [],
       "sample": null,
       "mainQuery": null,
+      "requiredQueries": [],
       "apiCount": 0,
       "apis": [],
       "notes": ""
@@ -2693,6 +2849,7 @@
       "roles": [],
       "sample": null,
       "mainQuery": null,
+      "requiredQueries": [],
       "apiCount": 1,
       "apis": [
         {
@@ -2717,6 +2874,7 @@
       "roles": [],
       "sample": null,
       "mainQuery": null,
+      "requiredQueries": [],
       "apiCount": 1,
       "apis": [
         {
@@ -2745,6 +2903,7 @@
         "url": "/api/activity/queryActivityPage",
         "method": "post"
       },
+      "requiredQueries": [],
       "apiCount": 7,
       "apis": [
         {
@@ -2803,6 +2962,7 @@
         "url": "/api/outcome/outcomeList",
         "method": "post"
       },
+      "requiredQueries": [],
       "apiCount": 8,
       "apis": [
         {
@@ -2868,6 +3028,7 @@
         "url": "/api/outcome/outcomeList",
         "method": "post"
       },
+      "requiredQueries": [],
       "apiCount": 8,
       "apis": [
         {
@@ -2927,6 +3088,7 @@
       "roles": [],
       "sample": null,
       "mainQuery": null,
+      "requiredQueries": [],
       "apiCount": 0,
       "apis": [],
       "notes": ""
@@ -2945,6 +3107,7 @@
       "roles": [],
       "sample": null,
       "mainQuery": null,
+      "requiredQueries": [],
       "apiCount": 0,
       "apis": [],
       "notes": ""
@@ -2963,6 +3126,7 @@
       "roles": [],
       "sample": null,
       "mainQuery": null,
+      "requiredQueries": [],
       "apiCount": 0,
       "apis": [],
       "notes": ""
@@ -2981,6 +3145,7 @@
       "roles": [],
       "sample": null,
       "mainQuery": null,
+      "requiredQueries": [],
       "apiCount": 1,
       "apis": [
         {
@@ -3005,6 +3170,7 @@
       "roles": [],
       "sample": null,
       "mainQuery": null,
+      "requiredQueries": [],
       "apiCount": 1,
       "apis": [
         {
@@ -3029,6 +3195,7 @@
       "roles": [],
       "sample": null,
       "mainQuery": null,
+      "requiredQueries": [],
       "apiCount": 2,
       "apis": [
         {
@@ -3058,6 +3225,7 @@
       "roles": [],
       "sample": null,
       "mainQuery": null,
+      "requiredQueries": [],
       "apiCount": 2,
       "apis": [
         {
@@ -3089,6 +3257,7 @@
       "roles": [],
       "sample": null,
       "mainQuery": null,
+      "requiredQueries": [],
       "apiCount": 2,
       "apis": [
         {
@@ -3120,6 +3289,7 @@
       "roles": [],
       "sample": null,
       "mainQuery": null,
+      "requiredQueries": [],
       "apiCount": 3,
       "apis": [
         {
@@ -3154,6 +3324,7 @@
       "roles": [],
       "sample": null,
       "mainQuery": null,
+      "requiredQueries": [],
       "apiCount": 0,
       "apis": [],
       "notes": ""
@@ -3172,6 +3343,7 @@
       "roles": [],
       "sample": null,
       "mainQuery": null,
+      "requiredQueries": [],
       "apiCount": 0,
       "apis": [],
       "notes": ""
@@ -3190,6 +3362,7 @@
       "roles": [],
       "sample": null,
       "mainQuery": null,
+      "requiredQueries": [],
       "apiCount": 0,
       "apis": [],
       "notes": ""
@@ -3208,6 +3381,7 @@
       "roles": [],
       "sample": null,
       "mainQuery": null,
+      "requiredQueries": [],
       "apiCount": 0,
       "apis": [],
       "notes": ""
