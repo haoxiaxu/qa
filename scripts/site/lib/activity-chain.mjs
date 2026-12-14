@@ -9,6 +9,17 @@
  * 不构成新的状态机。
  */
 
+import {
+  extractRecordPage,
+  selectByStatuses,
+  compareDetailFields,
+  blocked,
+  failed,
+  passed
+} from './chain-kit.mjs'
+
+export { statusKey, normalizeFieldValue } from './chain-kit.mjs'
+
 export const ACTIVITY_EDIT_STATUSES = Object.freeze(['1', '4'])
 
 export const ACTIVITY_STATUS_LABELS = Object.freeze({
@@ -26,102 +37,20 @@ export const ACTIVITY_BACKFILL_FIELDS = Object.freeze([
   { key: 'draftDeptName', label: '拟稿部门', detailKey: 'draftDeptName' }
 ])
 
-export function statusKey(value) {
-  if (value === null || value === undefined) return ''
-  return String(value).trim()
-}
-
-export function normalizeFieldValue(value) {
-  if (value === null || value === undefined) return ''
-  if (typeof value === 'boolean') return value ? 'true' : 'false'
-  if (typeof value === 'number') return Number.isFinite(value) ? String(value) : ''
-  if (typeof value === 'object') return JSON.stringify(value)
-  return String(value).replace(/\s+/g, ' ').trim()
-}
-
 /** 兼容 axios 拦截器已解包 / 原始 HTTP 响应两种 JSON 形态。 */
 export function extractActivityPage(payload) {
-  const envelope = payload && typeof payload === 'object' ? payload : {}
-  const data = envelope.data && typeof envelope.data === 'object' ? envelope.data : envelope
-  const records = Array.isArray(data?.records)
-    ? data.records
-    : Array.isArray(data?.list)
-      ? data.list
-      : Array.isArray(data?.rows)
-        ? data.rows
-        : []
-
-  return {
-    code: envelope.code ?? data?.code ?? null,
-    msg: envelope.msg ?? data?.msg ?? '',
-    total: Number(data?.total ?? data?.totalCount ?? records.length) || 0,
-    pageNumber: data?.pageNumber ?? data?.pageNum ?? null,
-    pageSize: data?.pageSize ?? null,
-    records
-  }
+  return extractRecordPage(payload)
 }
 
 export function selectEditableRecord(records) {
-  const all = Array.isArray(records) ? records : []
-  const eligible = []
-  const statusCounts = {}
-
-  all.forEach((record, index) => {
-    const status = statusKey(record?.status)
-    statusCounts[status || 'unknown'] = (statusCounts[status || 'unknown'] || 0) + 1
-    if (ACTIVITY_EDIT_STATUSES.includes(status)) {
-      eligible.push({
-        index,
-        id: record?.id === null || record?.id === undefined ? '' : String(record.id),
-        title: normalizeFieldValue(record?.activityTitle),
-        status,
-        statusLabel: ACTIVITY_STATUS_LABELS[status] || status,
-        record
-      })
-    }
+  return selectByStatuses(records, ACTIVITY_EDIT_STATUSES, {
+    labels: ACTIVITY_STATUS_LABELS,
+    titleKey: 'activityTitle'
   })
-
-  return {
-    selected: eligible[0] || null,
-    eligible,
-    statusCounts
-  }
 }
 
 export function compareActivityBackfill(detailPayload, actualValues, fields = ACTIVITY_BACKFILL_FIELDS) {
-  const detail = detailPayload?.data && typeof detailPayload.data === 'object'
-    ? detailPayload.data
-    : (detailPayload || {})
-  const actual = actualValues && typeof actualValues === 'object' ? actualValues : {}
-
-  const fieldsWithResult = fields.map((field) => {
-    const expected = normalizeFieldValue(detail?.[field.detailKey || field.key])
-    const actualValue = normalizeFieldValue(actual[field.key])
-    return {
-      key: field.key,
-      label: field.label,
-      expected,
-      actual: actualValue,
-      match: expected === actualValue
-    }
-  })
-
-  return {
-    fields: fieldsWithResult,
-    mismatches: fieldsWithResult.filter((item) => !item.match)
-  }
-}
-
-function blocked(reasonCode, reasons, expected = []) {
-  return { status: 'BLOCKED', reasonCode, reasons, expected }
-}
-
-function failed(reasonCode, reasons, expected = []) {
-  return { status: 'FAIL', reasonCode, reasons, expected }
-}
-
-function passed(expected = []) {
-  return { status: 'PASS', reasonCode: 'backfill-verified', reasons: [], expected }
+  return compareDetailFields(detailPayload, actualValues, fields)
 }
 
 /**
@@ -226,7 +155,7 @@ export function classifyActivityChain(observation = {}, stage = 'all') {
     ], expected)
   }
 
-  return passed(expected)
+  return passed('backfill-verified', expected)
 }
 
 export function renderActivityChainMarkdown(result) {
