@@ -4,7 +4,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { RUNTIME_ROOT as ROOT } from '../lib/qa-runtime.mjs'
 import { runPythonJson, runPython } from '../lib/python.mjs'
-import { normalizeReport } from '../workflow/execution.mjs'
+import { normalizeReport, actualsOf } from '../workflow/execution.mjs'
 
 const root = path.join(ROOT, '.tmp-verify')
 fs.mkdirSync(root, { recursive: true })
@@ -118,4 +118,16 @@ print(json.dumps(out, ensure_ascii=False))
   assert.match(second.result, /未记录实际值（结论：PASS）/)
   assert.equal(second.evidence, null, '任务目录外的证据不得写入')
   assert.equal(second.link, null)
+})
+
+test('一条预期对应多条检查：保留每条实际值，第一次失败不会被最后一次通过覆盖', () => {
+  const testCase = { id: 'AI-002', expected: [{ id: 'E1', text: '列表显示已启用', verification: { kind: 'textEquals', value: '已启用' } }] }
+  const aggregated = actualsOf(testCase, [
+    { expectedId: 'E1', predicate: 'textEquals', actual: '已停用', passed: false },
+    { expectedId: 'E1', predicate: 'visible', actual: true, passed: true }
+  ])[0]
+  assert.equal(aggregated.passed, false)
+  assert.equal(aggregated.checkActuals.length, 2)
+  assert.match(aggregated.actual, /已停用/)
+  assert.equal(actualsOf(testCase, [{ expectedId: 'E1', predicate: 'textEquals', actual: '已停用', passed: false }])[0].actual, '已停用')
 })

@@ -13,6 +13,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { callQaChat } from '../lib/qa-ai.mjs'
+import { runPython } from '../lib/python.mjs'
 import { normalize } from './rules.mjs'
 import { DESIGN_REVIEW_PROMPT_VERSION } from './prompt-versions.mjs'
 
@@ -74,13 +75,13 @@ export function buildReviewMessages({ index = {}, rules = [], plan = null, cases
   const system = [
     '你是独立需求评审员，不是用例生成器。你的唯一任务是找出「已有用例相对需求原文仍然遗漏或不可验证的地方」。',
     '只允许输出缺口，禁止输出完整测试用例正文、步骤脚本或重写后的需求。',
-    '每条缺口必须给出 sourceQuote：必须是需求原文块中逐字出现的连续片段，不得改写、概括或拼接多个块。',
+    '每条缺口必须给出 sourceBlockId 与 sourceQuote：sourceQuote 必须是该 blockId 原文块中逐字出现的连续片段，不得改写、概括或拼接多个块。',
     '找不到原文依据的怀疑不要输出；宁可少报，也不能编造引用。',
     `允许的 type：${GAP_TYPES.join('、')}；severity：${GAP_SEVERITIES.join('、')}。`,
     '只输出 JSON，不要解释。'
   ].join('\n')
   const user = [
-    `需求的原文块（只能从这里引用，blockId 仅用于定位，不要写进 sourceQuote）：`,
+    `需求的原文块（只能从这里引用，sourceBlockId 填块编号，sourceQuote 必须是该块内的连续原文）：`,
     corpus.map((block) => `[${block.blockId}] ${block.text}`).join('\n') || '（无）',
     '',
     `业务规则：${JSON.stringify(rules)}`,
@@ -88,7 +89,7 @@ export function buildReviewMessages({ index = {}, rules = [], plan = null, cases
       dimensions: s.dimensions || [], rules: s.rules || [], expected: s.expected || [] })))}`,
     `已有用例摘要：${JSON.stringify(cases.map(caseSummary))}`,
     '',
-    '输出 {"reviewId":"DR-001","gaps":[{"type":"MISSING_BEHAVIOR","description":"...","sourceQuote":"...",' +
+    '输出 {"reviewId":"DR-001","gaps":[{"type":"MISSING_BEHAVIOR","description":"...","sourceBlockId":"B0001","sourceQuote":"...",' +
       '"relatedRuleIds":[],"relatedScenarioIds":[],"severity":"HIGH"}],"rejectedCount":0}'
   ].join('\n')
   return { messages: [{ role: 'system', content: system }, { role: 'user', content: user }], corpus }
@@ -111,7 +112,7 @@ export function parseReviewJson(content) {
  * 不信任模型自报的 rejectedCount。
  */
 export function verifyReview(doc, { corpus = [], rules = [], scenarios = [] } = {}) {
-  const corpusText = normalize(corpus.map((block) => block.text).join('\n'))
+  const byBlock = new Map((corpus || []).map((block) => [String(block?.blockId || ''), normalize(block?.text || '')]))
   const ruleIds = new Set((rules || []).map((rule) => String(rule?.id || '')))
   const scenarioIds = new Set((scenarios || []).map((scene) => String(scene?.id || '')))
   const gaps = []
@@ -123,7 +124,20 @@ export function verifyReview(doc, { corpus = [], rules = [], scenarios = [] } = 
     const description = String(gap?.description || '').trim()
     if (!quote) { rejected.push({ index, reason: '缺少 sourceQuote' }); return }
     if (quoteKey.length < MIN_QUOTE_LENGTH) { rejected.push({ index, reason: `sourceQuote 过短（<${MIN_QUOTE_LENGTH} 字）` }); return }
-    if (!corpusText.includes(quoteKey)) { rejected.push({ index, reason: 'sourceQuote 未在需求原文中命中' }); return }
+    // 原文引用必须在「单个原文块」内逐字命中：拼接全部块再匹配，跨块拼出来的伪引用也会命中。
+    // 给了 sourceBlockId 就只认那一块；没给则要求唯一命中，命中多个块按无法定位丢弃。
+    const declared = String(gap?.sourceBlockId || '').trim()
+    let blockId = ''
+    if (declared) {
+      if (!byBlock.has(declared)) { rejected.push({ index, reason: `sourceBlockId ${declared} 不在原文块清单中` }); return }
+      if (!byBlock.get(declared).includes(quoteKey)) { rejected.push({ index, reason: `sourceQuote 未在指定原文块 ${declared} 中命中` }); return }
+      blockId = declared
+    } else {
+      const hits = (corpus || []).filter((block) => normalize(block?.text || '').includes(quoteKey))
+      if (!hits.length) { rejected.push({ index, reason: 'sourceQuote 未在任一需求原文中命中' }); return }
+      if (hits.length > 1) { rejected.push({ index, reason: `sourceQuote 命中 ${hits.length} 个原文块，无法唯一定位；请提供 sourceBlockId` }); return }
+      blockId = String(hits[0].blockId || '')
+    }
     if (!description) { rejected.push({ index, reason: '缺少 description' }); return }
     const type = String(gap?.type || '').trim()
     if (!GAP_TYPES.includes(type)) { rejected.push({ index, reason: `未知缺口类型：${type || '(空)'}` }); return }
@@ -132,6 +146,7 @@ export function verifyReview(doc, { corpus = [], rules = [], scenarios = [] } = 
       type,
       description,
       sourceQuote: quote,
+      sourceBlockId: blockId,
       relatedRuleIds: (Array.isArray(gap?.relatedRuleIds) ? gap.relatedRuleIds : []).map(String).filter((id) => ruleIds.has(id)),
       relatedScenarioIds: (Array.isArray(gap?.relatedScenarioIds) ? gap.relatedScenarioIds : []).map(String).filter((id) => scenarioIds.has(id)),
       severity
@@ -201,8 +216,23 @@ export async function main(argv = process.argv.slice(2)) {
   const cases = readJson(path.join(dir, 'models.json'), [])
   const doc = await runDesignReview({ dir, index, rules, plan, cases, taskId })
   fs.writeFileSync(path.join(dir, 'design-review.json'), `${JSON.stringify(doc, null, 2)}\n`)
+  // 安全刷新：只增删「设计评审」工作表，不改用例总表与审核结论。
+  // 已批准的任务不再动工作簿，避免审批哈希失效；评审结果仍落 design-review.json。
+  let sheet = { ok: false, skipped: true, reason: '没有 review.xlsx' }
+  const xlsx = path.join(dir, 'review.xlsx')
+  if (fs.existsSync(xlsx)) {
+    if (fs.existsSync(path.join(dir, 'approved.xlsx'))) {
+      sheet = { ok: false, skipped: true, reason: '任务已批准，不改动 review.xlsx；评审结果仅写入 design-review.json' }
+    } else {
+      try {
+        const code = runPython('scripts/case-table/design_review_sheet.py',
+          ['--xlsx', xlsx, '--review', path.join(dir, 'design-review.json')])
+        sheet = code === 0 ? { ok: true } : { ok: false, reason: `design_review_sheet.py 退出码 ${code}` }
+      } catch (error) { sheet = { ok: false, reason: error.message } }
+    }
+  }
   console.log(JSON.stringify({ taskId, gaps: doc.gaps.length, rejectedCount: doc.rejectedCount,
-    reviewId: doc.reviewId, promptVersion: doc.promptVersion }))
+    reviewId: doc.reviewId, promptVersion: doc.promptVersion, sheet }))
   return doc
 }
 

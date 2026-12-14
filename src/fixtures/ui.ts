@@ -1,7 +1,10 @@
 import { test as base, expect, type OracleApi } from './api'
-import type { BrowserContext, Page } from '@playwright/test'
+import { request, type BrowserContext, type Page, type APIRequestContext } from '@playwright/test'
 import { loginAs } from './session'
 import { capturePage, redactUrl, type NetworkEntry } from './evidence-auto'
+import { resolveBusinessRoleSession } from './roles'
+import { KecApiClient } from '../clients/api-client'
+import { baseURL } from '../config/env'
 import { ActivityDetailPage, AiAssistantPage, MarketPage, OutcomeDetailPage, PromotionPage } from '../pages'
 
 /** 环形缓冲上限：长会话下 console/network 可能上万条，只保留最后一段现场 */
@@ -42,8 +45,15 @@ export interface UiBundle {
   /** 普通用户身份（VIEWER_TOKEN）的页面集合；权限类用例才调用 */
   openViewer(): Promise<Omit<UiBundle, 'openViewer'>>
   /**
+   * 业务角色身份（U3）：按 roles.mjs 的 tokenEnv/storageEnv 真正换账号，
+   * 并通过 getUserInfo 核对真实登录用户。缺账号直接报错，不回退超管。
+   */
+  openBusinessRole(key: string): Promise<UiBundle>
+  /** 业务角色身份核对结果（账号、dataScope、是否已核对），供报告/附件使用 */
+  businessRoleEvidence?: Record<string, unknown>
+  /**
    * 接口客户端：只有需要「页面集合 vs API 集合」对账（ui.collectionEqualsApi）的用例才用。
-   * 复用 api fixture 的 admin 身份；普通 UI 用例不访问它，也不会多付一次登录。
+   * 默认复用 api fixture 的 admin 身份；业务角色场景会换用同角色的 token，避免页面/API 身份不一致。
    */
   api?: OracleApi
 }
@@ -99,16 +109,51 @@ export const test = base.extend<{ ui: UiBundle; _autoEvidenceUi: void }>({
 
   ui: async ({ page, browser, api }, use) => {
     await loginAs(page)
-    const build = (target: Page) => ({
+    // 业务角色打开的 context 与 API 客户端统一在用例结束后释放，避免权限用例泄漏登录态。
+    const roleContexts: BrowserContext[] = []
+    const roleApiContexts: APIRequestContext[] = []
+    let viewerContext: BrowserContext | undefined
+    let viewer: UiBundle | undefined
+
+    const build = (target: Page, extra: { api?: OracleApi; businessRoleEvidence?: Record<string, unknown> } = {}) => ({
       market: new MarketPage(target),
       detail: new OutcomeDetailPage(target),
       promotion: new PromotionPage(target),
       assistant: new AiAssistantPage(target),
-      activity: new ActivityDetailPage(target)
+      activity: new ActivityDetailPage(target),
+      api: extra.api,
+      businessRoleEvidence: extra.businessRoleEvidence,
+      openViewer,
+      openBusinessRole
     })
+
+    /**
+     * 业务角色不是「换一个 token 常量」：roles.mjs → token/storage → 真实登录用户 → getUserInfo 核对 → dataScope。
+     * 任何一步失败都直接抛错，权限用例不能带着超管身份继续跑。
+     */
+    const openBusinessRole = async (key: string): Promise<UiBundle> => {
+      const session = await resolveBusinessRoleSession(key)
+      const context = await browser.newContext({
+        extraHTTPHeaders: session.token ? { token: session.token } : {},
+        ...(session.storage ? { storageState: session.storage } : {})
+      })
+      roleContexts.push(context)
+      const rolePage = await context.newPage()
+      // storage 模式的 token 为空：这时绝不能再调用 loginAs（它会回退到管理员 TOKEN）。
+      if (session.token) {
+        await loginAs(rolePage, { token: session.token, userInfo: session.userInfo, replaceUserInfo: true })
+      }
+      let roleApi: OracleApi | undefined
+      if (session.token) {
+        const apiContext = await request.newContext({ baseURL: baseURL(),
+          extraHTTPHeaders: { token: session.token }, ignoreHTTPSErrors: true })
+        roleApiContexts.push(apiContext)
+        roleApi = new KecApiClient(apiContext, session.identity) as OracleApi
+      }
+      return build(rolePage, { api: roleApi, businessRoleEvidence: session.evidence })
+    }
+
     // 权限类用例才需要第二个身份：懒加载，普通用例不多付一个 context 的代价
-    let viewerContext: BrowserContext | undefined
-    let viewer: ReturnType<typeof build> | undefined
     const openViewer = async () => {
       if (viewer) return viewer
       const token = process.env.VIEWER_TOKEN
@@ -119,7 +164,10 @@ export const test = base.extend<{ ui: UiBundle; _autoEvidenceUi: void }>({
       viewer = build(viewerPage)
       return viewer
     }
-    await use({ ...build(page), api, openViewer })
+
+    await use({ ...build(page), api, openViewer, openBusinessRole })
+    for (const context of roleContexts) await context.close().catch(() => {})
+    for (const context of roleApiContexts) await context.dispose().catch(() => {})
     await viewerContext?.close()
   }
 })

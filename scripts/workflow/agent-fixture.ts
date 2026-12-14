@@ -1,17 +1,39 @@
-import { test, expect, type Browser, type TestInfo } from '@playwright/test'
+import { test, expect, type Browser, type BrowserContext, type TestInfo } from '@playwright/test'
 import fs from 'node:fs'
 import path from 'node:path'
 import { primeSession } from '../../src/fixtures/session'
-import { resolveRoleToken } from '../../src/fixtures/roles'
+import { resolveRoleToken, resolveBusinessRoleSession } from '../../src/fixtures/roles'
 import { executeAgentCase, createRedactor } from './agent-executor.mjs'
 
-/** Each test gets a clean context without the base project's administrator headers. */
-export async function createAgentContext(browser: Browser, testCase: any, baseURL = process.env.BASE_URL) {
+/**
+ * 每个用例一个干净 context，不继承基座的管理员请求头。
+ *
+ * businessRole 存在时走角色专属账号：roles.mjs 的 token/storage → 真实登录用户；
+ * 身份与用例声明不一致直接抛错，绝不用管理员账号顶替。
+ */
+export async function createAgentSession(browser: Browser, testCase: any, baseURL = process.env.BASE_URL):
+  Promise<{ context: BrowserContext; businessRole: Record<string, unknown> | null }> {
   const identity = testCase.identity || 'admin'
   const auth = process.env.QA_AGENT_AUTH_MODE || 'kec'
+  if (!['kec', 'none', 'storage'].includes(auth)) throw new Error('QA_AGENT_AUTH_MODE 必须为 kec/none/storage')
+  if (testCase.businessRole) {
+    const session = await resolveBusinessRoleSession(String(testCase.businessRole))
+    if (session.identity !== identity) {
+      throw new Error(`用例 ${testCase.id} 的业务角色「${session.label}」要求 ${session.identity}，与 identity=${identity} 不一致`)
+    }
+    if (auth === 'storage' && !session.storage) throw new Error(`业务角色「${session.label}」缺少登录态：${session.storage}`)
+    const context = await browser.newContext({ baseURL,
+      extraHTTPHeaders: session.token ? { token: session.token } : {},
+      viewport: { width: 1600, height: 900 }, serviceWorkers: 'block',
+      storageState: session.storage || { cookies: [], origins: [] } })
+    try {
+      // 只有拿到 token 才注入 sessionStorage；storage 模式绝不能回退 loginAs（它会用管理员 TOKEN）。
+      if (session.token) await primeSession(context, { token: session.token, userInfo: session.userInfo, replaceUserInfo: true })
+      return { context, businessRole: { requiredRole: session.key, ...session.evidence } }
+    } catch (error) { await context.close(); throw error }
+  }
   const storageKey = identity === 'admin' ? 'QA_AGENT_STORAGE_STATE' : `QA_AGENT_${identity.toUpperCase()}_STORAGE_STATE`
   const storage = process.env[storageKey]
-  if (!['kec', 'none', 'storage'].includes(auth)) throw new Error('QA_AGENT_AUTH_MODE 必须为 kec/none/storage')
   if (auth === 'storage' && identity !== 'anonymous' && !storage) throw new Error(`缺少 ${storageKey}`)
   const context = await browser.newContext({ baseURL, extraHTTPHeaders: {},
     viewport: { width: 1600, height: 900 }, serviceWorkers: 'block',
@@ -25,18 +47,27 @@ export async function createAgentContext(browser: Browser, testCase: any, baseUR
       if (identity !== 'admin' && !userInfo) throw new Error(`缺少 QA_AGENT_${identity.toUpperCase()}_USER_INFO，不能复用管理员身份信息`)
       await primeSession(context, { token, ...(userInfo ? { userInfo: JSON.parse(userInfo), replaceUserInfo: true } : {}) })
     }
-    return context
+    return { context, businessRole: null }
   } catch (error) { await context.close(); throw error }
+}
+
+/** 兼容旧入口：只要 context。 */
+export async function createAgentContext(browser: Browser, testCase: any, baseURL = process.env.BASE_URL) {
+  return (await createAgentSession(browser, testCase, baseURL)).context
 }
 
 export async function runAgentTest(browser: Browser, testCase: any, info: TestInfo, taskDir: string) {
   const configured = Number(process.env.QA_AGENT_CASE_TIMEOUT_MS || 480000)
   const timeout = Number.isInteger(configured) && configured > 0 ? Math.min(configured, 1800000) : 480000
   info.setTimeout(timeout + 60000)
-  const context = await createAgentContext(browser, testCase)
+  const { context, businessRole } = await createAgentSession(browser, testCase)
   const evidenceDir = info.outputPath('agent')
   fs.mkdirSync(evidenceDir, { recursive: true })
   try {
+    if (businessRole) {
+      fs.writeFileSync(path.join(evidenceDir, 'business-role.json'), JSON.stringify({ caseId: testCase.id, ...businessRole }, null, 2) + '\n')
+      await info.attach('business-role', { path: path.join(evidenceDir, 'business-role.json'), contentType: 'application/json' })
+    }
     const page = await context.newPage()
     const redact = createRedactor()
     const consoleLog: string[] = [], network: any[] = []

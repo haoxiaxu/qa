@@ -13,6 +13,7 @@
     "qa:start": "node scripts/workflow/cli.mjs start",
     "qa:continue": "node scripts/workflow/cli.mjs continue",
     "qa:revise": "node scripts/workflow/cli.mjs revise",
+    "qa:design-review": "node scripts/workflow/design-review.mjs",
     "qa:task": "node scripts/workflow/cli.mjs status",
     "check:workflow": "node scripts/tests/run-workflow-suite.mjs",
     "check:agents": "node --test scripts/tests/agents.test.mjs",

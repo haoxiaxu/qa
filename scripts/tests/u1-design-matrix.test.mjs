@@ -24,10 +24,11 @@ test('维度口径固定为 11 类且键唯一', () => {
   assert.deepEqual(DIMENSION_KEYS.slice(0, 3), ['normal', 'boundary', 'exception'])
 })
 
-test('规则 × 维度三种状态：已有场景 / 不适用必须带理由 / 缺口', () => {
+test('规则 × 维度三种状态：已有场景 / 不适用必须显式声明 / 缺口', () => {
   const matrix = buildDesignMatrix({
     rules: [
-      rule('RULE-1', '取消意向确认后停留详情', '弹窗关闭并停留详情'),
+      rule('RULE-1', '取消意向确认后停留详情', '弹窗关闭并停留详情',
+        { notApplicableDimensions: ['boundary'], dimensionReasons: { boundary: '取消确认没有数值边界' } }),
       rule('RULE-2', '收藏成果后刷新页面', '仍显示已收藏'),
       rule('RULE-3', '列表每页显示 10 条', '可以翻页查看下一页')
     ],
@@ -39,7 +40,7 @@ test('规则 × 维度三种状态：已有场景 / 不适用必须带理由 / �
   const cell = (ruleId, dim) => matrix.cells.find((item) => item.ruleId === ruleId && item.dimension === dim)
   assert.equal(cell('RULE-1', 'normal').status, 'HAS_SCENARIO')
   assert.equal(cell('RULE-1', 'boundary').status, 'NOT_APPLICABLE')
-  assert.ok(cell('RULE-1', 'boundary').reason.length > 0)
+  assert.match(cell('RULE-1', 'boundary').reason, /没有数值边界/)
   assert.equal(cell('RULE-2', 'persistence').status, 'HAS_SCENARIO')
   assert.equal(cell('RULE-3', 'pagination').status, 'GAP')
   assert.match(cell('RULE-3', 'pagination').reason, /翻页|分页/)
@@ -47,6 +48,21 @@ test('规则 × 维度三种状态：已有场景 / 不适用必须带理由 / �
   assert.equal(matrix.summary.total, 33)
   assert.equal(matrix.summary.hasScenario, 3)
   assert.ok(matrix.gaps.length > 0)
+})
+
+test('已确认规则缺少关键词：判待确认缺口，不替业务断言不适用', () => {
+  // 规则没写「并发」不代表并发一定不适用：不能靠关键词缺席判 NOT_APPLICABLE。
+  const ruleNoSignal = rule('RULE-12', '查看成果详情', '展示成果名称', { sideEffects: 'read' })
+  const concurrency = applicabilityOf(ruleNoSignal, 'concurrency')
+  assert.equal(concurrency.applicable, true)
+  assert.match(concurrency.reason, /待确认/)
+  const matrix = buildDesignMatrix({ rules: [ruleNoSignal], plan: { scenarios: [] } })
+  assert.equal(matrix.cells.find((item) => item.dimension === 'concurrency').status, 'GAP')
+  assert.match(matrix.cells.find((item) => item.dimension === 'concurrency').reason, /待确认/)
+  // 显式声明不适用时才落 NOT_APPLICABLE。
+  const declared = rule('RULE-13', '查看成果详情', '展示成果名称',
+    { notApplicableDimensions: ['concurrency'], dimensionReasons: { concurrency: '单用户只读页面' } })
+  assert.equal(applicabilityOf(declared, 'concurrency').applicable, false)
 })
 
 test('未确认规则的维度不落成不适用，只落成待确认缺口', () => {

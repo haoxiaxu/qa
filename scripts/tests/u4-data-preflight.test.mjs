@@ -106,6 +106,24 @@ test('非法 dataRefs 配置落 BLOCKED，不抛穿预检', () => {
   assert.ok(result.blocked['AI-001'])
 })
 
+test('数据预检执行异常：声明 dataRefs 的用例 BLOCKED，不能按原流程放行', () => {
+  const dir = temp()
+  // 让 data-preflight 的落盘失败（同名目录占位），模拟「预检执行异常」。
+  fs.mkdirSync(path.join(dir, 'data-readiness.json'))
+  const testCase = { id: 'AI-001', module: 'AI助手', title: '列表', reqs: ['REQ-1'], tier: 'ui', prio: 'P1',
+    dimension: 'positive', fingerprint: 'fp-u4-error', preconditions: [], inputs: [],
+    steps: [{ id: 'S1', text: '打开', action: 'open.market' }],
+    expected: [{ id: 'E1', text: '展示', check: { ref: 'dialog.root', pred: 'visible' } }],
+    assert: { type: 'ui.expect' }, executionMode: 'script', sideEffects: 'read',
+    dataRefs: [{ id: '$SAMPLE.main', kind: 'record' }] }
+  const result = preflight({ dir, cases: [testCase], env: { TOKEN: 'x' } })
+  assert.ok(result.blocked['AI-001'])
+  assert.match(result.blocked['AI-001'].reasons.join('；'), /数据预检执行异常/)
+  // 没有 dataRefs 的旧用例不受影响：预检异常不能扩大成全局阻断。
+  const old = preflight({ dir, cases: [{ ...testCase, id: 'OLD-001', dataRefs: undefined }], env: { TOKEN: 'x' } })
+  assert.equal(old.blocked['OLD-001'], undefined)
+})
+
 test('preflight 在 U4 存在时合并数据阻塞原因', () => {
   const dir = temp()
   fs.writeFileSync(path.join(dir, 'samples.json'), JSON.stringify({ 'SAMPLE-001': { items: items(2) } }))

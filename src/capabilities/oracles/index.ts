@@ -20,7 +20,7 @@ import { API_ORACLES } from './api'
 import { validateAssertion, assertionRequiresWrite } from '../../../config/assert-contract.mjs'
 import { resolveCaseData } from '../../data/references.mjs'
 
-export type OracleMeta = { id: string; title: string }
+export type OracleMeta = { id: string; title: string; /** 用例预期的真实编号（U6 实际值附件按它对回 Excel），不靠 E1/E2 位置猜 */ expectedIds?: string[] }
 
 /** Playwright 的 testInfo 子集：解释器需要 skip 写操作/缺前置的用例 */
 export interface OracleTestInfo {
@@ -66,11 +66,15 @@ export interface RunnableCase {
   id: string
   title: string
   tier: 'ui' | 'api'
+  /** U3：业务角色。声明后必须用该角色的真实账号执行，不能用管理员顶替。 */
+  businessRole?: string
   assert: { type: string; [key: string]: any }
+  /** 真实预期编号（U6）：实际值附件按它对回 Excel，不能依赖数组下标。 */
+  expected?: Array<{ id: string }>
 }
 
 function metaOf(c: RunnableCase): OracleMeta {
-  return { id: c.id, title: c.title }
+  return { id: c.id, title: c.title, expectedIds: (c.expected || []).map((item) => item.id).filter(Boolean) }
 }
 
 /**
@@ -103,11 +107,26 @@ export async function runUiAssertion(
     testInfo.skip(true, `${c.id}: 写操作需要 ALLOW_WRITE=1`)
     return
   }
+  // U3：声明了 businessRole 就必须换成该角色的真实账号；没有实现或没有账号都直接失败，
+  // 不能用当前的管理员 page 继续跑——那会把权限用例变成「超管能看，所以通过」。
+  let scoped = pages
+  if (c.businessRole) {
+    if (typeof pages.openBusinessRole !== 'function') {
+      throw new Error(`${c.id}: 用例声明业务角色 ${c.businessRole}，但当前 UI 夹具不支持业务角色登录`)
+    }
+    scoped = await pages.openBusinessRole(c.businessRole)
+    if (testInfo?.attach && scoped.businessRoleEvidence) {
+      await testInfo.attach('business-role', {
+        body: JSON.stringify({ caseId: c.id, requiredRole: c.businessRole, ...scoped.businessRoleEvidence }, null, 2),
+        contentType: 'application/json'
+      }).catch(() => { /* 证据附件失败不能改变断言结论 */ })
+    }
+  }
   const spec = withDefaults(c.assert)
   const errors = validateAssertion(spec)
   if (errors.length) throw new Error(`${c.id}: ${errors.join('；')}`)
   const handler = handlerOf(c.assert.type) as UiOracleHandler
-  await handler(pages, spec, metaOf(c), testInfo)
+  await handler(scoped, spec, metaOf(c), testInfo)
 }
 
 /** 执行一条接口用例的语义断言 */

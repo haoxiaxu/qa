@@ -4,7 +4,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { RUNTIME_ROOT as ROOT } from '../lib/qa-runtime.mjs'
 import { normalizeCaseModel } from '../../src/domain/case-model.mjs'
-import { scriptMappable, suggestMode, routeModes, main as routeMain } from '../workflow/mode-router.mjs'
+import { scriptMappable, suggestMode, routeModes, main as routeMain, historyRuns } from '../workflow/mode-router.mjs'
 import { convertAgentCase, convertCases, main as convertMain } from '../workflow/contract-to-script.mjs'
 
 const root = path.join(ROOT, '.tmp-verify')
@@ -110,4 +110,54 @@ test('U8 CLI：输出建议/草稿文件，且不修改 models.json 的 executio
   assert.equal(converted.summary.converted, 1)
   assert.ok(fs.existsSync(path.join(dir, 'script-drafts.json')))
   assert.equal(fs.readFileSync(path.join(dir, 'models.json'), 'utf8'), before)
+})
+
+test('U8 Agent→Script 保留业务前置：businessRole/dataRefs/args/verification 不能丢', () => {
+  const converted = convertAgentCase(agentCase({
+    businessRole: 'branchAdmin',
+    dataRefs: [{ id: 'SAMPLE-001', kind: 'collection', expect: { minCount: 5 } }],
+    steps: [{ id: 'S1', text: 'open.applyDialog', action: 'open.applyDialog', args: { sample: 'SAMPLE-001' } }],
+    expected: [{ id: 'E1', text: '弹窗出现', verifies: 'ui.expect', ruleId: 'RULE-1',
+      verification: { kind: 'visible', targetHint: 'dialog.root' } }]
+  }))
+  assert.equal(converted.unmappedTargets.length, 0)
+  const draft = converted.draft
+  assert.equal(draft.businessRole, 'branchAdmin')
+  assert.deepEqual(draft.dataRefs, [{ id: 'SAMPLE-001', kind: 'collection', expect: { minCount: 5 } }])
+  assert.deepEqual(draft.steps[0].args, { sample: 'SAMPLE-001' })
+  assert.equal(draft.expected[0].verification, undefined)
+  assert.equal(draft.conversion.verifications.E1.kind, 'visible')
+  assert.equal(draft.expected[0].ruleId, 'RULE-1')
+  assert.deepEqual(draft.assert.setup, [{ action: 'open.applyDialog', args: { sample: 'SAMPLE-001' } }])
+  const normalized = normalizeCaseModel(draft)
+  assert.equal(normalized.businessRole, 'branchAdmin')
+  assert.equal(normalized.dataRefs.length, 1)
+})
+
+test('U8 模式建议读取跨任务历史：新任务目录也能复用上个版本的重复执行', () => {
+  const root = temp()
+  const current = path.join(root, 'T-CURRENT')
+  const previous = path.join(root, 'T-PREVIOUS')
+  fs.mkdirSync(current, { recursive: true })
+  fs.mkdirSync(previous, { recursive: true })
+  fs.writeFileSync(path.join(current, 'task.json'), JSON.stringify({ id: 'T-CURRENT' }))
+  fs.writeFileSync(path.join(previous, 'task.json'), JSON.stringify({ id: 'T-PREVIOUS' }))
+  fs.writeFileSync(path.join(current, 'models.json'), JSON.stringify([agentCase()]))
+  fs.mkdirSync(path.join(previous, 'runs/R1'), { recursive: true })
+  fs.writeFileSync(path.join(previous, 'runs/R1/normalized-results.json'), JSON.stringify({ runId: 'R1', cases: { 'AI-001': { result: 'PASS' } } }))
+  fs.mkdirSync(path.join(previous, 'runs/R2'), { recursive: true })
+  fs.writeFileSync(path.join(previous, 'runs/R2/normalized-results.json'), JSON.stringify({ runId: 'R2', cases: { 'AI-001': { result: 'PASS' } } }))
+  const before = process.env.QA_TASK_ROOT
+  process.env.QA_TASK_ROOT = root
+  try {
+    const history = historyRuns({ excludeDir: current, caseIds: ['AI-001'] })
+    assert.equal(history.runs.length, 2)
+    assert.ok(history.runs.every((run) => run.taskId === 'T-PREVIOUS'))
+    const routed = routeMain(['--task', current, '--out', path.join(current, 'mode-suggestions.json')])
+    assert.equal(routed.suggestions[0].suggestedMode, 'script')
+    assert.equal(routed.evidence.historyRuns, 2)
+  } finally {
+    if (before === undefined) delete process.env.QA_TASK_ROOT
+    else process.env.QA_TASK_ROOT = before
+  }
 })

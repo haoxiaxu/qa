@@ -8,6 +8,7 @@ import { MODULES } from '../../config/modules.mjs'
 import { assertionRequiresWrite, assertFieldType } from '../../config/assert-contract.mjs'
 import { UI_REFS, UI_ACTION_NAMES, UI_WRITE_ACTIONS } from '../../config/ui-contract.mjs'
 import { EXPECT_PREDICATES } from '../../config/expects.mjs'
+import { normalizeDimensions } from '../../config/design-dimensions.mjs'
 import { ORACLE_TYPES } from '../../config/oracles.mjs'
 import { weakAssertion } from './coverage.mjs'
 import { validateRuleScenarios } from './trace.mjs'
@@ -190,6 +191,12 @@ export function validatePlan(plan, index, { rules = [] } = {}) {
     if (scenarioIds.has(id)) throw new Error(`场景 id 重复：${id}`)
     scenarioIds.add(id)
     if (!s.title || !Array.isArray(s.reqs) || !s.reqs.length || s.reqs.some((r) => !known.has(r))) throw new Error('规划场景缺少标题或使用未知需求')
+    // 设计维度（U1）：可选，但一旦声明就必须是合法、去重后的键；不合法直接拒绝，不能静默过滤。
+    if (s.dimensions !== undefined) {
+      if (!Array.isArray(s.dimensions) || !s.dimensions.length) throw new Error(`场景 ${id} 的 dimensions 必须是非空数组`)
+      const normalized = normalizeDimensions(s.dimensions)
+      if (normalized.length !== s.dimensions.length) throw new Error(`场景 ${id} 的 dimensions 含未定义维度或重复项：${JSON.stringify(s.dimensions)}`)
+    }
     for (const k of ['steps', 'expected', 'observed']) if (!Array.isArray(s[k]) || !s[k].length || s[k].some((x) => typeof x !== 'string' || !x.trim())) throw new Error(`规划场景缺少 ${k}，必须保留真实页面观察和需求预期`)
     if (knownRules.size) {
       if (!Array.isArray(s.rules) || !s.rules.length || s.rules.some((id) => !knownRules.has(id))) throw new Error(`场景 ${s.id || s.title} 缺少规则或使用未知规则`)
@@ -334,11 +341,19 @@ export function validateCases(file, index, options = {}) {
   return cases
 }
 
-export function workbookRows(cases, index) {
-  return cases.map((c) => ({ ...projectCaseModel(c),
-    需求摘要: c.reqs.map((id) => index.requirements.find((r) => r.id === id)?.text || '').join('\n'),
-    写操作: caseRequiresWrite(c) || assertionRequiresWrite(c.assert) ? '是' : c.sideEffects === 'read' ? '否' : '以步骤为准',
-    执行状态: '未执行', 参数组: '', 备注: c.fingerprint }))
+export function workbookRows(cases, index, { roleReview = [] } = {}) {
+  const roleByCase = new Map((roleReview || []).map((entry) => [entry.caseId, entry]))
+  return cases.map((c) => {
+    const role = roleByCase.get(c.id)
+    return { ...projectCaseModel(c),
+      需求摘要: c.reqs.map((id) => index.requirements.find((r) => r.id === id)?.text || '').join('\n'),
+      写操作: caseRequiresWrite(c) || assertionRequiresWrite(c.assert) ? '是' : c.sideEffects === 'read' ? '否' : '以步骤为准',
+      // 业务角色不是执行期才关心的事：审核表就要能回答「这条用例用谁执行、能看多大范围、账号配没配」。
+      业务角色: role?.label || (c.businessRole ? String(c.businessRole) : ''),
+      数据范围: role?.dataScope || '',
+      角色配置状态: role ? (role.status === 'BLOCKED' ? `阻塞：${(role.reasons || []).join('；')}` : '就绪') : '',
+      执行状态: '未执行', 参数组: '', 备注: c.fingerprint }
+  })
 }
 
 /**

@@ -40,11 +40,32 @@ test('程序复核：命中保留，未命中/过短/未知类型丢弃并计数
   }, { corpus, rules, scenarios: plan.scenarios })
   assert.equal(result.gaps.length, 1)
   assert.equal(result.gaps[0].sourceQuote, '刷新页面后收藏状态保持。')
+  assert.equal(result.gaps[0].sourceBlockId, 'B0003')
   assert.deepEqual(result.gaps[0].relatedRuleIds, ['RULE-2'])
   assert.deepEqual(result.gaps[0].relatedScenarioIds, ['SCENE-1'])
   assert.equal(result.rejectedCount, 3)
   assert.equal(result.rejected.length, 3)
-  assert.match(result.rejected.map((r) => r.reason).join('；'), /未在需求原文中命中/)
+  assert.match(result.rejected.map((r) => r.reason).join('；'), /未在任一需求原文中命中/)
+})
+
+test('跨块拼接的引用不算命中：必须在单个原文块内逐字出现', () => {
+  const { corpus } = buildReviewMessages({ index, rules, plan, cases })
+  // 前半句来自 B0001，后半句来自 B0003；拼起来恰好能骗过「合并全文再匹配」。
+  const stitched = verifyReview({ gaps: [{ type: 'MISSING_BEHAVIOR', description: '跨块拼接',
+    sourceQuote: '按钮变为已收藏。刷新页面后收藏状态保持。' }] }, { corpus })
+  assert.equal(stitched.gaps.length, 0)
+  assert.match(stitched.rejected[0].reason, /未在任一需求原文中命中/)
+  // 明确指定了块，就只能在该块里找。
+  const wrongBlock = verifyReview({ gaps: [{ type: 'MISSING_BEHAVIOR', description: '指错块',
+    sourceBlockId: 'B0001', sourceQuote: '刷新页面后收藏状态保持。' }] }, { corpus })
+  assert.equal(wrongBlock.gaps.length, 0)
+  assert.match(wrongBlock.rejected[0].reason, /指定原文块 B0001/)
+  // 没有 sourceBlockId 且引用同时出现在两个块：无法唯一定位，丢弃。
+  const duplicated = [...corpus, { blockId: 'B9999', text: '刷新页面后收藏状态保持。' }]
+  const ambiguous = verifyReview({ gaps: [{ type: 'MISSING_BEHAVIOR', description: '重复原文',
+    sourceQuote: '刷新页面后收藏状态保持。' }] }, { corpus: duplicated })
+  assert.equal(ambiguous.gaps.length, 0)
+  assert.match(ambiguous.rejected[0].reason, /无法唯一定位/)
 })
 
 test('空白差异不影响命中，但改写会命中失败', () => {

@@ -14,6 +14,11 @@ const testCase = () => ({
   schemaVersion: 3, executionMode: 'agent', id: 'MARKET-901', title: '收藏刷新后保留',
   expected: [{ id: 'E1', text: '刷新后仍已收藏', verification: { kind: 'textEquals', value: '已收藏', requiresReload: true } }]
 })
+// 不要求刷新持久化的用例：用于验证「FAIL 与归因分离」本身，不受持久化证据门槛影响。
+const plainCase = () => ({
+  schemaVersion: 3, executionMode: 'agent', id: 'MARKET-902', title: '收藏按钮状态',
+  expected: [{ id: 'E1', text: '显示已收藏', verification: { kind: 'textEquals', value: '已收藏' } }]
+})
 const review = { stepsAdequate: true, expected: [{ expectedId: 'E1', adequate: true, checkIds: ['check1'] }] }
 const check = (over = {}) => ({ expectedId: 'E1', toolCallId: 'check1', observed: true, passed: true,
   seq: 3, pageId: 1, predicate: 'textEquals', value: '已收藏', actual: '已收藏', at: '2026-12-13T00:00:03Z', ...over })
@@ -22,10 +27,11 @@ const actions = (over = []) => [
   { name: 'reload', ok: true, seq: 2, pageId: 1, at: '2026-12-13T00:00:02Z' },
   ...over
 ]
-const requests = [{ kind: 'response', method: 'POST', status: 200, at: '2026-12-13T00:00:01Z' }]
+const requests = [{ kind: 'response', method: 'POST', status: 200, at: '2026-12-13T00:00:01Z', path: '/api/market/favorite' }]
+const writePaths = ['/api/market/favorite']
 
 test('FAIL 只给 PENDING 归因与 mismatch，不产生 UNATTRIBUTED', () => {
-  const result = agentVerdict(testCase(), { checks: [check({ passed: false, actual: '未收藏' })],
+  const result = agentVerdict(plainCase(), { checks: [check({ passed: false, actual: '未收藏' })],
     finished: true, review, actions: actions() })
   assert.equal(result.result, 'FAIL')
   assert.equal(result.attribution.status, 'PENDING')
@@ -34,14 +40,15 @@ test('FAIL 只给 PENDING 归因与 mismatch，不产生 UNATTRIBUTED', () => {
   assert.deepEqual(result.expected[0].mismatch, { expectedId: 'E1', expected: '已收藏', actual: '未收藏' })
   assert.deepEqual(result.mismatches, [{ expectedId: 'E1', expected: '已收藏', actual: '未收藏' }])
   assert.ok(!JSON.stringify(result).includes('UNATTRIBUTED'))
-  assert.equal(result.failureCategory, 'PRODUCT')
+  // FAIL 不等于产品缺陷：归因必须等 triage:apply，判定不能预置 PRODUCT。
+  assert.equal(result.failureCategory, null)
 })
 
 test('PASS 不带归因；缺少实际值不编造', () => {
-  const pass = agentVerdict(testCase(), { checks: [check()], finished: true, review, actions: actions() })
+  const pass = agentVerdict(plainCase(), { checks: [check()], finished: true, review, actions: actions() })
   assert.equal(pass.result, 'PASS')
   assert.equal(pass.attribution, undefined)
-  const failed = agentVerdict(testCase(), { checks: [check({ passed: false, actual: undefined })],
+  const failed = agentVerdict(plainCase(), { checks: [check({ passed: false, actual: undefined })],
     finished: true, review, actions: actions() })
   assert.equal(failed.result, 'FAIL')
   assert.equal(failed.expected[0].mismatch.actual, null)
@@ -64,18 +71,41 @@ test('先刷新后点击：INCONCLUSIVE', () => {
 })
 
 test('写请求成功后刷新再读取：PASS，证据等级为 read-after-write-confirmed', () => {
-  const result = agentVerdict(testCase(), { checks: [check()], finished: true, review, actions: actions(), requests })
+  const result = agentVerdict(testCase(), { checks: [check()], finished: true, review, actions: actions(), requests, writePaths })
   assert.equal(result.result, 'PASS')
   assert.equal(result.expected[0].persistenceEvidence, 'read-after-write-confirmed')
   assert.equal(result.expected[0].persistenceVerified, true)
 })
 
-test('缺少网络证据：不认定服务端持久化已验证', () => {
-  const result = agentVerdict(testCase(), { checks: [check()], finished: true, review, actions: actions() })
-  assert.equal(result.expected[0].persistenceEvidence, 'ordering-only')
-  assert.equal(result.expected[0].persistenceVerified, false)
-  assert.equal(persistenceEvidenceOf({ seq: 3, pageId: 1 }, actions(), []), 'ordering-only')
-  assert.equal(persistenceEvidenceOf({ seq: 3, pageId: 1 }, actions(), requests), 'read-after-write-confirmed')
+test('缺少网络证据或写接口未批准：不认定服务端持久化，保持 INCONCLUSIVE', () => {
+  const noNetwork = agentVerdict(testCase(), { checks: [check()], finished: true, review, actions: actions() })
+  assert.equal(noNetwork.expected[0].persistenceEvidence, 'ordering-only')
+  assert.equal(noNetwork.expected[0].persistenceVerified, false)
+  assert.equal(noNetwork.result, 'INCONCLUSIVE')
+  assert.match(noNetwork.error, /持久化|刷新/)
+  // 任意成功 POST 不能冒充业务写操作：路径不在已批准白名单内，只能算操作顺序。
+  const otherPost = agentVerdict(testCase(), { checks: [check()], finished: true, review, actions: actions(),
+    requests: [{ kind: 'response', method: 'POST', status: 200, at: '2026-12-13T00:00:01Z', path: '/api/log/report' }],
+    writePaths })
+  assert.equal(otherPost.expected[0].persistenceEvidence, 'ordering-only')
+  assert.equal(otherPost.result, 'INCONCLUSIVE')
+  // 没有配置写路径白名单时不允许「猜一个写接口」当证据。
+  assert.equal(persistenceEvidenceOf({ seq: 3, pageId: 1 }, actions(), requests), 'ordering-only')
+  assert.equal(persistenceEvidenceOf({ seq: 3, pageId: 1 }, actions(), requests, { writePaths }), 'read-after-write-confirmed')
+})
+
+test('持久化用例：证据不足不改判产品 FAIL；证据齐全才保留 FAIL', () => {
+  // 断言不符但写请求证据缺失：可能是写操作根本没成功，只能 INCONCLUSIVE，不能当产品缺陷。
+  const noEvidence = agentVerdict(testCase(), { checks: [check({ passed: false, actual: '未收藏' })],
+    finished: true, review, actions: actions() })
+  assert.equal(noEvidence.result, 'INCONCLUSIVE')
+  assert.match(noEvidence.error, /持久化/)
+  // 写接口响应 + 刷新读取都齐全，断言仍不符：这才是可交给 triage 的 FAIL。
+  const failed = agentVerdict(testCase(), { checks: [check({ passed: false, actual: '未收藏' })],
+    finished: true, review, actions: actions(), requests, writePaths })
+  assert.equal(failed.result, 'FAIL')
+  assert.equal(failed.attribution.status, 'PENDING')
+  assert.equal(failed.failureCategory, null)
 })
 
 test('triage:apply 只写归因，保留结果与 mismatch，且可重复执行', () => {

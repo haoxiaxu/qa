@@ -370,13 +370,23 @@ export function measureSample({ sampleId, document, index, gold, candidate, outp
   let dimensionCombos = 0
   let dimensionCovered = 0
   const dimensionMissing = []
+  const candidateSceneById = new Map(candidate.scenarios.map((scene) => [String(scene.id), scene]))
+  // 维度覆盖必须同时满足「规则匹配」「场景匹配」「场景确实关联这条规则」。
+  // 只看场景声明了维度，会把「另一条规则的权限场景」算成这条规则已覆盖。
+  const sceneLinkedToRule = (sceneId, ruleId) => {
+    const scene = candidateSceneById.get(String(sceneId))
+    if (!scene || !ruleId) return false
+    if ((scene.rules || []).map(String).includes(String(ruleId))) return true
+    return (scene.checks || []).some((check) => String(check?.ruleId || '') === String(ruleId))
+  }
   for (const [ruleKey, dims] of goldRuleDims) {
     const genRuleId = ruleMatch.matched.get(ruleKey)
     const rule = goldRules.find((item) => String(item.goldRuleKey) === ruleKey)
     const genSceneIds = (rule?.expectedScenarioKeys || []).map((key) => scenarioMatch.matched.get(key)).filter(Boolean).map(String)
     for (const dim of dims) {
       dimensionCombos += 1
-      const covered = Boolean(genRuleId) && genSceneIds.some((sceneId) => candidateSceneDims.get(sceneId)?.has(dim))
+      const covered = Boolean(genRuleId) && genSceneIds.some((sceneId) => sceneLinkedToRule(sceneId, genRuleId)
+        && candidateSceneDims.get(sceneId)?.has(dim))
       if (covered) dimensionCovered += 1
       else dimensionMissing.push(`${ruleKey}/${dim}`)
     }

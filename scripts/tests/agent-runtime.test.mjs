@@ -44,6 +44,13 @@ const favoriteCalls = () => [toolCall('s1', 'snapshot'), toolCall('c1', 'click',
   toolCall('r1', 'reload'), toolCall('s4', 'snapshot'), toolCall('check1', 'check', { expectedId: 'E1', target: { role: 'status' }, predicate: 'textEquals' }),
   toolCall('done', 'finish', { reason: '已完成实际检查' })]
 const review = { stepsAdequate: true, expected: [{ expectedId: 'E1', adequate: true, checkIds: ['check1'], reason: '同一记录刷新后的状态文本检查' }] }
+// U5：服务端持久化必须同时有「业务写接口成功响应」与「刷新后读取」两类证据。
+// 单测里的状态显式带上点击时间、写响应与白名单，避免把「刷新后还在」当成持久化。
+const persistActions = [{ name: 'click', ok: true, seq: 1, pageId: 1, at: '2026-12-13T00:00:00Z' },
+  { name: 'reload', ok: true, seq: 2, pageId: 1, at: '2026-12-13T00:00:02Z' }]
+const persistRequests = [{ kind: 'response', method: 'POST', status: 200, path: '/api/favorite', at: '2026-12-13T00:00:01Z' }]
+const writePaths = ['/api/favorite']
+const persisted = (state = {}) => ({ ...state, actions: persistActions, requests: persistRequests, writePaths })
 
 test('自然语言用例脱离固定能力目录，旧脚本仍按严格契约校验', () => {
   const c = makeCase()
@@ -57,9 +64,9 @@ test('自然语言用例脱离固定能力目录，旧脚本仍按严格契约�
 })
 
 test('PASS 需要实际检查、逐条映射、完成步骤和刷新后的验证', () => {
-  const c = makeCase(), check = { expectedId: 'E1', toolCallId: 'check1', observed: true, passed: true, seq: 3,
+  const c = makeCase(), check = { expectedId: 'E1', toolCallId: 'check1', observed: true, passed: true, seq: 3, pageId: 1,
     predicate: 'textEquals', value: '已收藏' }
-  const state = { checks: [check], finished: true, review, actions: [{ name: 'reload', ok: true, seq: 2 }] }
+  const state = persisted({ checks: [check], finished: true, review })
   assert.equal(agentVerdict(c, state).result, 'PASS')
   assert.equal(agentVerdict(c, { ...state, checks: [] }).result, 'INCONCLUSIVE')
   assert.equal(agentVerdict(c, { ...state, actions: [] }).result, 'INCONCLUSIVE')
@@ -73,10 +80,9 @@ test('PASS 需要实际检查、逐条映射、完成步骤和刷新后的验证
 test('验证契约决定谓词与预期值，刷新要求只来自 requiresReload', () => {
   const c = makeCase()
   const shot = path.join(temp, 'check.png'); fs.writeFileSync(shot, 'evidence')
-  const base = { expectedId: 'E1', toolCallId: 'check1', observed: true, passed: true, seq: 3,
+  const base = { expectedId: 'E1', toolCallId: 'check1', observed: true, passed: true, seq: 3, pageId: 1,
     predicate: 'textEquals', value: '已收藏', evidence: shot }
-  const state = { checks: [base], finished: true, review, actions: [{ name: 'reload', ok: true, seq: 2 }],
-    evidenceExists: fs.existsSync }
+  const state = persisted({ checks: [base], finished: true, review, evidenceExists: fs.existsSync })
   assert.equal(agentVerdict(c, state).result, 'PASS')
   // 执行期把预期值改成实际值，检查就变成恒真：契约不一致必须 INCONCLUSIVE。
   assert.equal(agentVerdict(c, { ...state, checks: [{ ...base, value: '未收藏' }] }).result, 'INCONCLUSIVE')
@@ -177,11 +183,11 @@ test('无固定 Oracle 的自然语言用例可生成审核表，一个场景允
   assert.equal(read(path.join(dir,'capability-gaps.json')).gaps.length,0)
 })
 
-let server, browser, baseUrl, favorite = false, writeCount = 0, credentialRequests = 0
+let server, browser, baseUrl, favorite = false, writeCount = 0, credentialRequests = 0, ignoreWrite = false
 test.before(async () => {
   server = http.createServer(async (req, res) => {
     if (req.headers.token || req.headers.authorization) credentialRequests++
-    if (req.url === '/favorite' && req.method === 'POST') { favorite = true; writeCount++; res.end('{}'); return }
+    if (req.url === '/favorite' && req.method === 'POST') { writeCount++; if (!ignoreWrite) favorite = true; res.end('{}'); return }
     if (req.url === '/state') { res.setHeader('content-type', 'application/json'); res.end(JSON.stringify({ favorite })); return }
     res.setHeader('content-type', 'text/html; charset=utf-8')
     res.end('<h1>样本 QA-901</h1><button onclick="fetch(\'/favorite\',{method:\'POST\'}).then(update)">收藏</button><span role="status">加载中</span><script>async function update(){const s=await(await fetch(\'/state\')).json();document.querySelector(\'[role=status]\').textContent=s.favorite?\'已收藏\':\'未收藏\'}update()</script>')
@@ -197,7 +203,7 @@ async function executeWith(calls, reviewer = review, extra = {}) {
   const chat = async ({ role }) => role === 'verification-review' ? { content: JSON.stringify(reviewer) }
     : { message: { role: 'assistant', content: null, tool_calls: [calls.shift() || toolCall('end', 'finish', { reason: '停止' })] } }
   try { return await executeAgentCase({ page: await context.newPage(), testCase: makeCase(), baseUrl, evidenceDir, chat,
-    timeoutMs: 20000, toolTimeoutMs: 250, policy: { allowWrite: true }, ...extra }) }
+    timeoutMs: 20000, toolTimeoutMs: 250, policy: { allowWrite: true, writePaths: ['/favorite'] }, ...extra }) }
   finally { await context.close() }
 }
 
@@ -238,12 +244,14 @@ test('预算耗尽和中断的模型调用保留已执行轨迹并判 INCONCLUSI
 })
 
 test('真实不符产生 FAIL；复核不足不会将弱检查变成 PASS', async () => {
-  favorite = false
-  const calls = [toolCall('s', 'snapshot'), toolCall('r', 'reload'), toolCall('s2', 'snapshot'),
-    toolCall('check1', 'check', { expectedId: 'E1', target: { role: 'status' }, predicate: 'textEquals' }), toolCall('done', 'finish', { reason: '完成' })]
-  assert.equal((await executeWith([...calls])).result, 'FAIL')
-  const insufficient = { ...review, expected: [{ ...review.expected[0], adequate: false, reason: '缺少收藏操作' }] }
-  assert.equal((await executeWith([...calls], insufficient)).result, 'INCONCLUSIVE')
+  favorite = false; ignoreWrite = true
+  try {
+    // 写接口返回 200 但服务端没落库：有完整的写响应与刷新读取证据，断言不符才是可归因的 FAIL。
+    const calls = favoriteCalls()
+    assert.equal((await executeWith([...calls])).result, 'FAIL')
+    const insufficient = { ...review, expected: [{ ...review.expected[0], adequate: false, reason: '缺少收藏操作' }] }
+    assert.equal((await executeWith([...favoriteCalls()], insufficient)).result, 'INCONCLUSIVE')
+  } finally { ignoreWrite = false }
 })
 
 test('工具层拒绝未知参数、环境外导航、未授权写请求，并要求重新观察', async () => {
@@ -419,6 +427,7 @@ test('正式执行链：审核表 → 生成 spec → 模型 API → Playwright 
     const env = { ...process.env, QA_AI_PROVIDER: 'compatible', QA_AI_MODEL: 'local-test', QA_AI_API: 'chat_completions',
       QA_AI_BASE_URL: `http://127.0.0.1:${gateway.address().port}/v1`, QA_AI_API_KEY: 'local-only-test-key',
       QA_AGENT_AUTH_MODE: 'none', QA_AGENT_CASE_TIMEOUT_MS: '20000', QA_AGENT_TOOL_TIMEOUT_MS: '500', QA_TEST_ENVIRONMENT: '1', ALLOW_WRITE: '1',
+      QA_AGENT_WRITE_PATHS: '/favorite',
       QA_AGENT_ALLOWED_ORIGINS: '', QA_AGENT_READ_POST_PATHS: '', TOKEN:'local-admin-must-not-leak' }
     const task = { id: 'local-agent-test', baseUrl, runs: [], approval: { executionPolicy: executionPolicy(env) } }
     const run = await executeTask({ task, dir, cases: [c, manual], env })
@@ -455,25 +464,35 @@ test('U5 写请求成功后刷新再读取：PASS；缺少网络证据不得认�
     predicate: 'textEquals', value: '已收藏', actual: '已收藏', at: '2026-12-13T00:00:03Z' }
   const actions = [{ name: 'click', ok: true, seq: 1, pageId: 1, at: '2026-12-13T00:00:00.500Z' },
     { name: 'reload', ok: true, seq: 2, pageId: 1, at: '2026-12-13T00:00:02Z' }]
-  const requests = [{ kind: 'response', method: 'POST', status: 200, at: '2026-12-13T00:00:01Z' }]
-  const confirmed = agentVerdict(c, { checks: [check], finished: true, review, actions, requests })
+  const requests = [{ kind: 'response', method: 'POST', status: 200, path: '/api/favorite', at: '2026-12-13T00:00:01Z' }]
+  const confirmed = agentVerdict(c, { checks: [check], finished: true, review, actions, requests, writePaths })
   assert.equal(confirmed.result, 'PASS')
   assert.equal(confirmed.expected[0].persistenceEvidence, 'read-after-write-confirmed')
+  // 没有写接口响应 / 路径未批准：刷新后还在只能证明「当前页面还在」，不能宣称服务端已持久化。
   const noNetwork = agentVerdict(c, { checks: [check], finished: true, review, actions })
   assert.equal(noNetwork.expected[0].persistenceEvidence, 'ordering-only')
   assert.equal(noNetwork.expected[0].persistenceVerified, false)
-  assert.equal(noNetwork.result, 'PASS', '缺少网络记录不改变原有 PASS/FAIL 结果，只限制持久化宣称')
+  assert.equal(noNetwork.result, 'INCONCLUSIVE')
+  const unapproved = agentVerdict(c, { checks: [check], finished: true, review, actions,
+    requests: [{ ...requests[0], path: '/api/log/report' }], writePaths })
+  assert.equal(unapproved.result, 'INCONCLUSIVE')
 })
 
 test('U5 FAIL 仍然是 FAIL，归因状态为 PENDING 而不是新结果', () => {
   const c = makeCase()
   const result = agentVerdict(c, { checks: [{ expectedId: 'E1', toolCallId: 'check1', observed: true,
     passed: false, seq: 3, pageId: 1, predicate: 'textEquals', value: '已收藏', actual: '未收藏' }],
-  finished: true, review, actions: [{ name: 'reload', ok: true, seq: 2, pageId: 1 }] })
+  finished: true, review, actions: persistActions, requests: persistRequests, writePaths })
   assert.equal(result.result, 'FAIL')
   assert.notEqual(result.result, 'UNATTRIBUTED')
   assert.equal(result.attribution.status, 'PENDING')
   assert.equal(result.attribution.classification, null)
+  assert.equal(result.failureCategory, null)
   assert.deepEqual(result.mismatch, undefined)
   assert.deepEqual(result.mismatches[0], { expectedId: 'E1', expected: '已收藏', actual: '未收藏' })
+  // 证据不全时不能判产品 FAIL：只能 INCONCLUSIVE，等补齐写响应/刷新证据。
+  const noEvidence = agentVerdict(c, { checks: [{ expectedId: 'E1', toolCallId: 'check1', observed: true,
+    passed: false, seq: 3, pageId: 1, predicate: 'textEquals', value: '已收藏', actual: '未收藏' }],
+  finished: true, review, actions: [{ name: 'reload', ok: true, seq: 2, pageId: 1 }] })
+  assert.equal(noEvidence.result, 'INCONCLUSIVE')
 })

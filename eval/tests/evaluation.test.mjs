@@ -400,7 +400,10 @@ test('指标分母：每个指标报告实际参与计算的样本数，缺测�
 // ── PR 4A / A4-A6：指纹、运行清单与样本清单 ─────────────────────
 
 function tempDataset(name = 'ctx') {
-  const root = fs.mkdtempSync(path.join(ROOT, `.tmp-verify/${name}-`))
+  // mkdtemp 不会创建中间目录：CI 全新工作区没有 .tmp-verify，必须先建父目录。
+  const parent = path.join(ROOT, '.tmp-verify')
+  fs.mkdirSync(parent, { recursive: true })
+  const root = fs.mkdtempSync(path.join(parent, `${name}-`))
   const base = path.join(root, 'eval/datasets/tmp')
   fs.mkdirSync(path.join(base, 'cases/S01'), { recursive: true })
   fs.mkdirSync(path.join(base, 'expected/S01'), { recursive: true })

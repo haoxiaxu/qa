@@ -27,6 +27,13 @@ export interface UiOraclePages {
    */
   openViewer?(): Promise<UiOraclePages>
   /**
+   * 业务角色身份（U3）：按用例声明的 businessRole 真正换账号执行。
+   * 实现方必须核对真实登录用户；缺账号时抛错，不能回退管理员。
+   */
+  openBusinessRole?(key: string): Promise<UiOraclePages>
+  /** 业务角色身份核对证据（账号/dataScope），由 runUiAssertion 挂到测试附件。 */
+  businessRoleEvidence?: Record<string, unknown>
+  /**
    * 接口客户端（U7 集合对账用）：页面集合与受控 API 来源必须在同一个夹具里比对。
    * 可选：只有 UI 夹具装配了 api fixture 时才存在，旧用例不依赖它。
    */

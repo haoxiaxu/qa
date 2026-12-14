@@ -76,10 +76,12 @@ export function createBrowserTools({ page, testCase, baseUrl, evidenceDir, allow
     return url.href
   }
   const pushNetwork = (entry) => { if (network.length < 500) network.push(entry) }
+  // 网络事件必须带 pathname：持久化判定只认「已批准写接口」的响应，不能被任意成功 POST 冒充。
+  const pathOfUrl = (value) => { try { return new URL(value).pathname } catch { return '' } }
   const onResponse = (response) => pushNetwork({ kind: 'response', at: new Date().toISOString(), method: response.request().method(),
-    url: redact(response.url()), status: response.status(), resourceType: response.request().resourceType() })
+    url: redact(response.url()), path: pathOfUrl(response.url()), status: response.status(), resourceType: response.request().resourceType() })
   const onFailed = (request) => pushNetwork({ kind: 'failed', at: new Date().toISOString(), method: request.method(),
-    url: redact(request.url()), error: request.failure()?.errorText || '' })
+    url: redact(request.url()), path: pathOfUrl(request.url()), error: request.failure()?.errorText || '' })
   const guard = async (route) => {
     const request = route.request()
     try {

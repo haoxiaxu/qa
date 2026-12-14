@@ -13,6 +13,7 @@ import { EXPECT_PREDICATES } from '../../config/expects.mjs'
 import { referenceProviders, CASE_ENV_KEYS } from '../../src/data/references.mjs'
 import { read, write, digest, modulesOf, documentVersion, buildIndex, validatePlan, validateCases, workbookRows, inspectReview, actionCatalog } from './model.mjs'
 import { validateRules, blocksOf, requirementSource, normalizeRuleBatch } from './rules.mjs'
+import { roleReviewOf } from './preflight.mjs'
 import { buildCoverage, validateCoverage } from './coverage.mjs'
 import { designPoints, checkPlanDesign, checkCaseDesign } from './design-quality.mjs'
 import { buildDesignMatrix } from './design-matrix.mjs'
@@ -75,7 +76,8 @@ const common = `你是执行器，不是对话助手。任何一条没有工具�
 不要修改或逆向 node_modules、@playwright/test 源码；登录或夹具问题只查 src/fixtures 和 .env 的键名。
 不要结束、重启或 kill 任何 node、playwright、chrome 进程——那会杀掉你自己的浏览器工具，后续工具调用会报 Transport closed。`
 
-const PLAN_SHAPE = `输出 plan.json：{schemaVersion:1,scenarios:[{reqs:["真实需求编号"],dimension:"positive|boundary|exception|permission|idempotent|consistency|tracking|visual",title:"场景",steps:["步骤"],expected:["需求预期"],observed:["页面URL和实际观察/证据路径"]}],discrepancies:[{req:"需求编号",expected:"需求要求",observed:"页面差异/缺少前置"}]}。
+const PLAN_SHAPE = `输出 plan.json：{schemaVersion:1,scenarios:[{reqs:["真实需求编号"],dimension:"positive|boundary|exception|permission|idempotent|consistency|tracking|visual",dimensions:["normal|boundary|exception|permission|state|persistence|idempotency|pagination|consistency|concurrency|compatibility"],title:"场景",steps:["步骤"],expected:["需求预期"],observed:["页面URL和实际观察/证据路径"]}],discrepancies:[{req:"需求编号",expected:"需求要求",observed:"页面差异/缺少前置"}]}。
+dimensions 是设计维度（可多选），dimension 仍保留为用例分类；两者不互相替代。同一场景能同时验证多个维度时必须全部列出，例如「分公司管理员收藏后刷新仍可见」= ["normal","permission","persistence"]。规则声明不适用的维度不进入 dimensions，并在 ruleGaps 或场景 reason 里写清依据。
 相同前置条件、相同操作路径、能够同时核对的结果才可合并成一个场景；不同选择、角色、异常条件和状态分支分别生成场景。不要求一条需求一个场景，但每条选中需求都必须被某个场景覆盖。正常、边界、异常、权限、重复提交和持久化按适用性规划。预期以需求为准，产品未实现也不能删除场景；不能提交写操作。
 先把 plan.json 写出来：每确认一个页面就整体重写一次（允许暂时只有部分场景），最后再补 discrepancies。不要等全部页面看完才落盘——本阶段是按时间预算执行的，超时被杀时磁盘上已有的内容才是唯一能保住的东西。`
 
@@ -485,10 +487,10 @@ const PLAN_RULES = `你是测试场景规划器，只根据业务规则、需求
 3. 每条规则的检查必须写明验证策略 check（Web 默认 agent.verify，人工验证 manual.verify）与 status。只要需求预期明确就保留设计；没有 Page Object/Action/Oracle 不算缺能力。缺少登录态或样本写进 conditions，执行时再判定是否 BLOCKED。预期不明确才标待确认并说明原因。
 4. observed 只能引用 pages 里给出的 url/title/headings/buttons/links/inputs/dialogs/text，或写「未验证：快照未覆盖 <具体原因>」；不许编造页面事实，不许现场点页面。
 5. status 非 ok 的页面一律在 observed 里写「未验证：快照不可达 <key>（<reason>）」，并把该页记进 discrepancies；不能因为页面缺失就删掉规则对应的场景。
-6. 预期以规则原文为准，产品未实现也不能删场景；不提交写操作。dimension 取 positive/boundary/exception/permission/idempotent/consistency/tracking/visual 之一。
+6. 预期以规则原文为准，产品未实现也不能删场景；不提交写操作。dimension 取 positive/boundary/exception/permission/idempotent/consistency/tracking/visual 之一；dimensions 用设计维度键（normal/boundary/exception/permission/state/persistence/idempotency/pagination/consistency/concurrency/compatibility），可多选。
 7. 根据原文列出不同角色、入口、状态转换、互斥分支、数值边界及关联数据。按适用性覆盖，原文没定义的结果标待确认。entryConditions 是所属功能的入口条件。
 8. 对 designPoints 逐项独立设计：sort 在步骤中写明按该 key 排序，核对排序结果；firstPage 在 conditions.sample 写明命中 size 条，预期为首屏 count 条。勿合并不同样本。加载下一批另测，原文没说每批条数时不要假定。`
-const PLAN_SCHEMA = `输出 {"schemaVersion":1,"scenarios":[{"id":"SCENE-001","reqs":["需求编号"],"rules":["RULE-..."],"dimension":"positive","title":"场景","conditions":{"role":"admin|viewer","sample":"样本","state":"前置状态","channel":"无|邮件"},"steps":["步骤"],"expected":["规则预期"],"observed":["页面URL和实际观察/或『未验证：…』"],"checks":[{"ruleId":"RULE-...","check":"agent.verify","status":"可执行|缺能力|缺环境|待确认","reason":"非可执行时必填"}]}],"ruleGaps":[{"ruleId":"RULE-...","reason":"确实无法规划场景的原因"}],"discrepancies":[{"req":"需求编号","rule":"规则编号","expected":"规则要求","observed":"页面差异/缺少前置"}]}`
+const PLAN_SCHEMA = `输出 {"schemaVersion":1,"scenarios":[{"id":"SCENE-001","reqs":["需求编号"],"rules":["RULE-..."],"dimension":"positive","dimensions":["normal","permission"],"title":"场景","conditions":{"role":"admin|viewer","sample":"样本","state":"前置状态","channel":"无|邮件"},"steps":["步骤"],"expected":["规则预期"],"observed":["页面URL和实际观察/或『未验证：…』"],"checks":[{"ruleId":"RULE-...","check":"agent.verify","status":"可执行|缺能力|缺环境|待确认","reason":"非可执行时必填"}]}],"ruleGaps":[{"ruleId":"RULE-...","reason":"确实无法规划场景的原因"}],"discrepancies":[{"req":"需求编号","rule":"规则编号","expected":"规则要求","observed":"页面差异/缺少前置"}]}`
 
 /** 页面事实：可用页读 <key>.json 的紧凑摘要，不可用页保留状态与原因。 */
 function planPageFacts(dir, snapshot, snapshotError) {
@@ -1334,9 +1336,26 @@ ${revision ? '按 input.json 的 reviewFeedback 落实审核意见，保持未�
       console.warn(`[workflow] design-review.json 不可读（忽略）：${error.message}`)
     }
   }
+  // 业务角色（U3）：角色配置是评审对象，审核表生成时就落 role-review.json 并展示，
+  // 不能等执行前置检查时才第一次出现（那时审核表已经签完）。
+  let roleReview = []
+  try {
+    roleReview = roleReviewOf(cases, deps.env || process.env)
+    if (roleReview.length) {
+      write(path.join(dir, 'role-review.json'), { schemaVersion: 1, generatedAt: new Date().toISOString(),
+        taskId: task.id, roles: roleReview })
+      const blockedRoles = roleReview.filter((item) => item.status === 'BLOCKED')
+      if (blockedRoles.length) {
+        console.log(`[workflow] 业务角色待补齐 ${blockedRoles.length} 条（执行前会 BLOCKED）：`
+          + blockedRoles.map((item) => `${item.caseId}→${item.requiredRole}`).join('、'))
+      }
+    }
+  } catch (error) {
+    console.warn(`[workflow] 业务角色审核生成失败（不阻断审核表）：${error.message}`)
+  }
   write(path.join(dir, 'workbook-data.json'), { version: task.version, requirements: index.requirements,
-    exclusions: index.exclusions || [], rules, gaps: capabilityGaps, rows: workbookRows(cases, index),
-    ruleTrace: trace, imageEvidence, evidence: evidenceItems, designMatrix, designReview,
+    exclusions: index.exclusions || [], rules, gaps: capabilityGaps, rows: workbookRows(cases, index, { roleReview }),
+    ruleTrace: trace, imageEvidence, evidence: evidenceItems, designMatrix, designReview, roleReview,
     notes: [...index.notes, ...ruleNotes, ...gapNotes, ...(plan.discrepancies || []).map((d) => JSON.stringify(d))] })
   runPythonJson(ARTIFACTS, ['workbook', '--source', path.join(dir, 'workbook-data.json'), '--target', workbook])
   task.revision++

@@ -72,12 +72,17 @@ export function convertAgentCase(testCase) {
   const steps = (testCase.steps || []).map((step) => {
     const action = actionOfStep(step)
     if (!action) unmapped.push({ stepId: step.id, text: step.text, reason: '没有对应的已注册 ui.expect 前置动作' })
-    return { id: step.id, text: step.text, ...(action ? { action } : {}) }
+    // 只保留 action 会把动作参数丢掉：同一个 click 点不同目标会变成同一条脚本。
+    // args 是 case model 的合法字段，原样带到草稿；没有 action 时也保留原文，便于人工修。
+    return { ...step, ...(action ? { action } : {}) }
   })
   const expected = (testCase.expected || []).map((item) => {
     const mapped = checkOfVerification(item.verification)
     if (!mapped.check) unmapped.push({ expectedId: item.id, reason: mapped.reason })
-    return { id: item.id, text: item.text, ...(mapped.check ? { check: mapped.check } : {}) }
+    // script 模型不接受 verification（执行只认 check），但原契约要留在 conversion 里可追溯；
+    // ruleId/verifies 是预期与规则、断言类型的绑定，必须原样保留。
+    const { verification, ...rest } = item
+    return { ...rest, ...(mapped.check ? { check: mapped.check } : {}) }
   })
   if (unmapped.length) return { caseId: testCase.id, draft: null, unmappedTargets: unmapped }
 
@@ -93,14 +98,20 @@ export function convertAgentCase(testCase) {
     executionMode: 'script',
     sideEffects: testCase.sideEffects || 'read',
     identity: testCase.identity || 'admin',
+    // 权限和数据前置不是脚本转换可以丢掉的装饰：分行管理员 + 5 条样本转换后仍必须是同一条用例。
+    ...(testCase.businessRole ? { businessRole: testCase.businessRole } : {}),
+    ...(testCase.dataRefs ? { dataRefs: testCase.dataRefs.map((item) => (item && typeof item === 'object' ? { ...item } : item)) } : {}),
     needsReview: true,
+    // 转换审计：Agent 的验证契约无法进入 script 模型，但必须能回溯「当时是按什么契约转的」。
+    conversion: { from: 'agent', version: CONTRACT_TO_SCRIPT_VERSION,
+      verifications: Object.fromEntries((testCase.expected || []).filter((item) => item.verification).map((item) => [item.id, item.verification])) },
     preconditions: testCase.preconditions || [],
     inputs: testCase.inputs || [],
     steps,
     expected,
     assert: {
       type: 'ui.expect',
-      setup: steps.map((step) => ({ action: step.action })),
+      setup: steps.map((step) => ({ action: step.action, ...(step.args ? { args: step.args } : {}) })),
       checks: expected.map((item) => item.check)
     }
   }

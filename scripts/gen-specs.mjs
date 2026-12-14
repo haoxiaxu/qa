@@ -42,7 +42,10 @@ import { assertionRequiresWrite } from '../config/assert-contract.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const SPECS = path.join(ROOT, 'specs')
-const INDEX = path.join(ROOT, 'docs', 'requirements', 'index.json')
+// 需求资产已迁到治理快照；旧路径只作为兼容回退，避免生成器指向一个已删除的文件。
+const INDEX = [path.join(ROOT, 'docs', 'requirements', 'index.json'),
+  path.join(ROOT, 'docs', 'requirement-governance', 'versions', '1.8.1', 'index.json')].find((file) => fs.existsSync(file))
+if (!INDEX) { console.error('找不到需求索引：docs/requirements/index.json 或 docs/requirement-governance/versions/1.8.1/index.json'); process.exit(2) }
 const DRY = process.argv.includes('--dry')
 const FORCE = process.argv.includes('--force')
 const APPEND = process.argv.includes('--append')

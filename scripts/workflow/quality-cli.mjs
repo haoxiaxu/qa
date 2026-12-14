@@ -35,6 +35,8 @@ import { writeQualityArtifacts } from './quality-report.mjs'
 import { buildRegressionPlan, buildPlanReport, writeRegressionArtifacts } from './regression-planner.mjs'
 import { assetsRoot } from './requirement-versions.mjs'
 import { loadTaskAssets } from './governance-load.mjs'
+import { runPython } from '../lib/python.mjs'
+import { definitionHash } from '../lib/case-binding.mjs'
 
 const COMMANDS = ['run:verify', 'run:status', 'triage:run', 'triage:review', 'triage:split', 'triage:apply',
   'defect:open', 'defect:transition', 'defect:verify-plan', 'defect:verify', 'defect:reopen',
@@ -389,6 +391,29 @@ export function applyAttribution({ triage, results, existing = null, at = new Da
   return { attribution: doc, results: next, applied, changed: changed || changedResults, resultsChanged: changedResults, pending }
 }
 
+/**
+ * 归因后的第二次 Excel 回填。复用 U6 已有的 backfill_xlsx.py，不写第二套工作表逻辑。
+ * 审批哈希不一致时拒绝回写（结果已保留，恢复定义或重新审核后重跑 triage:apply 即可）。
+ */
+export function backfillAfterAttribution({ dir, runDir, runId }) {
+  const source = path.join(dir, 'review.xlsx')
+  const snapshot = path.join(dir, 'approved.xlsx')
+  if (!fs.existsSync(source)) return { ok: false, skipped: true, reason: '没有 review.xlsx，跳过回填' }
+  if (!fs.existsSync(snapshot)) return { ok: false, skipped: true, reason: '没有 approved.xlsx，无法确认审核定义未变化' }
+  try {
+    const expected = definitionHash(snapshot)
+    if (definitionHash(source) !== expected) {
+      return { ok: false, reason: '审核原表定义已发生变化，拒绝回写；归因已保存到 attribution.json 与 normalized-results.json' }
+    }
+    const readiness = path.join(dir, 'data-readiness.json')
+    const code = runPython('scripts/case-table/backfill_xlsx.py', ['--xlsx', source,
+      '--results', path.join(runDir, 'normalized-results.json'), '--run', runId,
+      '--snapshot', snapshot, '--expected-definition', expected,
+      ...(fs.existsSync(readiness) ? ['--data-readiness', readiness] : [])])
+    return code === 0 ? { ok: true } : { ok: false, code, reason: `backfill_xlsx.py 退出码 ${code}` }
+  } catch (error) { return { ok: false, reason: error.message } }
+}
+
 function attributionCommand(opts) {
   if (!opts.task) throw new Error('请传 --task <任务编号>')
   const dir = taskDirectory(opts.task)
@@ -398,15 +423,19 @@ function attributionCommand(opts) {
   const runDir = runDirOf(dir, task, opts.run)
   const resultsFile = path.join(dir, runDir, 'normalized-results.json')
   if (!fs.existsSync(resultsFile)) throw new Error(`缺少批次结果：${runDir}/normalized-results.json`)
+  const runId = (task.runs || []).find((r) => (r.runDir || `runs/${r.runId}`) === runDir)?.runId || ''
   const attrFile = path.join(dir, 'attribution.json')
   const outcome = applyAttribution({ triage, results: read(resultsFile),
     existing: fs.existsSync(attrFile) ? read(attrFile) : null })
   write(attrFile, outcome.attribution)
   if (outcome.resultsChanged) write(resultsFile, outcome.results)
-  print({ task: task.id, runId: (task.runs || []).find((r) => (r.runDir || `runs/${r.runId}`) === runDir)?.runId || '',
-    applied: outcome.applied, pending: outcome.pending.length, file: path.join(dir, 'attribution.json'),
-    note: '只写归因；result 与 mismatch 保持原样，可重复执行' })
-  return outcome
+  // 只改归因字段后，原表「执行结果」列仍会显示待归因；必须触发第二次回填才算闭环。
+  const backfill = backfillAfterAttribution({ dir, runDir, runId })
+  if (!backfill.ok && !backfill.skipped) process.exitCode = 1
+  print({ task: task.id, runId, applied: outcome.applied, pending: outcome.pending.length,
+    file: path.join(dir, 'attribution.json'), backfill,
+    note: '只写归因；result 与 mismatch 保持原样，可重复执行；回填失败不影响已保存的归因' })
+  return { ...outcome, backfill }
 }
 
 export function main(argv = process.argv.slice(2)) {

@@ -1,6 +1,8 @@
+import { expect } from '@playwright/test'
 import type { UiOraclePages } from '../../oracle-context'
 import type { OracleMeta, OracleTestInfo } from '../index'
 import { compareCollections, describeDiffs } from '../../../../config/collection-compare.mjs'
+import { attachActuals } from '../actuals'
 import { readApiCollection } from '../api/collection-sources'
 import { columnOf, readTable } from './collection-shared'
 
@@ -43,6 +45,10 @@ export async function collectionEqualsApi(
   const pageKeyIndex = columnOf(table.headers, spec.key.page, meta)
   const pageFields = fields.map((field) => ({ ...field, index: columnOf(table.headers, field.page, meta) }))
   const apiRows = await readApiCollection(pages.api, spec.source, spec.params || {})
+  // 两个独立可观测量：API 返回的是集合，且页面字段映射与声明一一对应，避免少比字段却报一致。
+  expect(Array.isArray(apiRows), `${meta.id} 的 API 来源「${spec.source}」必须返回数组`).toBe(true)
+  expect(pageFields.length, `${meta.id} 的页面字段数必须与声明一致`).toBe(fields.length)
+  expect(pageKeyIndex, `${meta.id} 的页面主键列必须能定位`).toBeGreaterThanOrEqual(0)
   const { diffs } = compareCollections({
     pageRows: table.rows,
     pageKeyIndex,
@@ -54,10 +60,16 @@ export async function collectionEqualsApi(
 
   if (diffs.length) {
     await attachDiffs(testInfo, diffs)
+    await attachActuals(testInfo, meta, { source: spec.source, key: spec.key, fields },
+      { pageRows: table.rows.length, apiRows: apiRows.length, diffCount: diffs.length, diffs: diffs.slice(0, 12) },
+      false, { oracle: 'ui.collectionEqualsApi' })
     throw new Error(
       `${meta.id} 页面「${spec.page}」与 API 来源「${spec.source}」集合不一致：${describeDiffs(diffs)}`
     )
   }
+  // 一致时也要落实际值：否则 Excel 只能看到「通过」，看不出比对了多少行。
+  await attachActuals(testInfo, meta, { source: spec.source, key: spec.key, fields },
+    { pageRows: table.rows.length, apiRows: apiRows.length, diffCount: 0 }, true, { oracle: 'ui.collectionEqualsApi' })
 }
 
 async function attachDiffs(testInfo: OracleTestInfo | undefined, diffs: any[]): Promise<void> {

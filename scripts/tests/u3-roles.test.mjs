@@ -3,9 +3,10 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
 import { RUNTIME_ROOT as ROOT } from '../lib/qa-runtime.mjs'
-import { BUSINESS_ROLES, BUSINESS_ROLE_KEYS, roleOf, roleEnvStatus } from '../../config/roles.mjs'
+import { BUSINESS_ROLES, BUSINESS_ROLE_KEYS, roleOf, roleEnvStatus, roleCredentials, userInfoMatchesRole } from '../../config/roles.mjs'
 import { normalizeCaseModel } from '../../src/domain/case-model.mjs'
-import { preflight } from '../workflow/preflight.mjs'
+import { workbookRows } from '../workflow/model.mjs'
+import { preflight, roleReviewOf } from '../workflow/preflight.mjs'
 
 const root = path.join(ROOT, '.tmp-verify')
 fs.mkdirSync(root, { recursive: true })
@@ -100,4 +101,45 @@ test('成果提供方复用现有 PROVIDER_TOKEN，而不是管理员账号', ()
   const ok = preflight({ dir: dir2, cases: [baseCase({ businessRole: 'outcomeProvider', identity: 'provider' })],
     env: { TOKEN: 'admin', PROVIDER_TOKEN: 'provider' } })
   assert.equal(ok.blocked['AI-001'], undefined)
+})
+
+test('storage 模式：业务角色缺登录态必须在审核阶段阻塞，不能等执行时才报错', () => {
+  const entries = roleReviewOf([baseCase({ executionMode: 'agent', businessRole: 'branchAdmin' })],
+    { QA_AGENT_AUTH_MODE: 'storage' })
+  assert.equal(entries[0].status, 'BLOCKED')
+  assert.match(entries[0].reasons.join('；'), /QA_AGENT_BRANCH_ADMIN_STORAGE_STATE/)
+  const dir = temp(), storage = path.join(dir, 'branch.json')
+  fs.writeFileSync(storage, '{}')
+  const noInfo = roleReviewOf([baseCase({ executionMode: 'agent', businessRole: 'branchAdmin' })],
+    { QA_AGENT_AUTH_MODE: 'storage', QA_AGENT_BRANCH_ADMIN_STORAGE_STATE: storage })
+  assert.equal(noInfo[0].status, 'BLOCKED')
+  assert.match(noInfo[0].reasons.join('；'), /QA_AGENT_BRANCH_ADMIN_USER_INFO/)
+  const ready = roleReviewOf([baseCase({ executionMode: 'agent', businessRole: 'branchAdmin' })],
+    { QA_AGENT_AUTH_MODE: 'storage', QA_AGENT_BRANCH_ADMIN_STORAGE_STATE: storage,
+      QA_AGENT_BRANCH_ADMIN_USER_INFO: '{"account":"branch","dataScope":"ownBranch"}' })
+  assert.equal(ready[0].status, 'READY')
+})
+
+test('角色认证材料：userInfo 必须是合法 JSON 对象，dataScope 不一致必须拒绝', () => {
+  const role = roleOf('branchAdmin')
+  const credentials = roleCredentials(role, { BRANCH_ADMIN_TOKEN: ' t ', QA_AGENT_BRANCH_ADMIN_USER_INFO: '{"id":7,"account":"branch","dataScope":"ownBranch"}' })
+  assert.equal(credentials.token, 't')
+  assert.equal(credentials.userInfo.id, 7)
+  assert.equal(userInfoMatchesRole(role, credentials.userInfo).ok, true)
+  const wrongScope = userInfoMatchesRole(role, { id: 7, dataScope: 'all' })
+  assert.equal(wrongScope.ok, false)
+  assert.match(wrongScope.reason, /dataScope/)
+  assert.throws(() => roleCredentials(role, { QA_AGENT_BRANCH_ADMIN_USER_INFO: 'not-json' }), /不是合法 JSON/)
+})
+
+test('业务角色审核在评审阶段就产出：数据范围与环境键可见，不等到执行', () => {
+  const entries = roleReviewOf([baseCase({ businessRole: 'branchAdmin' })], { TOKEN: 'admin' })
+  assert.equal(entries.length, 1)
+  assert.equal(entries[0].dataScope, 'ownBranch')
+  assert.equal(entries[0].tokenEnv, 'BRANCH_ADMIN_TOKEN')
+  assert.equal(entries[0].status, 'BLOCKED')
+  const rows = workbookRows([baseCase({ businessRole: 'branchAdmin' })], { requirements: [] }, { roleReview: entries })
+  assert.equal(rows[0]['业务角色'], '分公司管理员')
+  assert.equal(rows[0]['数据范围'], 'ownBranch')
+  assert.match(rows[0]['角色配置状态'], /阻塞/)
 })

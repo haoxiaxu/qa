@@ -325,6 +325,40 @@ def save_atomic(wb, path):
             os.unlink(tmp)
 
 
+DATA_HEADERS = ["用例编号", "数据引用", "类型", "数据来源", "期望条数", "实际条数", "缺失字段", "状态", "原因"]
+
+
+def write_data_readiness(wb, path):
+    """U4 数据预检单独成表：受控引用池与本地样本池必须能区分，缺数据不是产品 FAIL。"""
+    if not path or not os.path.exists(path):
+        return
+    with open(path, encoding="utf-8") as handle:
+        doc = json.load(handle)
+    checks = doc.get("checks") or []
+    if not checks:
+        return
+    if "测试数据预检" in wb.sheetnames:
+        del wb["测试数据预检"]
+    ws = wb.create_sheet("测试数据预检")
+    ws.append(DATA_HEADERS)
+    for cell in ws[1]:
+        cell.font = Font(bold=True)
+        cell.fill = PatternFill("solid", fgColor="FCE4D6")
+    for check in checks:
+        source = check.get("source") or ""
+        if source == "referenceProviders":
+            source = "受控引用池（引用配置）"
+        elif source:
+            source = "本地样本池（samples.json）"
+        ws.append([check.get("caseId", ""), check.get("referenceId", ""), check.get("kind", ""), source,
+                   check.get("expectedCount", ""), check.get("actualCount", ""),
+                   "、".join(check.get("missingFields") or []), check.get("status", ""), check.get("reason", "")])
+    widths = [16, 20, 12, 26, 10, 10, 24, 10, 50]
+    for index, width in enumerate(widths, start=1):
+        ws.column_dimensions[ws.cell(1, index).column_letter].width = width
+    ws.freeze_panes = "A2"
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--xlsx", help="默认取 docs 下同版本最新一份")
@@ -333,6 +367,7 @@ def main(argv=None):
     ap.add_argument("--run", help="只回填该批次结果")
     ap.add_argument("--expected-definition")
     ap.add_argument("--snapshot")
+    ap.add_argument("--data-readiness", help="可选：data-readiness.json，用于生成「测试数据预检」工作表")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--reset-missing", action="store_true",
                     help="本次结果里没有的用例标为「未执行」并清空批次列（默认保留上次结果）")
@@ -364,6 +399,7 @@ def apply_results(args, xlsx, cases):
         raise SystemExit("加锁后检测到原表定义变化，拒绝覆盖")
     wb = load_workbook(xlsx)
     ws = wb["用例总表"]
+    write_data_readiness(wb, getattr(args, "data_readiness", None))
     cols = ensure_columns(ws)
     c_status = col_index(ws, "执行状态")
     c_result = col_index(ws, "执行结果")
@@ -411,7 +447,8 @@ def apply_results(args, xlsx, cases):
 
         # 执行批次只放批次 ID 与时间；执行结果改为「期望 vs 实际」的事实对比。
         if run_id:
-            ws.cell(row=row, column=c_batch).value = "%s %s" % (run_id, at)
+            # 没有执行时间时不能留下尾部空格；批次列的值要能被精确检索。
+            ws.cell(row=row, column=c_batch).value = ("%s %s" % (run_id, at)).strip()
         else:
             ws.cell(row=row, column=c_batch).value = None
         ws.cell(row=row, column=c_result).value = cell_text(result_text(rec))

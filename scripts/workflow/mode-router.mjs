@@ -60,6 +60,33 @@ export function runsOf(dir) {
   return { runs, warnings }
 }
 
+/**
+ * 跨任务历史。新版本通常新建任务目录，只看当前任务永远等不到「重复执行 ≥2 次」；
+ * 只扫描最近若干个任务、只取需要的用例编号，避免每次路由把整棵报告目录读一遍。
+ */
+export function historyRuns({ excludeDir = '', caseIds = [], limit = 20 } = {}) {
+  const runs = []
+  const warnings = []
+  const root = TASKS_ROOT()
+  if (!fs.existsSync(root)) return { runs, warnings }
+  const wanted = new Set(caseIds.map(String))
+  const dirs = fs.readdirSync(root, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => path.join(root, entry.name))
+    .filter((dir) => path.resolve(dir) !== path.resolve(excludeDir))
+    .sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs)
+    .slice(0, limit)
+  for (const dir of dirs) {
+    const loaded = runsOf(dir)
+    warnings.push(...loaded.warnings)
+    for (const run of loaded.runs) {
+      const picked = Object.fromEntries(Object.entries(run.cases || {}).filter(([id]) => !wanted.size || wanted.has(id)))
+      if (Object.keys(picked).length) runs.push({ ...run, taskId: path.basename(dir), cases: picked })
+    }
+  }
+  return { runs, warnings }
+}
+
 /** 验证契约是否具备转 Script 的最小条件：kind 有实现，targetHint 是已注册 ref/动作 */
 export function scriptMappable(testCase) {
   const expected = testCase?.expected || []
@@ -170,12 +197,15 @@ export function main(argv = process.argv.slice(2)) {
   }
   const dir = taskDirOf(options.task)
   const cases = modelsOf(dir)
-  const { runs, warnings } = runsOf(dir)
+  const current = runsOf(dir)
+  const history = historyRuns({ excludeDir: dir, caseIds: cases.map((item) => item.id) })
+  const runs = [...current.runs, ...history.runs]
   const scriptAssets = options['script-assets']
     ? JSON.parse(fs.readFileSync(options['script-assets'], 'utf8'))
     : {}
   const result = routeModes({ cases, runs, scriptAssets })
-  for (const warning of warnings) console.error(`警告：${warning}`)
+  result.evidence = { currentRuns: current.runs.length, historyRuns: history.runs.length }
+  for (const warning of [...current.warnings, ...history.warnings]) console.error(`警告：${warning}`)
   const out = options.out || path.join(dir, 'mode-suggestions.json')
   fs.mkdirSync(path.dirname(out), { recursive: true })
   fs.writeFileSync(out, `${JSON.stringify(result, null, 2)}\n`)

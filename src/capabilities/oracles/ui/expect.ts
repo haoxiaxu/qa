@@ -78,9 +78,9 @@ export async function expect(
     }
     try {
       await runCheck(pages, check, meta)
-      actuals.push(await recordActual(pages, check, i, true))
+      actuals.push(await recordActual(pages, check, i, true, meta))
     } catch (error) {
-      actuals.push(await recordActual(pages, check, i, false))
+      actuals.push(await recordActual(pages, check, i, false, meta))
       await attachActuals(testInfo, actuals)
       throw error
     }
@@ -110,9 +110,12 @@ async function recordActual(
   pages: UiOraclePages,
   check: Check,
   index: number,
-  passed: boolean
+  passed: boolean,
+  meta?: OracleMeta
 ): Promise<{ expectedId: string; expected: any; actual: any; passed: boolean }> {
-  const record = { expectedId: `E${index + 1}`, expected: expectedOf(check), actual: null as any, passed }
+  // 优先用用例的真实预期编号；只有旧用例没有 expected 时才退回 E{n}，不能依赖编号顺序永远一致。
+  const expectedId = meta?.expectedIds?.[index] || `E${index + 1}`
+  const record = { expectedId, expected: expectedOf(check), actual: null as any, passed }
   try {
     record.actual = await readActual(pages, check)
   } catch {

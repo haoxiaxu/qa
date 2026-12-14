@@ -91,8 +91,12 @@ export async function executeAgentCase({ page, testCase, baseUrl, evidenceDir, t
     addUsage(reply?.usage)
   }
   const save = () => fs.writeFileSync(path.join(evidenceDir, 'agent-session.json'), JSON.stringify(redact({
-    caseId: definition.id, promptVersion: `executor@${EXECUTOR_PROMPT_VERSION}`, actions: tools.actions, checks: tools.checks,
-    writeRequests: tools.writeRequests, conversation, review, errors, usage, models: [...models]
+    caseId: definition.id, businessRole: definition.businessRole || '', promptVersion: `executor@${EXECUTOR_PROMPT_VERSION}`,
+    actions: tools.actions, checks: tools.checks, network: tools.network, writeRequests: tools.writeRequests,
+    // 写接口白名单随证据落盘：执行结果归一化时要用同一份口径复核持久化，不能换一套默认值。
+    policy: { allowWrite: policy.allowWrite === true && definition.sideEffects === 'write',
+      maxWriteRequests: policy.maxWriteRequests, writePaths: Array.isArray(policy.writePaths) ? policy.writePaths : [] },
+    conversation, review, errors, usage, models: [...models]
   }), null, 2) + '\n')
   try {
     await tools.execute('navigate', { url: baseUrl }, 'initial-navigation')
@@ -146,6 +150,7 @@ export async function executeAgentCase({ page, testCase, baseUrl, evidenceDir, t
   const blockedRequest = tools.actions.some((item) => item.name === 'requestBlocked')
   const outcome = agentVerdict(definition, { checks: tools.checks, actions: tools.actions, review,
     finished: tools.finished, error: errors.join('；') || (blockedRequest ? '请求被批准的环境或写策略阻止' : ''),
+    requests: tools.network, writePaths: Array.isArray(policy.writePaths) ? policy.writePaths : [],
     evidenceExists: (file) => fs.existsSync(file) })
   if (outcome.result === 'INCONCLUSIVE') {
     if (controller.signal.aborted || (!tools.finished && errors.some((error) => /上限/.test(error)))) outcome.failureCategory = 'BUDGET'

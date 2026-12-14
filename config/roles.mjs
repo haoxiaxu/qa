@@ -83,3 +83,48 @@ export function roleEnvStatus(role, env = process.env, { requireToken = true, re
     reason: missing.length ? `未配置 ${missing.join('、')}` : '环境键已配置'
   }
 }
+
+/**
+ * 取业务角色的真实认证材料。只返回环境里配置的值，不提供任何默认账号。
+ * userInfo 必须是合法 JSON 对象；坏 JSON 直接报错，不能静默当成「未配置」然后用管理员字段顶替。
+ */
+export function roleCredentials(role, env = process.env) {
+  if (!role) throw new Error('角色未定义')
+  const token = String(env[role.tokenEnv] || '').trim()
+  const storage = String(env[role.storageEnv] || '').trim()
+  const rawUserInfo = String(env[role.userInfoEnv] || '').trim()
+  let userInfo = null
+  if (rawUserInfo) {
+    try {
+      const parsed = JSON.parse(rawUserInfo)
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('必须是 JSON 对象')
+      userInfo = parsed
+    } catch (error) {
+      throw new Error(`${role.userInfoEnv} 不是合法 JSON 对象：${error.message}`)
+    }
+  }
+  return { token, storage, userInfo }
+}
+
+/**
+ * 账号口径是否与角色声明一致：
+ *   - 配置了 userInfo 时，若写了 dataScope 必须等于角色声明的数据范围；
+ *   - 若写了 role/businessRole 必须等于角色键。
+ * 不认识的字段不猜，交给 getUserInfo 的实际返回做身份核对。
+ */
+export function userInfoMatchesRole(role, userInfo) {
+  if (!role || !userInfo) return { ok: true, reason: '未配置 userInfo，跳过静态口径核对' }
+  const problems = []
+  const scope = userInfo.dataScope
+  if (scope !== undefined && String(scope) !== role.dataScope) {
+    problems.push(`userInfo.dataScope=${scope} 与角色声明 ${role.dataScope} 不一致`)
+  }
+  const declared = userInfo.businessRole ?? userInfo.role
+  if (declared !== undefined && String(declared) !== '') {
+    const normalized = String(declared)
+    if (normalized !== role.key && normalized !== role.label) {
+      problems.push(`userInfo 角色标识 ${normalized} 与业务角色「${role.label}」不一致`)
+    }
+  }
+  return problems.length ? { ok: false, reason: problems.join('；') } : { ok: true, reason: '静态口径一致' }
+}

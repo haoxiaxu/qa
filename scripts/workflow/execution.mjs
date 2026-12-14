@@ -122,13 +122,26 @@ function expectedValueOf(testCase, expectedId) {
  * 统一实际值结构（U6）：每条预期都要有占位，拿不到实际值时写 null，
  * 绝不用批次号/时间戳冒充实际结果。
  */
-function actualsOf(testCase, checks = []) {
+export function actualsOf(testCase, checks = []) {
   return (testCase.expected || []).map((item) => {
     const records = checks.filter((check) => check.expectedId === item.id)
-    const last = records[records.length - 1]
-    return { expectedId: item.id, expected: expectedValueOf(testCase, item.id),
-      actual: last && last.actual !== undefined ? last.actual : null,
-      passed: last && typeof last.passed === 'boolean' ? last.passed : null }
+    const expected = expectedValueOf(testCase, item.id)
+    if (!records.length) return { expectedId: item.id, expected, actual: null, passed: null }
+    if (records.length === 1) {
+      const only = records[0]
+      return { expectedId: item.id, expected,
+        actual: only.actual !== undefined ? only.actual : null,
+        passed: typeof only.passed === 'boolean' ? only.passed : null }
+    }
+    // 一条预期对应多条检查时，不能只取最后一条：最后一次通过会把前面的失败抹掉。
+    // 保留每条检查的实际值，聚合 passed 采用「有失败即失败」，没有判定则 null。
+    const values = records.map((check) => ({ toolCallId: check.toolCallId || '', predicate: check.predicate || '',
+      actual: check.actual !== undefined ? check.actual : null, passed: typeof check.passed === 'boolean' ? check.passed : null }))
+    const failed = values.some((value) => value.passed === false)
+    const unknown = values.some((value) => value.passed === null)
+    return { expectedId: item.id, expected,
+      actual: values.map((value) => `${value.predicate || '检查'}=${JSON.stringify(value.actual)}`).join('；'),
+      checkActuals: values, passed: failed ? false : unknown ? null : true }
   })
 }
 
@@ -164,6 +177,9 @@ export function normalizeReport(report, cases, runId, blocked = {}) {
             const finished = session.actions?.some((a) => a.name === 'finish' && a.ok)
             const verdict = agentVerdict(testCase, { checks: session.checks, review: session.review, actions: session.actions,
               finished, error: (session.errors || []).join('；') || result.error,
+              // 网络事件与写接口白名单必须从同一份证据回放：归一化不能重新猜一份策略。
+              requests: Array.isArray(session.network) ? session.network : [],
+              writePaths: Array.isArray(session.policy?.writePaths) ? session.policy.writePaths : [],
               evidenceExists: (file) => fs.existsSync(file) })
             if (verdict.result === result.result && (result.result !== 'PASS' || passed)) {
               Object.assign(rec, verdict, { failureCategory: result.failureCategory || verdict.failureCategory, checks: session.checks, verificationReview: session.review,
@@ -261,8 +277,11 @@ export function backfillTask(dir, run) {
   const expected = definitionHash(snapshot)
   if (definitionHash(source) !== expected) throw new Error('审核原表定义已发生变化，拒绝回写；执行结果已保留，请恢复定义或重新审核')
   const results = path.join(dir, run.runDir, 'normalized-results.json')
+  const readiness = path.join(dir, 'data-readiness.json')
+  // 数据预检结果随回填进入 Excel：受控引用池 vs 本地样本池要能一眼区分，缺数据是 BLOCKED 不是产品缺陷。
   const code = runPython('scripts/case-table/backfill_xlsx.py', ['--xlsx', source, '--results', results,
-    '--run', run.runId, '--snapshot', snapshot, '--expected-definition', expected])
+    '--run', run.runId, '--snapshot', snapshot, '--expected-definition', expected,
+    ...(fs.existsSync(readiness) ? ['--data-readiness', readiness] : [])])
   if (code) throw new Error('Excel 回写失败；关闭 Excel 后重试 qa:continue，不需要重新执行测试')
 }
 

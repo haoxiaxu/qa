@@ -12,7 +12,8 @@ from openpyxl.worksheet.datavalidation import DataValidation
 NS = {"w": "http://schemas.openxmlformats.org/wordprocessingml/2006/main"}
 REL_NS = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
 HEADERS = ["用例编号", "所属模块", "需求出处", "需求摘要", "用例标题", "端层", "优先级", "测试维度",
-           "前置条件", "测试步骤", "输入数据", "预期结果", "验证方式", "写操作", "审核结论", "审核意见",
+           "前置条件", "测试步骤", "输入数据", "预期结果", "验证方式", "写操作", "业务角色", "数据范围",
+           "角色配置状态", "审核结论", "审核意见",
            "执行状态", "执行结果", "缺陷编号", "参数组", "断言定义", "模型定义", "参数数据", "备注", "执行模式"]
 # 「弹窗如上」「如图」这类规则，图里的默认值/选项/提示语才是验收依据；
 # 解析不到图片时必须显式标注待补充，不能让模型按常识补全。
@@ -214,6 +215,33 @@ def workbook(payload, target):
     literal(notes, ["不执行", "用例总表选不执行并填写审核意见；未覆盖需求在需求覆盖对照中填写不测试和原因。保留缺口，不计通过。"])
     for note in payload.get("notes", []):
         literal(notes, ["范围缺口", note])
+    # 业务角色（U3）：审核阶段就要回答「这条权限用例到底用谁执行」，不能等执行时才暴露。
+    role_review = payload.get("roleReview") or []
+    if role_review:
+        role_sheet = wb.create_sheet("业务角色对照")
+        role_sheet.append(["用例编号", "所需角色", "角色名称", "认证身份", "数据范围",
+                           "对应环境账号", "登录态环境键", "用户信息环境键", "配置状态", "原因"])
+        for item in role_review:
+            reasons = "；".join(item.get("reasons") or [])
+            status = item.get("status") or ""
+            literal(role_sheet, [item.get("caseId", ""), item.get("requiredRole", ""), item.get("label", ""),
+                                 item.get("roleIdentity", ""), item.get("dataScope", ""),
+                                 item.get("tokenEnv", ""), item.get("storageEnv", ""), item.get("userInfoEnv", ""),
+                                 status, reasons])
+        role_sheet.column_dimensions["J"].width = 60
+    # AI 独立漏测评审（U2）：缺口必须带原文块与原文引用，审核人可直接回原文核对。
+    design_review = payload.get("designReview") or {}
+    if design_review.get("gaps"):
+        dr_sheet = wb.create_sheet("设计评审")
+        dr_sheet.append(["缺口类型", "严重度", "缺口描述", "原文块", "原文引用", "关联规则", "关联场景", "来源"])
+        for gap in design_review.get("gaps") or []:
+            literal(dr_sheet, [gap.get("type", ""), gap.get("severity", ""), gap.get("description", ""),
+                               gap.get("sourceBlockId", ""), gap.get("sourceQuote", ""),
+                               "、".join(gap.get("relatedRuleIds") or []), "、".join(gap.get("relatedScenarioIds") or []),
+                               "AI 独立评审（Advisory）"])
+        dr_sheet.column_dimensions["C"].width = 60
+        dr_sheet.column_dimensions["E"].width = 60
+        dr_sheet.column_dimensions["H"].width = 16
     # 规则是「用例够不够」的检查依据：审核时先看这张表，再看用例有没有逐条落到检查上。
     rules = payload.get("rules") or []
     if rules:

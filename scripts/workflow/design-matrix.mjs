@@ -56,6 +56,25 @@ function dimensionsOfScenario(scene) {
 }
 
 /**
+ * 规则显式声明「某维度不适用」的唯一入口。
+ * 关键词没命中只代表「文本没提到」，不能由程序替业务断言不适用；
+ * 只有规则自己写明 applicable:false / notApplicableDimensions 时才落 NOT_APPLICABLE。
+ */
+function declaredInapplicable(rule, dimension) {
+  const direct = rule?.dimensionApplicability?.[dimension]
+  if (direct === false) {
+    return { applicable: false, reason: text(rule?.dimensionReasons?.[dimension]) || '规则显式声明该维度不适用' }
+  }
+  if (direct && typeof direct === 'object' && direct.applicable === false) {
+    return { applicable: false, reason: text(direct.reason) || text(rule?.dimensionReasons?.[dimension]) || '规则显式声明该维度不适用' }
+  }
+  if (Array.isArray(rule?.notApplicableDimensions) && rule.notApplicableDimensions.map(String).includes(dimension)) {
+    return { applicable: false, reason: text(rule?.dimensionReasons?.[dimension]) || '规则显式声明该维度不适用' }
+  }
+  return null
+}
+
+/**
  * 单条规则的维度适用性。
  * 返回 {applicable, reason}；无法判断时 applicable 仍为 true 且 reason 以「待确认」开头，
  * 由上层落成 GAP，绝不落成 NOT_APPLICABLE。
@@ -69,6 +88,8 @@ export function applicabilityOf(rule, dimension) {
     return { applicable: true, reason: `待确认：规则状态为 ${rule.status}，维度适用性需人工确认` }
   }
   if (dimension === 'normal') return { applicable: true, reason: '每条规则都需要正常路径' }
+  const declared = declaredInapplicable(rule, dimension)
+  if (declared) return declared
   const body = ruleText(rule)
   if (dimension === 'persistence' || dimension === 'idempotency') {
     if (rule?.sideEffects === 'write') return { applicable: true, reason: '规则声明为写操作' }
@@ -78,13 +99,15 @@ export function applicabilityOf(rule, dimension) {
     if (SIGNALS[dimension].test(body) || (dimension === 'persistence' && WRITE_WORDS.test(body))) {
       return { applicable: true, reason: '规则文本包含写操作/持久化语义' }
     }
-    return { applicable: false, reason: '规则文本与预期均未出现写操作或持久化语义' }
+    return { applicable: true, reason: '待确认：规则文本未出现写操作或持久化语义，请人工确认是否需要覆盖' }
   }
   if (dimension === 'permission' && (rule?.identity || rule?.businessRole)) {
     return { applicable: true, reason: '规则声明了执行身份或业务角色' }
   }
   if (SIGNALS[dimension]?.test(body)) return { applicable: true, reason: '规则文本包含该维度的业务语义' }
-  return { applicable: false, reason: `规则文本与预期均未出现${DESIGN_DIMENSIONS.find((d) => d.key === dimension)?.label || dimension}语义` }
+  // 没有关键词 ≠ 不适用：并发、兼容这类维度经常由系统属性决定，不能靠文本缺席判死。
+  return { applicable: true,
+    reason: `待确认：规则文本未出现${DESIGN_DIMENSIONS.find((d) => d.key === dimension)?.label || dimension}语义，请人工确认是否需要覆盖` }
 }
 
 export function buildDesignMatrix({ rules = [], plan = null } = {}) {

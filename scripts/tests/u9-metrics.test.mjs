@@ -67,6 +67,18 @@ test('dimensionCoverage：只按 gold 显式维度算分母，缺覆盖得 1/2',
   assert.equal(result.metrics.scenarioRecall, 0.5)
 })
 
+test('dimensionCoverage：场景声明了维度但没关联该规则，不算覆盖', () => {
+  const result = measure((ctx) => {
+    ctx.gold.plan.scenarios[0].dimension = 'permission'
+    ctx.output.plan.scenarios[0].dimension = 'permission'
+    ctx.output.plan.scenarios[0].rules = []
+    ctx.output.models[0].dimension = 'permission'
+  })
+  // 旧的「场景匹配 + 声明维度」口径会算成覆盖；必须同时校验场景关联了匹配到的规则。
+  assert.equal(result.metrics.dimensionCoverage, 0)
+  assert.deepEqual(result.details.dimensions.missing, ['G1/permission', 'G2/permission'])
+})
+
 test('dimensionCoverage：gold 没有显式维度时不臆造分母（null）', () => {
   const result = measure((ctx) => { for (const scene of ctx.gold.plan.scenarios) delete scene.dimension })
   assert.equal(result.metrics.dimensionCoverage, null)
