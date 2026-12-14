@@ -3024,9 +3024,9 @@
       "roles": [],
       "sample": null,
       "mainQuery": {
-        "name": "GetAllOutcomeList",
-        "url": "/api/outcome/outcomeList",
-        "method": "post"
+        "name": "editQueryActivityDetail",
+        "url": "/api/activity/queryActivityDetail/${data.id}",
+        "method": "get"
       },
       "requiredQueries": [],
       "apiCount": 8,

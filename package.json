@@ -143,6 +143,8 @@
     "site:env": "node scripts/site/env-check.mjs",
     "site:ai": "node scripts/site/ai-check.mjs",
     "site:policy:test": "node --test scripts/tests/site-policy.test.mjs scripts/tests/site-route-parse.test.mjs scripts/tests/site-judge.test.mjs scripts/tests/site-env.test.mjs",
+    "site:activity-chain:test": "node --test scripts/tests/activity-chain.test.mjs",
+    "site:activity-chain": "playwright test --config playwright.site.config.ts site/tests/activity-edit-chain.spec.ts",
     "site:typecheck": "tsc --noEmit -p tsconfig.site.json",
     "site:day1": "node scripts/site/site-cli.mjs day1",
     "site:inventory": "node scripts/site/site-cli.mjs inventory",

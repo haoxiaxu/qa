@@ -80,6 +80,14 @@
         "method": "POST",
         "url": "/api/news/portalPage"
       }
+    },
+    "platform.ActivityListEdit": {
+      "mainQuery": {
+        "name": "editQueryActivityDetail",
+        "method": "GET",
+        "url": "/api/activity/queryActivityDetail/${data.id}"
+      },
+      "requiredQueries": []
     }
   }
 }
