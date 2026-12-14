@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-14T04:52:00.781Z",
+  "generatedAt": "2026-12-14T06:04:44.771Z",
   "note": "未列出的请求一律拦截；override 由人工维护，生成时不会被覆盖",
   "allow": {
     "get": [

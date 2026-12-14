@@ -2,7 +2,8 @@
 
 - 分支：`feat/site-inventory`（从 `a3333de` 创建；创建前 `git status` 的 246 项全是未跟踪垃圾文件，已跟踪改动为 0，因此无需 WIP 提交、也无需 cherry-pick）
 - 时间：2026-12-14
-- 结论：**Day 1 代码与静态资产已完成并通过离线验证；环境门禁未通过，5 条页面冒烟无法执行。**
+- 结论：**Day 1 代码与静态资产已完成；14:06 起环境可达、AI 切火山方舟并验证通过，5 条冒烟已跑出结果（4 PASS / 1 BLOCKED）。**
+- 14:06 状态更新：平台 `192.168.100.153:8861` 恢复可达，`site:env` 抓到 admin/viewer 两套真实身份（admin 菜单 9 项、viewer 菜单为空）；AI 主通道切到火山方舟 `deepseek-v4-1-flash-261017`，连通性与 `usage` 均有数据。下表保留 13:00 的首次记录并在末尾补「最新状态」列。
 
 ## 一、结论先行
 
@@ -12,9 +13,9 @@
 | API 扫描与写操作审计 | 完成 | 426 前端接口，395 条与后端对上；2 条危险 GET 进入 deny 名单 |
 | 请求安全守卫（顺序 + 放行 + 纵深） | 完成，已离线实测 | `site/tests/guard-order.spec.ts` 1 passed |
 | 路由解析 / 策略 / 判定单测 | 完成 | 15 passed |
-| 环境与账号验证 | **未通过** | 平台 `192.168.100.153:8861` 从本机超时，`fetch failed` |
-| AI 网关验证 | **未通过** | `HTTP 401 Invalid token`（`/v1/models` 同样 401） |
-| 5 条代表性页面冒烟 | **阻塞** | 依赖上面两项；且无真实身份文件，执行器会主动拒绝启动 |
+| 环境与账号验证 | ~~未通过~~ **已通过（14:06）** | 首次超时；复测 admin / viewer 的 `getUserInfo` 与 `/api/auth/menu` 都返回 0 |
+| AI 网关验证 | ~~未通过~~ **已通过（14:06 起）** | 首次 401；现为火山方舟 `deepseek-v4-1-flash-261017`，`usage` 35/27/62 |
+| 5 条代表性页面冒烟 | ~~阻塞~~ **已完成** | 4 PASS + 1 BLOCKED：`web.achievementFairDetail` 缺动态样本，未猜 ID |
 
 ## 二、已验证的数字（可复核）
 
@@ -63,6 +64,8 @@ allowGet 85；allowPost 83；denyGet 2；suspectGet 4
 - 最小闭环：只做 `PageInspector` 的四类 DOM 计数 + `judge.ts`，没有建 7 个 POM，也没有注册进 `config/oracles.mjs`。
 
 ## 四、为什么环境门禁没过（需要你处理）
+
+> 本节是 13:00 的首次记录。14:06 起平台已可达（VPN/内网恢复），AI 已切火山方舟并通过，以下两条均不再阻塞。
 
 1. **平台不可达**：`Test-NetConnection 192.168.100.153:8861` 为 False；`fetch` 报 `TimeoutError`。本机当前没有到该内网的链路，需要连 VPN / 换到能访问的机器。
 2. **AI 网关 401**：`36.155.92.159:33301` 端口通，`/v1/chat/completions` 与 `/v1/models` 都返回 `Invalid token`。`.env` 里只有一个 `DEEPSEEK_API_KEY`（51 位，`sk-DYU...`），判断为密钥失效或被网关吊销，需要换一把有效 key。

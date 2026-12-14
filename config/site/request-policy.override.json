@@ -1,8 +1,10 @@
 {
-  "note": "人工补充：只能追加 allow/deny，不能删除生成项",
+  "note": "人工补充：只读巡检实测发现 /api/approval/todo 为待办查询（POST 但只读），加入白名单",
   "allow": {
     "get": [],
-    "post": []
+    "post": [
+      "/api/approval/todo"
+    ]
   },
   "deny": {
     "get": [],

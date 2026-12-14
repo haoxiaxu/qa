@@ -48,6 +48,7 @@ type RouteResult = {
   blockedRequests: { method: string; url: string; reason: string }[]
   consoleErrors: string[]
   requestFailures: string[]
+  suppressed: { failures: number; console: number }
   screenshot: string
   startedAt: string
   finishedAt: string
@@ -65,7 +66,7 @@ function writeJson(file: string, value: unknown) {
 function loadRoutes(): RouteRecord[] {
   const pages = readJson(PAGES_FILE, null)
   if (!pages) throw new Error('缺少 config/site/pages.json，请先运行 npm run site:scan')
-  let routes: RouteRecord[] = pages.pages
+  let routes: RouteRecord[] = pages.pages.filter((item: RouteRecord) => item.pageType !== 'layout')
   const only = String(process.env.SITE_ONLY || '').trim()
   if (only) {
     const tokens = only.split(',').map((item) => item.trim()).filter(Boolean)
@@ -94,12 +95,25 @@ async function inspect(page: any, route: RouteRecord, guard: { decisions: any[] 
   const started = Date.now()
   const consoleErrors: string[] = []
   const requestFailures: string[] = []
-  const onConsole = (message: any) => { if (message.type() === 'error') consoleErrors.push(message.text().slice(0, 300)) }
-  const onFailed = (request: any) => requestFailures.push(`${request.method()} ${request.url()} ${request.failure()?.errorText || ''}`.slice(0, 300))
+  const decisionStart = guard.decisions.length
+  let suppressedFailures = 0
+  let suppressedConsole = 0
+  // 被只读策略拦下的请求、以及切页时被导航取消的请求，都不是产品失败；
+  // 但必须单独计数，避免「过滤后一片祥和」掩盖策略过严。
+  const blockedUrls = () => new Set(guard.decisions.slice(decisionStart).filter((item: any) => item.action === 'block').map((item: any) => item.url))
+  const onConsole = (message: any) => {
+    if (message.type() !== 'error') return
+    const text = message.text().slice(0, 300)
+    if (/ERR_BLOCKED_BY_CLIENT|ERR_ABORTED/.test(text)) { suppressedConsole += 1; return }
+    consoleErrors.push(text)
+  }
+  const onFailed = (request: any) => {
+    const errorText = request.failure()?.errorText || ''
+    if (/ERR_ABORTED/.test(errorText) || blockedUrls().has(request.url())) { suppressedFailures += 1; return }
+    requestFailures.push(`${request.method()} ${request.url()} ${errorText}`.slice(0, 300))
+  }
   page.on('console', onConsole)
   page.on('requestfailed', onFailed)
-
-  const decisionStart = guard.decisions.length
   const target = fillPath(route)
   let docStatus: number | null = null
   let navError = ''
@@ -176,6 +190,7 @@ async function inspect(page: any, route: RouteRecord, guard: { decisions: any[] 
     blockedRequests: blockedRequests.slice(0, 50),
     consoleErrors: consoleErrors.slice(0, 10),
     requestFailures: requestFailures.slice(0, 10),
+    suppressed: { failures: suppressedFailures, console: suppressedConsole },
     screenshot, startedAt, finishedAt: new Date().toISOString()
   }
 }
@@ -201,7 +216,7 @@ test('@site L2 全站只读巡检', async ({ page, context }) => {
         id: route.id, path: route.path, title: route.title, pageType: 'layout', role,
         status: 'BLOCKED', reasons: ['布局容器路由，不参与 L2'], expected: [], docStatus: null,
         durationMs: 0, observation: { pageType: 'layout', docStatus: null, navError: '', bodyTextLength: 0, tables: 0, searchForms: 0, forms: 0, canvases: 0, detailBlocks: 0, mainQuery: null, consoleErrors: 0, requestFailures: 0 },
-        blockedRequests: [], consoleErrors: [], requestFailures: [], screenshot: '',
+        blockedRequests: [], consoleErrors: [], requestFailures: [], suppressed: { failures: 0, console: 0 }, screenshot: '',
         startedAt: new Date().toISOString(), finishedAt: new Date().toISOString()
       }
       results.push(record); done.set(route.id, record); writeJson(RESULT_FILE, results); continue
@@ -219,7 +234,7 @@ test('@site L2 全站只读巡检', async ({ page, context }) => {
         status: 'BLOCKED', reasons: [`巡检超时或异常：${String(error?.message || error).slice(0, 200)}`], expected: [],
         docStatus: null, durationMs: Date.now() - started,
         observation: { pageType: route.pageType, docStatus: null, navError: 'timeout', bodyTextLength: 0, tables: 0, searchForms: 0, forms: 0, canvases: 0, detailBlocks: 0, mainQuery: null, consoleErrors: 0, requestFailures: 0 },
-        blockedRequests: [], consoleErrors: [], requestFailures: [], screenshot: '',
+        blockedRequests: [], consoleErrors: [], requestFailures: [], suppressed: { failures: 0, console: 0 }, screenshot: '',
         startedAt: new Date().toISOString(), finishedAt: new Date().toISOString()
       }
       await page.goto('about:blank').catch(() => {})
