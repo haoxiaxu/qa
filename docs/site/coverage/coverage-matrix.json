@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-15T05:19:00.181Z",
+  "generatedAt": "2026-12-15T05:37:32.179Z",
   "scope": "v1.8.2 全站 106 条业务页面（不含 2 条布局容器）",
   "inputs": {
     "registry": "config/site/pages.json",
@@ -678,7 +678,7 @@
             "failures": []
           },
           "safety": {
-            "nonGetRequestCount": 9,
+            "nonGetRequestCount": 8,
             "writeCount": 0,
             "allowedWriteCount": 0,
             "blockedWriteCount": 0,
@@ -4164,8 +4164,8 @@
           "reasons": [
             "检查 3 个成果详情，研发项目信息均无真实项目行"
           ],
-          "entryMode": "",
-          "parentPath": "",
+          "entryMode": "nested-project",
+          "parentPath": "/myoutcome",
           "finalUrl": "",
           "api": {
             "method": "",

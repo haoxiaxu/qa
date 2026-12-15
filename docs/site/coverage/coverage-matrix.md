@@ -1,6 +1,6 @@
 # 科创平台 v1.8.2 全站页面覆盖矩阵（WP1）
 
-- 生成时间：2026-12-15T05:19:00.181Z
+- 生成时间：2026-12-15T05:37:32.179Z
 - 页面基线：106 条业务页面（另有 2 条布局容器，不计入矩阵）
 - 输入：`config/site/pages.json`、页面源码、Day2 巡检 `day2-p1-final-clean-20261214-163712`、Day3/4 业务链
 - 口径：矩阵只记录已由源码、路由或运行结果确认的事实；缺样本记缺口，不猜 ID、不伪造 PASS。
@@ -392,7 +392,7 @@
 | `web.NewsSectionDetail` | 资讯专区详情 | card | `/newsSection` | `http://192.168.100.153:8861/newsSection/detail?newsId=2071492695677960192` | `GET http://192.168.100.153:8861/api/news/portalDetail/2071492695677960192` | 200 / 0 | 3/3 | 1/1 | - | **PASS** | detail-verified | `reports/site/wp4b-detail/wp4b-detail-20261215-final/newsSectionDetail/chain.json` |
 | `platform.DetailInfoManage` | 资讯详情 | row-title | `/informationManage` | `http://192.168.100.153:8861/detailInfoManage?newsId=2130604847921635328` | `POST http://192.168.100.153:8861/api/news/queryNewsDetail` | 200 / 0 | 3/3 | 1/1 | 2/2 | **PASS** | detail-verified | `reports/site/wp4b-detail/wp4b-detail-20261215-final/detailInfoManage/chain.json` |
 | `platform.DetailOutcome` | 成果详情 | inherited | `/myoutcome` | `http://192.168.100.153:8861/detailOutcome/2130216676584337410` | `GET http://192.168.100.153:8861/api/outcome/detail/2130216676584337410` | 200 / 0 | 3/3 | 5/5 | 10/10 | **PASS** | detail-verified | `reports/site/wp4b-detail/wp4b-detail-20261215-final/detailOutcome/chain.json` |
-| `platform.ProjectInputs` | 项目导入 | - | `-` | `-` | `-` | - / - | - | - | - | **BLOCKED** | no-project-data | `reports/site/wp4b-detail/wp4b-detail-20261215-final/projectInputs/chain.json` |
+| `platform.ProjectInputs` | 项目导入 | nested-project | `/myoutcome` | `-` | `-` | - / - | - | - | - | **BLOCKED** | no-project-data | `reports/site/wp4b-detail/wp4b-detail-20261215-final/projectInputs/chain.json` |
 | `platform.BenefitOverview` | 效益详情 | row | `/businessManage` | `http://192.168.100.153:8861/benefitOverview?id=1983779096488710146&businessId=2130498892325466114&outcomeName=%E6%B5%8B%E8%AF%95%E4%B8%89%E9%A6%96%E5%B1%95%E7%A4%BA` | `GET http://192.168.100.153:8861/api/sys/application/benefit/list?applicationId=1983779096488710146&businessOppId=2130498892325466114` | 200 / 0 | - | - | 3/3 | **PASS** | detail-verified | `reports/site/wp4b-detail/wp4b-detail-20261215-final/benefitOverview/chain.json` |
 | `platform.PatentDetail` | 专利详情 | inherited | `/patentManage` | `http://192.168.100.153:8861/patentManage/detail/2130216675523178498` | `POST http://192.168.100.153:8861/api/sys/outcomemanage/patent/detail` | 200 / 0 | 6/6 | 1/1 | - | **PASS** | detail-verified | `reports/site/wp4b-detail/wp4b-detail-20261215-final/patentDetail/chain.json` |
 | `platform.PaperDetail` | 论文详情 | inherited | `/paperManage` | `http://192.168.100.153:8861/paperManage/detail/2130216676005523458` | `POST http://192.168.100.153:8861/api/sys/outcomemanage/thesis/detail` | 200 / 0 | 3/3 | - | - | **PASS** | detail-verified | `reports/site/wp4b-detail/wp4b-detail-20261215-final/paperDetail/chain.json` |

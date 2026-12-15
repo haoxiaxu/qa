@@ -65,11 +65,13 @@ type Prior = {
 class Wp4bBlocked extends Error {
   reasonCode: string
   reasons: string[]
+  entry?: any
 
-  constructor(reasonCode: string, reasons: string[]) {
+  constructor(reasonCode: string, reasons: string[], entry?: any) {
     super(reasons.join('；') || reasonCode)
     this.reasonCode = reasonCode
     this.reasons = reasons
+    this.entry = entry
   }
 }
 
@@ -517,15 +519,25 @@ async function openNoParentEntry(page: Page, cfg: Wp4bRoute, options: Wp4bOption
 }
 
 async function openProjectInputs(page: Page, cfg: Wp4bRoute, options: Wp4bOptions) {
+  const attemptedEntry = {
+    mode: 'nested-project',
+    observed: false,
+    clicked: false,
+    parentPath: '/myoutcome',
+    checkedOutcomes: 0,
+    scannedDetailUrls: [] as string[],
+    title: ''
+  }
   await gotoWithRetry(page, `${options.origin}/myoutcome`, Math.min(30_000, options.timeoutMs))
   await waitForTableSettled(page)
   await waitForRows(page)
   const rows = rowLocator(page)
   const count = await rows.count().catch(() => 0)
-  if (!count) throw new Wp4bBlocked('no-row-data', ['我的成果列表没有真实数据'])
+  if (!count) throw new Wp4bBlocked('no-row-data', ['我的成果列表没有真实数据'], { ...attemptedEntry, observed: true })
 
   let detailUrl = ''
   let checked = 0
+  const scannedDetailUrls: string[] = []
   for (let index = 0; index < Math.min(count, 3); index += 1) {
     const row = rows.nth(index)
     const action = row.getByRole('button', { name: /^\s*查看\s*$/ }).first()
@@ -539,10 +551,20 @@ async function openProjectInputs(page: Page, cfg: Wp4bRoute, options: Wp4bOption
       continue
     }
     detailUrl = page.url()
+    scannedDetailUrls.push(detailUrl)
 
     const tab = page.locator('.el-tabs__item, [role="tab"], .outcome-tabs .tab-item, .tab-item')
       .filter({ hasText: /研发项目信息/ }).first()
-    if (!(await tab.count().catch(() => 0))) throw new Wp4bBlocked('tab-absent', ['成果详情没有“研发项目信息”Tab'])
+    if (!(await tab.count().catch(() => 0))) {
+      throw new Wp4bBlocked('tab-absent', ['成果详情没有“研发项目信息”Tab'], {
+        ...attemptedEntry,
+        observed: true,
+        clicked: true,
+        detailUrl,
+        checkedOutcomes: checked,
+        scannedDetailUrls
+      })
+    }
     await tab.click({ timeout: 10_000 })
     await page.waitForTimeout(600)
     await waitForTableSettled(page)
@@ -565,6 +587,7 @@ async function openProjectInputs(page: Page, cfg: Wp4bRoute, options: Wp4bOption
               detailUrl,
               outcomeIndex: index,
               checkedOutcomes: checked,
+              scannedDetailUrls,
               title: ''
             },
             apiPromise: Promise.resolve(undefined)
@@ -577,7 +600,14 @@ async function openProjectInputs(page: Page, cfg: Wp4bRoute, options: Wp4bOption
     await waitForTableSettled(page)
     await waitForRows(page)
   }
-  throw new Wp4bBlocked('no-project-data', [`检查 ${checked} 个成果详情，研发项目信息均无真实项目行`])
+  throw new Wp4bBlocked('no-project-data', [`检查 ${checked} 个成果详情，研发项目信息均无真实项目行`], {
+    ...attemptedEntry,
+    observed: true,
+    clicked: true,
+    detailUrl,
+    checkedOutcomes: checked,
+    scannedDetailUrls
+  })
 }
 
 async function verifyNavigation(page: Page, cfg: Wp4bRoute, entry: any, api: any) {
@@ -1135,6 +1165,7 @@ export async function runWp4bDetail(context: BrowserContext, cfg: Wp4bRoute, opt
       result.status = 'BLOCKED'
       result.reasonCode = error.reasonCode
       result.reasons = error.reasons
+      if (error.entry) result.entry = error.entry
       result.facets.entry = facet('BLOCKED', error.reasons)
     } else {
       result.status = 'FAIL'

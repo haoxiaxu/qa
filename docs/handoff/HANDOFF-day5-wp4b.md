@@ -67,7 +67,7 @@
 
 ### platform.ProjectInputs
 
-页面完全读取 `route.query.row` JSON，没有自己的详情 API。执行器从 `/myoutcome` 进入成果详情，打开“研发项目信息”Tab，再进入“项目投入”，最多尝试 3 个成果；3 个成果的研发项目信息均为 0 行（页面显示“暂无数据 共 0 条”），没有可用 row 参数，按 `no-project-data` 记 BLOCKED，不伪造项目数据。
+页面完全读取 `route.query.row` JSON，没有自己的详情 API。执行器从 `/myoutcome` 进入成果详情，打开“研发项目信息”Tab，再进入“项目投入”，最多尝试 3 个成果；3 个成果的研发项目信息均为 0 行（页面显示“暂无数据 共 0 条”），没有可用 row 参数，按 `no-project-data` 记 BLOCKED，不伪造项目数据。`chain.json` 保留了 `parentPath=/myoutcome`、`checkedOutcomes=3` 和 3 个已扫描的 `detailOutcome` URL，避免 BLOCKED 只剩一句结论。
 
 ## 四、关键实现
 
@@ -142,6 +142,7 @@ npm run site:matrix
 ## 九、提交与远程状态
 
 - WP4-B 实现提交：`79f6fe0`（`feat(site): WP4-B detail page functional verification`），包含代码、配置、单测、矩阵与本文档。
-- 远程：`origin/feat/site-inventory`；`79f6fe0` 已 push，远程分支已包含 WP4-A `53c2fdb`、WP4-A 文档 `a39ee0c` 与 WP4-B `79f6fe0`。
+- 证据补充提交：本文件所在提交（`fix(site): keep ProjectInputs blocked entry evidence`），补齐 ProjectInputs 的父级入口与 3 个扫描详情 URL。
+- 远程：`origin/feat/site-inventory`；上述提交均已 push，远程分支已包含 WP4-A `53c2fdb`、WP4-A 文档 `a39ee0c`、WP4-B `79f6fe0` 与本次证据补充提交。
 - 本文档的提交状态修订如产生后续 docs 提交，以 `git log` 为准。
 - 未纳入提交：`playwright.config.ts`、`src/fixtures/api.ts` 的既有未提交改动（仅注释调整，与本阶段无关）。
