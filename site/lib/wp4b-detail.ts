@@ -1046,14 +1046,16 @@ export async function runWp4bDetail(context: BrowserContext, cfg: Wp4bRoute, opt
     screenshots: shots
   }
 
+  const decisionStart = options.guard.decisions.length
   try {
-    const decisionStart = options.guard.decisions.length
     result.menuBootstrap = await bootstrapRealMenu(context, options.origin, options.token)
     if (result.menuBootstrap.outcome !== 'success') {
       result.status = 'BLOCKED'
       result.reasonCode = 'menu-bootstrap-failed'
       result.reasons = [`菜单初始化未成功：${result.menuBootstrap.outcome}`]
       result.facets.menu = facet('BLOCKED', result.reasons)
+      result.safety = summarizeWp4bSafety(options.guard, decisionStart)
+      result.safety.blockedDetailRequests = 0
       shots.push(await captureScreenshot(page, options.reportDir, 'menu-blocked.png'))
       return result
     }
@@ -1173,13 +1175,16 @@ export async function runWp4bDetail(context: BrowserContext, cfg: Wp4bRoute, opt
       result.reasons = [String((error as Error)?.stack || error)]
       result.executionError = String((error as Error)?.message || error)
     }
+    result.safety = summarizeWp4bSafety(options.guard, decisionStart)
+    result.safety.blockedDetailRequests = (options.guard.decisions || []).filter((decision) => decision.action === 'block' && String(decision.url || '').includes(String(cfg.detailApi?.path || ''))).length
     shots.push(await captureScreenshot(page, options.reportDir, `${cfg.key}-error.png`))
   } finally {
     result.durationMs = Date.now() - started
     await page.close().catch(() => undefined)
+    // Persist from finally so early BLOCKED returns and thrown errors have the same evidence contract.
+    writeJson(path.join(options.reportDir, 'chain.json'), result)
+    fs.writeFileSync(path.join(options.reportDir, 'chain.md'), renderDetailMarkdown(result))
   }
 
-  writeJson(path.join(options.reportDir, 'chain.json'), result)
-  fs.writeFileSync(path.join(options.reportDir, 'chain.md'), renderDetailMarkdown(result))
   return result
 }
