@@ -1,6 +1,6 @@
 # 科创平台 v1.8.2 全站页面覆盖矩阵（WP1）
 
-- 生成时间：2026-12-15T07:25:29.508Z
+- 生成时间：2026-12-15T07:34:25.127Z
 - 页面基线：106 条业务页面（另有 2 条布局容器，不计入矩阵）
 - 输入：`config/site/pages.json`、页面源码、Day2 巡检 `day2-p1-final-clean-20261214-163712`、Day3/4 业务链
 - 口径：矩阵只记录已由源码、路由或运行结果确认的事实；缺样本记缺口，不猜 ID、不伪造 PASS。
@@ -493,7 +493,38 @@
 
 ## 十四、WP4-E 角色权限观测
 
-- 尚无 WP4-E 运行结果。
+- 运行：`wp4e-role-20261215-final`；覆盖 12 条代表路由 × admin/viewer，共 24 组观测。
+- 说明：只记录真实菜单与直接访问的一致/差异，不把观测结果当作权限正确性验收；缺少角色预期矩阵的差异标 BLOCKED。
+
+| routeId | 页面 | admin 菜单/访问 | viewer 菜单/访问 | 一致性 | 结论 | 原因码 | 证据 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `web.DataGovernance` | 数据治理 | 无/可访问 | 无/登录重定向 | admin:menu-unmapped；viewer:identity-unavailable | **BLOCKED** | admin:menu-unmapped；viewer:identity-unavailable | `reports/site/wp4e-role/wp4e-role-20261215-final/dataGovernance.admin/chain.json` |
+| `platform.RoleManage` | 角色管理 | 有/可访问 | 无/登录重定向 | admin:menu-route-consistent；viewer:identity-unavailable | **BLOCKED** | viewer:identity-unavailable | `reports/site/wp4e-role/wp4e-role-20261215-final/roleManage.admin/chain.json` |
+| `platform.UserManage` | 用户管理 | 有/可访问 | 无/登录重定向 | admin:menu-route-consistent；viewer:identity-unavailable | **BLOCKED** | viewer:identity-unavailable | `reports/site/wp4e-role/wp4e-role-20261215-final/userManage.admin/chain.json` |
+| `platform.OrgManage` | 组织管理 | 有/可访问 | 无/登录重定向 | admin:menu-route-consistent；viewer:identity-unavailable | **BLOCKED** | viewer:identity-unavailable | `reports/site/wp4e-role/wp4e-role-20261215-final/orgManage.admin/chain.json` |
+| `platform.MyOutcome` | 我的成果 | 有/可访问 | 无/登录重定向 | admin:menu-route-consistent；viewer:identity-unavailable | **BLOCKED** | viewer:identity-unavailable | `reports/site/wp4e-role/wp4e-role-20261215-final/myOutcome.admin/chain.json` |
+| `platform.FlowTrack` | 流程跟踪 | 有/可访问 | 无/可访问 | admin:menu-route-consistent；viewer:identity-unavailable | **BLOCKED** | viewer:identity-unavailable | `reports/site/wp4e-role/wp4e-role-20261215-final/flowTrack.admin/chain.json` |
+| `platform.MyManage` | 我的管理 | 有/可访问 | 无/登录重定向 | admin:menu-route-consistent；viewer:identity-unavailable | **BLOCKED** | viewer:identity-unavailable | `reports/site/wp4e-role/wp4e-role-20261215-final/myManage.admin/chain.json` |
+| `platform.PatentManage` | 专利管理 | 有/可访问 | 无/登录重定向 | admin:menu-route-consistent；viewer:identity-unavailable | **BLOCKED** | viewer:identity-unavailable | `reports/site/wp4e-role/wp4e-role-20261215-final/patentManage.admin/chain.json` |
+| `platform.MenuManage` | 菜单管理 | 有/可访问 | 无/登录重定向 | admin:menu-route-consistent；viewer:identity-unavailable | **BLOCKED** | viewer:identity-unavailable | `reports/site/wp4e-role/wp4e-role-20261215-final/menuManage.admin/chain.json` |
+| `platform.ActivityList` | 活动列表 | 有/可访问 | 无/登录重定向 | admin:menu-route-consistent；viewer:identity-unavailable | **BLOCKED** | viewer:identity-unavailable | `reports/site/wp4e-role/wp4e-role-20261215-final/activityList.admin/chain.json` |
+| `platform.BusinessManage` | 商机管理 | 有/可访问 | 无/登录重定向 | admin:menu-route-consistent；viewer:identity-unavailable | **BLOCKED** | viewer:identity-unavailable | `reports/site/wp4e-role/wp4e-role-20261215-final/businessManage.admin/chain.json` |
+| `platform.ProfitShareAudit` | 分润审核 | 有/可访问 | 无/登录重定向 | admin:menu-route-consistent；viewer:identity-unavailable | **BLOCKED** | viewer:identity-unavailable | `reports/site/wp4e-role/wp4e-role-20261215-final/profitShareAudit.admin/chain.json` |
+
+非一致明细：
+
+- `web.DataGovernance` BLOCKED / admin:menu-unmapped；viewer:identity-unavailable：
+- `platform.RoleManage` BLOCKED / viewer:identity-unavailable：
+- `platform.UserManage` BLOCKED / viewer:identity-unavailable：
+- `platform.OrgManage` BLOCKED / viewer:identity-unavailable：
+- `platform.MyOutcome` BLOCKED / viewer:identity-unavailable：
+- `platform.FlowTrack` BLOCKED / viewer:identity-unavailable：
+- `platform.MyManage` BLOCKED / viewer:identity-unavailable：
+- `platform.PatentManage` BLOCKED / viewer:identity-unavailable：
+- `platform.MenuManage` BLOCKED / viewer:identity-unavailable：
+- `platform.ActivityList` BLOCKED / viewer:identity-unavailable：
+- `platform.BusinessManage` BLOCKED / viewer:identity-unavailable：
+- `platform.ProfitShareAudit` BLOCKED / viewer:identity-unavailable：
 
 ## 十五、复现
 

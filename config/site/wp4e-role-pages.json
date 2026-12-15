@@ -1,0 +1,102 @@
+{
+  "version": 1,
+  "description": "WP4-E 角色权限观测：12 条代表路由 × admin/viewer。只记录真实身份、真实菜单、真实直接访问与受保护接口结果；缺少角色预期矩阵时保留观测并记 BLOCKED，不把观测当权限验收。",
+  "routes": [
+    {
+      "key": "userManage",
+      "routeId": "platform.UserManage",
+      "name": "用户管理",
+      "path": "/userManage",
+      "menuPath": "UserManage",
+      "apis": [{ "method": "POST", "path": "/api/sys/user/page" }]
+    },
+    {
+      "key": "roleManage",
+      "routeId": "platform.RoleManage",
+      "name": "角色管理",
+      "path": "/roleManage",
+      "menuPath": "RoleManage",
+      "apis": [{ "method": "GET", "path": "/api/sys/role/page" }]
+    },
+    {
+      "key": "orgManage",
+      "routeId": "platform.OrgManage",
+      "name": "组织管理",
+      "path": "/orgManage",
+      "menuPath": "OrgManage",
+      "apis": [{ "method": "GET", "path": "/api/sys/dept/tree" }]
+    },
+    {
+      "key": "menuManage",
+      "routeId": "platform.MenuManage",
+      "name": "菜单管理",
+      "path": "/menuManage",
+      "menuPath": "MenuManage",
+      "apis": [{ "method": "GET", "path": "/api/sys/menu/tree" }]
+    },
+    {
+      "key": "myOutcome",
+      "routeId": "platform.MyOutcome",
+      "name": "我的成果",
+      "path": "/myoutcome",
+      "menuPath": "MyOutcome",
+      "apis": [{ "method": "POST", "path": "/api/outcome/page" }]
+    },
+    {
+      "key": "myManage",
+      "routeId": "platform.MyManage",
+      "name": "我的管理",
+      "path": "/mymanage",
+      "menuPath": "MyManage",
+      "apis": [{ "method": "POST", "path": "/api/outcome/manage/page" }]
+    },
+    {
+      "key": "patentManage",
+      "routeId": "platform.PatentManage",
+      "name": "专利管理",
+      "path": "/patentManage",
+      "menuPath": "PatentManage",
+      "apis": [{ "method": "POST", "path": "/api/sys/outcomemanage/patent/page" }]
+    },
+    {
+      "key": "activityList",
+      "routeId": "platform.ActivityList",
+      "name": "活动列表",
+      "path": "/activityList",
+      "menuPath": "ActivityList",
+      "apis": [{ "method": "POST", "path": "/api/activity/queryActivityPage" }]
+    },
+    {
+      "key": "businessManage",
+      "routeId": "platform.BusinessManage",
+      "name": "商机管理",
+      "path": "/businessManage",
+      "menuPath": "BusinessManage",
+      "apis": [{ "method": "POST", "path": "/api/businessOpportunity/queryBusinessOpportunityPage" }]
+    },
+    {
+      "key": "flowTrack",
+      "routeId": "platform.FlowTrack",
+      "name": "流程跟踪",
+      "path": "/flowTrack",
+      "menuPath": "FlowTrack",
+      "apis": []
+    },
+    {
+      "key": "profitShareAudit",
+      "routeId": "platform.ProfitShareAudit",
+      "name": "分润审核",
+      "path": "/profitShareAudit",
+      "menuPath": "ProfitShareAudit",
+      "apis": [{ "method": "POST", "path": "/api/sys/user/userList" }]
+    },
+    {
+      "key": "dataGovernance",
+      "routeId": "web.DataGovernance",
+      "name": "数据治理",
+      "path": "/dataGovernance",
+      "menuPath": "DataGovernance",
+      "apis": [{ "method": "POST", "path": "/api/sys/data-governance/dashboard/core" }]
+    }
+  ]
+}
