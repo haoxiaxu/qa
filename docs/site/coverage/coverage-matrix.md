@@ -1,6 +1,6 @@
 # 科创平台 v1.8.2 全站页面覆盖矩阵（WP1）
 
-- 生成时间：2026-12-15T01:24:54.119Z
+- 生成时间：2026-12-15T01:44:01.137Z
 - 页面基线：106 条业务页面（另有 2 条布局容器，不计入矩阵）
 - 输入：`config/site/pages.json`、页面源码、Day2 巡检 `day2-p1-final-clean-20261214-163712`、Day3/4 业务链
 - 口径：矩阵只记录已由源码、路由或运行结果确认的事实；缺样本记缺口，不猜 ID、不伪造 PASS。
@@ -9,23 +9,24 @@
 
 | 页面类型 | 条数 | 已实际访问 | 已完成核心功能验证 | 仍 BLOCKED |
 | --- | ---: | ---: | ---: | ---: |
-| 列表页 | 31 | 31 | 2 | 0 |
-| 详情页 | 22 | 10 | 1 | 12 |
-| 表单页 | 32 | 25 | 2 | 7 |
+| 列表页 | 31 | 31 | 9 | 0 |
+| 详情页 | 22 | 17 | 8 | 5 |
+| 表单页 | 32 | 31 | 8 | 1 |
 | 看板页 | 3 | 3 | 0 | 0 |
 | 自定义页 | 12 | 12 | 0 | 0 |
 | 业务流程页 | 6 | 2 | 0 | 4 |
-| **合计** | **106** | **83** | **5** | **23** |
+| **合计** | **106** | **96** | **25** | **10** |
 
-- 动态路由：26 条；有真实样本 0 条；业务链补齐 3 条；仍缺样本 23 条。
-- 当前覆盖率：实际访问 83/106（78.3%）；核心功能验证 5/106（4.7%）。
+- 动态路由：26 条；有真实样本 0 条；业务链补齐 16 条；仍缺样本 10 条。
+- 当前覆盖率：实际访问 96/106（90.6%）；核心功能验证 25/106（23.6%）。
 - Day2 判定分布：PASS 10 / WARN 57 / FAIL 13 / BLOCKED 26。
 
 ## 二、证据与口径
 
 - Day2 巡检：`day2-p1-final-clean-20261214-163712`，共 106 条，结论只代表页面挂载与结构判定。
 - 活动编辑链：采用 `day3-activity-edit-final-20261214`（status=PASS）。
-- 专利详情/编辑链：采用 `day4-patent-final-20261214-1805`（status=PASS）；最新复跑 `patent-chain-20261214T121506` 为 FAIL，矩阵仍采用最近一次 PASS，复跑失败需单独复现。
+- 专利详情/编辑链：采用 `wp2-patent-20261215-01`（status=PASS）。
+- 基础资料批量链：采用 `wp2-basic-20261215-final`，7 个模块；详情 PASS 7/7，编辑 PASS 6/7；编辑 BLOCKED：获奖。
 - 角色口径：Day2 只跑了 admin；viewer 菜单数为 0，普通用户/审批人角色未验证，不能把 admin 结果当成全角色通过。
 - 类型口径：注册表 5 类之外，按源码证据把 6 条页面归为业务流程页（流程配置/跟踪、结项、分润制定/审核、商机详情），不按页面名称猜测。
 - 接口口径：注册表未登记接口的页面保留“需补扫描”，业务链实际观察到的接口单独标注，不把扫描缺口写成“无接口”。
@@ -34,7 +35,7 @@
 
 | 业务模块 | 页面数 | 动态路由 | 已访问 | 核心验证 |
 | --- | ---: | ---: | ---: | ---: |
-| 基础资料 | 36 | 18 | 20 | 3 |
+| 基础资料 | 36 | 18 | 33 | 23 |
 | 成果管理 | 14 | 2 | 12 | 0 |
 | 系统管理 | 13 | 0 | 13 | 0 |
 | 成果转化 | 8 | 2 | 6 | 0 |
@@ -74,13 +75,13 @@
 | `platform.MyApplication` | 我的应用 | 列表页 | 成果管理 | 平台布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | 注册表未登记接口 | 查询：成果编号、成果名称、所属组织；重置/分页；列：成果编号、成果名称、所属组织、对外创收（万元）、节约成本（万元） 等 6 列 | 已访问/结构 WARN | 主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认 |
 | `platform.MyManage` | 我的管理 | 列表页 | 个人中心 | 平台布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | POST /api/outcome/manage/page 等 7 个 | 查询：已上架、已下架、待审核、修订中；重置/分页；行操作：查看、查看查重结果、查看查重进度、编辑、下架、上架 | 已访问/结构 PASS | — |
 | `platform.PatentManage` | 专利管理 | 列表页 | 基础资料 | 平台布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/patent/page（Day4 实测）；注册表未登记 | 查询：专利名称、案件状态；重置/分页；列：提案编号、专利号、专利名称、第一发明人、所有发明人 等 10 列；行操作：编辑、删除、详情、撤回 | 业务链已验证（专利详情/编辑链） | 注册表接口未登记，以业务链实测为准 |
-| `platform.PaperManage` | 论文管理 | 列表页 | 基础资料 | 平台布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | 注册表未登记接口 | 查询：论文名称、出版类型；重置/分页；列：论文编号、论文名称、主要完成人、出版类型、论文级别 等 7 列；行操作：编辑、删除、详情、撤回 | 已访问/结构 WARN | 主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认 |
-| `platform.StandardManage` | 标准管理 | 列表页 | 基础资料 | 平台布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | 注册表未登记接口 | 查询：标准名称、标准类型；重置/分页；列：标准号、标准名称、所属领域、主导/共签、标准类型 等 7 列；行操作：编辑、删除、详情、撤回 | 已访问/结构 WARN | 主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认 |
-| `platform.CopyrightManage` | 软著管理 | 列表页 | 基础资料 | 平台布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | 注册表未登记接口 | 查询：软件名称、登记号；重置/分页；列：登记号、证书号、软件名称、著作权人、登记日期 等 6 列；行操作：编辑、删除、详情、撤回 | 已访问/结构 WARN | 主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认 |
-| `platform.AwardManage` | 奖项管理 | 列表页 | 基础资料 | 平台布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | 注册表未登记接口 | 查询：成果名称、获奖级别、社会力量细分等级；重置/分页；列：成果名称、获奖年份、获奖级别、社会力量细分等级、奖项名称 等 8 列；行操作：编辑、删除、详情、撤回 | 已访问/结构 WARN | 主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认 |
-| `platform.ThreeTopManage` | 三首管理 | 列表页 | 基础资料 | 平台布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | 注册表未登记接口 | 查询：产品名称、认定类型；重置/分页；列：产品名称、认定时间、认定类型、认定部门、有效期 等 7 列；行操作：编辑、删除、详情、撤回 | 已访问/结构 WARN | 主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认 |
-| `platform.ListManage` | 成果转化清单管理 | 列表页 | 基础资料 | 平台布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | 注册表未登记接口 | 查询：成果名称、成果类型；重置/分页；列：所属版本、成果类型、清单成果ID值、成果名称、产品属性 等 10 列；行操作：编辑、删除、详情、撤回 | 已访问/结构 WARN | 主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认 |
-| `platform.ResearchManage` | 研发项目管理 | 列表页 | 基础资料 | 平台布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | 注册表未登记接口 | 查询：项目名称、项目级别；重置/分页；列：年份、项目名称、项目编号、项目类型、牵头单位 等 8 列；行操作：编辑、删除、详情、撤回 | 已访问/结构 WARN | 主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认 |
+| `platform.PaperManage` | 论文管理 | 列表页 | 基础资料 | 平台布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/thesis/page（WP2 实测）；注册表未登记 | 查询：论文名称、出版类型；重置/分页；列：论文编号、论文名称、主要完成人、出版类型、论文级别 等 7 列；行操作：编辑、删除、详情、撤回 | 业务链已验证（论文-列表链） | 注册表接口未登记，以业务链实测为准 |
+| `platform.StandardManage` | 标准管理 | 列表页 | 基础资料 | 平台布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/standard/page（WP2 实测）；注册表未登记 | 查询：标准名称、标准类型；重置/分页；列：标准号、标准名称、所属领域、主导/共签、标准类型 等 7 列；行操作：编辑、删除、详情、撤回 | 业务链已验证（标准-列表链） | 注册表接口未登记，以业务链实测为准 |
+| `platform.CopyrightManage` | 软著管理 | 列表页 | 基础资料 | 平台布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/softwareright/page（WP2 实测）；注册表未登记 | 查询：软件名称、登记号；重置/分页；列：登记号、证书号、软件名称、著作权人、登记日期 等 6 列；行操作：编辑、删除、详情、撤回 | 业务链已验证（软著-列表链） | 注册表接口未登记，以业务链实测为准 |
+| `platform.AwardManage` | 奖项管理 | 列表页 | 基础资料 | 平台布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/award/page（WP2 实测）；注册表未登记 | 查询：成果名称、获奖级别、社会力量细分等级；重置/分页；列：成果名称、获奖年份、获奖级别、社会力量细分等级、奖项名称 等 8 列；行操作：编辑、删除、详情、撤回 | 业务链已验证（获奖-列表链） | 注册表接口未登记，以业务链实测为准 |
+| `platform.ThreeTopManage` | 三首管理 | 列表页 | 基础资料 | 平台布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/threefirst/page（WP2 实测）；注册表未登记 | 查询：产品名称、认定类型；重置/分页；列：产品名称、认定时间、认定类型、认定部门、有效期 等 7 列；行操作：编辑、删除、详情、撤回 | 业务链已验证（三首-列表链） | 注册表接口未登记，以业务链实测为准 |
+| `platform.ListManage` | 成果转化清单管理 | 列表页 | 基础资料 | 平台布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/achivementconversion/page（WP2 实测）；注册表未登记 | 查询：成果名称、成果类型；重置/分页；列：所属版本、成果类型、清单成果ID值、成果名称、产品属性 等 10 列；行操作：编辑、删除、详情、撤回 | 业务链已验证（转化清单-列表链） | 注册表接口未登记，以业务链实测为准 |
+| `platform.ResearchManage` | 研发项目管理 | 列表页 | 基础资料 | 平台布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/project/page（WP2 实测）；注册表未登记 | 查询：项目名称、项目级别；重置/分页；列：年份、项目名称、项目编号、项目类型、牵头单位 等 8 列；行操作：编辑、删除、详情、撤回 | 业务链已验证（研发项目-列表链） | 注册表接口未登记，以业务链实测为准 |
 | `platform.ProductManage` | 产品管理 | 列表页 | 基础资料 | 平台布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | 注册表未登记接口 | 查询：产品类别ID、产品类别、产品名称、产品经理；重置/分页；列：产品类别、产品ID、产品名称、产品总收益（万元）、子产品ID 等 10 列；行操作：删除、详情 | 已访问/结构 WARN | 主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认 |
 | `platform.RevolutionManage` | 在岗革新管理 | 列表页 | 基础资料 | 平台布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | 注册表未登记接口 | 查询：成果名称、业务领域、奖项级别、成果分类；重置/分页；列：成果名称、申报单位、业务领域、成果负责人、联系电话 等 7 列；行操作：删除、详情 | 已访问/结构 WARN | 主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认 |
 | `platform.QuestionFeedback` | 问题反馈 | 列表页 | 问题反馈 | 平台布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | 注册表未登记接口 | 查询：问题标题、发布人；重置/分页；列：问题标题、发布人、发布日期；行操作：查看 | 已访问/结构 WARN | 主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认 |
@@ -104,13 +105,13 @@
 | `platform.DetailOutcome` | 成果详情 | 详情页 | 成果管理 | 我的成果 → 成果详情（:id） | 是（id） | admin（实测）/ 其他待验证 | 注册表未登记接口 | 页面加载与详情数据展示；详情字段按页面分组展示（未使用 el-descriptions）；区块：任务进度 流程跟踪、tab流程、审批处理弹窗；流程跟踪 | BLOCKED：导航失败：动态路由缺少有效样本，未发起访问 | 缺真实记录 id，禁止猜 ID；接口未登记，需补扫描或人工确认 |
 | `platform.BenefitOverview` | 效益详情 | 详情页 | 成果管理 | 我的应用 → 效益详情（query.outcomeName） | 否 | admin（实测）/ 其他待验证 | 注册表未登记接口 | 页面加载与详情数据展示；详情字段按页面分组展示（未使用 el-descriptions） | 已访问/结构 FAIL | 依赖 query：outcomeName/id；需存在可访问的真实记录；主查询未配置，仅结构判定 |
 | `platform.PatentDetail` | 专利详情 | 详情页 | 基础资料 | 专利管理（platform.PatentManage） | 是（id） | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/patent/detail 等 3 个 | 页面加载与详情数据展示；详情字段：附件；区块：附件单独一行；按钮：返回 | 业务链已验证（专利详情/编辑链） | — |
-| `platform.PaperDetail` | 论文详情 | 详情页 | 基础资料 | 论文管理（platform.PaperManage） | 是（id） | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/thesis/detail 等 3 个 | 页面加载与详情数据展示；详情字段：附件；区块：附件单独一行；按钮：返回 | BLOCKED：导航失败：动态路由缺少有效样本，未发起访问 | 缺真实记录 id，禁止猜 ID |
-| `platform.StandardDetail` | 标准详情 | 详情页 | 基础资料 | 标准管理（platform.StandardManage） | 是（id） | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/standard/detail 等 3 个 | 页面加载与详情数据展示；详情字段：附件；区块：附件单独一行；按钮：返回 | BLOCKED：导航失败：动态路由缺少有效样本，未发起访问 | 缺真实记录 id，禁止猜 ID |
-| `platform.CopyrightDetail` | 软著详情 | 详情页 | 基础资料 | 软著管理（platform.CopyrightManage） | 是（id） | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/softwareright/detail 等 3 个 | 页面加载与详情数据展示；详情字段：附件；区块：附件单独一行；按钮：返回 | BLOCKED：导航失败：动态路由缺少有效样本，未发起访问 | 缺真实记录 id，禁止猜 ID |
-| `platform.AwardDetail` | 奖项详情 | 详情页 | 基础资料 | 奖项管理（platform.AwardManage） | 是（id） | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/award/detail 等 2 个 | 页面加载与详情数据展示；详情字段：证明材料；区块：附件单独一行；按钮：返回 | BLOCKED：导航失败：动态路由缺少有效样本，未发起访问 | 缺真实记录 id，禁止猜 ID |
-| `platform.ThreeTopDetail` | 三首详情 | 详情页 | 基础资料 | 三首管理（platform.ThreeTopManage） | 是（id） | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/threefirst/detail 等 3 个 | 页面加载与详情数据展示；详情字段：附件；按钮：返回 | BLOCKED：导航失败：动态路由缺少有效样本，未发起访问 | 缺真实记录 id，禁止猜 ID |
-| `platform.ListDetail` | 成果转化清单详情 | 详情页 | 基础资料 | 成果转化清单管理（platform.ListManage） | 是（id） | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/achivementconversion/detail 等 3 个 | 页面加载与详情数据展示；详情字段：附件；区块：附件单独一行；按钮：返回 | BLOCKED：导航失败：动态路由缺少有效样本，未发起访问 | 缺真实记录 id，禁止猜 ID |
-| `platform.ResearchDetail` | 研发项目详情 | 详情页 | 基础资料 | 研发项目管理（platform.ResearchManage） | 是（id） | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/project/detail 等 3 个 | 页面加载与详情数据展示；详情字段：附件；区块：附件单独一行；按钮：返回 | BLOCKED：导航失败：动态路由缺少有效样本，未发起访问 | 缺真实记录 id，禁止猜 ID |
+| `platform.PaperDetail` | 论文详情 | 详情页 | 基础资料 | 论文管理（platform.PaperManage） | 是（id） | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/thesis/detail 等 3 个 | 页面加载与详情数据展示；详情字段：附件；区块：附件单独一行；按钮：返回 | 业务链已验证（论文-详情链） | — |
+| `platform.StandardDetail` | 标准详情 | 详情页 | 基础资料 | 标准管理（platform.StandardManage） | 是（id） | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/standard/detail 等 3 个 | 页面加载与详情数据展示；详情字段：附件；区块：附件单独一行；按钮：返回 | 业务链已验证（标准-详情链） | — |
+| `platform.CopyrightDetail` | 软著详情 | 详情页 | 基础资料 | 软著管理（platform.CopyrightManage） | 是（id） | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/softwareright/detail 等 3 个 | 页面加载与详情数据展示；详情字段：附件；区块：附件单独一行；按钮：返回 | 业务链已验证（软著-详情链） | — |
+| `platform.AwardDetail` | 奖项详情 | 详情页 | 基础资料 | 奖项管理（platform.AwardManage） | 是（id） | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/award/detail 等 2 个 | 页面加载与详情数据展示；详情字段：证明材料；区块：附件单独一行；按钮：返回 | 业务链已验证（获奖-详情链） | — |
+| `platform.ThreeTopDetail` | 三首详情 | 详情页 | 基础资料 | 三首管理（platform.ThreeTopManage） | 是（id） | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/threefirst/detail 等 3 个 | 页面加载与详情数据展示；详情字段：附件；按钮：返回 | 业务链已验证（三首-详情链） | — |
+| `platform.ListDetail` | 成果转化清单详情 | 详情页 | 基础资料 | 成果转化清单管理（platform.ListManage） | 是（id） | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/achivementconversion/detail 等 3 个 | 页面加载与详情数据展示；详情字段：附件；区块：附件单独一行；按钮：返回 | 业务链已验证（转化清单-详情链） | — |
+| `platform.ResearchDetail` | 研发项目详情 | 详情页 | 基础资料 | 研发项目管理（platform.ResearchManage） | 是（id） | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/project/detail 等 3 个 | 页面加载与详情数据展示；详情字段：附件；区块：附件单独一行；按钮：返回 | 业务链已验证（研发项目-详情链） | — |
 | `platform.ProductDetail` | 产品详情 | 详情页 | 基础资料 | 产品管理（platform.ProductManage） | 是（id） | admin（实测）/ 其他待验证 | POST /api/sys/product/productInfoPage 等 2 个 | 页面加载与详情数据展示；详情字段按页面分组展示（未使用 el-descriptions）；按钮：返回 | BLOCKED：导航失败：动态路由缺少有效样本，未发起访问 | 缺真实记录 id，禁止猜 ID |
 | `platform.revolutionDetail` | 在岗革新详情 | 详情页 | 基础资料 | 在岗革新管理（platform.RevolutionManage） | 是（id） | admin（实测）/ 其他待验证 | POST /api/sys/innovation/onTheJobInnovationPage 等 3 个 | 页面加载与详情数据展示；详情字段按页面分组展示（未使用 el-descriptions）；按钮：返回 | BLOCKED：导航失败：动态路由缺少有效样本，未发起访问 | 缺真实记录 id，禁止猜 ID |
 | `platform.QuestionView` | 问题详情 | 详情页 | 问题反馈 | 问题反馈 → 问题详情（query.id） | 否 | admin（实测）/ 其他待验证 | GET /api/sys/personal/questionfeedback/detail | 页面加载与详情数据展示；详情字段按页面分组展示（未使用 el-descriptions）；区块：统一的Header组件、问题详情内容 | 已访问/结构 FAIL | 依赖 query：id；需存在可访问的真实记录；主查询未配置，仅结构判定 |
@@ -133,19 +134,19 @@
 | `platform.PatentAdd` | 新增专利 | 表单页 | 基础资料 | 专利管理（platform.PatentManage） | 否 | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/patent/add 等 4 个 | 表单字段：12 项；必填规则：4 条；附件上传 | 已访问/结构 WARN | 写操作需专用测试数据并可清理；主查询未配置，仅结构判定；与 platform.PatentEdit 共用组件，需分别验证入口参数 |
 | `platform.PatentEdit` | 编辑专利 | 表单页 | 基础资料 | 专利管理（platform.PatentManage） | 是（id） | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/patent/add 等 4 个 | 表单字段：12 项；必填规则：4 条；附件上传；编辑回填 | 业务链已验证（专利详情/编辑链） | 写操作需专用测试数据并可清理；与 platform.PatentAdd 共用组件，需分别验证入口参数 |
 | `platform.PaperAdd` | 新增论文 | 表单页 | 基础资料 | 论文管理（platform.PaperManage） | 否 | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/thesis/add 等 4 个 | 表单字段：7 项；必填规则：6 条；附件上传 | 已访问/结构 WARN | 写操作需专用测试数据并可清理；主查询未配置，仅结构判定；与 platform.PaperEdit 共用组件，需分别验证入口参数 |
-| `platform.PaperEdit` | 编辑论文 | 表单页 | 基础资料 | 论文管理（platform.PaperManage） | 是（id） | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/thesis/add 等 4 个 | 表单字段：7 项；必填规则：6 条；附件上传；编辑回填 | BLOCKED：导航失败：动态路由缺少有效样本，未发起访问 | 缺真实记录 id，禁止猜 ID；写操作需专用测试数据并可清理；与 platform.PaperAdd 共用组件，需分别验证入口参数 |
+| `platform.PaperEdit` | 编辑论文 | 表单页 | 基础资料 | 论文管理（platform.PaperManage） | 是（id） | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/thesis/add 等 4 个 | 表单字段：7 项；必填规则：6 条；附件上传；编辑回填 | 业务链已验证（论文-编辑链） | 写操作需专用测试数据并可清理；与 platform.PaperAdd 共用组件，需分别验证入口参数 |
 | `platform.StandardAdd` | 新增标准 | 表单页 | 基础资料 | 标准管理（platform.StandardManage） | 否 | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/standard/add 等 4 个 | 表单字段：7 项；必填规则：2 条；附件上传 | 已访问/结构 WARN | 写操作需专用测试数据并可清理；主查询未配置，仅结构判定；与 platform.StandardEdit 共用组件，需分别验证入口参数 |
-| `platform.StandardEdit` | 编辑标准 | 表单页 | 基础资料 | 标准管理（platform.StandardManage） | 是（id） | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/standard/add 等 4 个 | 表单字段：7 项；必填规则：2 条；附件上传；编辑回填 | BLOCKED：导航失败：动态路由缺少有效样本，未发起访问 | 缺真实记录 id，禁止猜 ID；写操作需专用测试数据并可清理；与 platform.StandardAdd 共用组件，需分别验证入口参数 |
+| `platform.StandardEdit` | 编辑标准 | 表单页 | 基础资料 | 标准管理（platform.StandardManage） | 是（id） | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/standard/add 等 4 个 | 表单字段：7 项；必填规则：2 条；附件上传；编辑回填 | 业务链已验证（标准-编辑链） | 写操作需专用测试数据并可清理；与 platform.StandardAdd 共用组件，需分别验证入口参数 |
 | `platform.CopyrightAdd` | 新增软著 | 表单页 | 基础资料 | 软著管理（platform.CopyrightManage） | 否 | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/softwareright/add 等 4 个 | 表单字段：6 项；必填规则：3 条；附件上传 | 已访问/结构 WARN | 写操作需专用测试数据并可清理；主查询未配置，仅结构判定；与 platform.CopyrightEdit 共用组件，需分别验证入口参数 |
-| `platform.CopyrightEdit` | 编辑软著 | 表单页 | 基础资料 | 软著管理（platform.CopyrightManage） | 是（id） | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/softwareright/add 等 4 个 | 表单字段：6 项；必填规则：3 条；附件上传；编辑回填 | BLOCKED：导航失败：动态路由缺少有效样本，未发起访问 | 缺真实记录 id，禁止猜 ID；写操作需专用测试数据并可清理；与 platform.CopyrightAdd 共用组件，需分别验证入口参数 |
+| `platform.CopyrightEdit` | 编辑软著 | 表单页 | 基础资料 | 软著管理（platform.CopyrightManage） | 是（id） | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/softwareright/add 等 4 个 | 表单字段：6 项；必填规则：3 条；附件上传；编辑回填 | 业务链已验证（软著-编辑链） | 写操作需专用测试数据并可清理；与 platform.CopyrightAdd 共用组件，需分别验证入口参数 |
 | `platform.AwardAdd` | 新增奖项 | 表单页 | 基础资料 | 奖项管理（platform.AwardManage） | 否 | admin（实测）/ 其他待验证 | GET /api/sys/outcomemanage/award/catalog/list 等 6 个 | 表单字段：8 项；附件上传 | 已访问/结构 PASS | 写操作需专用测试数据并可清理；与 platform.AwardEdit 共用组件，需分别验证入口参数 |
-| `platform.AwardEdit` | 编辑奖项 | 表单页 | 基础资料 | 奖项管理（platform.AwardManage） | 是（id） | admin（实测）/ 其他待验证 | GET /api/sys/outcomemanage/award/catalog/list 等 6 个 | 表单字段：8 项；附件上传；编辑回填 | BLOCKED：导航失败：动态路由缺少有效样本，未发起访问 | 缺真实记录 id，禁止猜 ID；写操作需专用测试数据并可清理；与 platform.AwardAdd 共用组件，需分别验证入口参数 |
+| `platform.AwardEdit` | 编辑奖项 | 表单页 | 基础资料 | 奖项管理（platform.AwardManage） | 是（id） | admin（实测）/ 其他待验证 | GET /api/sys/outcomemanage/award/catalog/list 等 6 个 | 表单字段：8 项；附件上传；编辑回填 | BLOCKED：存在 1 条 draft/rejected 记录，但都缺少可用于真实搜索的名称，无法从 UI 定位 | 存在 1 条 draft/rejected 记录，但都缺少可用于真实搜索的名称，无法从 UI 定位 |
 | `platform.ThreeTopAdd` | 新增三首 | 表单页 | 基础资料 | 三首管理（platform.ThreeTopManage） | 否 | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/threefirst/add 等 4 个 | 表单字段：6 项；必填规则：5 条；附件上传 | 已访问/结构 WARN | 写操作需专用测试数据并可清理；主查询未配置，仅结构判定；与 platform.ThreeTopEdit 共用组件，需分别验证入口参数 |
-| `platform.ThreeTopEdit` | 编辑三首 | 表单页 | 基础资料 | 三首管理（platform.ThreeTopManage） | 是（id） | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/threefirst/add 等 4 个 | 表单字段：6 项；必填规则：5 条；附件上传；编辑回填 | BLOCKED：导航失败：动态路由缺少有效样本，未发起访问 | 缺真实记录 id，禁止猜 ID；写操作需专用测试数据并可清理；与 platform.ThreeTopAdd 共用组件，需分别验证入口参数 |
+| `platform.ThreeTopEdit` | 编辑三首 | 表单页 | 基础资料 | 三首管理（platform.ThreeTopManage） | 是（id） | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/threefirst/add 等 4 个 | 表单字段：6 项；必填规则：5 条；附件上传；编辑回填 | 业务链已验证（三首-编辑链） | 写操作需专用测试数据并可清理；与 platform.ThreeTopAdd 共用组件，需分别验证入口参数 |
 | `platform.ListAdd` | 新增成果转化清单 | 表单页 | 基础资料 | 成果转化清单管理（platform.ListManage） | 否 | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/achivementconversion/add 等 5 个 | 表单字段：11 项；必填规则：7 条；附件上传 | 已访问/结构 WARN | 写操作需专用测试数据并可清理；主查询未配置，仅结构判定；与 platform.ListEdit 共用组件，需分别验证入口参数 |
-| `platform.ListEdit` | 编辑成果转化清单 | 表单页 | 基础资料 | 成果转化清单管理（platform.ListManage） | 是（id） | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/achivementconversion/add 等 5 个 | 表单字段：11 项；必填规则：7 条；附件上传；编辑回填 | BLOCKED：导航失败：动态路由缺少有效样本，未发起访问 | 缺真实记录 id，禁止猜 ID；写操作需专用测试数据并可清理；与 platform.ListAdd 共用组件，需分别验证入口参数 |
+| `platform.ListEdit` | 编辑成果转化清单 | 表单页 | 基础资料 | 成果转化清单管理（platform.ListManage） | 是（id） | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/achivementconversion/add 等 5 个 | 表单字段：11 项；必填规则：7 条；附件上传；编辑回填 | 业务链已验证（转化清单-编辑链） | 写操作需专用测试数据并可清理；与 platform.ListAdd 共用组件，需分别验证入口参数 |
 | `platform.ResearchAdd` | 新增研发项目 | 表单页 | 基础资料 | 研发项目管理（platform.ResearchManage） | 否 | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/project/add 等 5 个 | 表单字段：8 项；必填规则：7 条；附件上传 | 已访问/结构 WARN | 写操作需专用测试数据并可清理；主查询未配置，仅结构判定；与 platform.ResearchEdit 共用组件，需分别验证入口参数 |
-| `platform.ResearchEdit` | 编辑研发项目 | 表单页 | 基础资料 | 研发项目管理（platform.ResearchManage） | 是（id） | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/project/add 等 5 个 | 表单字段：8 项；必填规则：7 条；附件上传；编辑回填 | BLOCKED：导航失败：动态路由缺少有效样本，未发起访问 | 缺真实记录 id，禁止猜 ID；写操作需专用测试数据并可清理；与 platform.ResearchAdd 共用组件，需分别验证入口参数 |
+| `platform.ResearchEdit` | 编辑研发项目 | 表单页 | 基础资料 | 研发项目管理（platform.ResearchManage） | 是（id） | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/project/add 等 5 个 | 表单字段：8 项；必填规则：7 条；附件上传；编辑回填 | 业务链已验证（研发项目-编辑链） | 写操作需专用测试数据并可清理；与 platform.ResearchAdd 共用组件，需分别验证入口参数 |
 | `platform.BasicSetting` | 用户画像 | 表单页 | 系统管理 | 平台布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | GET /api/sys/user/detail/${id} 等 2 个 | 表单字段（未提取到显式 label） | 已访问/结构 FAIL | 依赖 query：fromLogin；主查询未配置，仅结构判定 |
 | `platform.ActivityListAdd` | 新增活动 | 表单页 | 活动管理 | 平台布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | POST /api/sys/file/upload 等 8 个 | 表单字段：21 项；必填规则：15 条；附件上传 | 已访问/结构 PASS | 写操作需专用测试数据并可清理；与 platform.ActivityListEdit 共用组件，需分别验证入口参数 |
 | `platform.ActivityListEdit` | 编辑活动 | 表单页 | 活动管理 | 平台布局（一级菜单） | 是（id） | admin（实测）/ 其他待验证 | POST /api/sys/file/upload 等 8 个 | 表单字段：21 项；必填规则：15 条；附件上传；编辑回填 | 业务链已验证（活动编辑链） | 依赖 query：taskId/from/curNodeCode/instanceId，需真实任务或记录；写操作需专用测试数据并可清理；与 platform.ActivityListAdd 共用组件，需分别验证入口参数 |
@@ -212,20 +213,20 @@
 | `platform.FlowTrack` | 流程跟踪 | 业务流程页 | id | 我的应用 / 调度中心 → 流程跟踪（:id + query） | 缺 | BLOCKED：导航失败：动态路由缺少有效样本，未发起访问 |
 | `platform.PatentDetail` | 专利详情 | 详情页 | id | 专利管理（platform.PatentManage） | 缺 | 业务链已验证（专利详情/编辑链） |
 | `platform.PatentEdit` | 编辑专利 | 表单页 | id | 专利管理（platform.PatentManage） | 缺 | 业务链已验证（专利详情/编辑链） |
-| `platform.PaperDetail` | 论文详情 | 详情页 | id | 论文管理（platform.PaperManage） | 缺 | BLOCKED：导航失败：动态路由缺少有效样本，未发起访问 |
-| `platform.PaperEdit` | 编辑论文 | 表单页 | id | 论文管理（platform.PaperManage） | 缺 | BLOCKED：导航失败：动态路由缺少有效样本，未发起访问 |
-| `platform.StandardDetail` | 标准详情 | 详情页 | id | 标准管理（platform.StandardManage） | 缺 | BLOCKED：导航失败：动态路由缺少有效样本，未发起访问 |
-| `platform.StandardEdit` | 编辑标准 | 表单页 | id | 标准管理（platform.StandardManage） | 缺 | BLOCKED：导航失败：动态路由缺少有效样本，未发起访问 |
-| `platform.CopyrightDetail` | 软著详情 | 详情页 | id | 软著管理（platform.CopyrightManage） | 缺 | BLOCKED：导航失败：动态路由缺少有效样本，未发起访问 |
-| `platform.CopyrightEdit` | 编辑软著 | 表单页 | id | 软著管理（platform.CopyrightManage） | 缺 | BLOCKED：导航失败：动态路由缺少有效样本，未发起访问 |
-| `platform.AwardDetail` | 奖项详情 | 详情页 | id | 奖项管理（platform.AwardManage） | 缺 | BLOCKED：导航失败：动态路由缺少有效样本，未发起访问 |
-| `platform.AwardEdit` | 编辑奖项 | 表单页 | id | 奖项管理（platform.AwardManage） | 缺 | BLOCKED：导航失败：动态路由缺少有效样本，未发起访问 |
-| `platform.ThreeTopDetail` | 三首详情 | 详情页 | id | 三首管理（platform.ThreeTopManage） | 缺 | BLOCKED：导航失败：动态路由缺少有效样本，未发起访问 |
-| `platform.ThreeTopEdit` | 编辑三首 | 表单页 | id | 三首管理（platform.ThreeTopManage） | 缺 | BLOCKED：导航失败：动态路由缺少有效样本，未发起访问 |
-| `platform.ListDetail` | 成果转化清单详情 | 详情页 | id | 成果转化清单管理（platform.ListManage） | 缺 | BLOCKED：导航失败：动态路由缺少有效样本，未发起访问 |
-| `platform.ListEdit` | 编辑成果转化清单 | 表单页 | id | 成果转化清单管理（platform.ListManage） | 缺 | BLOCKED：导航失败：动态路由缺少有效样本，未发起访问 |
-| `platform.ResearchDetail` | 研发项目详情 | 详情页 | id | 研发项目管理（platform.ResearchManage） | 缺 | BLOCKED：导航失败：动态路由缺少有效样本，未发起访问 |
-| `platform.ResearchEdit` | 编辑研发项目 | 表单页 | id | 研发项目管理（platform.ResearchManage） | 缺 | BLOCKED：导航失败：动态路由缺少有效样本，未发起访问 |
+| `platform.PaperDetail` | 论文详情 | 详情页 | id | 论文管理（platform.PaperManage） | 缺 | 业务链已验证（论文-详情链） |
+| `platform.PaperEdit` | 编辑论文 | 表单页 | id | 论文管理（platform.PaperManage） | 缺 | 业务链已验证（论文-编辑链） |
+| `platform.StandardDetail` | 标准详情 | 详情页 | id | 标准管理（platform.StandardManage） | 缺 | 业务链已验证（标准-详情链） |
+| `platform.StandardEdit` | 编辑标准 | 表单页 | id | 标准管理（platform.StandardManage） | 缺 | 业务链已验证（标准-编辑链） |
+| `platform.CopyrightDetail` | 软著详情 | 详情页 | id | 软著管理（platform.CopyrightManage） | 缺 | 业务链已验证（软著-详情链） |
+| `platform.CopyrightEdit` | 编辑软著 | 表单页 | id | 软著管理（platform.CopyrightManage） | 缺 | 业务链已验证（软著-编辑链） |
+| `platform.AwardDetail` | 奖项详情 | 详情页 | id | 奖项管理（platform.AwardManage） | 缺 | 业务链已验证（获奖-详情链） |
+| `platform.AwardEdit` | 编辑奖项 | 表单页 | id | 奖项管理（platform.AwardManage） | 缺 | BLOCKED：存在 1 条 draft/rejected 记录，但都缺少可用于真实搜索的名称，无法从 UI 定位 |
+| `platform.ThreeTopDetail` | 三首详情 | 详情页 | id | 三首管理（platform.ThreeTopManage） | 缺 | 业务链已验证（三首-详情链） |
+| `platform.ThreeTopEdit` | 编辑三首 | 表单页 | id | 三首管理（platform.ThreeTopManage） | 缺 | 业务链已验证（三首-编辑链） |
+| `platform.ListDetail` | 成果转化清单详情 | 详情页 | id | 成果转化清单管理（platform.ListManage） | 缺 | 业务链已验证（转化清单-详情链） |
+| `platform.ListEdit` | 编辑成果转化清单 | 表单页 | id | 成果转化清单管理（platform.ListManage） | 缺 | 业务链已验证（转化清单-编辑链） |
+| `platform.ResearchDetail` | 研发项目详情 | 详情页 | id | 研发项目管理（platform.ResearchManage） | 缺 | 业务链已验证（研发项目-详情链） |
+| `platform.ResearchEdit` | 编辑研发项目 | 表单页 | id | 研发项目管理（platform.ResearchManage） | 缺 | 业务链已验证（研发项目-编辑链） |
 | `platform.ProductDetail` | 产品详情 | 详情页 | id | 产品管理（platform.ProductManage） | 缺 | BLOCKED：导航失败：动态路由缺少有效样本，未发起访问 |
 | `platform.revolutionDetail` | 在岗革新详情 | 详情页 | id | 在岗革新管理（platform.RevolutionManage） | 缺 | BLOCKED：导航失败：动态路由缺少有效样本，未发起访问 |
 | `platform.QuestionView` | 问题详情 | 详情页 | query:id | 问题反馈 → 问题详情（query.id） | 缺 | 已访问/结构 FAIL |
@@ -252,20 +253,7 @@
 | `web.SpecialAreaDetail` | 专区详情 | 导航失败：动态路由缺少有效样本，未发起访问 | 缺真实记录 id，禁止猜 ID |
 | `platform.DetailOutcome` | 成果详情 | 导航失败：动态路由缺少有效样本，未发起访问 | 缺真实记录 id，禁止猜 ID；接口未登记，需补扫描或人工确认 |
 | `platform.FlowTrack` | 流程跟踪 | 导航失败：动态路由缺少有效样本，未发起访问 | 缺真实记录 id，禁止猜 ID；业务状态前置条件需构造 |
-| `platform.PaperDetail` | 论文详情 | 导航失败：动态路由缺少有效样本，未发起访问 | 缺真实记录 id，禁止猜 ID |
-| `platform.PaperEdit` | 编辑论文 | 导航失败：动态路由缺少有效样本，未发起访问 | 缺真实记录 id，禁止猜 ID；写操作需专用测试数据并可清理；与 platform.PaperAdd 共用组件，需分别验证入口参数 |
-| `platform.StandardDetail` | 标准详情 | 导航失败：动态路由缺少有效样本，未发起访问 | 缺真实记录 id，禁止猜 ID |
-| `platform.StandardEdit` | 编辑标准 | 导航失败：动态路由缺少有效样本，未发起访问 | 缺真实记录 id，禁止猜 ID；写操作需专用测试数据并可清理；与 platform.StandardAdd 共用组件，需分别验证入口参数 |
-| `platform.CopyrightDetail` | 软著详情 | 导航失败：动态路由缺少有效样本，未发起访问 | 缺真实记录 id，禁止猜 ID |
-| `platform.CopyrightEdit` | 编辑软著 | 导航失败：动态路由缺少有效样本，未发起访问 | 缺真实记录 id，禁止猜 ID；写操作需专用测试数据并可清理；与 platform.CopyrightAdd 共用组件，需分别验证入口参数 |
-| `platform.AwardDetail` | 奖项详情 | 导航失败：动态路由缺少有效样本，未发起访问 | 缺真实记录 id，禁止猜 ID |
-| `platform.AwardEdit` | 编辑奖项 | 导航失败：动态路由缺少有效样本，未发起访问 | 缺真实记录 id，禁止猜 ID；写操作需专用测试数据并可清理；与 platform.AwardAdd 共用组件，需分别验证入口参数 |
-| `platform.ThreeTopDetail` | 三首详情 | 导航失败：动态路由缺少有效样本，未发起访问 | 缺真实记录 id，禁止猜 ID |
-| `platform.ThreeTopEdit` | 编辑三首 | 导航失败：动态路由缺少有效样本，未发起访问 | 缺真实记录 id，禁止猜 ID；写操作需专用测试数据并可清理；与 platform.ThreeTopAdd 共用组件，需分别验证入口参数 |
-| `platform.ListDetail` | 成果转化清单详情 | 导航失败：动态路由缺少有效样本，未发起访问 | 缺真实记录 id，禁止猜 ID |
-| `platform.ListEdit` | 编辑成果转化清单 | 导航失败：动态路由缺少有效样本，未发起访问 | 缺真实记录 id，禁止猜 ID；写操作需专用测试数据并可清理；与 platform.ListAdd 共用组件，需分别验证入口参数 |
-| `platform.ResearchDetail` | 研发项目详情 | 导航失败：动态路由缺少有效样本，未发起访问 | 缺真实记录 id，禁止猜 ID |
-| `platform.ResearchEdit` | 编辑研发项目 | 导航失败：动态路由缺少有效样本，未发起访问 | 缺真实记录 id，禁止猜 ID；写操作需专用测试数据并可清理；与 platform.ResearchAdd 共用组件，需分别验证入口参数 |
+| `platform.AwardEdit` | 编辑奖项 | 存在 1 条 draft/rejected 记录，但都缺少可用于真实搜索的名称，无法从 UI 定位 | 存在 1 条 draft/rejected 记录，但都缺少可用于真实搜索的名称，无法从 UI 定位 |
 | `platform.ProductDetail` | 产品详情 | 导航失败：动态路由缺少有效样本，未发起访问 | 缺真实记录 id，禁止猜 ID |
 | `platform.revolutionDetail` | 在岗革新详情 | 导航失败：动态路由缺少有效样本，未发起访问 | 缺真实记录 id，禁止猜 ID |
 | `platform.Flowconfig` | 流程配置 | 导航失败：动态路由缺少有效样本，未发起访问 | 缺真实记录 id，禁止猜 ID；业务状态前置条件需构造 |
@@ -311,18 +299,18 @@
 | `platform.OutcomeSetting` | 属性配置 | FAIL | 页面未渲染出可读内容（文本过短且无表格/表单/图表）；表单页没有表单容器；未配置主查询，仅按页面结构判定 | 未配置主查询，PASS/WARN 只代表页面可挂载 |
 | `platform.PatentManage` | 专利管理 | WARN |  | 未配置主查询，PASS/WARN 只代表页面可挂载 |
 | `platform.PatentAdd` | 新增专利 | WARN | 未配置主查询，仅按页面结构判定 | 未配置主查询，PASS/WARN 只代表页面可挂载 |
-| `platform.PaperManage` | 论文管理 | WARN | 未配置主查询，仅按页面结构判定 | 未配置主查询，PASS/WARN 只代表页面可挂载 |
+| `platform.PaperManage` | 论文管理 | WARN |  | 未配置主查询，PASS/WARN 只代表页面可挂载 |
 | `platform.PaperAdd` | 新增论文 | WARN | 未配置主查询，仅按页面结构判定 | 未配置主查询，PASS/WARN 只代表页面可挂载 |
-| `platform.StandardManage` | 标准管理 | WARN | 未配置主查询，仅按页面结构判定 | 未配置主查询，PASS/WARN 只代表页面可挂载 |
+| `platform.StandardManage` | 标准管理 | WARN |  | 未配置主查询，PASS/WARN 只代表页面可挂载 |
 | `platform.StandardAdd` | 新增标准 | WARN | 未配置主查询，仅按页面结构判定 | 未配置主查询，PASS/WARN 只代表页面可挂载 |
-| `platform.CopyrightManage` | 软著管理 | WARN | 未配置主查询，仅按页面结构判定 | 未配置主查询，PASS/WARN 只代表页面可挂载 |
+| `platform.CopyrightManage` | 软著管理 | WARN |  | 未配置主查询，PASS/WARN 只代表页面可挂载 |
 | `platform.CopyrightAdd` | 新增软著 | WARN | 未配置主查询，仅按页面结构判定 | 未配置主查询，PASS/WARN 只代表页面可挂载 |
-| `platform.AwardManage` | 奖项管理 | WARN | 未配置主查询，仅按页面结构判定 | 未配置主查询，PASS/WARN 只代表页面可挂载 |
-| `platform.ThreeTopManage` | 三首管理 | WARN | 未配置主查询，仅按页面结构判定 | 未配置主查询，PASS/WARN 只代表页面可挂载 |
+| `platform.AwardManage` | 奖项管理 | WARN |  | 未配置主查询，PASS/WARN 只代表页面可挂载 |
+| `platform.ThreeTopManage` | 三首管理 | WARN |  | 未配置主查询，PASS/WARN 只代表页面可挂载 |
 | `platform.ThreeTopAdd` | 新增三首 | WARN | 未配置主查询，仅按页面结构判定 | 未配置主查询，PASS/WARN 只代表页面可挂载 |
-| `platform.ListManage` | 成果转化清单管理 | WARN | 未配置主查询，仅按页面结构判定 | 未配置主查询，PASS/WARN 只代表页面可挂载 |
+| `platform.ListManage` | 成果转化清单管理 | WARN |  | 未配置主查询，PASS/WARN 只代表页面可挂载 |
 | `platform.ListAdd` | 新增成果转化清单 | WARN | 未配置主查询，仅按页面结构判定 | 未配置主查询，PASS/WARN 只代表页面可挂载 |
-| `platform.ResearchManage` | 研发项目管理 | WARN | 未配置主查询，仅按页面结构判定 | 未配置主查询，PASS/WARN 只代表页面可挂载 |
+| `platform.ResearchManage` | 研发项目管理 | WARN |  | 未配置主查询，PASS/WARN 只代表页面可挂载 |
 | `platform.ResearchAdd` | 新增研发项目 | WARN | 未配置主查询，仅按页面结构判定 | 未配置主查询，PASS/WARN 只代表页面可挂载 |
 | `platform.ProductManage` | 产品管理 | WARN | 未配置主查询，仅按页面结构判定 | 未配置主查询，PASS/WARN 只代表页面可挂载 |
 | `platform.RevolutionManage` | 在岗革新管理 | WARN | 未配置主查询，仅按页面结构判定 | 未配置主查询，PASS/WARN 只代表页面可挂载 |
@@ -349,10 +337,10 @@
 
 ## 八、阶段验收回答（WP1 口径）
 
-- 106 条页面分别覆盖了什么：106 条完成静态分类；83 条完成实际访问（结构巡检）；5 条完成只读业务链（platform.PatentManage、platform.PatentDetail、platform.PatentEdit、platform.ActivityList、platform.ActivityListEdit）；写操作 0 条。
-- 已实际访问：83 条，其中 Day2 PASS 10、WARN 57、FAIL 13。
-- 仍 BLOCKED：23 条，全部是缺真实记录/任务参数或业务状态前置条件，未猜 ID、未放宽请求策略。
-- 需要测试数据：26 条动态路由中有 23 条缺样本；23 条页面依赖 query 参数；26 条新增/编辑表单需要可清理的写测试数据。
+- 106 条页面分别覆盖了什么：106 条完成静态分类；96 条完成实际访问（结构巡检）；25 条完成只读业务链（platform.PatentManage、platform.PatentDetail、platform.PatentEdit、platform.PaperManage、platform.PaperDetail、platform.PaperEdit、platform.StandardManage、platform.StandardDetail、platform.StandardEdit、platform.CopyrightManage、platform.CopyrightDetail、platform.CopyrightEdit、platform.AwardManage、platform.AwardDetail、platform.ThreeTopManage、platform.ThreeTopDetail、platform.ThreeTopEdit、platform.ListManage、platform.ListDetail、platform.ListEdit、platform.ResearchManage、platform.ResearchDetail、platform.ResearchEdit、platform.ActivityList、platform.ActivityListEdit）；写操作 0 条。
+- 已实际访问：96 条，其中 Day2 PASS 10、WARN 57、FAIL 13。
+- 仍 BLOCKED：10 条，全部是缺真实记录/任务参数或业务状态前置条件，未猜 ID、未放宽请求策略。
+- 需要测试数据：26 条动态路由中有 10 条缺样本；23 条页面依赖 query 参数；26 条新增/编辑表单需要可清理的写测试数据。
 - 疑似产品缺陷：暂不认定。Day2 13 条 FAIL 中 11 条已确认依赖 query 参数，无参访问失败不代表页面缺陷；其余 2 条需带真实数据人工复核后再定级。
 - 需求用例未覆盖：WP5 需求驱动回归尚未开始，当前矩阵不回答需求覆盖率。
 - 新版本回归：按 WP5 的 A（106 条全站页面）+ B（需求用例 Excel 回填）两套范围执行；本矩阵可直接作为 A 的范围清单。

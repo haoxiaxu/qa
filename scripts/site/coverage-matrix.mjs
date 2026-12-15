@@ -14,7 +14,8 @@ const OUT_DIR = path.join(QA_ROOT, 'docs/site/coverage')
 const DAY2_GLOB = /^day2/
 const CHAIN_DIRS = {
   activity: path.join(QA_ROOT, 'reports/site/activity-edit-chain'),
-  patent: path.join(QA_ROOT, 'reports/site/patent-chain')
+  patent: path.join(QA_ROOT, 'reports/site/patent-chain'),
+  basic: path.join(QA_ROOT, 'reports/site/basic-chain')
 }
 
 const TYPE_LABEL = {
@@ -112,6 +113,21 @@ const OBSERVED_APIS = {
   'platform.PatentManage': 'POST /api/sys/outcomemanage/patent/page（Day4 实测）',
   'platform.PatentDetail': 'POST /api/sys/outcomemanage/patent/detail（Day4 实测）',
   'platform.PatentEdit': 'POST /api/sys/outcomemanage/patent/detail（Day4 实测）'
+}
+
+// WP2 基础资料批量链实际观察到的接口，避免把注册表未登记误写成“无接口”。
+for (const [name, apiKey] of [
+  ['Paper', 'thesis'],
+  ['Standard', 'standard'],
+  ['Copyright', 'softwareright'],
+  ['Award', 'award'],
+  ['ThreeTop', 'threefirst'],
+  ['List', 'achivementconversion'],
+  ['Research', 'project']
+]) {
+  OBSERVED_APIS[`platform.${name}Manage`] = `POST /api/sys/outcomemanage/${apiKey}/page（WP2 实测）`
+  OBSERVED_APIS[`platform.${name}Detail`] = `POST /api/sys/outcomemanage/${apiKey}/detail（WP2 实测）`
+  OBSERVED_APIS[`platform.${name}Edit`] = `POST /api/sys/outcomemanage/${apiKey}/detail（WP2 实测）`
 }
 
 const ACTION_WORDS = [
@@ -296,6 +312,46 @@ function loadChain(kind, dir) {
       : ['platform.PatentManage', 'platform.PatentDetail', 'platform.PatentEdit']),
     latest: latest ? { run: latest.run, status: readJson(latest.file, null)?.status || null } : null,
     startedAt: data?.startedAt || null
+  }
+}
+
+/**
+ * WP2 基础资料批量链：一个运行目录下按模块分目录保存 chain.json。
+ * 选取最近一次至少包含 7 个模块的运行；不足 7 个时退回最近一次部分运行。
+ */
+function loadBasicChains(dir) {
+  if (!fs.existsSync(dir)) return { run: null, modules: [] }
+  const runs = fs.readdirSync(dir)
+    .map((name) => {
+      const runDir = path.join(dir, name)
+      if (!fs.statSync(runDir).isDirectory()) return null
+      const modules = fs.readdirSync(runDir)
+        .map((key) => {
+          const file = path.join(runDir, key, 'chain.json')
+          if (!fs.existsSync(file)) return null
+          const data = readJson(file, null)
+          if (!data?.profile?.pages) return null
+          return {
+            key,
+            name: data.profile.name,
+            status: data.status || null,
+            reasonCode: data.reasonCode || null,
+            pages: data.profile.pages,
+            list: data.listVerdict || null,
+            detail: data.detailVerdict || null,
+            edit: data.editVerdict || null,
+            report: relative(file)
+          }
+        })
+        .filter(Boolean)
+      return { run: name, dir: runDir, mtime: fs.statSync(runDir).mtimeMs, modules }
+    })
+    .filter((item) => item && item.modules.length)
+    .sort((a, b) => b.mtime - a.mtime)
+  const picked = runs.find((item) => item.modules.length >= 7) || runs[0] || null
+  return {
+    run: picked?.run || null,
+    modules: picked?.modules || []
   }
 }
 
@@ -545,6 +601,13 @@ function toMarkdown(report) {
   for (const chain of report.inputs.chains) {
     lines.push(`- ${chain.kind === 'activity' ? '活动编辑链' : '专利详情/编辑链'}：采用 \`${chain.run || '无'}\`（status=${chain.status || '无'}）${chain.latest && chain.latest.status !== chain.status ? `；最新复跑 \`${chain.latest.run}\` 为 ${chain.latest.status}，矩阵仍采用最近一次 PASS，复跑失败需单独复现` : ''}。`)
   }
+  if (report.inputs.basic?.run) {
+    const modules = report.inputs.basic.modules
+    const detailPass = modules.filter((module) => module.detail === 'PASS').length
+    const editPass = modules.filter((module) => module.edit === 'PASS').length
+    const editBlocked = modules.filter((module) => module.edit === 'BLOCKED')
+    lines.push(`- 基础资料批量链：采用 \`${report.inputs.basic.run}\`，${modules.length} 个模块；详情 PASS ${detailPass}/${modules.length}，编辑 PASS ${editPass}/${modules.length}${editBlocked.length ? `；编辑 BLOCKED：${editBlocked.map((module) => module.name).join('、')}` : ''}。`)
+  }
   lines.push(`- 角色口径：Day2 只跑了 admin；viewer 菜单数为 0，普通用户/审批人角色未验证，不能把 admin 结果当成全角色通过。`)
   lines.push(`- 类型口径：注册表 5 类之外，按源码证据把 ${report.pages.filter((page) => page.pageType === 'business').length} 条页面归为业务流程页（流程配置/跟踪、结项、分润制定/审核、商机详情），不按页面名称猜测。`)
   lines.push(`- 接口口径：注册表未登记接口的页面保留“需补扫描”，业务链实际观察到的接口单独标注，不把扫描缺口写成“无接口”。`)
@@ -643,6 +706,16 @@ function main() {
   const byId = new Map(registry.pages.map((page) => [page.id, page]))
   const day2 = loadDay2()
   const chains = [loadChain('activity', CHAIN_DIRS.activity), loadChain('patent', CHAIN_DIRS.patent)]
+  const basic = loadBasicChains(CHAIN_DIRS.basic)
+  const basicByRoute = new Map()
+  for (const module of basic.modules) {
+    for (const stage of ['list', 'detail', 'edit']) {
+      const routeId = module.pages?.[stage]
+      const verdict = module[stage]
+      if (!routeId) continue
+      basicByRoute.set(routeId, { module, stage, verdict })
+    }
+  }
   const pageLevel = registry.pages.filter((page) => page.pageType !== 'layout')
   const componentRoutes = new Map()
   for (const page of pageLevel) {
@@ -656,6 +729,7 @@ function main() {
     const source = extractPageSource(page)
     const parent = parentOf(page, byId)
     const day2Row = day2.byId.get(page.id) || null
+    const basicHit = basicByRoute.get(page.id) || null
     const chainHits = chains.filter((chain) => chain.status === 'PASS' && chain.routes.includes(page.id))
     let level = 'blocked'
     let text = '未纳入巡检'
@@ -665,6 +739,23 @@ function main() {
       level = 'chain-verified'
       text = `业务链已验证（${chainHits.map((item) => item.kind === 'activity' ? '活动编辑链' : '专利详情/编辑链').join('、')}）`
       evidence = chainHits.map((item) => `${item.run || '运行记录'}@${item.startedAt || ''}`).join('；')
+    } else if (basicHit) {
+      const verdict = basicHit.verdict || {}
+      const stageLabel = { list: '列表链', detail: '详情链', edit: '编辑链' }[basicHit.stage] || basicHit.stage
+      const label = `${basicHit.module.name}-${stageLabel}`
+      evidence = `${basic.run}/${basicHit.module.report}`
+      if (verdict.status === 'PASS') {
+        level = 'chain-verified'
+        text = `业务链已验证（${label}）`
+      } else if (verdict.status === 'BLOCKED') {
+        level = 'blocked'
+        reason = (verdict.reasons || []).join('；') || verdict.reasonCode || '业务链缺少测试数据'
+        text = `BLOCKED：${reason}`
+      } else {
+        level = 'visited'
+        reason = (verdict.reasons || []).join('；') || verdict.reasonCode || '业务链失败'
+        text = `已访问/业务链 FAIL：${reason}`
+      }
     } else if (day2Row) {
       level = day2Row.status === 'BLOCKED' ? 'blocked' : 'visited'
       reason = (day2Row.reasons || []).join('；')
@@ -699,6 +790,9 @@ function main() {
       : (type === 'custom' && day2Row?.status === 'WARN'
         ? '自定义页结构判定偏保守，需人工确认页面是否确有可测结构'
         : (day2Row?.mainQueryState === 'not-configured' ? '未配置主查询，PASS/WARN 只代表页面可挂载' : '需人工复核页面结构与数据'))
+    const gaps = basicHit?.verdict?.status === 'BLOCKED'
+      ? ((basicHit.verdict.reasons || []).join('；') || '需补充该模块可搜索的 draft/rejected 测试数据')
+      : gapsOf(page, type, source, coverage, shared, basis)
     return {
       routeId: page.id,
       pageName: displayName(page),
@@ -718,7 +812,7 @@ function main() {
       apis: page.apis || [],
       coreOps: coreOpsOf(page, type, source),
       coverage,
-      gaps: gapsOf(page, type, source, coverage, shared, basis),
+      gaps,
       reviewHint,
       evidenceFiles: source.files,
       sourceFacts: {
@@ -781,7 +875,19 @@ function main() {
     inputs: {
       registry: 'config/site/pages.json',
       day2: { run: day2.run, total: day2.total },
-      chains: chains.map((chain) => ({ kind: chain.kind, run: chain.run, status: chain.status, latest: chain.latest }))
+      chains: chains.map((chain) => ({ kind: chain.kind, run: chain.run, status: chain.status, latest: chain.latest })),
+      basic: {
+        run: basic.run,
+        modules: basic.modules.map((module) => ({
+          key: module.key,
+          name: module.name,
+          status: module.status,
+          list: module.list?.status || null,
+          detail: module.detail?.status || null,
+          edit: module.edit?.status || null,
+          report: module.report
+        }))
+      }
     },
     totals,
     modules,

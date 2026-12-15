@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-15T01:24:54.119Z",
+  "generatedAt": "2026-12-15T01:44:01.137Z",
   "scope": "v1.8.2 全站 106 条业务页面（不含 2 条布局容器）",
   "inputs": {
     "registry": "config/site/pages.json",
@@ -19,28 +19,96 @@
       },
       {
         "kind": "patent",
-        "run": "day4-patent-final-20261214-1805",
+        "run": "wp2-patent-20261215-01",
         "status": "PASS",
         "latest": {
-          "run": "patent-chain-20261214T121506",
-          "status": "FAIL"
+          "run": "wp2-patent-20261215-01",
+          "status": "PASS"
         }
       }
-    ]
+    ],
+    "basic": {
+      "run": "wp2-basic-20261215-final",
+      "modules": [
+        {
+          "key": "award",
+          "name": "获奖",
+          "status": "PASS",
+          "list": "PASS",
+          "detail": "PASS",
+          "edit": "BLOCKED",
+          "report": "reports/site/basic-chain/wp2-basic-20261215-final/award/chain.json"
+        },
+        {
+          "key": "copyright",
+          "name": "软著",
+          "status": "PASS",
+          "list": "PASS",
+          "detail": "PASS",
+          "edit": "PASS",
+          "report": "reports/site/basic-chain/wp2-basic-20261215-final/copyright/chain.json"
+        },
+        {
+          "key": "list",
+          "name": "转化清单",
+          "status": "PASS",
+          "list": "PASS",
+          "detail": "PASS",
+          "edit": "PASS",
+          "report": "reports/site/basic-chain/wp2-basic-20261215-final/list/chain.json"
+        },
+        {
+          "key": "paper",
+          "name": "论文",
+          "status": "PASS",
+          "list": "PASS",
+          "detail": "PASS",
+          "edit": "PASS",
+          "report": "reports/site/basic-chain/wp2-basic-20261215-final/paper/chain.json"
+        },
+        {
+          "key": "research",
+          "name": "研发项目",
+          "status": "PASS",
+          "list": "PASS",
+          "detail": "PASS",
+          "edit": "PASS",
+          "report": "reports/site/basic-chain/wp2-basic-20261215-final/research/chain.json"
+        },
+        {
+          "key": "standard",
+          "name": "标准",
+          "status": "PASS",
+          "list": "PASS",
+          "detail": "PASS",
+          "edit": "PASS",
+          "report": "reports/site/basic-chain/wp2-basic-20261215-final/standard/chain.json"
+        },
+        {
+          "key": "threeTop",
+          "name": "三首",
+          "status": "PASS",
+          "list": "PASS",
+          "detail": "PASS",
+          "edit": "PASS",
+          "report": "reports/site/basic-chain/wp2-basic-20261215-final/threeTop/chain.json"
+        }
+      ]
+    }
   },
   "totals": {
     "pages": 106,
     "layouts": 2,
     "dynamic": 26,
     "dynamicWithSample": 0,
-    "dynamicCoveredByChain": 3,
-    "dynamicBlocked": 23,
-    "visited": 83,
-    "chainVerified": 5,
-    "blocked": 23,
+    "dynamicCoveredByChain": 16,
+    "dynamicBlocked": 10,
+    "visited": 96,
+    "chainVerified": 25,
+    "blocked": 10,
     "queryDependent": 23,
-    "visitedPct": 78.3,
-    "chainVerifiedPct": 4.7,
+    "visitedPct": 90.6,
+    "chainVerifiedPct": 23.6,
     "byStatus": {
       "WARN": 57,
       "BLOCKED": 26,
@@ -62,9 +130,9 @@
       "name": "基础资料",
       "total": 36,
       "dynamic": 18,
-      "visited": 20,
-      "chainVerified": 3,
-      "blocked": 16
+      "visited": 33,
+      "chainVerified": 23,
+      "blocked": 3
     },
     {
       "name": "成果管理",
@@ -3063,7 +3131,7 @@
         "reason": "",
         "text": "业务链已验证（专利详情/编辑链）",
         "visited": true,
-        "evidence": "day4-patent-final-20261214-1805@2026-12-14T10:05:56.964Z"
+        "evidence": "wp2-patent-20261215-01@2026-12-15T01:36:27.572Z"
       },
       "gaps": "注册表接口未登记，以业务链实测为准",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -3138,7 +3206,7 @@
         "reason": "",
         "text": "业务链已验证（专利详情/编辑链）",
         "visited": true,
-        "evidence": "day4-patent-final-20261214-1805@2026-12-14T10:05:56.964Z"
+        "evidence": "wp2-patent-20261215-01@2026-12-15T01:36:27.572Z"
       },
       "gaps": "—",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -3295,7 +3363,7 @@
         "reason": "",
         "text": "业务链已验证（专利详情/编辑链）",
         "visited": true,
-        "evidence": "day4-patent-final-20261214-1805@2026-12-14T10:05:56.964Z"
+        "evidence": "wp2-patent-20261215-01@2026-12-15T01:36:27.572Z"
       },
       "gaps": "写操作需专用测试数据并可清理；与 platform.PatentAdd 共用组件，需分别验证入口参数",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -3339,19 +3407,19 @@
       "paramText": "—",
       "sample": "",
       "roles": "admin（实测）/ 其他待验证",
-      "apiSummary": "注册表未登记接口",
+      "apiSummary": "POST /api/sys/outcomemanage/thesis/page（WP2 实测）；注册表未登记",
       "apis": [],
       "coreOps": "查询：论文名称、出版类型；重置/分页；列：论文编号、论文名称、主要完成人、出版类型、论文级别 等 7 列；行操作：编辑、删除、详情、撤回",
       "coverage": {
-        "level": "visited",
+        "level": "chain-verified",
         "day2Status": "WARN",
         "day2MainQueryState": "not-configured",
-        "reason": "未配置主查询，仅按页面结构判定",
-        "text": "已访问/结构 WARN",
+        "reason": "",
+        "text": "业务链已验证（论文-列表链）",
         "visited": true,
-        "evidence": "day2-p1-final-clean-20261214-163712/platform.PaperManage"
+        "evidence": "wp2-basic-20261215-final/reports/site/basic-chain/wp2-basic-20261215-final/paper/chain.json"
       },
-      "gaps": "主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认",
+      "gaps": "注册表接口未登记，以业务链实测为准",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
       "evidenceFiles": [
         "../v1.8.2/web/src/views/basicManage/paperManage/index.vue",
@@ -3417,15 +3485,15 @@
       ],
       "coreOps": "页面加载与详情数据展示；详情字段：附件；区块：附件单独一行；按钮：返回",
       "coverage": {
-        "level": "blocked",
+        "level": "chain-verified",
         "day2Status": "BLOCKED",
         "day2MainQueryState": "not-configured",
-        "reason": "导航失败：动态路由缺少有效样本，未发起访问",
-        "text": "BLOCKED：导航失败：动态路由缺少有效样本，未发起访问",
-        "visited": false,
-        "evidence": "day2-p1-final-clean-20261214-163712/platform.PaperDetail"
+        "reason": "",
+        "text": "业务链已验证（论文-详情链）",
+        "visited": true,
+        "evidence": "wp2-basic-20261215-final/reports/site/basic-chain/wp2-basic-20261215-final/paper/chain.json"
       },
-      "gaps": "缺真实记录 id，禁止猜 ID",
+      "gaps": "—",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
       "evidenceFiles": [
         "../v1.8.2/web/src/views/basicManage/paperManage/detail.vue",
@@ -3572,15 +3640,15 @@
       ],
       "coreOps": "表单字段：7 项；必填规则：6 条；附件上传；编辑回填",
       "coverage": {
-        "level": "blocked",
+        "level": "chain-verified",
         "day2Status": "BLOCKED",
         "day2MainQueryState": "not-configured",
-        "reason": "导航失败：动态路由缺少有效样本，未发起访问",
-        "text": "BLOCKED：导航失败：动态路由缺少有效样本，未发起访问",
-        "visited": false,
-        "evidence": "day2-p1-final-clean-20261214-163712/platform.PaperEdit"
+        "reason": "",
+        "text": "业务链已验证（论文-编辑链）",
+        "visited": true,
+        "evidence": "wp2-basic-20261215-final/reports/site/basic-chain/wp2-basic-20261215-final/paper/chain.json"
       },
-      "gaps": "缺真实记录 id，禁止猜 ID；写操作需专用测试数据并可清理；与 platform.PaperAdd 共用组件，需分别验证入口参数",
+      "gaps": "写操作需专用测试数据并可清理；与 platform.PaperAdd 共用组件，需分别验证入口参数",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
       "evidenceFiles": [
         "../v1.8.2/web/src/views/basicManage/paperManage/addEdit.vue",
@@ -3621,19 +3689,19 @@
       "paramText": "—",
       "sample": "",
       "roles": "admin（实测）/ 其他待验证",
-      "apiSummary": "注册表未登记接口",
+      "apiSummary": "POST /api/sys/outcomemanage/standard/page（WP2 实测）；注册表未登记",
       "apis": [],
       "coreOps": "查询：标准名称、标准类型；重置/分页；列：标准号、标准名称、所属领域、主导/共签、标准类型 等 7 列；行操作：编辑、删除、详情、撤回",
       "coverage": {
-        "level": "visited",
+        "level": "chain-verified",
         "day2Status": "WARN",
         "day2MainQueryState": "not-configured",
-        "reason": "未配置主查询，仅按页面结构判定",
-        "text": "已访问/结构 WARN",
+        "reason": "",
+        "text": "业务链已验证（标准-列表链）",
         "visited": true,
-        "evidence": "day2-p1-final-clean-20261214-163712/platform.StandardManage"
+        "evidence": "wp2-basic-20261215-final/reports/site/basic-chain/wp2-basic-20261215-final/standard/chain.json"
       },
-      "gaps": "主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认",
+      "gaps": "注册表接口未登记，以业务链实测为准",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
       "evidenceFiles": [
         "../v1.8.2/web/src/views/basicManage/standardManage/index.vue",
@@ -3699,15 +3767,15 @@
       ],
       "coreOps": "页面加载与详情数据展示；详情字段：附件；区块：附件单独一行；按钮：返回",
       "coverage": {
-        "level": "blocked",
+        "level": "chain-verified",
         "day2Status": "BLOCKED",
         "day2MainQueryState": "not-configured",
-        "reason": "导航失败：动态路由缺少有效样本，未发起访问",
-        "text": "BLOCKED：导航失败：动态路由缺少有效样本，未发起访问",
-        "visited": false,
-        "evidence": "day2-p1-final-clean-20261214-163712/platform.StandardDetail"
+        "reason": "",
+        "text": "业务链已验证（标准-详情链）",
+        "visited": true,
+        "evidence": "wp2-basic-20261215-final/reports/site/basic-chain/wp2-basic-20261215-final/standard/chain.json"
       },
-      "gaps": "缺真实记录 id，禁止猜 ID",
+      "gaps": "—",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
       "evidenceFiles": [
         "../v1.8.2/web/src/views/basicManage/standardManage/detail.vue",
@@ -3854,15 +3922,15 @@
       ],
       "coreOps": "表单字段：7 项；必填规则：2 条；附件上传；编辑回填",
       "coverage": {
-        "level": "blocked",
+        "level": "chain-verified",
         "day2Status": "BLOCKED",
         "day2MainQueryState": "not-configured",
-        "reason": "导航失败：动态路由缺少有效样本，未发起访问",
-        "text": "BLOCKED：导航失败：动态路由缺少有效样本，未发起访问",
-        "visited": false,
-        "evidence": "day2-p1-final-clean-20261214-163712/platform.StandardEdit"
+        "reason": "",
+        "text": "业务链已验证（标准-编辑链）",
+        "visited": true,
+        "evidence": "wp2-basic-20261215-final/reports/site/basic-chain/wp2-basic-20261215-final/standard/chain.json"
       },
-      "gaps": "缺真实记录 id，禁止猜 ID；写操作需专用测试数据并可清理；与 platform.StandardAdd 共用组件，需分别验证入口参数",
+      "gaps": "写操作需专用测试数据并可清理；与 platform.StandardAdd 共用组件，需分别验证入口参数",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
       "evidenceFiles": [
         "../v1.8.2/web/src/views/basicManage/standardManage/addEdit.vue",
@@ -3903,19 +3971,19 @@
       "paramText": "—",
       "sample": "",
       "roles": "admin（实测）/ 其他待验证",
-      "apiSummary": "注册表未登记接口",
+      "apiSummary": "POST /api/sys/outcomemanage/softwareright/page（WP2 实测）；注册表未登记",
       "apis": [],
       "coreOps": "查询：软件名称、登记号；重置/分页；列：登记号、证书号、软件名称、著作权人、登记日期 等 6 列；行操作：编辑、删除、详情、撤回",
       "coverage": {
-        "level": "visited",
+        "level": "chain-verified",
         "day2Status": "WARN",
         "day2MainQueryState": "not-configured",
-        "reason": "未配置主查询，仅按页面结构判定",
-        "text": "已访问/结构 WARN",
+        "reason": "",
+        "text": "业务链已验证（软著-列表链）",
         "visited": true,
-        "evidence": "day2-p1-final-clean-20261214-163712/platform.CopyrightManage"
+        "evidence": "wp2-basic-20261215-final/reports/site/basic-chain/wp2-basic-20261215-final/copyright/chain.json"
       },
-      "gaps": "主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认",
+      "gaps": "注册表接口未登记，以业务链实测为准",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
       "evidenceFiles": [
         "../v1.8.2/web/src/views/basicManage/copyrightManage/index.vue",
@@ -3981,15 +4049,15 @@
       ],
       "coreOps": "页面加载与详情数据展示；详情字段：附件；区块：附件单独一行；按钮：返回",
       "coverage": {
-        "level": "blocked",
+        "level": "chain-verified",
         "day2Status": "BLOCKED",
         "day2MainQueryState": "not-configured",
-        "reason": "导航失败：动态路由缺少有效样本，未发起访问",
-        "text": "BLOCKED：导航失败：动态路由缺少有效样本，未发起访问",
-        "visited": false,
-        "evidence": "day2-p1-final-clean-20261214-163712/platform.CopyrightDetail"
+        "reason": "",
+        "text": "业务链已验证（软著-详情链）",
+        "visited": true,
+        "evidence": "wp2-basic-20261215-final/reports/site/basic-chain/wp2-basic-20261215-final/copyright/chain.json"
       },
-      "gaps": "缺真实记录 id，禁止猜 ID",
+      "gaps": "—",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
       "evidenceFiles": [
         "../v1.8.2/web/src/views/basicManage/copyrightManage/detail.vue",
@@ -4136,15 +4204,15 @@
       ],
       "coreOps": "表单字段：6 项；必填规则：3 条；附件上传；编辑回填",
       "coverage": {
-        "level": "blocked",
+        "level": "chain-verified",
         "day2Status": "BLOCKED",
         "day2MainQueryState": "not-configured",
-        "reason": "导航失败：动态路由缺少有效样本，未发起访问",
-        "text": "BLOCKED：导航失败：动态路由缺少有效样本，未发起访问",
-        "visited": false,
-        "evidence": "day2-p1-final-clean-20261214-163712/platform.CopyrightEdit"
+        "reason": "",
+        "text": "业务链已验证（软著-编辑链）",
+        "visited": true,
+        "evidence": "wp2-basic-20261215-final/reports/site/basic-chain/wp2-basic-20261215-final/copyright/chain.json"
       },
-      "gaps": "缺真实记录 id，禁止猜 ID；写操作需专用测试数据并可清理；与 platform.CopyrightAdd 共用组件，需分别验证入口参数",
+      "gaps": "写操作需专用测试数据并可清理；与 platform.CopyrightAdd 共用组件，需分别验证入口参数",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
       "evidenceFiles": [
         "../v1.8.2/web/src/views/basicManage/copyrightManage/addEdit.vue",
@@ -4185,19 +4253,19 @@
       "paramText": "—",
       "sample": "",
       "roles": "admin（实测）/ 其他待验证",
-      "apiSummary": "注册表未登记接口",
+      "apiSummary": "POST /api/sys/outcomemanage/award/page（WP2 实测）；注册表未登记",
       "apis": [],
       "coreOps": "查询：成果名称、获奖级别、社会力量细分等级；重置/分页；列：成果名称、获奖年份、获奖级别、社会力量细分等级、奖项名称 等 8 列；行操作：编辑、删除、详情、撤回",
       "coverage": {
-        "level": "visited",
+        "level": "chain-verified",
         "day2Status": "WARN",
         "day2MainQueryState": "not-configured",
-        "reason": "未配置主查询，仅按页面结构判定",
-        "text": "已访问/结构 WARN",
+        "reason": "",
+        "text": "业务链已验证（获奖-列表链）",
         "visited": true,
-        "evidence": "day2-p1-final-clean-20261214-163712/platform.AwardManage"
+        "evidence": "wp2-basic-20261215-final/reports/site/basic-chain/wp2-basic-20261215-final/award/chain.json"
       },
-      "gaps": "主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认",
+      "gaps": "注册表接口未登记，以业务链实测为准",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
       "evidenceFiles": [
         "../v1.8.2/web/src/views/basicManage/awardManage/index.vue",
@@ -4259,15 +4327,15 @@
       ],
       "coreOps": "页面加载与详情数据展示；详情字段：证明材料；区块：附件单独一行；按钮：返回",
       "coverage": {
-        "level": "blocked",
+        "level": "chain-verified",
         "day2Status": "BLOCKED",
         "day2MainQueryState": "not-configured",
-        "reason": "导航失败：动态路由缺少有效样本，未发起访问",
-        "text": "BLOCKED：导航失败：动态路由缺少有效样本，未发起访问",
-        "visited": false,
-        "evidence": "day2-p1-final-clean-20261214-163712/platform.AwardDetail"
+        "reason": "",
+        "text": "业务链已验证（获奖-详情链）",
+        "visited": true,
+        "evidence": "wp2-basic-20261215-final/reports/site/basic-chain/wp2-basic-20261215-final/award/chain.json"
       },
-      "gaps": "缺真实记录 id，禁止猜 ID",
+      "gaps": "—",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
       "evidenceFiles": [
         "../v1.8.2/web/src/views/basicManage/awardManage/detail.vue",
@@ -4439,12 +4507,12 @@
         "level": "blocked",
         "day2Status": "BLOCKED",
         "day2MainQueryState": "not-observed",
-        "reason": "导航失败：动态路由缺少有效样本，未发起访问",
-        "text": "BLOCKED：导航失败：动态路由缺少有效样本，未发起访问",
+        "reason": "存在 1 条 draft/rejected 记录，但都缺少可用于真实搜索的名称，无法从 UI 定位",
+        "text": "BLOCKED：存在 1 条 draft/rejected 记录，但都缺少可用于真实搜索的名称，无法从 UI 定位",
         "visited": false,
-        "evidence": "day2-p1-final-clean-20261214-163712/platform.AwardEdit"
+        "evidence": "wp2-basic-20261215-final/reports/site/basic-chain/wp2-basic-20261215-final/award/chain.json"
       },
-      "gaps": "缺真实记录 id，禁止猜 ID；写操作需专用测试数据并可清理；与 platform.AwardAdd 共用组件，需分别验证入口参数",
+      "gaps": "存在 1 条 draft/rejected 记录，但都缺少可用于真实搜索的名称，无法从 UI 定位",
       "reviewHint": "需人工复核页面结构与数据",
       "evidenceFiles": [
         "../v1.8.2/web/src/views/basicManage/awardManage/addEdit.vue",
@@ -4486,19 +4554,19 @@
       "paramText": "—",
       "sample": "",
       "roles": "admin（实测）/ 其他待验证",
-      "apiSummary": "注册表未登记接口",
+      "apiSummary": "POST /api/sys/outcomemanage/threefirst/page（WP2 实测）；注册表未登记",
       "apis": [],
       "coreOps": "查询：产品名称、认定类型；重置/分页；列：产品名称、认定时间、认定类型、认定部门、有效期 等 7 列；行操作：编辑、删除、详情、撤回",
       "coverage": {
-        "level": "visited",
+        "level": "chain-verified",
         "day2Status": "WARN",
         "day2MainQueryState": "not-configured",
-        "reason": "未配置主查询，仅按页面结构判定",
-        "text": "已访问/结构 WARN",
+        "reason": "",
+        "text": "业务链已验证（三首-列表链）",
         "visited": true,
-        "evidence": "day2-p1-final-clean-20261214-163712/platform.ThreeTopManage"
+        "evidence": "wp2-basic-20261215-final/reports/site/basic-chain/wp2-basic-20261215-final/threeTop/chain.json"
       },
-      "gaps": "主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认",
+      "gaps": "注册表接口未登记，以业务链实测为准",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
       "evidenceFiles": [
         "../v1.8.2/web/src/views/basicManage/threeTopManage/index.vue",
@@ -4564,15 +4632,15 @@
       ],
       "coreOps": "页面加载与详情数据展示；详情字段：附件；按钮：返回",
       "coverage": {
-        "level": "blocked",
+        "level": "chain-verified",
         "day2Status": "BLOCKED",
         "day2MainQueryState": "not-configured",
-        "reason": "导航失败：动态路由缺少有效样本，未发起访问",
-        "text": "BLOCKED：导航失败：动态路由缺少有效样本，未发起访问",
-        "visited": false,
-        "evidence": "day2-p1-final-clean-20261214-163712/platform.ThreeTopDetail"
+        "reason": "",
+        "text": "业务链已验证（三首-详情链）",
+        "visited": true,
+        "evidence": "wp2-basic-20261215-final/reports/site/basic-chain/wp2-basic-20261215-final/threeTop/chain.json"
       },
-      "gaps": "缺真实记录 id，禁止猜 ID",
+      "gaps": "—",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
       "evidenceFiles": [
         "../v1.8.2/web/src/views/basicManage/threeTopManage/detail.vue",
@@ -4717,15 +4785,15 @@
       ],
       "coreOps": "表单字段：6 项；必填规则：5 条；附件上传；编辑回填",
       "coverage": {
-        "level": "blocked",
+        "level": "chain-verified",
         "day2Status": "BLOCKED",
         "day2MainQueryState": "not-configured",
-        "reason": "导航失败：动态路由缺少有效样本，未发起访问",
-        "text": "BLOCKED：导航失败：动态路由缺少有效样本，未发起访问",
-        "visited": false,
-        "evidence": "day2-p1-final-clean-20261214-163712/platform.ThreeTopEdit"
+        "reason": "",
+        "text": "业务链已验证（三首-编辑链）",
+        "visited": true,
+        "evidence": "wp2-basic-20261215-final/reports/site/basic-chain/wp2-basic-20261215-final/threeTop/chain.json"
       },
-      "gaps": "缺真实记录 id，禁止猜 ID；写操作需专用测试数据并可清理；与 platform.ThreeTopAdd 共用组件，需分别验证入口参数",
+      "gaps": "写操作需专用测试数据并可清理；与 platform.ThreeTopAdd 共用组件，需分别验证入口参数",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
       "evidenceFiles": [
         "../v1.8.2/web/src/views/basicManage/threeTopManage/addEdit.vue",
@@ -4766,19 +4834,19 @@
       "paramText": "—",
       "sample": "",
       "roles": "admin（实测）/ 其他待验证",
-      "apiSummary": "注册表未登记接口",
+      "apiSummary": "POST /api/sys/outcomemanage/achivementconversion/page（WP2 实测）；注册表未登记",
       "apis": [],
       "coreOps": "查询：成果名称、成果类型；重置/分页；列：所属版本、成果类型、清单成果ID值、成果名称、产品属性 等 10 列；行操作：编辑、删除、详情、撤回",
       "coverage": {
-        "level": "visited",
+        "level": "chain-verified",
         "day2Status": "WARN",
         "day2MainQueryState": "not-configured",
-        "reason": "未配置主查询，仅按页面结构判定",
-        "text": "已访问/结构 WARN",
+        "reason": "",
+        "text": "业务链已验证（转化清单-列表链）",
         "visited": true,
-        "evidence": "day2-p1-final-clean-20261214-163712/platform.ListManage"
+        "evidence": "wp2-basic-20261215-final/reports/site/basic-chain/wp2-basic-20261215-final/list/chain.json"
       },
-      "gaps": "主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认",
+      "gaps": "注册表接口未登记，以业务链实测为准",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
       "evidenceFiles": [
         "../v1.8.2/web/src/views/basicManage/listManage/index.vue",
@@ -4844,15 +4912,15 @@
       ],
       "coreOps": "页面加载与详情数据展示；详情字段：附件；区块：附件单独一行；按钮：返回",
       "coverage": {
-        "level": "blocked",
+        "level": "chain-verified",
         "day2Status": "BLOCKED",
         "day2MainQueryState": "not-configured",
-        "reason": "导航失败：动态路由缺少有效样本，未发起访问",
-        "text": "BLOCKED：导航失败：动态路由缺少有效样本，未发起访问",
-        "visited": false,
-        "evidence": "day2-p1-final-clean-20261214-163712/platform.ListDetail"
+        "reason": "",
+        "text": "业务链已验证（转化清单-详情链）",
+        "visited": true,
+        "evidence": "wp2-basic-20261215-final/reports/site/basic-chain/wp2-basic-20261215-final/list/chain.json"
       },
-      "gaps": "缺真实记录 id，禁止猜 ID",
+      "gaps": "—",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
       "evidenceFiles": [
         "../v1.8.2/web/src/views/basicManage/listManage/detail.vue",
@@ -5009,15 +5077,15 @@
       ],
       "coreOps": "表单字段：11 项；必填规则：7 条；附件上传；编辑回填",
       "coverage": {
-        "level": "blocked",
+        "level": "chain-verified",
         "day2Status": "BLOCKED",
         "day2MainQueryState": "not-configured",
-        "reason": "导航失败：动态路由缺少有效样本，未发起访问",
-        "text": "BLOCKED：导航失败：动态路由缺少有效样本，未发起访问",
-        "visited": false,
-        "evidence": "day2-p1-final-clean-20261214-163712/platform.ListEdit"
+        "reason": "",
+        "text": "业务链已验证（转化清单-编辑链）",
+        "visited": true,
+        "evidence": "wp2-basic-20261215-final/reports/site/basic-chain/wp2-basic-20261215-final/list/chain.json"
       },
-      "gaps": "缺真实记录 id，禁止猜 ID；写操作需专用测试数据并可清理；与 platform.ListAdd 共用组件，需分别验证入口参数",
+      "gaps": "写操作需专用测试数据并可清理；与 platform.ListAdd 共用组件，需分别验证入口参数",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
       "evidenceFiles": [
         "../v1.8.2/web/src/views/basicManage/listManage/addEdit.vue",
@@ -5058,19 +5126,19 @@
       "paramText": "—",
       "sample": "",
       "roles": "admin（实测）/ 其他待验证",
-      "apiSummary": "注册表未登记接口",
+      "apiSummary": "POST /api/sys/outcomemanage/project/page（WP2 实测）；注册表未登记",
       "apis": [],
       "coreOps": "查询：项目名称、项目级别；重置/分页；列：年份、项目名称、项目编号、项目类型、牵头单位 等 8 列；行操作：编辑、删除、详情、撤回",
       "coverage": {
-        "level": "visited",
+        "level": "chain-verified",
         "day2Status": "WARN",
         "day2MainQueryState": "not-configured",
-        "reason": "未配置主查询，仅按页面结构判定",
-        "text": "已访问/结构 WARN",
+        "reason": "",
+        "text": "业务链已验证（研发项目-列表链）",
         "visited": true,
-        "evidence": "day2-p1-final-clean-20261214-163712/platform.ResearchManage"
+        "evidence": "wp2-basic-20261215-final/reports/site/basic-chain/wp2-basic-20261215-final/research/chain.json"
       },
-      "gaps": "主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认",
+      "gaps": "注册表接口未登记，以业务链实测为准",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
       "evidenceFiles": [
         "../v1.8.2/web/src/views/basicManage/researchManage/index.vue",
@@ -5136,15 +5204,15 @@
       ],
       "coreOps": "页面加载与详情数据展示；详情字段：附件；区块：附件单独一行；按钮：返回",
       "coverage": {
-        "level": "blocked",
+        "level": "chain-verified",
         "day2Status": "BLOCKED",
         "day2MainQueryState": "not-configured",
-        "reason": "导航失败：动态路由缺少有效样本，未发起访问",
-        "text": "BLOCKED：导航失败：动态路由缺少有效样本，未发起访问",
-        "visited": false,
-        "evidence": "day2-p1-final-clean-20261214-163712/platform.ResearchDetail"
+        "reason": "",
+        "text": "业务链已验证（研发项目-详情链）",
+        "visited": true,
+        "evidence": "wp2-basic-20261215-final/reports/site/basic-chain/wp2-basic-20261215-final/research/chain.json"
       },
-      "gaps": "缺真实记录 id，禁止猜 ID",
+      "gaps": "—",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
       "evidenceFiles": [
         "../v1.8.2/web/src/views/basicManage/researchManage/detail.vue",
@@ -5301,15 +5369,15 @@
       ],
       "coreOps": "表单字段：8 项；必填规则：7 条；附件上传；编辑回填",
       "coverage": {
-        "level": "blocked",
+        "level": "chain-verified",
         "day2Status": "BLOCKED",
         "day2MainQueryState": "not-configured",
-        "reason": "导航失败：动态路由缺少有效样本，未发起访问",
-        "text": "BLOCKED：导航失败：动态路由缺少有效样本，未发起访问",
-        "visited": false,
-        "evidence": "day2-p1-final-clean-20261214-163712/platform.ResearchEdit"
+        "reason": "",
+        "text": "业务链已验证（研发项目-编辑链）",
+        "visited": true,
+        "evidence": "wp2-basic-20261215-final/reports/site/basic-chain/wp2-basic-20261215-final/research/chain.json"
       },
-      "gaps": "缺真实记录 id，禁止猜 ID；写操作需专用测试数据并可清理；与 platform.ResearchAdd 共用组件，需分别验证入口参数",
+      "gaps": "写操作需专用测试数据并可清理；与 platform.ResearchAdd 共用组件，需分别验证入口参数",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
       "evidenceFiles": [
         "../v1.8.2/web/src/views/basicManage/researchManage/addEdit.vue",
