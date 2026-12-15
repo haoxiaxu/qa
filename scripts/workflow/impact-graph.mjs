@@ -25,6 +25,13 @@ import { blocksOfRequirement } from './requirement-versions.mjs'
 const nodeId = (type, id) => `${type}:${id}`
 const edgeId = (from, to, relation) => `${from}--${relation}-->${to}`
 
+/**
+ * 场景编号归一：`qa:start` 生成的 plan.json 用 `id`，人工设计稿用 `scenarioId`。
+ * 两者都是真实存在的产物形状，必须都能读；否则场景节点会塌成 key=undefined 的一个节点，
+ * 而图里不会留下任何断裂记录，等于「什么都没有」被判成追溯完整。
+ */
+export const scenarioIdOf = (scenario) => String(scenario?.id || scenario?.scenarioId || '').trim()
+
 const NODE_TYPES = Object.freeze(['documentBlock', 'requirement', 'rule', 'scenario', 'testCase',
   'expected', 'assertion', 'oracle', 'action', 'ref', 'pageObject', 'evidence'])
 
@@ -73,6 +80,14 @@ export function buildImpactGraph({ snapshot, plan = null, cases = [], coverageMa
     reqById.set(requirement.id, requirement)
     addNode('requirement', requirement.id, requirement.text, { file: 'index.json', field: 'requirements[].id' })
     const owned = blocksOfRequirement(requirement)
+    if (!owned.length) {
+      // 需求没有 blockId / context[].blockId：原文块与需求之间没有任何边。
+      // 这不是「没有断裂」，而是「原文→需求」这一段追溯根本不存在，必须显式记账；
+      // 否则一份只有需求索引、没有原文定位的快照会得到 broken=0 的「干净」图。
+      broken.push({ code: 'MISSING_BLOCK_LINK', severity: 'blocks',
+        message: `${requirement.id} 没有 blockId，无法追溯到原文块`,
+        source: { file: 'index.json', field: 'requirements[].blockId', id: requirement.id } })
+    }
     for (const blockId of owned) {
       if (!blocks.has(blockId)) {
         broken.push({ code: 'MISSING_BLOCK', severity: 'blocks', message: `${requirement.id} 引用了不存在的原文块 ${blockId}`,
@@ -110,27 +125,46 @@ export function buildImpactGraph({ snapshot, plan = null, cases = [], coverageMa
     }
   }
 
+  // 有需求却没有任何业务规则：requirement→rule→scenario→case 的第一段就不存在。
+  // 这类快照（例如只有需求索引的人工设计稿）必须显式记断裂，不能因为「没有坏引用」
+  // 就判成追溯完整——完整的意思是链子接上了，不是链子根本没造。
+  if (requirements.length && !rules.length) {
+    broken.push({ code: 'MISSING_RULES', severity: 'blocks',
+      message: `需求 ${requirements.length} 条但 rules.json 为空，需求→规则→场景追溯链第一段缺失`,
+      source: { file: 'rules.json', field: 'rules[]', id: snapshot.manifest?.versionId || snapshot.index?.version || '' } })
+  }
+
   const scenarioById = new Map()
   for (const scenario of plan?.scenarios || []) {
-    scenarioById.set(scenario.id, scenario)
-    addNode('scenario', scenario.id, scenario.title, { file: 'plan.json', field: 'scenarios[].id' })
+    // 场景编号有两种真实写法：qa:start 生成的 plan.json 用 `id`，人工设计稿（如
+    // 20261210120707-reset181）用 `scenarioId`。只认 `id` 会让 22 个场景全部落到
+    // key=undefined 的同一个节点上，165 条用例挂在「scenario:undefined」下，
+    // 图看起来没断裂，实际场景维度完全失效。两种都接受，缺失才记断裂。
+    const sid = scenarioIdOf(scenario)
+    if (!sid) {
+      broken.push({ code: 'SCENARIO_WITHOUT_ID', severity: 'blocks', message: 'plan.json 存在既无 id 也无 scenarioId 的场景',
+        source: { file: 'plan.json', field: 'scenarios[].id', id: `(第 ${scenarioById.size + 1} 个场景)` } })
+      continue
+    }
+    scenarioById.set(sid, scenario)
+    addNode('scenario', sid, scenario.title, { file: 'plan.json', field: 'scenarios[].id' })
     for (const ruleId of scenario.rules || []) {
       if (!ruleById.has(ruleId)) {
-        broken.push({ code: 'DANGLING_SCENARIO', severity: 'blocks', message: `场景 ${scenario.id} 引用了不存在的规则 ${ruleId}`,
-          source: { file: 'plan.json', field: 'scenarios[].rules', id: scenario.id } })
+        broken.push({ code: 'DANGLING_SCENARIO', severity: 'blocks', message: `场景 ${sid} 引用了不存在的规则 ${ruleId}`,
+          source: { file: 'plan.json', field: 'scenarios[].rules', id: sid } })
         continue
       }
-      addEdge(nodeId('rule', ruleId), nodeId('scenario', scenario.id), 'verifiedBy',
-        { file: 'plan.json', field: 'scenarios[].rules', id: scenario.id })
+      addEdge(nodeId('rule', ruleId), nodeId('scenario', sid), 'verifiedBy',
+        { file: 'plan.json', field: 'scenarios[].rules', id: sid })
     }
     for (const requirementId of scenario.reqs || []) {
       const resolved = aliases.get(requirementId) || requirementId
       if (!reqById.has(resolved)) {
-        broken.push({ code: 'MISSING_REQUIREMENT', severity: 'blocks', message: `场景 ${scenario.id} 引用了不存在的需求 ${requirementId}`,
-          source: { file: 'plan.json', field: 'scenarios[].reqs', id: scenario.id } })
+        broken.push({ code: 'MISSING_REQUIREMENT', severity: 'blocks', message: `场景 ${sid} 引用了不存在的需求 ${requirementId}`,
+          source: { file: 'plan.json', field: 'scenarios[].reqs', id: sid } })
       } else if (resolved !== requirementId) {
-        addEdge(nodeId('scenario', scenario.id), nodeId('requirement', resolved), 'covers',
-          { file: 'plan.json + change-manifest.json', field: 'scenarios[].reqs + renamedTo', id: scenario.id, inferred: true })
+        addEdge(nodeId('scenario', sid), nodeId('requirement', resolved), 'covers',
+          { file: 'plan.json + change-manifest.json', field: 'scenarios[].reqs + renamedTo', id: sid, inferred: true })
       }
     }
   }
@@ -172,7 +206,15 @@ export function buildImpactGraph({ snapshot, plan = null, cases = [], coverageMa
     }
   }
 
-  const mappings = coverageMap?.cases || {}
+  // coverage-map.json 有两种真实形状：trace.mjs 产出的 { schemaVersion, cases: { <caseId>: {...} } }，
+  // 以及旧脚本产出的 { version, requirementCount, covered, uncovered, byRequirement, byCase }。
+  // 后者的 byCase 是数组、且不含 scenarioId，读 `.cases` 会静默落空；这里显式识别并记账，
+  // 让「用例级映射不可用」成为可见事实，而不是悄悄退化成 plan.json 回退后声称追溯完整。
+  const coverageEntries = coverageMap?.cases
+  const legacyCoverageMap = Boolean(coverageMap)
+    && (!coverageEntries || typeof coverageEntries !== 'object' || Array.isArray(coverageEntries))
+  const mappings = legacyCoverageMap ? {} : coverageEntries
+  let scenarioFromPlan = 0
   for (const testCase of cases) {
     const caseKey = addNode('testCase', testCase.id, testCase.title, { file: 'models.json', field: 'cases[].id' })
     for (const requirementId of testCase.reqs || []) {
@@ -195,8 +237,10 @@ export function buildImpactGraph({ snapshot, plan = null, cases = [], coverageMa
     } else {
       // 旧任务没有 coverage-map：退回 plan.scenarios[].caseIds，并标出来源，避免当成完整追溯。
       const owner = (plan?.scenarios || []).find((scenario) => (scenario.caseIds || []).includes(testCase.id))
-      if (owner) {
-        addEdge(nodeId('scenario', owner.id), caseKey, 'instantiatedBy',
+      const ownerSid = owner ? scenarioIdOf(owner) : ''
+      if (owner && ownerSid && scenarioById.has(ownerSid)) {
+        scenarioFromPlan += 1
+        addEdge(nodeId('scenario', ownerSid), caseKey, 'instantiatedBy',
           { file: 'plan.json', field: 'scenarios[].caseIds', id: testCase.id })
       } else {
         broken.push({ code: 'UNMAPPED_CASE', severity: 'blocks', message: `用例 ${testCase.id} 没有场景来源`,
@@ -270,6 +314,10 @@ export function buildImpactGraph({ snapshot, plan = null, cases = [], coverageMa
     }
   }
 
+  const degradedReasons = [
+    ...(legacyCoverageMap ? ['coverage-map.json 为旧形状（无 cases 映射），用例→场景只能退回 plan.json'] : []),
+    ...(scenarioFromPlan ? [`${scenarioFromPlan} 条用例的场景来源是 plan.json 回退，不是用例级 coverage-map`] : [])
+  ]
   const graph = {
     schemaVersion: 1,
     versionId: snapshot.manifest?.versionId || snapshot.index.version,
@@ -278,6 +326,8 @@ export function buildImpactGraph({ snapshot, plan = null, cases = [], coverageMa
     edges: edges.sort((a, b) => a.id.localeCompare(b.id)),
     aliases: Object.fromEntries([...aliases.entries()].sort()),
     broken: broken.sort((a, b) => `${a.code}|${a.source.id}`.localeCompare(`${b.code}|${b.source.id}`)),
+    // 追溯降级：不是「引用坏了」，而是「用了更弱的来源」。同样不允许据此缩小回归范围。
+    degraded: { legacyCoverageMap, scenarioFromPlan, reasons: degradedReasons },
     counts: { nodes: nodes.size, edges: edges.length, broken: broken.length }
   }
   graph.graphHash = graphHashOf(graph)
@@ -290,7 +340,8 @@ export function graphHashOf(graph) {
     versionId: graph.versionId,
     nodes: graph.nodes.map((node) => [node.id, node.type]),
     edges: graph.edges.map((edge) => [edge.from, edge.to, edge.relation, edge.source?.file || '', edge.source?.inferred === true]),
-    broken: graph.broken.map((item) => [item.code, item.source?.id || ''])
+    broken: graph.broken.map((item) => [item.code, item.source?.id || '']),
+    degraded: graph.degraded?.reasons || []
   })).digest('hex')
 }
 
@@ -404,6 +455,10 @@ export function impactOfChanges(graph, changes = []) {
     for (const caseId of caseIds) if (!caseHasAssertion.has(caseId)) reasons.push(`用例 ${caseId} 没有断言`)
     const graphBroken = (graph.broken || []).filter((item) => item.severity === 'blocks')
     if (graphBroken.length) reasons.push(`图中存在 ${graphBroken.length} 条断裂关系，影响范围可能被低估`)
+    // 追溯降级（用了更弱的来源）同样不允许把范围缩到 TARGETED；
+    // 只在确实追到了用例时计入，避免与「无法定位」重复记账。
+    const degraded = graph.degraded?.reasons || []
+    if (degraded.length && caseIds.length) reasons.push(...degraded)
     const complete = !reasons.length && graphBroken.length === 0
     return {
       changeId: change.changeId, type: change.type, requirementId: change.requirementId,
