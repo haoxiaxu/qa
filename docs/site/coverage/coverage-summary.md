@@ -1,6 +1,6 @@
 # WP1 全站页面分类与覆盖分析（摘要）
 
-- 生成时间：2026-12-15T03:51:40.580Z
+- 生成时间：2026-12-15T04:38:51.327Z
 - 范围：v1.8.2 全站 106 条业务页面（不含 2 条布局）
 - 结论：**静态分类 106/106；实际访问 104/106；只读业务链 33/106；仍 BLOCKED 2。**
 
@@ -8,8 +8,8 @@
 
 | 类型 | 条数 | 说明 |
 | --- | ---: | --- |
-| 列表页 | 31 | 查询/重置/分页/行操作 |
-| 详情页 | 22 | 加载/字段/附件/流程 |
+| 列表页 | 30 | 查询/重置/分页/行操作 |
+| 详情页 | 23 | 加载/字段/附件/流程 |
 | 表单页 | 32 | 字段/必填/提交/回填 |
 | 看板页 | 3 | 图表/指标/筛选 |
 | 自定义页 | 12 | 门户或组合式页面 |
@@ -17,7 +17,7 @@
 
 ## 二、关键发现
 
-1. **参数缺口是当前最大阻塞**：23 条页面依赖 query 参数；其中 9 条详情页路由本身没有动态段（`web.NoticeDetailWeb`、`web.activityDetail`、`web.NewsSectionDetail`、`platform.DetailInfoManage`、`platform.BenefitOverview`、`platform.QuestionView`、`platform.NoticeDetail`、`platform.HelpDetail`、`platform.AutoOutcomeDetail`）。Day2 无参访问的 FAIL 不能直接当产品缺陷。
+1. **参数缺口是当前最大阻塞**：24 条页面依赖 query 参数；其中 10 条详情页路由本身没有动态段（`web.NoticeDetailWeb`、`web.activityDetail`、`web.NewsSectionDetail`、`platform.DetailInfoManage`、`platform.ProjectInputs`、`platform.BenefitOverview`、`platform.QuestionView`、`platform.NoticeDetail`、`platform.HelpDetail`、`platform.AutoOutcomeDetail`）。Day2 无参访问的 FAIL 不能直接当产品缺陷。
 2. **Day2 FAIL 需要重新归因**：13 条 FAIL 中 11 条已确认依赖 query/任务参数；剩余 2 条（`platform.Configuration`、`platform.OutcomeSetting`）才需要优先人工复核。
 3. **动态路由仍有缺口**：26 条动态路由，2 条仍 BLOCKED（缺可搜索的编辑记录或效益记录）；已由业务链补齐 24 条，未猜任何 ID。
 4. **业务流程页需要独立口径**：6 条页面按源码证据归为业务流程页（platform.FlowTrack、platform.Flowconfig、platform.PlanConfrimBusiness、platform.ProfitShareAudit、platform.BusinessFinish、platform.DetailsBusiness），其中 1 条仍 BLOCKED，测试必须先构造业务状态或真实数据。

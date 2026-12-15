@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-15T03:51:40.580Z",
+  "generatedAt": "2026-12-15T04:38:51.327Z",
   "scope": "v1.8.2 全站 106 条业务页面（不含 2 条布局容器）",
   "inputs": {
     "registry": "config/site/pages.json",
@@ -104,11 +104,11 @@
     },
     "wp4a": {
       "run": "wp4a-list-20261215-final",
-      "total": 31,
+      "total": 30,
       "pass": 29,
       "fail": 1,
       "blocked": 0,
-      "notApplicable": 1
+      "notApplicable": 0
     }
   },
   "totals": {
@@ -121,7 +121,7 @@
     "visited": 104,
     "chainVerified": 33,
     "blocked": 2,
-    "queryDependent": 23,
+    "queryDependent": 24,
     "visitedPct": 98.1,
     "chainVerifiedPct": 31.1,
     "byStatus": {
@@ -131,8 +131,8 @@
       "FAIL": 13
     },
     "byType": {
-      "list": 31,
-      "detail": 22,
+      "list": 30,
+      "detail": 23,
       "form": 32,
       "dashboard": 3,
       "custom": 12,
@@ -141,11 +141,11 @@
     "unclassified": 0,
     "wp4a": {
       "run": "wp4a-list-20261215-final",
-      "total": 31,
+      "total": 30,
       "pass": 29,
       "fail": 1,
       "blocked": 0,
-      "notApplicable": 1
+      "notApplicable": 0
     }
   },
   "modules": [
@@ -847,20 +847,69 @@
               "categoryId": ""
             },
             "resultCount": 1,
-            "matched": true
+            "matched": true,
+            "uiColumn": "工单名称",
+            "uiRowCount": 1,
+            "uiMatched": true
           },
-          "reset": "PASS",
+          "reset": {
+            "status": "PASS",
+            "requestCount": 1,
+            "duplicateSubmitCount": 0,
+            "baselineRowCount": 2,
+            "afterRowCount": 2,
+            "restored": true,
+            "mismatches": [],
+            "responses": [
+              {
+                "at": "2026-12-15T04:25:09.323Z",
+                "httpStatus": 200,
+                "code": 0,
+                "msg": "success",
+                "requestBody": {
+                  "pageNumber": 1,
+                  "pageSize": 10,
+                  "applicationName": "",
+                  "categoryId": ""
+                },
+                "sameAsInitialPayload": true
+              }
+            ],
+            "toast": ""
+          },
           "pagination": {
             "status": "NOT_APPLICABLE",
             "total": 2,
             "pageSize": 10,
-            "secondPageCount": null
+            "requestPage": null,
+            "requestPageSize": null,
+            "secondPageCount": null,
+            "secondPageRowCount": null,
+            "expectedSecondPageCount": null,
+            "countMatches": false,
+            "firstRowChanged": false,
+            "overlapCount": null,
+            "activePage": ""
           },
           "rowAction": {
             "status": "PASS",
             "label": "查看"
           },
           "tableRowCount": 2,
+          "apiRecordCount": 2,
+          "rowCountConsistent": true,
+          "baseline": {
+            "rowCount": 2,
+            "firstRowText": "【驳回】关于测试提交校验的成果下架申请 成果下架 开始节点 超管123 shijingli 超管123 2026-05-28 19:24:26 查看",
+            "total": 2
+          },
+          "safety": {
+            "nonGetRequestCount": 3,
+            "writeCount": 0,
+            "allowedWriteCount": 0,
+            "blockedWriteCount": 0,
+            "writeRequests": []
+          },
           "screenshots": [
             "shots/dispatchingCenter-list.png",
             "shots/dispatchingCenter-query.png",
@@ -953,20 +1002,68 @@
               "isPublic": 1
             },
             "resultCount": 1,
-            "matched": true
+            "matched": true,
+            "uiColumn": "公告标题",
+            "uiRowCount": 1,
+            "uiMatched": true
           },
-          "reset": "PASS",
+          "reset": {
+            "status": "PASS",
+            "requestCount": 1,
+            "duplicateSubmitCount": 0,
+            "baselineRowCount": 10,
+            "afterRowCount": 10,
+            "restored": true,
+            "mismatches": [],
+            "responses": [
+              {
+                "at": "2026-12-15T04:25:18.441Z",
+                "httpStatus": 200,
+                "code": 0,
+                "msg": "success",
+                "requestBody": {
+                  "pageNumber": 1,
+                  "pageSize": 10,
+                  "isPublic": 1
+                },
+                "sameAsInitialPayload": true
+              }
+            ],
+            "toast": ""
+          },
           "pagination": {
             "status": "PASS",
             "total": 16,
             "pageSize": 10,
-            "secondPageCount": 6
+            "requestPage": 2,
+            "requestPageSize": 10,
+            "secondPageCount": 6,
+            "secondPageRowCount": 6,
+            "expectedSecondPageCount": 6,
+            "countMatches": true,
+            "firstRowChanged": true,
+            "overlapCount": 0,
+            "activePage": "2"
           },
           "rowAction": {
             "status": "NOT_APPLICABLE",
             "label": ""
           },
           "tableRowCount": 10,
+          "apiRecordCount": 10,
+          "rowCountConsistent": true,
+          "baseline": {
+            "rowCount": 10,
+            "firstRowText": "测试公告525 系统公告 2026-12-08 15:58:49 查看",
+            "total": 16
+          },
+          "safety": {
+            "nonGetRequestCount": 4,
+            "writeCount": 0,
+            "allowedWriteCount": 0,
+            "blockedWriteCount": 0,
+            "writeRequests": []
+          },
           "screenshots": [
             "shots/infoManage-list.png",
             "shots/infoManage-query.png",
@@ -1584,18 +1681,42 @@
           "query": {
             "applicable": false
           },
-          "reset": "NOT_APPLICABLE",
+          "reset": {
+            "status": "NOT_APPLICABLE"
+          },
           "pagination": {
             "status": "PASS",
             "total": 14,
             "pageSize": 10,
-            "secondPageCount": 4
+            "requestPage": 2,
+            "requestPageSize": 10,
+            "secondPageCount": 4,
+            "secondPageRowCount": 4,
+            "expectedSecondPageCount": 4,
+            "countMatches": true,
+            "firstRowChanged": true,
+            "overlapCount": 0,
+            "activePage": "2"
           },
           "rowAction": {
             "status": "NOT_APPLICABLE",
             "label": ""
           },
           "tableRowCount": 10,
+          "apiRecordCount": 10,
+          "rowCountConsistent": true,
+          "baseline": {
+            "rowCount": 10,
+            "firstRowText": "1 成果引入方 编辑 删除",
+            "total": 14
+          },
+          "safety": {
+            "nonGetRequestCount": 0,
+            "writeCount": 0,
+            "allowedWriteCount": 0,
+            "blockedWriteCount": 0,
+            "writeRequests": []
+          },
           "screenshots": [
             "shots/roleManage-list.png",
             "shots/roleManage-page2.png"
@@ -1685,20 +1806,69 @@
               "hrAsyncTimeList": null
             },
             "resultCount": 1,
-            "matched": true
+            "matched": true,
+            "uiColumn": "用户名",
+            "uiRowCount": 1,
+            "uiMatched": true
           },
-          "reset": "PASS",
+          "reset": {
+            "status": "PASS",
+            "requestCount": 1,
+            "duplicateSubmitCount": 0,
+            "baselineRowCount": 10,
+            "afterRowCount": 10,
+            "restored": true,
+            "mismatches": [],
+            "responses": [
+              {
+                "at": "2026-12-15T04:25:36.050Z",
+                "httpStatus": 200,
+                "code": 0,
+                "msg": "success",
+                "requestBody": {
+                  "pageSize": 10,
+                  "pageNumber": 1,
+                  "hrAsyncBeginTime": "",
+                  "hrAsyncEndTime": ""
+                },
+                "sameAsInitialPayload": true
+              }
+            ],
+            "toast": ""
+          },
           "pagination": {
             "status": "PASS",
             "total": 2660,
             "pageSize": 10,
-            "secondPageCount": 10
+            "requestPage": 2,
+            "requestPageSize": 10,
+            "secondPageCount": 10,
+            "secondPageRowCount": 10,
+            "expectedSecondPageCount": 10,
+            "countMatches": true,
+            "firstRowChanged": true,
+            "overlapCount": 0,
+            "activePage": "2"
           },
           "rowAction": {
             "status": "NOT_APPLICABLE",
             "label": ""
           },
           "tableRowCount": 10,
+          "apiRecordCount": 10,
+          "rowCountConsistent": true,
+          "baseline": {
+            "rowCount": 10,
+            "firstRowText": "Jmeter编辑用户202612101623 Jmeter202612101623 江苏有限公司/中国移动紫金（江苏）创新研究院（全称） 成果提供方 13905181826 123@qq.com 研发能力图谱/BASIC6之安全/网络安全/无线安全/通信网络内生安全 六大领域/云与算力网络 10 编辑 重置密码 删除 积分分配",
+            "total": 2660
+          },
+          "safety": {
+            "nonGetRequestCount": 4,
+            "writeCount": 0,
+            "allowedWriteCount": 0,
+            "blockedWriteCount": 0,
+            "writeRequests": []
+          },
           "screenshots": [
             "shots/userManage-list.png",
             "shots/userManage-query.png",
@@ -1901,18 +2071,42 @@
           "query": {
             "applicable": false
           },
-          "reset": "NOT_APPLICABLE",
+          "reset": {
+            "status": "NOT_APPLICABLE"
+          },
           "pagination": {
             "status": "NOT_APPLICABLE",
             "total": null,
             "pageSize": null,
-            "secondPageCount": null
+            "requestPage": null,
+            "requestPageSize": null,
+            "secondPageCount": null,
+            "secondPageRowCount": null,
+            "expectedSecondPageCount": null,
+            "countMatches": false,
+            "firstRowChanged": false,
+            "overlapCount": null,
+            "activePage": ""
           },
           "rowAction": {
             "status": "NOT_APPLICABLE",
             "label": ""
           },
           "tableRowCount": 291,
+          "apiRecordCount": 14,
+          "rowCountConsistent": true,
+          "baseline": {
+            "rowCount": 291,
+            "firstRowText": "江苏有限公司 3023100041 江苏公司-简称 省公司 编辑 添加 删除",
+            "total": 14
+          },
+          "safety": {
+            "nonGetRequestCount": 0,
+            "writeCount": 0,
+            "allowedWriteCount": 0,
+            "blockedWriteCount": 0,
+            "writeRequests": []
+          },
           "screenshots": [
             "shots/orgManage-list.png"
           ],
@@ -1994,18 +2188,42 @@
           "query": {
             "applicable": false
           },
-          "reset": "NOT_APPLICABLE",
+          "reset": {
+            "status": "NOT_APPLICABLE"
+          },
           "pagination": {
             "status": "NOT_APPLICABLE",
             "total": null,
             "pageSize": null,
-            "secondPageCount": null
+            "requestPage": null,
+            "requestPageSize": null,
+            "secondPageCount": null,
+            "secondPageRowCount": null,
+            "expectedSecondPageCount": null,
+            "countMatches": false,
+            "firstRowChanged": false,
+            "overlapCount": null,
+            "activePage": ""
           },
           "rowAction": {
             "status": "NOT_APPLICABLE",
             "label": ""
           },
           "tableRowCount": 597,
+          "apiRecordCount": 58,
+          "rowCountConsistent": true,
+          "baseline": {
+            "rowCount": 597,
+            "firstRowText": "1105五级标签 1985898459442417665 个人标签,成果标签 否 否 是 编辑 添加 删除",
+            "total": 58
+          },
+          "safety": {
+            "nonGetRequestCount": 0,
+            "writeCount": 0,
+            "allowedWriteCount": 0,
+            "blockedWriteCount": 0,
+            "writeRequests": []
+          },
           "screenshots": [
             "shots/tagManage-list.png"
           ],
@@ -2093,20 +2311,67 @@
               "categoryId": null
             },
             "resultCount": 1,
-            "matched": true
+            "matched": true,
+            "uiColumn": "流程名称",
+            "uiRowCount": 1,
+            "uiMatched": true
           },
-          "reset": "PASS",
+          "reset": {
+            "status": "PASS",
+            "requestCount": 1,
+            "duplicateSubmitCount": 0,
+            "baselineRowCount": 10,
+            "afterRowCount": 10,
+            "restored": true,
+            "mismatches": [],
+            "responses": [
+              {
+                "at": "2026-12-15T04:26:04.086Z",
+                "httpStatus": 200,
+                "code": 0,
+                "msg": "success",
+                "requestBody": {
+                  "pageSize": 10,
+                  "pageNumber": 1
+                },
+                "sameAsInitialPayload": true
+              }
+            ],
+            "toast": ""
+          },
           "pagination": {
             "status": "PASS",
             "total": 100,
             "pageSize": 10,
-            "secondPageCount": 10
+            "requestPage": 2,
+            "requestPageSize": 10,
+            "secondPageCount": 10,
+            "secondPageRowCount": 10,
+            "expectedSecondPageCount": 10,
+            "countMatches": true,
+            "firstRowChanged": true,
+            "overlapCount": 0,
+            "activePage": "2"
           },
           "rowAction": {
             "status": "NOT_APPLICABLE",
             "label": ""
           },
           "tableRowCount": 10,
+          "apiRecordCount": 10,
+          "rowCountConsistent": true,
+          "baseline": {
+            "rowCount": 10,
+            "firstRowText": "1 测试111-分公司成果入库 分公司自主成果入库 一级组织/二级组织 1 配置 编辑 复制 流程发布 删除",
+            "total": 100
+          },
+          "safety": {
+            "nonGetRequestCount": 4,
+            "writeCount": 0,
+            "allowedWriteCount": 0,
+            "blockedWriteCount": 0,
+            "writeRequests": []
+          },
           "screenshots": [
             "shots/lineManage-list.png",
             "shots/lineManage-query.png",
@@ -2199,27 +2464,77 @@
               "isPublic": 0
             },
             "resultCount": 5,
-            "matched": true
+            "matched": true,
+            "uiColumn": "文档标题",
+            "uiRowCount": 5,
+            "uiMatched": true
           },
-          "reset": "FAIL",
+          "reset": {
+            "status": "FAIL",
+            "requestCount": 1,
+            "duplicateSubmitCount": 1,
+            "baselineRowCount": 10,
+            "afterRowCount": 5,
+            "restored": false,
+            "mismatches": [
+              "行数未恢复：基线 10 / 重置后 5"
+            ],
+            "responses": [
+              {
+                "at": "2026-12-15T04:26:13.203Z",
+                "httpStatus": 200,
+                "code": 10013,
+                "msg": "请勿重复提交",
+                "requestBody": {
+                  "pageSize": 10,
+                  "pageNumber": 1,
+                  "isPublic": 0
+                },
+                "sameAsInitialPayload": true
+              }
+            ],
+            "toast": "请勿重复提交"
+          },
           "pagination": {
             "status": "BLOCKED",
             "total": null,
             "pageSize": null,
-            "secondPageCount": null
+            "requestPage": null,
+            "requestPageSize": null,
+            "secondPageCount": null,
+            "secondPageRowCount": null,
+            "expectedSecondPageCount": null,
+            "countMatches": false,
+            "firstRowChanged": false,
+            "overlapCount": null,
+            "activePage": ""
           },
           "rowAction": {
             "status": "NOT_APPLICABLE",
             "label": ""
           },
           "tableRowCount": 10,
+          "apiRecordCount": 10,
+          "rowCountConsistent": true,
+          "baseline": {
+            "rowCount": 10,
+            "firstRowText": "1 文档 规章制度 2026-09-18 17:08:05 编辑 删除",
+            "total": 42
+          },
+          "safety": {
+            "nonGetRequestCount": 3,
+            "writeCount": 0,
+            "allowedWriteCount": 0,
+            "blockedWriteCount": 0,
+            "writeRequests": []
+          },
           "screenshots": [
             "shots/messageManage-list.png",
             "shots/messageManage-query.png",
             "shots/messageManage-reset.png"
           ],
           "reasons": [
-            "reset: 重置接口 HTTP 200 / code 10013"
+            "reset: 重置窗口共 1 次主查询请求；失败 1 次：HTTP 200 / code 10013（请勿重复提交）"
           ],
           "report": "reports/site/wp4a-list/wp4a-list-20261215-final/messageManage/chain.json"
         },
@@ -2304,20 +2619,68 @@
               "isPublic": 0
             },
             "resultCount": 1,
-            "matched": true
+            "matched": true,
+            "uiColumn": "公告标题",
+            "uiRowCount": 1,
+            "uiMatched": true
           },
-          "reset": "PASS",
+          "reset": {
+            "status": "PASS",
+            "requestCount": 1,
+            "duplicateSubmitCount": 0,
+            "baselineRowCount": 10,
+            "afterRowCount": 10,
+            "restored": true,
+            "mismatches": [],
+            "responses": [
+              {
+                "at": "2026-12-15T04:26:25.867Z",
+                "httpStatus": 200,
+                "code": 0,
+                "msg": "success",
+                "requestBody": {
+                  "pageSize": 10,
+                  "pageNumber": 1,
+                  "isPublic": 0
+                },
+                "sameAsInitialPayload": true
+              }
+            ],
+            "toast": ""
+          },
           "pagination": {
             "status": "PASS",
             "total": 18,
             "pageSize": 10,
-            "secondPageCount": 8
+            "requestPage": 2,
+            "requestPageSize": 10,
+            "secondPageCount": 8,
+            "secondPageRowCount": 8,
+            "expectedSecondPageCount": 8,
+            "countMatches": true,
+            "firstRowChanged": true,
+            "overlapCount": 0,
+            "activePage": "2"
           },
           "rowAction": {
             "status": "NOT_APPLICABLE",
             "label": ""
           },
           "tableRowCount": 10,
+          "apiRecordCount": 10,
+          "rowCountConsistent": true,
+          "baseline": {
+            "rowCount": 10,
+            "firstRowText": "1 测试公告525 系统公告 2026-12-08 15:58:49 编辑 删除",
+            "total": 18
+          },
+          "safety": {
+            "nonGetRequestCount": 4,
+            "writeCount": 0,
+            "allowedWriteCount": 0,
+            "blockedWriteCount": 0,
+            "writeRequests": []
+          },
           "screenshots": [
             "shots/tabletManage-list.png",
             "shots/tabletManage-query.png",
@@ -2465,20 +2828,69 @@
               "publishEndTime": ""
             },
             "resultCount": 1,
-            "matched": true
+            "matched": true,
+            "uiColumn": "资讯标题",
+            "uiRowCount": 1,
+            "uiMatched": true
           },
-          "reset": "PASS",
+          "reset": {
+            "status": "PASS",
+            "requestCount": 1,
+            "duplicateSubmitCount": 0,
+            "baselineRowCount": 10,
+            "afterRowCount": 10,
+            "restored": true,
+            "mismatches": [],
+            "responses": [
+              {
+                "at": "2026-12-15T04:26:36.458Z",
+                "httpStatus": 200,
+                "code": 0,
+                "msg": "success",
+                "requestBody": {
+                  "pageSize": 10,
+                  "pageNumber": 1,
+                  "publishBeginTime": "",
+                  "publishEndTime": ""
+                },
+                "sameAsInitialPayload": true
+              }
+            ],
+            "toast": ""
+          },
           "pagination": {
             "status": "PASS",
             "total": 128,
             "pageSize": 10,
-            "secondPageCount": 10
+            "requestPage": 2,
+            "requestPageSize": 10,
+            "secondPageCount": 10,
+            "secondPageRowCount": 10,
+            "expectedSecondPageCount": 10,
+            "countMatches": true,
+            "firstRowChanged": true,
+            "overlapCount": 0,
+            "activePage": "2"
           },
           "rowAction": {
             "status": "NOT_APPLICABLE",
             "label": ""
           },
           "tableRowCount": 10,
+          "apiRecordCount": 10,
+          "rowCountConsistent": true,
+          "baseline": {
+            "rowCount": 10,
+            "firstRowText": "Jmeter自动化编辑资讯20261210143037 自动化修改的简介 2026-12-10 14:30:37 xin的资讯 已发布 编辑 下架 删除 补推 置顶",
+            "total": 128
+          },
+          "safety": {
+            "nonGetRequestCount": 4,
+            "writeCount": 0,
+            "allowedWriteCount": 0,
+            "blockedWriteCount": 0,
+            "writeRequests": []
+          },
           "screenshots": [
             "shots/informationManage-list.png",
             "shots/informationManage-query.png",
@@ -2862,20 +3274,81 @@
               ]
             },
             "resultCount": 1,
-            "matched": true
+            "matched": true,
+            "uiColumn": "成果名称",
+            "uiRowCount": 1,
+            "uiMatched": true
           },
-          "reset": "PASS",
+          "reset": {
+            "status": "PASS",
+            "requestCount": 1,
+            "duplicateSubmitCount": 0,
+            "baselineRowCount": 10,
+            "afterRowCount": 10,
+            "restored": true,
+            "mismatches": [],
+            "responses": [
+              {
+                "at": "2026-12-15T04:26:47.634Z",
+                "httpStatus": 200,
+                "code": 0,
+                "msg": "success",
+                "requestBody": {
+                  "pageNumber": 1,
+                  "pageSize": 10,
+                  "outcomeSource": null,
+                  "purchaseFrom": null,
+                  "status": "",
+                  "approvalStatus": "",
+                  "dynamicPropertys": [
+                    {
+                      "columnName": "dy13_she",
+                      "value": ""
+                    },
+                    {
+                      "columnName": "dy13_sheet",
+                      "value": ""
+                    }
+                  ]
+                },
+                "sameAsInitialPayload": true
+              }
+            ],
+            "toast": ""
+          },
           "pagination": {
             "status": "PASS",
             "total": 301,
             "pageSize": 10,
-            "secondPageCount": 10
+            "requestPage": 2,
+            "requestPageSize": 10,
+            "secondPageCount": 10,
+            "secondPageRowCount": 10,
+            "expectedSecondPageCount": 10,
+            "countMatches": true,
+            "firstRowChanged": true,
+            "overlapCount": 0,
+            "activePage": "2"
           },
           "rowAction": {
             "status": "PASS",
             "label": "查看"
           },
           "tableRowCount": 10,
+          "apiRecordCount": 10,
+          "rowCountConsistent": true,
+          "baseline": {
+            "rowCount": 10,
+            "firstRowText": "KC20261208014 【xin】创建成果248 江苏有限公司/中国移动紫金（江苏）创新研究院（全称）,江苏有限公司/苏州分公司 其他 合规审查未通过 11 111 1 1 11 1 11 编辑 查看 上架 更多",
+            "total": 301
+          },
+          "safety": {
+            "nonGetRequestCount": 4,
+            "writeCount": 0,
+            "allowedWriteCount": 0,
+            "blockedWriteCount": 0,
+            "writeRequests": []
+          },
           "screenshots": [
             "shots/myOutcome-list.png",
             "shots/myOutcome-query.png",
@@ -3209,21 +3682,21 @@
     {
       "routeId": "platform.ProjectInputs",
       "pageName": "项目导入",
-      "pageType": "list",
-      "registryType": "list",
+      "pageType": "detail",
+      "registryType": "detail",
       "typeBasis": "",
       "module": "成果管理",
       "parentRouteId": "platform.InnovationachievementPlatform",
       "parentEntry": "平台布局（一级菜单）",
       "dynamic": false,
       "params": [],
-      "queryDependent": false,
-      "paramText": "—",
+      "queryDependent": true,
+      "paramText": "query:row/instanceId",
       "sample": "",
       "roles": "admin（实测）/ 其他待验证",
       "apiSummary": "注册表未登记接口",
       "apis": [],
-      "coreOps": "查询：成果编号、成果名称、所属单位、成果来源；分页；列：成果编号、成果名称、所属单位、成果来源、状态；行操作：查看、编辑、删除、撤回、查看查重进度",
+      "coreOps": "页面加载与详情数据展示；详情字段按页面分组展示（未使用 el-descriptions）；区块：表格",
       "coverage": {
         "level": "visited",
         "day2Status": "WARN",
@@ -3231,47 +3704,9 @@
         "reason": "列表页没有查询区（可能是查询条件内联或页面结构不同，需人工确认）；未配置主查询，仅按页面结构判定；控制台报错 1 条",
         "text": "已访问/结构 WARN",
         "visited": true,
-        "evidence": "day2-p1-final-clean-20261214-163712/platform.ProjectInputs",
-        "wp4a": {
-          "run": "wp4a-list-20261215-final",
-          "status": "NOT_APPLICABLE",
-          "reasonCode": "not-a-list-page",
-          "mainQuery": {
-            "method": "",
-            "path": "",
-            "httpStatus": null,
-            "code": null,
-            "resultCount": null,
-            "total": null
-          },
-          "query": {
-            "applicable": false
-          },
-          "reset": "NOT_APPLICABLE",
-          "pagination": {
-            "status": "NOT_APPLICABLE",
-            "total": null,
-            "pageSize": null,
-            "secondPageCount": null
-          },
-          "rowAction": {
-            "status": "NOT_APPLICABLE",
-            "label": ""
-          },
-          "tableRowCount": 0,
-          "screenshots": [
-            "shots/projectInputs-not-list.png"
-          ],
-          "reasons": [
-            "源码为项目投入详情页，非列表页；需要 row 参数"
-          ],
-          "report": "reports/site/wp4a-list/wp4a-list-20261215-final/projectInputs/chain.json"
-        },
-        "wp4aStatus": "NOT_APPLICABLE",
-        "wp4aReasonCode": "not-a-list-page",
-        "wp4aEvidence": "reports/site/wp4a-list/wp4a-list-20261215-final/projectInputs/chain.json"
+        "evidence": "day2-p1-final-clean-20261214-163712/platform.ProjectInputs"
       },
-      "gaps": "主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认",
+      "gaps": "依赖 query：row/instanceId；需存在可访问的真实记录；主查询未配置，仅结构判定",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
       "evidenceFiles": [
         "../v1.8.2/web/src/views/outcomeManage/myoutcome/projectInputs.vue",
@@ -3354,20 +3789,67 @@
               "outcomeName": "【0731新成果】绿色转型新机遇：政企携手共促碳达峰"
             },
             "resultCount": 1,
-            "matched": true
+            "matched": true,
+            "uiColumn": "成果名称",
+            "uiRowCount": 1,
+            "uiMatched": true
           },
-          "reset": "PASS",
+          "reset": {
+            "status": "PASS",
+            "requestCount": 1,
+            "duplicateSubmitCount": 0,
+            "baselineRowCount": 10,
+            "afterRowCount": 10,
+            "restored": true,
+            "mismatches": [],
+            "responses": [
+              {
+                "at": "2026-12-15T04:26:58.570Z",
+                "httpStatus": 200,
+                "code": 0,
+                "msg": "success",
+                "requestBody": {
+                  "pageNumber": 1,
+                  "pageSize": 10
+                },
+                "sameAsInitialPayload": true
+              }
+            ],
+            "toast": ""
+          },
           "pagination": {
             "status": "PASS",
             "total": 39,
             "pageSize": 10,
-            "secondPageCount": 10
+            "requestPage": 2,
+            "requestPageSize": 10,
+            "secondPageCount": 10,
+            "secondPageRowCount": 10,
+            "expectedSecondPageCount": 10,
+            "countMatches": true,
+            "firstRowChanged": true,
+            "overlapCount": 2,
+            "activePage": "2"
           },
           "rowAction": {
             "status": "NOT_APPLICABLE",
             "label": ""
           },
           "tableRowCount": 10,
+          "apiRecordCount": 10,
+          "rowCountConsistent": true,
+          "baseline": {
+            "rowCount": 10,
+            "firstRowText": "KC20260831001 【0731新成果】绿色转型新机遇：政企携手共促碳达峰 江苏有限公司/规划技术部,江苏有限公司/南京市公司 效益维护 取消应用",
+            "total": 39
+          },
+          "safety": {
+            "nonGetRequestCount": 4,
+            "writeCount": 0,
+            "allowedWriteCount": 0,
+            "blockedWriteCount": 0,
+            "writeRequests": []
+          },
           "screenshots": [
             "shots/myApplication-list.png",
             "shots/myApplication-query.png",
@@ -3673,20 +4155,68 @@
               "approvalStatus": ""
             },
             "resultCount": 1,
-            "matched": true
+            "matched": true,
+            "uiColumn": "成果名称",
+            "uiRowCount": 1,
+            "uiMatched": true
           },
-          "reset": "PASS",
+          "reset": {
+            "status": "PASS",
+            "requestCount": 1,
+            "duplicateSubmitCount": 0,
+            "baselineRowCount": 10,
+            "afterRowCount": 10,
+            "restored": true,
+            "mismatches": [],
+            "responses": [
+              {
+                "at": "2026-12-15T04:27:08.223Z",
+                "httpStatus": 200,
+                "code": 0,
+                "msg": "success",
+                "requestBody": {
+                  "pageNumber": 1,
+                  "pageSize": 10,
+                  "approvalStatus": ""
+                },
+                "sameAsInitialPayload": true
+              }
+            ],
+            "toast": ""
+          },
           "pagination": {
             "status": "PASS",
             "total": 216,
             "pageSize": 10,
-            "secondPageCount": 10
+            "requestPage": 2,
+            "requestPageSize": 10,
+            "secondPageCount": 10,
+            "secondPageRowCount": 10,
+            "expectedSecondPageCount": 10,
+            "countMatches": true,
+            "firstRowChanged": true,
+            "overlapCount": 0,
+            "activePage": "2"
           },
           "rowAction": {
             "status": "PASS",
             "label": "查看"
           },
           "tableRowCount": 10,
+          "apiRecordCount": 10,
+          "rowCountConsistent": true,
+          "baseline": {
+            "rowCount": 10,
+            "firstRowText": "KC20261208014 【xin】创建成果248 江苏有限公司/中国移动紫金（江苏）创新研究院（全称）,江苏有限公司/苏州分公司 其他 公开比选 合规审查未通过 编辑 上架 置顶 更多",
+            "total": 216
+          },
+          "safety": {
+            "nonGetRequestCount": 4,
+            "writeCount": 0,
+            "allowedWriteCount": 0,
+            "blockedWriteCount": 0,
+            "writeRequests": []
+          },
           "screenshots": [
             "shots/myManage-list.png",
             "shots/myManage-query.png",
@@ -3834,20 +4364,67 @@
               "caseStatus": null
             },
             "resultCount": 1,
-            "matched": true
+            "matched": true,
+            "uiColumn": "专利名称",
+            "uiRowCount": 1,
+            "uiMatched": true
           },
-          "reset": "PASS",
+          "reset": {
+            "status": "PASS",
+            "requestCount": 1,
+            "duplicateSubmitCount": 0,
+            "baselineRowCount": 10,
+            "afterRowCount": 10,
+            "restored": true,
+            "mismatches": [],
+            "responses": [
+              {
+                "at": "2026-12-15T04:27:34.710Z",
+                "httpStatus": 200,
+                "code": 0,
+                "msg": "success",
+                "requestBody": {
+                  "pageSize": 10,
+                  "pageNumber": 1
+                },
+                "sameAsInitialPayload": true
+              }
+            ],
+            "toast": ""
+          },
           "pagination": {
             "status": "PASS",
             "total": 13398,
             "pageSize": 10,
-            "secondPageCount": 10
+            "requestPage": 2,
+            "requestPageSize": 10,
+            "secondPageCount": 10,
+            "secondPageRowCount": 10,
+            "expectedSecondPageCount": 10,
+            "countMatches": true,
+            "firstRowChanged": true,
+            "overlapCount": 0,
+            "activePage": "2"
           },
           "rowAction": {
             "status": "PASS",
             "label": "详情"
           },
           "tableRowCount": 10,
+          "apiRecordCount": 10,
+          "rowCountConsistent": true,
+          "baseline": {
+            "rowCount": 10,
+            "firstRowText": "ZL88963 987987 新建专利18387 xin xin, test 申请文件撰写中 2026-06-16 中国 - 待审核 编辑 撤回 更多",
+            "total": 13398
+          },
+          "safety": {
+            "nonGetRequestCount": 5,
+            "writeCount": 0,
+            "allowedWriteCount": 0,
+            "blockedWriteCount": 0,
+            "writeRequests": []
+          },
           "screenshots": [
             "shots/patentManage-list.png",
             "shots/patentManage-query.png",
@@ -4169,20 +4746,67 @@
               "publicationType": null
             },
             "resultCount": 1,
-            "matched": true
+            "matched": true,
+            "uiColumn": "论文名称",
+            "uiRowCount": 1,
+            "uiMatched": true
           },
-          "reset": "PASS",
+          "reset": {
+            "status": "PASS",
+            "requestCount": 1,
+            "duplicateSubmitCount": 0,
+            "baselineRowCount": 10,
+            "afterRowCount": 10,
+            "restored": true,
+            "mismatches": [],
+            "responses": [
+              {
+                "at": "2026-12-15T04:28:00.182Z",
+                "httpStatus": 200,
+                "code": 0,
+                "msg": "success",
+                "requestBody": {
+                  "pageSize": 10,
+                  "pageNumber": 1
+                },
+                "sameAsInitialPayload": true
+              }
+            ],
+            "toast": ""
+          },
           "pagination": {
             "status": "PASS",
             "total": 104,
             "pageSize": 10,
-            "secondPageCount": 10
+            "requestPage": 2,
+            "requestPageSize": 10,
+            "secondPageCount": 10,
+            "secondPageRowCount": 10,
+            "expectedSecondPageCount": 10,
+            "countMatches": true,
+            "firstRowChanged": true,
+            "overlapCount": 0,
+            "activePage": "2"
           },
           "rowAction": {
             "status": "PASS",
             "label": "详情"
           },
           "tableRowCount": 10,
+          "apiRecordCount": 10,
+          "rowCountConsistent": true,
+          "baseline": {
+            "rowCount": 10,
+            "firstRowText": "1 论文42459 xin新建论文名称10602 xin 论文 第三级 2026-05 待审核 编辑 撤回 更多",
+            "total": 104
+          },
+          "safety": {
+            "nonGetRequestCount": 5,
+            "writeCount": 0,
+            "allowedWriteCount": 0,
+            "blockedWriteCount": 0,
+            "writeRequests": []
+          },
           "screenshots": [
             "shots/paperManage-list.png",
             "shots/paperManage-query.png",
@@ -4500,20 +5124,67 @@
               "standardType": null
             },
             "resultCount": 1,
-            "matched": true
+            "matched": true,
+            "uiColumn": "标准名称",
+            "uiRowCount": 1,
+            "uiMatched": true
           },
-          "reset": "PASS",
+          "reset": {
+            "status": "PASS",
+            "requestCount": 1,
+            "duplicateSubmitCount": 0,
+            "baselineRowCount": 10,
+            "afterRowCount": 10,
+            "restored": true,
+            "mismatches": [],
+            "responses": [
+              {
+                "at": "2026-12-15T04:28:25.895Z",
+                "httpStatus": 200,
+                "code": 0,
+                "msg": "success",
+                "requestBody": {
+                  "pageSize": 10,
+                  "pageNumber": 1
+                },
+                "sameAsInitialPayload": true
+              }
+            ],
+            "toast": ""
+          },
           "pagination": {
             "status": "PASS",
             "total": 100,
             "pageSize": 10,
-            "secondPageCount": 10
+            "requestPage": 2,
+            "requestPageSize": 10,
+            "secondPageCount": 10,
+            "secondPageRowCount": 10,
+            "expectedSecondPageCount": 10,
+            "countMatches": true,
+            "firstRowChanged": true,
+            "overlapCount": 0,
+            "activePage": "2"
           },
           "rowAction": {
             "status": "PASS",
             "label": "详情"
           },
           "tableRowCount": 10,
+          "apiRecordCount": 10,
+          "rowCountConsistent": true,
+          "baseline": {
+            "rowCount": 10,
+            "firstRowText": "1 标准37742 xin新建标准51442 - 主导 地方标准 - 待审核 编辑 撤回 更多",
+            "total": 100
+          },
+          "safety": {
+            "nonGetRequestCount": 5,
+            "writeCount": 0,
+            "allowedWriteCount": 0,
+            "blockedWriteCount": 0,
+            "writeRequests": []
+          },
           "screenshots": [
             "shots/standardManage-list.png",
             "shots/standardManage-query.png",
@@ -4831,20 +5502,67 @@
               "registrationNumber": null
             },
             "resultCount": 1,
-            "matched": true
+            "matched": true,
+            "uiColumn": "软件名称",
+            "uiRowCount": 1,
+            "uiMatched": true
           },
-          "reset": "PASS",
+          "reset": {
+            "status": "PASS",
+            "requestCount": 1,
+            "duplicateSubmitCount": 0,
+            "baselineRowCount": 10,
+            "afterRowCount": 10,
+            "restored": true,
+            "mismatches": [],
+            "responses": [
+              {
+                "at": "2026-12-15T04:28:51.421Z",
+                "httpStatus": 200,
+                "code": 0,
+                "msg": "success",
+                "requestBody": {
+                  "pageSize": 10,
+                  "pageNumber": 1
+                },
+                "sameAsInitialPayload": true
+              }
+            ],
+            "toast": ""
+          },
           "pagination": {
             "status": "PASS",
             "total": 87,
             "pageSize": 10,
-            "secondPageCount": 10
+            "requestPage": 2,
+            "requestPageSize": 10,
+            "secondPageCount": 10,
+            "secondPageRowCount": 10,
+            "expectedSecondPageCount": 10,
+            "countMatches": true,
+            "firstRowChanged": true,
+            "overlapCount": 0,
+            "activePage": "2"
           },
           "rowAction": {
             "status": "PASS",
             "label": "详情"
           },
           "tableRowCount": 10,
+          "apiRecordCount": 10,
+          "rowCountConsistent": true,
+          "baseline": {
+            "rowCount": 10,
+            "firstRowText": "软著105 zhengshu52124 软件名称962 xin 2026-06-10 00:00:00 待审核 编辑 撤回 更多",
+            "total": 87
+          },
+          "safety": {
+            "nonGetRequestCount": 5,
+            "writeCount": 0,
+            "allowedWriteCount": 0,
+            "blockedWriteCount": 0,
+            "writeRequests": []
+          },
           "screenshots": [
             "shots/copyrightManage-list.png",
             "shots/copyrightManage-query.png",
@@ -5163,20 +5881,67 @@
               "socialForceSubLevel": null
             },
             "resultCount": 3,
-            "matched": true
+            "matched": true,
+            "uiColumn": "成果名称",
+            "uiRowCount": 3,
+            "uiMatched": true
           },
-          "reset": "PASS",
+          "reset": {
+            "status": "PASS",
+            "requestCount": 1,
+            "duplicateSubmitCount": 0,
+            "baselineRowCount": 10,
+            "afterRowCount": 10,
+            "restored": true,
+            "mismatches": [],
+            "responses": [
+              {
+                "at": "2026-12-15T04:29:16.660Z",
+                "httpStatus": 200,
+                "code": 0,
+                "msg": "success",
+                "requestBody": {
+                  "pageSize": 10,
+                  "pageNumber": 1
+                },
+                "sameAsInitialPayload": true
+              }
+            ],
+            "toast": ""
+          },
           "pagination": {
             "status": "PASS",
             "total": 161,
             "pageSize": 10,
-            "secondPageCount": 10
+            "requestPage": 2,
+            "requestPageSize": 10,
+            "secondPageCount": 10,
+            "secondPageRowCount": 10,
+            "expectedSecondPageCount": 10,
+            "countMatches": true,
+            "firstRowChanged": true,
+            "overlapCount": 0,
+            "activePage": "2"
           },
           "rowAction": {
             "status": "PASS",
             "label": "详情"
           },
           "tableRowCount": 10,
+          "apiRecordCount": 10,
+          "rowCountConsistent": true,
+          "baseline": {
+            "rowCount": 10,
+            "firstRowText": "1 云 2026 社会力量级 国家行业级 中国通信学会科学技术奖 二等奖 - 审核完成 编辑 撤回 更多",
+            "total": 161
+          },
+          "safety": {
+            "nonGetRequestCount": 5,
+            "writeCount": 0,
+            "allowedWriteCount": 0,
+            "blockedWriteCount": 0,
+            "writeRequests": []
+          },
           "screenshots": [
             "shots/awardManage-list.png",
             "shots/awardManage-query.png",
@@ -5513,20 +6278,67 @@
               "recognitionType": null
             },
             "resultCount": 1,
-            "matched": true
+            "matched": true,
+            "uiColumn": "产品名称",
+            "uiRowCount": 1,
+            "uiMatched": true
           },
-          "reset": "PASS",
+          "reset": {
+            "status": "PASS",
+            "requestCount": 1,
+            "duplicateSubmitCount": 0,
+            "baselineRowCount": 10,
+            "afterRowCount": 10,
+            "restored": true,
+            "mismatches": [],
+            "responses": [
+              {
+                "at": "2026-12-15T04:29:42.171Z",
+                "httpStatus": 200,
+                "code": 0,
+                "msg": "success",
+                "requestBody": {
+                  "pageSize": 10,
+                  "pageNumber": 1
+                },
+                "sameAsInitialPayload": true
+              }
+            ],
+            "toast": ""
+          },
           "pagination": {
             "status": "PASS",
             "total": 45,
             "pageSize": 10,
-            "secondPageCount": 10
+            "requestPage": 2,
+            "requestPageSize": 10,
+            "secondPageCount": 10,
+            "secondPageRowCount": 10,
+            "expectedSecondPageCount": 10,
+            "countMatches": true,
+            "firstRowChanged": true,
+            "overlapCount": 0,
+            "activePage": "2"
           },
           "rowAction": {
             "status": "PASS",
             "label": "详情"
           },
           "tableRowCount": 10,
+          "apiRecordCount": 10,
+          "rowCountConsistent": true,
+          "baseline": {
+            "rowCount": 10,
+            "firstRowText": "1 ga-验证三首审批和待办名称及驳回 2026-02-11 国家级首版次软件 99 2026-02-04~2026-03-11 - 待审核 编辑 撤回 更多",
+            "total": 45
+          },
+          "safety": {
+            "nonGetRequestCount": 5,
+            "writeCount": 0,
+            "allowedWriteCount": 0,
+            "blockedWriteCount": 0,
+            "writeRequests": []
+          },
           "screenshots": [
             "shots/threeTopManage-list.png",
             "shots/threeTopManage-query.png",
@@ -5842,20 +6654,67 @@
               "achievementType": null
             },
             "resultCount": 6,
-            "matched": true
+            "matched": true,
+            "uiColumn": "成果名称",
+            "uiRowCount": 6,
+            "uiMatched": true
           },
-          "reset": "PASS",
+          "reset": {
+            "status": "PASS",
+            "requestCount": 1,
+            "duplicateSubmitCount": 0,
+            "baselineRowCount": 10,
+            "afterRowCount": 10,
+            "restored": true,
+            "mismatches": [],
+            "responses": [
+              {
+                "at": "2026-12-15T04:30:07.544Z",
+                "httpStatus": 200,
+                "code": 0,
+                "msg": "success",
+                "requestBody": {
+                  "pageSize": 10,
+                  "pageNumber": 1
+                },
+                "sameAsInitialPayload": true
+              }
+            ],
+            "toast": ""
+          },
           "pagination": {
             "status": "PASS",
             "total": 72,
             "pageSize": 10,
-            "secondPageCount": 10
+            "requestPage": 2,
+            "requestPageSize": 10,
+            "secondPageCount": 10,
+            "secondPageRowCount": 10,
+            "expectedSecondPageCount": 10,
+            "countMatches": true,
+            "firstRowChanged": true,
+            "overlapCount": 0,
+            "activePage": "2"
           },
           "rowAction": {
             "status": "PASS",
             "label": "详情"
           },
           "tableRowCount": 10,
+          "apiRecordCount": 10,
+          "rowCountConsistent": true,
+          "baseline": {
+            "rowCount": 10,
+            "firstRowText": "1 111 自主研发成果 111 121 软件 中国移动紫金（江苏）创新研究院（全称） 中国移动紫金（江苏）创新研究院（全称） 222 222 审核完成 编辑 撤回 更多",
+            "total": 72
+          },
+          "safety": {
+            "nonGetRequestCount": 5,
+            "writeCount": 0,
+            "allowedWriteCount": 0,
+            "blockedWriteCount": 0,
+            "writeRequests": []
+          },
           "screenshots": [
             "shots/listManage-list.png",
             "shots/listManage-query.png",
@@ -6183,20 +7042,67 @@
               "projectLevel": null
             },
             "resultCount": 1,
-            "matched": true
+            "matched": true,
+            "uiColumn": "项目名称",
+            "uiRowCount": 1,
+            "uiMatched": true
           },
-          "reset": "PASS",
+          "reset": {
+            "status": "PASS",
+            "requestCount": 1,
+            "duplicateSubmitCount": 0,
+            "baselineRowCount": 10,
+            "afterRowCount": 10,
+            "restored": true,
+            "mismatches": [],
+            "responses": [
+              {
+                "at": "2026-12-15T04:30:32.944Z",
+                "httpStatus": 200,
+                "code": 0,
+                "msg": "success",
+                "requestBody": {
+                  "pageSize": 10,
+                  "pageNumber": 1
+                },
+                "sameAsInitialPayload": true
+              }
+            ],
+            "toast": ""
+          },
           "pagination": {
             "status": "PASS",
             "total": 116,
             "pageSize": 10,
-            "secondPageCount": 10
+            "requestPage": 2,
+            "requestPageSize": 10,
+            "secondPageCount": 10,
+            "secondPageRowCount": 10,
+            "expectedSecondPageCount": 10,
+            "countMatches": true,
+            "firstRowChanged": true,
+            "overlapCount": 0,
+            "activePage": "2"
           },
           "rowAction": {
             "status": "PASS",
             "label": "详情"
           },
           "tableRowCount": 10,
+          "apiRecordCount": 10,
+          "rowCountConsistent": true,
+          "baseline": {
+            "rowCount": 10,
+            "firstRowText": "1 2026 导入-重点级项目1 202605220003 单位自立 规划技术部 重点级 10 审核完成 编辑 撤回 更多",
+            "total": 116
+          },
+          "safety": {
+            "nonGetRequestCount": 5,
+            "writeCount": 0,
+            "allowedWriteCount": 0,
+            "blockedWriteCount": 0,
+            "writeRequests": []
+          },
           "screenshots": [
             "shots/researchManage-list.png",
             "shots/researchManage-query.png",
@@ -6528,20 +7434,67 @@
               "businessScenario": null
             },
             "resultCount": 1,
-            "matched": true
+            "matched": true,
+            "uiColumn": "产品名称",
+            "uiRowCount": 1,
+            "uiMatched": true
           },
-          "reset": "PASS",
+          "reset": {
+            "status": "PASS",
+            "requestCount": 1,
+            "duplicateSubmitCount": 0,
+            "baselineRowCount": 10,
+            "afterRowCount": 10,
+            "restored": true,
+            "mismatches": [],
+            "responses": [
+              {
+                "at": "2026-12-15T04:30:57.629Z",
+                "httpStatus": 200,
+                "code": 0,
+                "msg": "success",
+                "requestBody": {
+                  "pageSize": 10,
+                  "pageNumber": 1
+                },
+                "sameAsInitialPayload": true
+              }
+            ],
+            "toast": ""
+          },
           "pagination": {
             "status": "PASS",
             "total": 50,
             "pageSize": 10,
-            "secondPageCount": 10
+            "requestPage": 2,
+            "requestPageSize": 10,
+            "secondPageCount": 10,
+            "secondPageRowCount": 10,
+            "expectedSecondPageCount": 10,
+            "countMatches": true,
+            "firstRowChanged": true,
+            "overlapCount": 0,
+            "activePage": "2"
           },
           "rowAction": {
             "status": "PASS",
             "label": "详情"
           },
           "tableRowCount": 10,
+          "apiRecordCount": 10,
+          "rowCountConsistent": true,
+          "baseline": {
+            "rowCount": 10,
+            "firstRowText": "5G新通话 51050001 5G新通话-DC基础功能 8.5 2861003439 5G新通话-DC基础功能 zhaozhiyi2 审核完成 删除 详情",
+            "total": 50
+          },
+          "safety": {
+            "nonGetRequestCount": 5,
+            "writeCount": 0,
+            "allowedWriteCount": 0,
+            "blockedWriteCount": 0,
+            "writeRequests": []
+          },
           "screenshots": [
             "shots/productManage-list.png",
             "shots/productManage-query.png",
@@ -6700,20 +7653,67 @@
               "resultClassification": null
             },
             "resultCount": 1,
-            "matched": true
+            "matched": true,
+            "uiColumn": "成果名称",
+            "uiRowCount": 1,
+            "uiMatched": true
           },
-          "reset": "PASS",
+          "reset": {
+            "status": "PASS",
+            "requestCount": 1,
+            "duplicateSubmitCount": 0,
+            "baselineRowCount": 10,
+            "afterRowCount": 10,
+            "restored": true,
+            "mismatches": [],
+            "responses": [
+              {
+                "at": "2026-12-15T04:31:07.335Z",
+                "httpStatus": 200,
+                "code": 0,
+                "msg": "success",
+                "requestBody": {
+                  "pageSize": 10,
+                  "pageNumber": 1
+                },
+                "sameAsInitialPayload": true
+              }
+            ],
+            "toast": ""
+          },
           "pagination": {
             "status": "PASS",
             "total": 47,
             "pageSize": 10,
-            "secondPageCount": 10
+            "requestPage": 2,
+            "requestPageSize": 10,
+            "secondPageCount": 10,
+            "secondPageRowCount": 10,
+            "expectedSecondPageCount": 10,
+            "countMatches": true,
+            "firstRowChanged": true,
+            "overlapCount": 0,
+            "activePage": "2"
           },
           "rowAction": {
             "status": "PASS",
             "label": "详情"
           },
           "tableRowCount": 10,
+          "apiRecordCount": 10,
+          "rowCountConsistent": true,
+          "baseline": {
+            "rowCount": 10,
+            "firstRowText": "优化电子商务产品升级机制 信息管理部 网络 罗洋 13871662963 三类成果 审核完成 删除 详情",
+            "total": 47
+          },
+          "safety": {
+            "nonGetRequestCount": 4,
+            "writeCount": 0,
+            "allowedWriteCount": 0,
+            "blockedWriteCount": 0,
+            "writeRequests": []
+          },
           "screenshots": [
             "shots/revolutionManage-list.png",
             "shots/revolutionManage-query.png",
@@ -6873,20 +7873,67 @@
               "publisherName": null
             },
             "resultCount": 1,
-            "matched": true
+            "matched": true,
+            "uiColumn": "问题标题",
+            "uiRowCount": 1,
+            "uiMatched": true
           },
-          "reset": "PASS",
+          "reset": {
+            "status": "PASS",
+            "requestCount": 1,
+            "duplicateSubmitCount": 0,
+            "baselineRowCount": 10,
+            "afterRowCount": 10,
+            "restored": true,
+            "mismatches": [],
+            "responses": [
+              {
+                "at": "2026-12-15T04:31:16.752Z",
+                "httpStatus": 200,
+                "code": 0,
+                "msg": "success",
+                "requestBody": {
+                  "pageSize": 10,
+                  "pageNumber": 1
+                },
+                "sameAsInitialPayload": true
+              }
+            ],
+            "toast": ""
+          },
           "pagination": {
             "status": "PASS",
             "total": 12,
             "pageSize": 10,
-            "secondPageCount": 2
+            "requestPage": 2,
+            "requestPageSize": 10,
+            "secondPageCount": 2,
+            "secondPageRowCount": 2,
+            "expectedSecondPageCount": 2,
+            "countMatches": true,
+            "firstRowChanged": true,
+            "overlapCount": 0,
+            "activePage": "2"
           },
           "rowAction": {
             "status": "PASS",
             "label": "查看"
           },
           "tableRowCount": 10,
+          "apiRecordCount": 10,
+          "rowCountConsistent": true,
+          "baseline": {
+            "rowCount": 10,
+            "firstRowText": "zqq测试1 超管123 2025-10-30 22:32:13 查看",
+            "total": 12
+          },
+          "safety": {
+            "nonGetRequestCount": 4,
+            "writeCount": 0,
+            "allowedWriteCount": 0,
+            "blockedWriteCount": 0,
+            "writeRequests": []
+          },
           "screenshots": [
             "shots/questionFeedback-list.png",
             "shots/questionFeedback-query.png",
@@ -7037,20 +8084,67 @@
               "taskType": null
             },
             "resultCount": 1,
-            "matched": true
+            "matched": true,
+            "uiColumn": "任务环节",
+            "uiRowCount": 1,
+            "uiMatched": true
           },
-          "reset": "PASS",
+          "reset": {
+            "status": "PASS",
+            "requestCount": 1,
+            "duplicateSubmitCount": 0,
+            "baselineRowCount": 10,
+            "afterRowCount": 10,
+            "restored": true,
+            "mismatches": [],
+            "responses": [
+              {
+                "at": "2026-12-15T04:31:25.861Z",
+                "httpStatus": 200,
+                "code": 0,
+                "msg": "success",
+                "requestBody": {
+                  "pageSize": 10,
+                  "pageNumber": 1
+                },
+                "sameAsInitialPayload": true
+              }
+            ],
+            "toast": ""
+          },
           "pagination": {
             "status": "PASS",
             "total": 847,
             "pageSize": 10,
-            "secondPageCount": 10
+            "requestPage": 2,
+            "requestPageSize": 10,
+            "secondPageCount": 10,
+            "secondPageRowCount": 10,
+            "expectedSecondPageCount": 10,
+            "countMatches": true,
+            "firstRowChanged": true,
+            "overlapCount": 0,
+            "activePage": "2"
           },
           "rowAction": {
             "status": "NOT_APPLICABLE",
             "label": ""
           },
           "tableRowCount": 10,
+          "apiRecordCount": 10,
+          "rowCountConsistent": true,
+          "baseline": {
+            "rowCount": 10,
+            "firstRowText": "Jmeter新建资讯184资讯邮件推送 资讯推送 超管123 2026-12-10 14:30:35 2026-12-10 14:30:39 成功 00:00:03 资讯推送任务已完成，本次推送1人，失败0人 下载",
+            "total": 847
+          },
+          "safety": {
+            "nonGetRequestCount": 4,
+            "writeCount": 0,
+            "allowedWriteCount": 0,
+            "blockedWriteCount": 0,
+            "writeRequests": []
+          },
           "screenshots": [
             "shots/taskCenter-list.png",
             "shots/taskCenter-query.png",
@@ -7200,18 +8294,42 @@
           "query": {
             "applicable": false
           },
-          "reset": "NOT_APPLICABLE",
+          "reset": {
+            "status": "NOT_APPLICABLE"
+          },
           "pagination": {
             "status": "NOT_APPLICABLE",
             "total": null,
             "pageSize": null,
-            "secondPageCount": null
+            "requestPage": null,
+            "requestPageSize": null,
+            "secondPageCount": null,
+            "secondPageRowCount": null,
+            "expectedSecondPageCount": null,
+            "countMatches": false,
+            "firstRowChanged": false,
+            "overlapCount": null,
+            "activePage": ""
           },
           "rowAction": {
             "status": "NOT_APPLICABLE",
             "label": ""
           },
           "tableRowCount": 240,
+          "apiRecordCount": 9,
+          "rowCountConsistent": true,
+          "baseline": {
+            "rowCount": 240,
+            "firstRowText": "数据看板 0 菜单 DataBoard dataBoard dataBoard 展示 添加 编辑 删除",
+            "total": 9
+          },
+          "safety": {
+            "nonGetRequestCount": 0,
+            "writeCount": 0,
+            "allowedWriteCount": 0,
+            "blockedWriteCount": 0,
+            "writeRequests": []
+          },
           "screenshots": [
             "shots/menuManage-list.png"
           ],
@@ -7499,18 +8617,42 @@
           "query": {
             "applicable": false
           },
-          "reset": "NOT_APPLICABLE",
+          "reset": {
+            "status": "NOT_APPLICABLE"
+          },
           "pagination": {
             "status": "PASS",
             "total": 17,
             "pageSize": 10,
-            "secondPageCount": 7
+            "requestPage": 2,
+            "requestPageSize": 10,
+            "secondPageCount": 7,
+            "secondPageRowCount": 7,
+            "expectedSecondPageCount": 7,
+            "countMatches": true,
+            "firstRowChanged": true,
+            "overlapCount": 0,
+            "activePage": "2"
           },
           "rowAction": {
             "status": "NOT_APPLICABLE",
             "label": ""
           },
           "tableRowCount": 10,
+          "apiRecordCount": 10,
+          "rowCountConsistent": true,
+          "baseline": {
+            "rowCount": 10,
+            "firstRowText": "测试成果集市展示标签 江苏有限公司/中国移动紫金（江苏）创新研究院（全称）/扬州公司 --------10条---------成果功能全面且服务及时到位，赞！成果功能全面且服务及时到位，赞！成果功能全面且服务及时到位，赞！成果功能全面且服务及时到位，赞！成果功能全面且服务及时到位，赞！成果功能全面且服务及时到位，赞！成果功能全面且服务及时到位，赞！成果功能全面且服务及时到位，赞！成果功能全面且服务及时到位，赞！成果功能全面且服务及时到位，赞！成果功能全面且服务及时到位，赞！成果功能全面且服务及时到位，赞！成果功能全面且服务及时到位，赞！成果功能全面且服务及时到位，赞！成果功能全面且服务及时到位，赞！成果功能全面且服务及时到位，赞！成果功能全面且服务及时到位，赞！成果功能全面且服务及时到位，赞！成果功能全面且服务及时到位，赞！成果功能全面且服务及时到位，赞！成果功能全面且服务及时到位，赞！成果功能全面且服务及时到位，赞！成果功能全面且服务及时到位，赞！成果功能全面且服务及时到位，赞！成果功能全面且服务及时到位，赞！成果功能全面且服务及时到位，赞！成果功能全面且服务及时到位，赞！成果功能全面且服务及时到位，赞！成果功能全面且服务及时到位，赞！成果功能全面且服务及时到位，赞！ 2025-12-13 16:37:14 删除",
+            "total": 17
+          },
+          "safety": {
+            "nonGetRequestCount": 3,
+            "writeCount": 0,
+            "allowedWriteCount": 0,
+            "blockedWriteCount": 0,
+            "writeRequests": []
+          },
           "screenshots": [
             "shots/myComment-list.png",
             "shots/myComment-page2.png"
@@ -7606,20 +8748,67 @@
               "theme": "111"
             },
             "resultCount": 2,
-            "matched": true
+            "matched": true,
+            "uiColumn": "主题",
+            "uiRowCount": 2,
+            "uiMatched": true
           },
-          "reset": "PASS",
+          "reset": {
+            "status": "PASS",
+            "requestCount": 1,
+            "duplicateSubmitCount": 0,
+            "baselineRowCount": 10,
+            "afterRowCount": 10,
+            "restored": true,
+            "mismatches": [],
+            "responses": [
+              {
+                "at": "2026-12-15T04:31:47.172Z",
+                "httpStatus": 200,
+                "code": 0,
+                "msg": "success",
+                "requestBody": {
+                  "pageSize": 10,
+                  "pageNumber": 1
+                },
+                "sameAsInitialPayload": true
+              }
+            ],
+            "toast": ""
+          },
           "pagination": {
             "status": "PASS",
             "total": 13,
             "pageSize": 10,
-            "secondPageCount": 3
+            "requestPage": 2,
+            "requestPageSize": 10,
+            "secondPageCount": 3,
+            "secondPageRowCount": 3,
+            "expectedSecondPageCount": 3,
+            "countMatches": true,
+            "firstRowChanged": true,
+            "overlapCount": 0,
+            "activePage": "2"
           },
           "rowAction": {
             "status": "PASS",
             "label": "查看"
           },
           "tableRowCount": 10,
+          "apiRecordCount": 10,
+          "rowCountConsistent": true,
+          "baseline": {
+            "rowCount": 10,
+            "firstRowText": "111 草稿 2025-12-05 14:01:08 查看 删除 撤回",
+            "total": 13
+          },
+          "safety": {
+            "nonGetRequestCount": 8,
+            "writeCount": 0,
+            "allowedWriteCount": 0,
+            "blockedWriteCount": 0,
+            "writeRequests": []
+          },
           "screenshots": [
             "shots/myQuestion-list.png",
             "shots/myQuestion-query.png",
@@ -7872,20 +9061,73 @@
               "pageSize": 10
             },
             "resultCount": 1,
-            "matched": true
+            "matched": true,
+            "uiColumn": "活动标题",
+            "uiRowCount": 1,
+            "uiMatched": true
           },
-          "reset": "PASS",
+          "reset": {
+            "status": "PASS",
+            "requestCount": 1,
+            "duplicateSubmitCount": 0,
+            "baselineRowCount": 10,
+            "afterRowCount": 10,
+            "restored": true,
+            "mismatches": [],
+            "responses": [
+              {
+                "at": "2026-12-15T04:31:57.640Z",
+                "httpStatus": 200,
+                "code": 0,
+                "msg": "success",
+                "requestBody": {
+                  "activityTitle": "",
+                  "drafterName": "",
+                  "draftDeptId": "",
+                  "activityThemeId": "",
+                  "status": "",
+                  "date": "",
+                  "pageNumber": 1,
+                  "pageSize": 10
+                },
+                "sameAsInitialPayload": true
+              }
+            ],
+            "toast": ""
+          },
           "pagination": {
             "status": "PASS",
             "total": 139,
             "pageSize": 10,
-            "secondPageCount": 10
+            "requestPage": 2,
+            "requestPageSize": 10,
+            "secondPageCount": 10,
+            "secondPageRowCount": 10,
+            "expectedSecondPageCount": 10,
+            "countMatches": true,
+            "firstRowChanged": true,
+            "overlapCount": 0,
+            "activePage": "2"
           },
           "rowAction": {
             "status": "PASS",
             "label": "查看"
           },
           "tableRowCount": 10,
+          "apiRecordCount": 10,
+          "rowCountConsistent": true,
+          "baseline": {
+            "rowCount": 10,
+            "firstRowText": "xin创建活动210 规划创新室-活动管理员 2026-12-08 16:23:28 二、破界创见，迭代新生 - 平台推广 草稿 编辑 撤回 查看 更多",
+            "total": 139
+          },
+          "safety": {
+            "nonGetRequestCount": 6,
+            "writeCount": 0,
+            "allowedWriteCount": 0,
+            "blockedWriteCount": 0,
+            "writeRequests": []
+          },
           "screenshots": [
             "shots/activityList-list.png",
             "shots/activityList-query.png",
@@ -8892,20 +10134,69 @@
               "submitTimeList": null
             },
             "resultCount": 1,
-            "matched": true
+            "matched": true,
+            "uiColumn": "申报单编号",
+            "uiRowCount": 1,
+            "uiMatched": true
           },
-          "reset": "PASS",
+          "reset": {
+            "status": "PASS",
+            "requestCount": 1,
+            "duplicateSubmitCount": 0,
+            "baselineRowCount": 10,
+            "afterRowCount": 10,
+            "restored": true,
+            "mismatches": [],
+            "responses": [
+              {
+                "at": "2026-12-15T04:32:07.993Z",
+                "httpStatus": 200,
+                "code": 0,
+                "msg": "success",
+                "requestBody": {
+                  "pageSize": 10,
+                  "pageNumber": 1,
+                  "beginTime": "",
+                  "endTime": ""
+                },
+                "sameAsInitialPayload": true
+              }
+            ],
+            "toast": ""
+          },
           "pagination": {
             "status": "PASS",
             "total": 30,
             "pageSize": 10,
-            "secondPageCount": 10
+            "requestPage": 2,
+            "requestPageSize": 10,
+            "secondPageCount": 10,
+            "secondPageRowCount": 10,
+            "expectedSecondPageCount": 10,
+            "countMatches": true,
+            "firstRowChanged": true,
+            "overlapCount": 0,
+            "activePage": "2"
           },
           "rowAction": {
             "status": "PASS",
             "label": "详情"
           },
           "tableRowCount": 10,
+          "apiRecordCount": 10,
+          "rowCountConsistent": true,
+          "baseline": {
+            "rowCount": 10,
+            "firstRowText": "ZZCG-2026-11-18-001 测试埋点统计 中国移动紫金（江苏）创新研究院（全称） chuangxin 草稿 - 详情 编辑 查看成果 撤回",
+            "total": 30
+          },
+          "safety": {
+            "nonGetRequestCount": 5,
+            "writeCount": 0,
+            "allowedWriteCount": 0,
+            "blockedWriteCount": 0,
+            "writeRequests": []
+          },
           "screenshots": [
             "shots/autoOutcome-list.png",
             "shots/autoOutcome-query.png",

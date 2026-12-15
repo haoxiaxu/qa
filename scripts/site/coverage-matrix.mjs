@@ -666,10 +666,12 @@ function toMarkdown(report) {
     if (!rows.length) continue
     lines.push(`### ${label}（${rows.length}）`)
     lines.push('')
-    lines.push('| routeId | 页面 | 页面类型 | 业务模块 | 父级入口 | 动态 | 所需角色 | 主要接口 | 核心页面操作 | 当前自动化覆盖 | 尚缺测试数据/条件 |')
-    lines.push('| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |')
+    lines.push('| routeId | 页面 | 页面类型 | 业务模块 | 父级入口 | 动态 | 所需角色 | 主要接口 | 核心页面操作 | 当前自动化覆盖 | WP4-A | 尚缺测试数据/条件 |')
+    lines.push('| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |')
     for (const row of rows) {
-      lines.push(`| \`${mdEscape(row.routeId)}\` | ${mdEscape(row.pageName)} | ${TYPE_LABEL[row.pageType] || row.pageType} | ${mdEscape(row.module)} | ${mdEscape(row.parentEntry)} | ${row.dynamic ? `是（${mdEscape(row.params.join('/'))}）` : '否'} | ${mdEscape(row.roles)} | ${mdEscape(row.apiSummary)} | ${mdEscape(row.coreOps)} | ${mdEscape(row.coverage.text)} | ${mdEscape(row.gaps)} |`)
+      const wp4a = row.coverage.wp4a
+      const wp4aCell = wp4a ? `${wp4a.status} / ${wp4a.reasonCode}` : '-'
+      lines.push(`| \`${mdEscape(row.routeId)}\` | ${mdEscape(row.pageName)} | ${TYPE_LABEL[row.pageType] || row.pageType} | ${mdEscape(row.module)} | ${mdEscape(row.parentEntry)} | ${row.dynamic ? `是（${mdEscape(row.params.join('/'))}）` : '否'} | ${mdEscape(row.roles)} | ${mdEscape(row.apiSummary)} | ${mdEscape(row.coreOps)} | ${mdEscape(row.coverage.text)} | ${mdEscape(wp4aCell)} | ${mdEscape(row.gaps)} |`)
     }
     lines.push('')
   }
@@ -714,7 +716,34 @@ function toMarkdown(report) {
   lines.push('- 需求用例未覆盖：WP5 需求驱动回归尚未开始，当前矩阵不回答需求覆盖率。')
   lines.push('- 新版本回归：按 WP5 的 A（106 条全站页面）+ B（需求用例 Excel 回填）两套范围执行；本矩阵可直接作为 A 的范围清单。')
   lines.push('')
-  lines.push('## 九、复现')
+  lines.push('## 九、WP4-A 列表页逐页功能结论')
+  lines.push('')
+  const wp4aRows = report.pages.filter((page) => page.coverage.wp4a)
+  if (!wp4aRows.length) {
+    lines.push('- 尚无 WP4-A 运行结果。')
+  } else {
+    const wp4aInput = report.inputs.wp4a || {}
+    lines.push(`- 运行：\`${wp4aInput.run || '未知'}\`；覆盖 ${wp4aRows.length} 条真实列表页；PASS ${wp4aInput.pass ?? 0} / FAIL ${wp4aInput.fail ?? 0} / BLOCKED ${wp4aInput.blocked ?? 0} / N/A ${wp4aInput.notApplicable ?? 0}。`)
+    lines.push('- ProjectInputs 是项目投入详情页（需要 `row` 参数），不属于列表页，已转入 WP4-B。')
+    lines.push('')
+    lines.push('| routeId | 页面 | 结论 | 原因码 | 主查询 | HTTP/code | 接口/页面行数 | 查询（值 / 页面行） | 重置（请求/重复/恢复） | 分页（请求 / 接口/页面 / 首行） | 行操作 | 证据 |')
+    lines.push('| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |')
+    for (const row of wp4aRows) {
+      const item = row.coverage.wp4a
+      const query = item.query?.applicable
+        ? `${mdEscape(item.query.value || '-')} / ${item.query.uiRowCount ?? '-'} 行 / ${item.query.uiMatched ? '匹配' : '不匹配'}`
+        : '无查询区'
+      const reset = item.reset?.status
+        ? `${item.reset.status}（${item.reset.requestCount ?? '-'}/${item.reset.duplicateSubmitCount ?? 0}/${item.reset.restored ? '已恢复' : '未恢复'}）`
+        : '-'
+      const pagination = item.pagination?.status
+        ? `${item.pagination.status}（page=${item.pagination.requestPage ?? '-'}，${item.pagination.secondPageCount ?? '-'}/${item.pagination.secondPageRowCount ?? '-'}，首行${item.pagination.firstRowChanged ? '变化' : '未变'}）`
+        : '-'
+      lines.push(`| \`${mdEscape(row.routeId)}\` | ${mdEscape(row.pageName)} | **${item.status}** | ${mdEscape(item.reasonCode)} | \`${mdEscape(`${item.mainQuery?.method || '-'} ${item.mainQuery?.path || '-'}`)}\` | ${item.mainQuery?.httpStatus ?? '-'} / ${item.mainQuery?.code ?? '-'} | ${item.mainQuery?.resultCount ?? '-'} / ${item.tableRowCount ?? '-'} | ${query} | ${reset} | ${pagination} | ${item.rowAction?.status || '-'} | \`${mdEscape(item.report || '')}\` |`)
+    }
+  }
+  lines.push('')
+  lines.push('## 十、复现')
   lines.push('')
   lines.push('```powershell')
   lines.push('cd <qa-automation 仓库根目录>')
@@ -725,14 +754,36 @@ function toMarkdown(report) {
 }
 
 function toCsv(report) {
-  const header = ['routeId', 'pageName', 'pageType', 'module', 'parentEntry', 'dynamic', 'params', 'roles', 'mainApis', 'coreOps', 'coverage', 'gaps', 'evidence']
+  const header = [
+    'routeId', 'pageName', 'pageType', 'module', 'parentEntry', 'dynamic', 'params', 'roles', 'mainApis', 'coreOps',
+    'coverage', 'wp4aStatus', 'wp4aReasonCode', 'wp4aMainQuery', 'wp4aHttpCode', 'wp4aApiRows', 'wp4aUiRows',
+    'wp4aQueryValue', 'wp4aQueryUiRows', 'wp4aQueryUiMatched', 'wp4aResetStatus', 'wp4aResetRequests',
+    'wp4aResetDuplicates', 'wp4aResetRestored', 'wp4aPaginationStatus', 'wp4aSecondPageRequest',
+    'wp4aSecondPageCount', 'wp4aSecondPageUiRows', 'wp4aFirstRowChanged', 'wp4aRowAction', 'wp4aEvidence',
+    'gaps', 'evidence'
+  ]
   const escape = (value) => `"${String(value ?? '').replace(/"/g, '""')}"`
   const lines = [header.join(',')]
   for (const row of report.pages) {
+    const wp4a = row.coverage.wp4a || {}
     lines.push([
       row.routeId, row.pageName, TYPE_LABEL[row.pageType] || row.pageType, row.module, row.parentEntry,
       row.dynamic ? '是' : '否', row.params.join('/'), row.roles, row.apiSummary, row.coreOps,
-      row.coverage.text, row.gaps, row.coverage.evidence
+      row.coverage.text,
+      wp4a.status || '', wp4a.reasonCode || '',
+      wp4a.mainQuery ? `${wp4a.mainQuery.method} ${wp4a.mainQuery.path}` : '',
+      wp4a.mainQuery ? `${wp4a.mainQuery.httpStatus ?? ''}/${wp4a.mainQuery.code ?? ''}` : '',
+      wp4a.mainQuery?.resultCount ?? '', wp4a.tableRowCount ?? '',
+      wp4a.query?.applicable ? wp4a.query.value : '', wp4a.query?.uiRowCount ?? '',
+      wp4a.query?.applicable ? (wp4a.query.uiMatched ? '是' : '否') : '',
+      wp4a.reset?.status || '', wp4a.reset?.requestCount ?? '', wp4a.reset?.duplicateSubmitCount ?? '',
+      wp4a.reset?.status ? (wp4a.reset.restored ? '是' : '否') : '',
+      wp4a.pagination?.status || '',
+      wp4a.pagination ? `page=${wp4a.pagination.requestPage ?? ''}/size=${wp4a.pagination.requestPageSize ?? ''}` : '',
+      wp4a.pagination?.secondPageCount ?? '', wp4a.pagination?.secondPageRowCount ?? '',
+      wp4a.pagination ? (wp4a.pagination.firstRowChanged ? '是' : '否') : '',
+      wp4a.rowAction?.status || '', wp4a.report || '',
+      row.gaps, row.coverage.evidence
     ].map(escape).join(','))
   }
   return `\ufeff${lines.join('\r\n')}\r\n`

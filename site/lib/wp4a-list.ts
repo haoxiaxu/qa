@@ -14,9 +14,14 @@ import {
   classifyListPage,
   failFacet,
   naFacet,
+  paginationRequestCheck,
   passFacet,
   pickQueryValue,
   queryResultsMatch,
+  resetRestored,
+  secondPageChanged,
+  tableRowCountConsistent,
+  uiQueryResultsMatch,
   renderListMarkdown
 } from '../../scripts/site/lib/wp4a-list.mjs'
 import { isWp3BusinessWritePath } from '../../scripts/site/lib/wp3-chain.mjs'
@@ -33,6 +38,7 @@ export type Wp4aPageConfig = {
   rowAction: { label: string; type: string } | null
   pagination: boolean
   role: 'admin' | 'viewer'
+  treeTable?: boolean
   notList?: boolean
   note?: string
 }
@@ -57,6 +63,7 @@ export type Wp4aResult = {
   facets: Record<string, any>
   mainQuery: any
   table: any
+  baseline: any
   query: any
   reset: any
   pagination: any
@@ -125,39 +132,66 @@ function matchesListResponse(response: Response, cfg: Wp4aPageConfig) {
   return pathname === target || pathname.endsWith(target)
 }
 
-/**
- * 表单重置在某些页面会触发两次完全相同的请求，后端幂等守卫对第二次返回 10013（请勿重复提交）。
- * 这里收集动作窗口内的全部主查询响应，优先采用业务成功的响应，避免把重复提交误判为重置失败。
- */
-async function collectResetResponses(page: Page, cfg: Wp4aPageConfig, waitMs: number) {
-  const responses: Response[] = []
+function pageNumberOf(params: any) {
+  if (!params || typeof params !== 'object') return null
+  for (const key of ['pageNumber', 'pageNum', 'current', 'page']) {
+    const raw = params[key]
+    if (raw !== undefined && raw !== null && raw !== '') {
+      const value = Number(raw)
+      return Number.isFinite(value) ? value : null
+    }
+  }
+  return null
+}
+
+function pageSizeOf(params: any) {
+  if (!params || typeof params !== 'object') return null
+  for (const key of ['pageSize', 'size', 'limit']) {
+    const raw = params[key]
+    if (raw !== undefined && raw !== null && raw !== '') {
+      const value = Number(raw)
+      return Number.isFinite(value) ? value : null
+    }
+  }
+  return null
+}
+
+/** 收集动作窗口内的全部主查询响应（不挑“成功的那条”），用于重置/分页的真实请求审计。 */
+async function collectListResponses(
+  page: Page,
+  cfg: Wp4aPageConfig,
+  waitMs: number,
+  action: () => Promise<boolean>
+) {
+  const responses: Array<{ response: Response; at: string }> = []
   let lastAt = 0
   const handler = (response: Response) => {
     if (matchesListResponse(response, cfg)) {
-      responses.push(response)
+      responses.push({ response, at: new Date().toISOString() })
       lastAt = Date.now()
     }
   }
   page.on('response', handler)
   try {
-    const clicked = await clickButton(page, /重\s*置/)
-    if (!clicked) return { clicked: false, captured: null as any, duplicates: 0, total: 0 }
+    const clicked = await action()
+    if (!clicked) return { clicked: false, captured: [] as any[] }
     const deadline = Date.now() + waitMs
     while (Date.now() < deadline) {
       await page.waitForTimeout(200)
-      if (responses.length && Date.now() - lastAt > 800) break
+      if (responses.length && Date.now() - lastAt > 900) break
     }
     const captured = []
-    for (const response of responses) {
-      captured.push(await captureMainQuery(response))
+    for (const entry of responses) {
+      const capturedResponse = await captureMainQuery(entry.response)
+      let requestBody: any = null
+      try {
+        requestBody = entry.response.request().postDataJSON()
+      } catch {
+        requestBody = entry.response.request().postData() || null
+      }
+      captured.push({ ...capturedResponse, at: entry.at, requestBody })
     }
-    const success = [...captured].reverse().find((item) => item.httpStatus === 200 && item.code === 0)
-    return {
-      clicked: true,
-      captured: success || captured[captured.length - 1] || null,
-      duplicates: captured.filter((item) => item.code === 10013).length,
-      total: captured.length
-    }
+    return { clicked: true, captured }
   } finally {
     page.off('response', handler)
   }
@@ -171,6 +205,7 @@ async function captureMainQuery(response?: Response) {
       url: '',
       httpStatus: null,
       code: null,
+      msg: '',
       request: null,
       records: [],
       total: null,
@@ -189,6 +224,7 @@ async function captureMainQuery(response?: Response) {
     url: response.url(),
     httpStatus: response.status(),
     code: json?.code ?? null,
+    msg: json?.msg ?? '',
     request: params,
     records: pageData.records || [],
     total: pageData.total ?? null,
@@ -214,11 +250,47 @@ async function readTable(page: Page) {
   const headers = await page.locator('.el-table__header-wrapper th .cell')
     .evaluateAll((nodes) => Array.from(new Set(nodes.map((node) => String(node.textContent || '').trim()).filter(Boolean))))
     .catch(() => [] as string[])
-  const rowCount = await page.locator('.el-table__body-wrapper tbody tr').count().catch(() => 0)
-  const firstRowText = rowCount
-    ? await page.locator('.el-table__body-wrapper tbody tr').first().innerText().catch(() => '')
-    : ''
-  return { headers, rowCount, firstRowText: firstRowText.replace(/\s+/g, ' ').slice(0, 300) }
+  const rows = page.locator('.el-table__body-wrapper tbody tr')
+  const rowCount = await rows.count().catch(() => 0)
+  const rowTexts = await rows.evaluateAll((nodes) => nodes
+    .map((node) => String((node as HTMLElement).innerText || '').replace(/\s+/g, ' ').trim())
+    .filter(Boolean)
+    .slice(0, 50))
+    .catch(() => [] as string[])
+  return {
+    headers,
+    rowCount,
+    rowTexts,
+    firstRowText: rowTexts[0] || ''
+  }
+}
+
+/** 按表头文字取整列单元格文本；表头不存在时返回 null，避免把“没找到列”当成空值通过。 */
+async function readTableColumnValues(page: Page, headerLabel: string) {
+  const index = await page.locator('.el-table__header-wrapper th .cell')
+    .evaluateAll((nodes, label) => {
+      const texts = nodes.map((node) => String(node.textContent || '').replace(/\s+/g, ' ').trim())
+      return texts.indexOf(label)
+    }, headerLabel)
+    .catch(() => -1)
+  if (index < 0) return null
+  return page.locator('.el-table__body-wrapper tbody tr').evaluateAll((nodes, columnIndex) => nodes.map((row) => {
+    const cells = row.querySelectorAll('td')
+    const cell = cells[columnIndex] as HTMLElement | undefined
+    return String(cell?.innerText || '').replace(/\s+/g, ' ').trim()
+  }), index).catch(() => [] as string[])
+}
+
+async function activePageNumber(page: Page) {
+  return page.locator('.el-pagination .el-pager li.is-active').first().innerText().catch(() => '')
+}
+
+async function readToast(page: Page) {
+  const messages = await page.locator('.el-message').evaluateAll((nodes) => nodes
+    .map((node) => String((node as HTMLElement).innerText || '').replace(/\s+/g, ' ').trim())
+    .filter(Boolean))
+    .catch(() => [] as string[])
+  return messages.join(' | ').slice(0, 200)
 }
 
 function findQueryContainer(page: Page, label: string) {
@@ -347,7 +419,8 @@ export async function runWp4aList(
     reasons: [],
     facets: {},
     mainQuery: { observed: false },
-    table: { headers: [], rowCount: 0, expected: cfg.columns || [] },
+    table: { headers: [], rowCount: 0, rowTexts: [], expected: cfg.columns || [] },
+    baseline: { rowCount: 0, firstRowText: '', total: null },
     query: { applicable: Boolean(cfg.query) },
     reset: { applicable: Boolean(cfg.query) },
     pagination: { applicable: Boolean(cfg.pagination) },
@@ -364,8 +437,18 @@ export async function runWp4aList(
   try {
     result.menuBootstrap = await bootstrapRealMenu(context, options.origin, options.token)
     if (result.menuBootstrap?.outcome !== 'success') {
-      result.facets.open = blockedFacet('menu-bootstrap-failed', ['菜单初始化失败，无法证明权限与页面入口有效'])
-      throw new Error('菜单初始化失败')
+      // 菜单初始化失败属于“没有权限/环境不可用”，按 BLOCKED 处理，不能算页面功能 FAIL。
+      const reason = `菜单初始化未成功：${result.menuBootstrap?.outcome || 'unknown'}${result.menuBootstrap?.error ? `（${result.menuBootstrap.error}）` : ''}`
+      result.facets = Object.fromEntries(
+        ['open', 'table', 'query', 'reset', 'pagination', 'rowAction'].map((name) => [name, blockedFacet('menu-bootstrap-failed', [reason])])
+      )
+      result.facets.open = blockedFacet('menu-bootstrap-failed', [reason])
+      result.status = 'BLOCKED'
+      result.reasonCode = 'menu-bootstrap-failed'
+      result.reasons = [reason]
+      result.screenshots.push(await captureScreenshot(page, reportDir, `${cfg.key}-menu-blocked.png`).catch(() => ''))
+      result.menuBootstrap.blocked = true
+      return result
     }
 
     if (cfg.notList) {
@@ -432,9 +515,27 @@ export async function runWp4aList(
       const table = await readTable(page)
       result.table = { ...result.table, ...table }
       const missing = (cfg.columns || []).filter((column) => !table.headers.includes(column))
-      result.facets.table = missing.length
-        ? failFacet('table-column-missing', [`表格缺少字段：${missing.join('、')}；实际：${table.headers.join('、')}`])
-        : passFacet('table-rendered', [`${table.rowCount} 行`])
+      const rowCheck = tableRowCountConsistent({
+        uiRowCount: table.rowCount,
+        apiRecordCount: mainQuery.records.length,
+        treeTable: Boolean(cfg.treeTable)
+      })
+      result.table.rowCountConsistent = rowCheck.consistent
+      result.table.apiRecordCount = mainQuery.records.length
+      if (missing.length) {
+        result.facets.table = failFacet('table-column-missing', [`表格缺少字段：${missing.join('、')}；实际：${table.headers.join('、')}`])
+      } else if (!rowCheck.consistent) {
+        result.facets.table = failFacet('table-row-count-mismatch', [
+          `表格实际渲染 ${table.rowCount} 行，主查询当前页 ${mainQuery.records.length} 条，两者不一致`
+        ])
+      } else {
+        result.facets.table = passFacet('table-rendered', [`${table.rowCount} 行，与接口 ${mainQuery.records.length} 条一致`])
+      }
+      result.baseline = {
+        rowCount: table.rowCount,
+        firstRowText: table.firstRowText,
+        total: mainQuery.total
+      }
     }
     result.screenshots.push(await captureScreenshot(page, reportDir, `${cfg.key}-list.png`))
 
@@ -465,10 +566,22 @@ export async function runWp4aList(
         const clicked = await clickButton(page, /查\s*询/)
         const responseAfterQuery = clicked ? await queryResponse : undefined
         const queryCaptured = await captureMainQuery(responseAfterQuery)
+        await waitForTableSettled(page)
+        await page.waitForTimeout(300)
+        const queryTable = await readTable(page)
+        const uiColumn = (cfg.query as any).uiColumn || cfg.query.label
+        let uiValues = await readTableColumnValues(page, uiColumn)
+        if (uiValues === null) uiValues = await readTableColumnValues(page, (cfg.columns || [])[0] || '')
+        const uiMatch = uiQueryResultsMatch(uiValues || [], value)
+        const uiRowCountMatches = queryTable.rowCount === queryCaptured.records.length
         result.query.request = queryCaptured.request
         result.query.resultCount = queryCaptured.records.length
         result.query.httpStatus = queryCaptured.httpStatus
         result.query.code = queryCaptured.code
+        result.query.uiColumn = uiValues === null ? '' : uiColumn
+        result.query.uiRowCount = queryTable.rowCount
+        result.query.uiMatched = uiMatch.matched
+        result.query.uiMismatches = uiMatch.mismatches
         if (!clicked) {
           result.facets.query = failFacet('query-button-absent', ['未找到“查询”按钮'])
         } else if (!responseAfterQuery) {
@@ -478,39 +591,108 @@ export async function runWp4aList(
         } else {
           const match = queryResultsMatch(queryCaptured.records, cfg.query.recordKey, value)
           result.query.matched = match.matched
-          result.facets.query = match.matched
-            ? passFacet('query-verified', [`${match.checked} 条结果均包含“${value}”`])
-            : failFacet('query-result-mismatch', [
-                `查询值“${value}”，${match.checked} 条结果中 ${match.mismatches.length} 条不匹配`,
-                ...match.mismatches.map((item: any) => `实际：${item.actual}`)
-              ])
+          if (!match.matched) {
+            result.facets.query = failFacet('query-result-mismatch', [
+              `查询值“${value}”，${match.checked} 条接口结果中 ${match.mismatches.length} 条不匹配`,
+              ...match.mismatches.map((item: any) => `实际：${item.actual}`)
+            ])
+          } else if (uiValues === null) {
+            result.facets.query = failFacet('query-ui-column-missing', [`页面表格未找到查询列“${uiColumn}”`])
+          } else if (!uiMatch.matched) {
+            result.facets.query = failFacet('query-ui-mismatch', [
+              `查询值“${value}”，页面 ${uiMatch.checked} 行中 ${uiMatch.mismatches.length} 行不包含该值`,
+              ...uiMatch.mismatches.map((item: any) => `页面实际：${item.actual || '（空）'}`)
+            ])
+          } else if (!uiRowCountMatches) {
+            result.facets.query = failFacet('query-ui-row-count-mismatch', [
+              `查询接口返回 ${queryCaptured.records.length} 条，页面实际渲染 ${queryTable.rowCount} 行`
+            ])
+          } else {
+            result.facets.query = passFacet('query-verified', [
+              `接口 ${match.checked} 条、页面 ${uiMatch.checked} 行均包含“${value}”`
+            ])
+          }
         }
         result.screenshots.push(await captureScreenshot(page, reportDir, `${cfg.key}-query.png`))
 
         // 重置
-        const resetRun = await collectResetResponses(page, cfg, options.queryWaitMs + 4_000)
-        const resetCaptured = resetRun.captured || (await captureMainQuery(undefined))
+        const resetRun = await collectListResponses(page, cfg, options.queryWaitMs + 4_000, () => clickButton(page, /重\s*置/))
+        await waitForTableSettled(page)
+        await page.waitForTimeout(400)
+        const resetTable = await readTable(page)
+        const resetFieldValue = await queryFieldValue(page, cfg.query.label)
+        const resetToast = await readToast(page)
+        const resetCaptured = resetRun.captured || []
+        const resetSuccess = resetCaptured.find((item: any) => item.httpStatus === 200 && item.code === 0)
+        const resetFailures = resetCaptured.filter((item: any) => item.httpStatus !== 200 || item.code !== 0)
+        const duplicateSubmitCount = resetCaptured.filter((item: any) => item.code === 10013).length
+        const stablePayload = (value: any) => {
+          if (!value || typeof value !== 'object') return JSON.stringify(value ?? null)
+          return JSON.stringify(Object.keys(value).sort().reduce((acc: any, key) => {
+            acc[key] = value[key]
+            return acc
+          }, {}))
+        }
+        const initialPayload = stablePayload(mainQuery.request)
+        const resetPayloads = resetCaptured.map((item: any) => ({
+          at: item.at,
+          httpStatus: item.httpStatus,
+          code: item.code,
+          msg: item.msg,
+          requestBody: item.requestBody ?? item.request,
+          sameAsInitialPayload: stablePayload(item.requestBody ?? item.request) === initialPayload
+        }))
+        const resetCheck = resetRestored({
+          baseline: result.baseline,
+          after: {
+            rowCount: resetTable.rowCount,
+            firstRowText: resetTable.firstRowText,
+            total: resetSuccess?.total ?? null
+          }
+        })
         result.reset = {
           applicable: true,
-          httpStatus: resetCaptured.httpStatus,
-          code: resetCaptured.code,
-          fieldValue: await queryFieldValue(page, cfg.query.label),
-          resultCount: resetCaptured.records.length,
-          requestCount: resetRun.total,
-          duplicateSubmitCount: resetRun.duplicates
+          httpStatus: resetCaptured[resetCaptured.length - 1]?.httpStatus ?? null,
+          code: resetCaptured[resetCaptured.length - 1]?.code ?? null,
+          msg: resetCaptured[resetCaptured.length - 1]?.msg ?? '',
+          fieldValue: resetFieldValue,
+          resultCount: resetSuccess ? resetSuccess.records.length : null,
+          requestCount: resetCaptured.length,
+          duplicateSubmitCount,
+          responses: resetPayloads,
+          sameAsInitialPayload: resetPayloads.some((item: any) => item.sameAsInitialPayload),
+          baselineRowCount: result.baseline.rowCount,
+          baselineFirstRow: result.baseline.firstRowText,
+          afterRowCount: resetTable.rowCount,
+          afterFirstRow: resetTable.firstRowText,
+          restored: resetCheck.restored,
+          mismatches: resetCheck.mismatches,
+          toast: resetToast,
+          frontEndTrigger: {
+            resetClickedAt: resetPayloads[0]?.at || null,
+            requestCount: resetCaptured.length,
+            duplicateSubmitCount,
+            listRowsAfterClick: resetTable.rowCount,
+            queryFieldAfterClick: resetFieldValue
+          }
         }
-        await waitForTableSettled(page)
-        await page.waitForTimeout(300)
         if (!resetRun.clicked) {
           result.facets.reset = failFacet('reset-button-absent', ['未找到“重置”按钮'])
-        } else if (!resetRun.captured) {
+        } else if (!resetCaptured.length) {
           result.facets.reset = failFacet('reset-api-missing', ['点击重置后未观察到主查询响应'])
-        } else if (resetCaptured.httpStatus !== 200 || resetCaptured.code !== 0) {
-          result.facets.reset = failFacet('reset-api-failed', [`重置接口 HTTP ${resetCaptured.httpStatus} / code ${resetCaptured.code}`])
-        } else if (result.reset.fieldValue) {
-          result.facets.reset = failFacet('reset-not-cleared', [`重置后查询框仍有值：${result.reset.fieldValue}`])
+        } else if (resetFailures.length) {
+          result.facets.reset = failFacet('reset-api-failed', [
+            `重置窗口共 ${resetCaptured.length} 次主查询请求；失败 ${resetFailures.length} 次：` +
+            resetFailures.map((item: any) => `HTTP ${item.httpStatus} / code ${item.code}${item.msg ? `（${item.msg}）` : ''}`).join('、')
+          ])
+        } else if (resetFieldValue) {
+          result.facets.reset = failFacet('reset-not-cleared', [`重置后查询框仍有值：${resetFieldValue}`])
+        } else if (!resetCheck.restored) {
+          result.facets.reset = failFacet('reset-not-restored', resetCheck.mismatches)
         } else {
-          result.facets.reset = passFacet('reset-verified', ['查询条件已清空，列表恢复'])
+          result.facets.reset = passFacet('reset-verified', [
+            `查询条件已清空，列表从 ${result.baseline.rowCount} 行查询结果恢复为 ${resetTable.rowCount} 行基线`
+          ])
         }
         result.screenshots.push(await captureScreenshot(page, reportDir, `${cfg.key}-reset.png`))
       }
@@ -538,31 +720,76 @@ export async function runWp4aList(
       if (pages <= 1) {
         result.facets.pagination = naFacet('no-second-page', [`总数 ${total}，页大小 ${pageSize}，只有 1 页`])
       } else {
-        const beforeFirst = (await readTable(page)).firstRowText
-        const nextResponse = waitForListResponse(page, cfg, options.queryWaitMs + 10_000, '')
-        const clicked = await clickNextPage(page)
-        const responseSecond = clicked ? await nextResponse : undefined
-        const second = await captureMainQuery(responseSecond)
+        const beforeTable = await readTable(page)
+        const firstPageSize = Number(mainQuery.pageSize ?? beforeTable.rowCount) || beforeTable.rowCount
+        const paginationRun = await collectListResponses(page, cfg, options.queryWaitMs + 10_000, () => clickNextPage(page))
+        const captured = paginationRun.captured || []
+        const second = captured.find((item: any) => pageNumberOf(item.request) === 2)
+          || captured[captured.length - 1]
+          || (await captureMainQuery(undefined))
         await waitForTableSettled(page)
-        const afterFirst = (await readTable(page)).firstRowText
-        const requestPage = Number(second.request?.pageNumber ?? second.request?.pageNo ?? 0)
-        result.pagination.secondPageCount = second.records.length
-        result.pagination.firstRowChanged = Boolean(beforeFirst && afterFirst && beforeFirst !== afterFirst)
-        result.pagination.requestPage = requestPage
-        if (!clicked) {
+        await page.waitForTimeout(400)
+        const afterTable = await readTable(page)
+        const requestCheck = paginationRequestCheck({
+          request: second.request,
+          expectedPage: 2,
+          firstPageSize
+        })
+        const dataCheck = secondPageChanged({
+          firstRows: beforeTable.rowTexts,
+          secondRows: afterTable.rowTexts
+        })
+        const expectedSecondPageCount = firstPageSize > 0 ? Math.min(firstPageSize, Math.max(0, total - firstPageSize)) : null
+        const countMatches = second.records.length === expectedSecondPageCount
+        const uiCountMatches = afterTable.rowCount === second.records.length
+        const activePage = await activePageNumber(page)
+        result.pagination = {
+          applicable: true,
+          total,
+          pageSize,
+          pages,
+          requestCount: captured.length,
+          requestPage: requestCheck.pageNumber,
+          requestPageSize: requestCheck.pageSize,
+          pageKey: requestCheck.pageKey,
+          secondPageCount: second.records.length,
+          secondPageRowCount: afterTable.rowCount,
+          expectedSecondPageCount,
+          countMatches,
+          uiCountMatches,
+          firstRowChanged: dataCheck.firstRowChanged,
+          overlapCount: dataCheck.overlapCount,
+          changed: dataCheck.changed,
+          activePage: String(activePage || '').trim()
+        }
+        if (!paginationRun.clicked) {
           result.facets.pagination = failFacet('next-page-disabled', ['存在第二页但下一页按钮不可用'])
-        } else if (!responseSecond) {
+        } else if (!captured.length) {
           result.facets.pagination = failFacet('pagination-api-missing', ['翻页后未观察到主查询响应'])
         } else if (second.httpStatus !== 200 || second.code !== 0) {
           result.facets.pagination = failFacet('pagination-api-failed', [`翻页接口 HTTP ${second.httpStatus} / code ${second.code}`])
+        } else if (!requestCheck.ok) {
+          result.facets.pagination = failFacet('pagination-param', requestCheck.reasons)
         } else if (!second.records.length) {
           result.facets.pagination = failFacet('second-page-empty', ['第二页返回 0 条数据'])
-        } else if (requestPage && requestPage !== 2) {
-          result.facets.pagination = failFacet('pagination-param', [`第二页请求页码为 ${requestPage}`])
-        } else if (!result.pagination.firstRowChanged) {
-          result.facets.pagination = failFacet('pagination-data-unchanged', ['翻页后首行数据未变化'])
+        } else if (!countMatches) {
+          result.facets.pagination = failFacet('second-page-count', [
+            `第二页接口 ${second.records.length} 条，按总数 ${total} / 页大小 ${firstPageSize} 应为 ${expectedSecondPageCount} 条`
+          ])
+        } else if (!uiCountMatches) {
+          result.facets.pagination = failFacet('second-page-ui-count', [
+            `第二页接口 ${second.records.length} 条，页面实际渲染 ${afterTable.rowCount} 行`
+          ])
+        } else if (!dataCheck.changed) {
+          result.facets.pagination = failFacet('pagination-data-unchanged', [
+            `翻页后首行${dataCheck.firstRowChanged ? '已变化' : '未变化'}，重复行 ${dataCheck.overlapCount} 行`
+          ])
+        } else if (String(activePage || '').trim() !== '2') {
+          result.facets.pagination = failFacet('pagination-ui-page', [`分页组件当前页为“${String(activePage || '').trim()}”，不是 2`])
         } else {
-          result.facets.pagination = passFacet('pagination-verified', [`第二页 ${second.records.length} 条`])
+          result.facets.pagination = passFacet('pagination-verified', [
+            `第二页请求 page=2 / pageSize=${requestCheck.pageSize}，接口与页面均 ${second.records.length} 条`
+          ])
         }
         result.screenshots.push(await captureScreenshot(page, reportDir, `${cfg.key}-page2.png`))
       }

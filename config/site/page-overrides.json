@@ -88,6 +88,11 @@
         "url": "/api/activity/queryActivityDetail/${data.id}"
       },
       "requiredQueries": []
+    },
+    "platform.ProjectInputs": {
+      "pageType": "detail",
+      "mainQuery": null,
+      "requiredQueries": []
     }
   }
 }

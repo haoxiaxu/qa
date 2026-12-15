@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "description": "WP4-A 全站 31 条列表页功能测试配置。查询字段与接口来自 Vue 源码、pages.json、coverage-matrix 与已有 API 注册表。",
+  "description": "WP4-A 全站 30 条真实列表页功能测试配置。ProjectInputs 为项目投入详情页，已转入 WP4-B 详情页范围；查询字段与接口来自 Vue 源码、pages.json、coverage-matrix 与已有 API 注册表。",
   "pages": [
     {
       "key": "dispatchingCenter",
@@ -64,6 +64,7 @@
       "rowAction": null,
       "pagination": false,
       "role": "admin",
+      "treeTable": true,
       "note": "树表，查询为本地筛选"
     },
     {
@@ -77,6 +78,7 @@
       "rowAction": null,
       "pagination": false,
       "role": "admin",
+      "treeTable": true,
       "note": "树表，无查询区"
     },
     {
@@ -138,20 +140,6 @@
       "rowAction": { "label": "查看", "type": "any" },
       "pagination": true,
       "role": "admin"
-    },
-    {
-      "key": "projectInputs",
-      "routeId": "platform.ProjectInputs",
-      "name": "项目投入",
-      "path": "/projectInputs",
-      "mainQuery": null,
-      "query": null,
-      "columns": ["项目年份"],
-      "rowAction": null,
-      "pagination": false,
-      "role": "admin",
-      "notList": true,
-      "note": "源码为项目投入详情页，非列表页；需要 row 参数"
     },
     {
       "key": "myApplication",
@@ -332,6 +320,7 @@
       "rowAction": null,
       "pagination": false,
       "role": "admin",
+      "treeTable": true,
       "note": "树表，无查询区"
     },
     {

@@ -1,6 +1,6 @@
 # 科创平台 v1.8.2 全站页面覆盖矩阵（WP1）
 
-- 生成时间：2026-12-15T03:51:40.580Z
+- 生成时间：2026-12-15T04:38:51.327Z
 - 页面基线：106 条业务页面（另有 2 条布局容器，不计入矩阵）
 - 输入：`config/site/pages.json`、页面源码、Day2 巡检 `day2-p1-final-clean-20261214-163712`、Day3/4 业务链
 - 口径：矩阵只记录已由源码、路由或运行结果确认的事实；缺样本记缺口，不猜 ID、不伪造 PASS。
@@ -9,8 +9,8 @@
 
 | 页面类型 | 条数 | 已实际访问 | 已完成核心功能验证 | 仍 BLOCKED |
 | --- | ---: | ---: | ---: | ---: |
-| 列表页 | 31 | 31 | 9 | 0 |
-| 详情页 | 22 | 22 | 13 | 0 |
+| 列表页 | 30 | 30 | 9 | 0 |
+| 详情页 | 23 | 23 | 13 | 0 |
 | 表单页 | 32 | 31 | 8 | 1 |
 | 看板页 | 3 | 3 | 0 | 0 |
 | 自定义页 | 12 | 12 | 0 | 0 |
@@ -28,7 +28,7 @@
 - 专利详情/编辑链：采用 `patent-chain-20261215T035003`（status=PASS）。
 - 基础资料批量链：采用 `basic-chain-20261215T035027`，7 个模块；详情 PASS 7/7，编辑 PASS 6/7；编辑 BLOCKED：获奖。
 - WP3 动态路由链：采用 `wp3-chain-wp31-20261215-r2`，9 条路由；PASS 8、BLOCKED 1、FAIL 0。
-- WP4-A 列表页功能测试：采用 `wp4a-list-20261215-final`，31 条列表页；PASS 29、FAIL 1、BLOCKED 0、N/A 1。结论来自真实查询/重置/分页/行操作，不是结构巡检。
+- WP4-A 列表页功能测试：采用 `wp4a-list-20261215-final`，30 条列表页；PASS 29、FAIL 1、BLOCKED 0、N/A 0。结论来自真实查询/重置/分页/行操作，不是结构巡检。
 - 角色口径：Day2 只跑了 admin；viewer 菜单数为 0，普通用户/审批人角色未验证，不能把 admin 结果当成全角色通过。
 - 类型口径：注册表 5 类之外，按源码证据把 6 条页面归为业务流程页（流程配置/跟踪、结项、分润制定/审核、商机详情），不按页面名称猜测。
 - 接口口径：注册表未登记接口的页面保留“需补扫描”，业务链实际观察到的接口单独标注，不把扫描缺口写成“无接口”。
@@ -58,141 +58,141 @@
 
 ## 四、页面覆盖矩阵
 
-### 列表页（31）
+### 列表页（30）
 
-| routeId | 页面 | 页面类型 | 业务模块 | 父级入口 | 动态 | 所需角色 | 主要接口 | 核心页面操作 | 当前自动化覆盖 | 尚缺测试数据/条件 |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `web.DispatchingCenter` | 调度中心 | 列表页 | 调度中心 | 门户布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | GET /api/flow/category/list | 查询：工单名称；重置；列：工单名称、工单类型、流程环节、起草人、上环节提交 等 7 列；行操作：查看、编辑、删除 | 已访问/结构 PASS | — |
-| `web.InfoManage` | 公告管理 | 列表页 | 公告管理 | 门户布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | 注册表未登记接口 | 查询：文档标题、文档类型；重置/分页；列：文档标题、文档类型、发布日期；行操作：查看 | 已访问/结构 WARN | 主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认 |
-| `platform.RoleManage` | 角色管理 | 列表页 | 系统管理 | 平台布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | 注册表未登记接口 | 未发现独立查询区；分页；列：角色名称、角色属性；行操作：编辑、删除 | 已访问/结构 WARN | 主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认 |
-| `platform.UserManage` | 用户管理 | 列表页 | 系统管理 | 平台布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | 注册表未登记接口 | 查询：用户名、OA账号、所属组织、角色名称；重置/分页；列：用户名、OA账号、员工编号、职位、所属组织 等 13 列；页头操作：新建；行操作：编辑、删除、积分分配 | 已访问/结构 WARN | 主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认 |
-| `platform.OrgManage` | 组织管理 | 列表页 | 系统管理 | 平台布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | 注册表未登记接口 | 查询：组织名称、组织简称、组织编码、ihr最近更新时间；重置/分页；列：组织名称、组织编码、组织简称、组织属性、组织类型 等 6 列；行操作：编辑、删除 | 已访问/结构 WARN | 主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认 |
-| `platform.TagManage` | 标签管理 | 列表页 | 系统管理 | 平台布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | 注册表未登记接口 | 未发现独立查询区；分页；列：标签名称、标签ID、标记、是否作为搜索项、是否作为专区 等 6 列；行操作：编辑、删除 | 已访问/结构 WARN | 主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认 |
-| `platform.LineManage` | 流程管理 | 列表页 | 流程管理 | 平台布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | 注册表未登记接口 | 查询：流程名称、所属组织、业务分类；重置/分页；列：流程名称、业务分类、所属组织、流程版本；行操作：编辑、复制、流程发布、删除 | 已访问/结构 WARN | 主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认 |
-| `platform.MessageManage` | 信息帮助 | 列表页 | 系统管理 | 平台布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | 注册表未登记接口 | 查询：文档标题、文档类型；重置/分页；列：文档标题、文档类型、发布日期；行操作：编辑、删除 | 已访问/结构 WARN | 主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认 |
-| `platform.TabletManage` | 系统公告 | 列表页 | 系统管理 | 平台布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | 注册表未登记接口 | 查询：公告标题、公告类型；重置/分页；列：公告标题、公告类型、发布日期；行操作：编辑、删除 | 已访问/结构 WARN | 主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认 |
-| `platform.InformationManage` | 资讯管理 | 列表页 | 资讯管理 | 平台布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | 注册表未登记接口 | 查询：资讯标题、发布日期、资讯标签、资讯主题；重置/分页；列：资讯标题、资讯简介、发布日期、资讯主题、资讯标签 等 6 列；行操作：编辑、下架、发布、删除 | 已访问/结构 WARN | 主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认 |
-| `platform.MyOutcome` | 我的成果 | 列表页 | 成果管理 | 平台布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | GET /api/outcome/detail/${id} 等 6 个 | 查询：成果编号、成果名称、所属单位、成果来源；重置/分页；页头操作：数据报表；行操作：编辑、查看、下架、上架、撤回、删除 | 已访问/结构 WARN | 主查询未配置，仅结构判定 |
-| `platform.ProjectInputs` | 项目导入 | 列表页 | 成果管理 | 平台布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | 注册表未登记接口 | 查询：成果编号、成果名称、所属单位、成果来源；分页；列：成果编号、成果名称、所属单位、成果来源、状态；行操作：查看、编辑、删除、撤回、查看查重进度 | 已访问/结构 WARN | 主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认 |
-| `platform.MyApplication` | 我的应用 | 列表页 | 成果管理 | 平台布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | 注册表未登记接口 | 查询：成果编号、成果名称、所属组织；重置/分页；列：成果编号、成果名称、所属组织、对外创收（万元）、节约成本（万元） 等 6 列 | 已访问/结构 WARN | 主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认 |
-| `platform.MyManage` | 我的管理 | 列表页 | 个人中心 | 平台布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | POST /api/outcome/manage/page 等 7 个 | 查询：已上架、已下架、待审核、修订中；重置/分页；行操作：查看、查看查重结果、查看查重进度、编辑、下架、上架 | 已访问/结构 PASS | — |
-| `platform.PatentManage` | 专利管理 | 列表页 | 基础资料 | 平台布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/patent/page（Day4 实测）；注册表未登记 | 查询：专利名称、案件状态；重置/分页；列：提案编号、专利号、专利名称、第一发明人、所有发明人 等 10 列；行操作：编辑、删除、详情、撤回 | 业务链已验证（专利详情/编辑链） | 注册表接口未登记，以业务链实测为准 |
-| `platform.PaperManage` | 论文管理 | 列表页 | 基础资料 | 平台布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/thesis/page（WP2 实测）；注册表未登记 | 查询：论文名称、出版类型；重置/分页；列：论文编号、论文名称、主要完成人、出版类型、论文级别 等 7 列；行操作：编辑、删除、详情、撤回 | 业务链已验证（论文-列表链） | 注册表接口未登记，以业务链实测为准 |
-| `platform.StandardManage` | 标准管理 | 列表页 | 基础资料 | 平台布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/standard/page（WP2 实测）；注册表未登记 | 查询：标准名称、标准类型；重置/分页；列：标准号、标准名称、所属领域、主导/共签、标准类型 等 7 列；行操作：编辑、删除、详情、撤回 | 业务链已验证（标准-列表链） | 注册表接口未登记，以业务链实测为准 |
-| `platform.CopyrightManage` | 软著管理 | 列表页 | 基础资料 | 平台布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/softwareright/page（WP2 实测）；注册表未登记 | 查询：软件名称、登记号；重置/分页；列：登记号、证书号、软件名称、著作权人、登记日期 等 6 列；行操作：编辑、删除、详情、撤回 | 业务链已验证（软著-列表链） | 注册表接口未登记，以业务链实测为准 |
-| `platform.AwardManage` | 奖项管理 | 列表页 | 基础资料 | 平台布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/award/page（WP2 实测）；注册表未登记 | 查询：成果名称、获奖级别、社会力量细分等级；重置/分页；列：成果名称、获奖年份、获奖级别、社会力量细分等级、奖项名称 等 8 列；行操作：编辑、删除、详情、撤回 | 业务链已验证（获奖-列表链） | 注册表接口未登记，以业务链实测为准 |
-| `platform.ThreeTopManage` | 三首管理 | 列表页 | 基础资料 | 平台布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/threefirst/page（WP2 实测）；注册表未登记 | 查询：产品名称、认定类型；重置/分页；列：产品名称、认定时间、认定类型、认定部门、有效期 等 7 列；行操作：编辑、删除、详情、撤回 | 业务链已验证（三首-列表链） | 注册表接口未登记，以业务链实测为准 |
-| `platform.ListManage` | 成果转化清单管理 | 列表页 | 基础资料 | 平台布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/achivementconversion/page（WP2 实测）；注册表未登记 | 查询：成果名称、成果类型；重置/分页；列：所属版本、成果类型、清单成果ID值、成果名称、产品属性 等 10 列；行操作：编辑、删除、详情、撤回 | 业务链已验证（转化清单-列表链） | 注册表接口未登记，以业务链实测为准 |
-| `platform.ResearchManage` | 研发项目管理 | 列表页 | 基础资料 | 平台布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/project/page（WP2 实测）；注册表未登记 | 查询：项目名称、项目级别；重置/分页；列：年份、项目名称、项目编号、项目类型、牵头单位 等 8 列；行操作：编辑、删除、详情、撤回 | 业务链已验证（研发项目-列表链） | 注册表接口未登记，以业务链实测为准 |
-| `platform.ProductManage` | 产品管理 | 列表页 | 基础资料 | 平台布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | 注册表未登记接口 | 查询：产品类别ID、产品类别、产品名称、产品经理；重置/分页；列：产品类别、产品ID、产品名称、产品总收益（万元）、子产品ID 等 10 列；行操作：删除、详情 | 已访问/结构 WARN | 主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认 |
-| `platform.RevolutionManage` | 在岗革新管理 | 列表页 | 基础资料 | 平台布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | 注册表未登记接口 | 查询：成果名称、业务领域、奖项级别、成果分类；重置/分页；列：成果名称、申报单位、业务领域、成果负责人、联系电话 等 7 列；行操作：删除、详情 | 已访问/结构 WARN | 主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认 |
-| `platform.QuestionFeedback` | 问题反馈 | 列表页 | 问题反馈 | 平台布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | 注册表未登记接口 | 查询：问题标题、发布人；重置/分页；列：问题标题、发布人、发布日期；行操作：查看 | 已访问/结构 WARN | 主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认 |
-| `platform.TaskCenter` | 任务中心 | 列表页 | 个人中心 | 平台布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | 注册表未登记接口 | 查询：任务环节、任务类型；重置/分页；列：任务环节、任务类型、创建时间、结束时间、任务状态 等 11 列；行操作：下载 | 已访问/结构 WARN | 主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认 |
-| `platform.MenuManage` | 菜单管理 | 列表页 | 系统管理 | 平台布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | 注册表未登记接口 | 未发现独立查询区；分页；列：菜单名称、排序序号、菜单类型、路由地址、图标名称 等 7 列；行操作：编辑、删除 | 已访问/结构 WARN | 主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认 |
-| `platform.MyComment` | 我的评价 | 列表页 | 个人中心 | 平台布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | 注册表未登记接口 | 未发现独立查询区；分页；列：被评价成果、所属单位、评价内容、发表时间；行操作：删除、查看、撤回 | 已访问/结构 WARN | 主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认 |
-| `platform.MyQuestion` | 我的提问 | 列表页 | 个人中心 | 平台布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | 注册表未登记接口 | 查询：主题、状态、发布时间；重置/分页；列：被评价成果、所属单位、评价内容、发表时间；行操作：删除、查看、撤回 | 已访问/结构 WARN | 主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认 |
-| `platform.ActivityList` | 活动列表 | 列表页 | 活动管理 | 平台布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | POST /api/activity/queryActivityPage 等 7 个 | 查询：活动标题、拟稿人、拟稿部门、活动主题；重置/分页 | 业务链已验证（活动编辑链） | — |
-| `platform.AutoOutcome` | 分公司自主成果 | 列表页 | 成果管理 | 平台布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | 注册表未登记接口 | 查询：申报单编号、成果名称、所属组织、申报人；重置/分页；列：申报单编号、成果名称、所属组织、申报人、申报状态 等 6 列；行操作：详情、编辑、查看成果、撤回 | 已访问/结构 WARN | 主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认 |
+| routeId | 页面 | 页面类型 | 业务模块 | 父级入口 | 动态 | 所需角色 | 主要接口 | 核心页面操作 | 当前自动化覆盖 | WP4-A | 尚缺测试数据/条件 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `web.DispatchingCenter` | 调度中心 | 列表页 | 调度中心 | 门户布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | GET /api/flow/category/list | 查询：工单名称；重置；列：工单名称、工单类型、流程环节、起草人、上环节提交 等 7 列；行操作：查看、编辑、删除 | 已访问/结构 PASS | PASS / list-functional-verified | — |
+| `web.InfoManage` | 公告管理 | 列表页 | 公告管理 | 门户布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | 注册表未登记接口 | 查询：文档标题、文档类型；重置/分页；列：文档标题、文档类型、发布日期；行操作：查看 | 已访问/结构 WARN | PASS / list-functional-verified | 主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认 |
+| `platform.RoleManage` | 角色管理 | 列表页 | 系统管理 | 平台布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | 注册表未登记接口 | 未发现独立查询区；分页；列：角色名称、角色属性；行操作：编辑、删除 | 已访问/结构 WARN | PASS / list-functional-verified | 主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认 |
+| `platform.UserManage` | 用户管理 | 列表页 | 系统管理 | 平台布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | 注册表未登记接口 | 查询：用户名、OA账号、所属组织、角色名称；重置/分页；列：用户名、OA账号、员工编号、职位、所属组织 等 13 列；页头操作：新建；行操作：编辑、删除、积分分配 | 已访问/结构 WARN | PASS / list-functional-verified | 主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认 |
+| `platform.OrgManage` | 组织管理 | 列表页 | 系统管理 | 平台布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | 注册表未登记接口 | 查询：组织名称、组织简称、组织编码、ihr最近更新时间；重置/分页；列：组织名称、组织编码、组织简称、组织属性、组织类型 等 6 列；行操作：编辑、删除 | 已访问/结构 WARN | PASS / list-functional-verified | 主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认 |
+| `platform.TagManage` | 标签管理 | 列表页 | 系统管理 | 平台布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | 注册表未登记接口 | 未发现独立查询区；分页；列：标签名称、标签ID、标记、是否作为搜索项、是否作为专区 等 6 列；行操作：编辑、删除 | 已访问/结构 WARN | PASS / list-functional-verified | 主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认 |
+| `platform.LineManage` | 流程管理 | 列表页 | 流程管理 | 平台布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | 注册表未登记接口 | 查询：流程名称、所属组织、业务分类；重置/分页；列：流程名称、业务分类、所属组织、流程版本；行操作：编辑、复制、流程发布、删除 | 已访问/结构 WARN | PASS / list-functional-verified | 主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认 |
+| `platform.MessageManage` | 信息帮助 | 列表页 | 系统管理 | 平台布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | 注册表未登记接口 | 查询：文档标题、文档类型；重置/分页；列：文档标题、文档类型、发布日期；行操作：编辑、删除 | 已访问/结构 WARN | FAIL / reset-failed | 主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认 |
+| `platform.TabletManage` | 系统公告 | 列表页 | 系统管理 | 平台布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | 注册表未登记接口 | 查询：公告标题、公告类型；重置/分页；列：公告标题、公告类型、发布日期；行操作：编辑、删除 | 已访问/结构 WARN | PASS / list-functional-verified | 主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认 |
+| `platform.InformationManage` | 资讯管理 | 列表页 | 资讯管理 | 平台布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | 注册表未登记接口 | 查询：资讯标题、发布日期、资讯标签、资讯主题；重置/分页；列：资讯标题、资讯简介、发布日期、资讯主题、资讯标签 等 6 列；行操作：编辑、下架、发布、删除 | 已访问/结构 WARN | PASS / list-functional-verified | 主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认 |
+| `platform.MyOutcome` | 我的成果 | 列表页 | 成果管理 | 平台布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | GET /api/outcome/detail/${id} 等 6 个 | 查询：成果编号、成果名称、所属单位、成果来源；重置/分页；页头操作：数据报表；行操作：编辑、查看、下架、上架、撤回、删除 | 已访问/结构 WARN | PASS / list-functional-verified | 主查询未配置，仅结构判定 |
+| `platform.MyApplication` | 我的应用 | 列表页 | 成果管理 | 平台布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | 注册表未登记接口 | 查询：成果编号、成果名称、所属组织；重置/分页；列：成果编号、成果名称、所属组织、对外创收（万元）、节约成本（万元） 等 6 列 | 已访问/结构 WARN | PASS / list-functional-verified | 主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认 |
+| `platform.MyManage` | 我的管理 | 列表页 | 个人中心 | 平台布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | POST /api/outcome/manage/page 等 7 个 | 查询：已上架、已下架、待审核、修订中；重置/分页；行操作：查看、查看查重结果、查看查重进度、编辑、下架、上架 | 已访问/结构 PASS | PASS / list-functional-verified | — |
+| `platform.PatentManage` | 专利管理 | 列表页 | 基础资料 | 平台布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/patent/page（Day4 实测）；注册表未登记 | 查询：专利名称、案件状态；重置/分页；列：提案编号、专利号、专利名称、第一发明人、所有发明人 等 10 列；行操作：编辑、删除、详情、撤回 | 业务链已验证（专利详情/编辑链） | PASS / list-functional-verified | 注册表接口未登记，以业务链实测为准 |
+| `platform.PaperManage` | 论文管理 | 列表页 | 基础资料 | 平台布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/thesis/page（WP2 实测）；注册表未登记 | 查询：论文名称、出版类型；重置/分页；列：论文编号、论文名称、主要完成人、出版类型、论文级别 等 7 列；行操作：编辑、删除、详情、撤回 | 业务链已验证（论文-列表链） | PASS / list-functional-verified | 注册表接口未登记，以业务链实测为准 |
+| `platform.StandardManage` | 标准管理 | 列表页 | 基础资料 | 平台布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/standard/page（WP2 实测）；注册表未登记 | 查询：标准名称、标准类型；重置/分页；列：标准号、标准名称、所属领域、主导/共签、标准类型 等 7 列；行操作：编辑、删除、详情、撤回 | 业务链已验证（标准-列表链） | PASS / list-functional-verified | 注册表接口未登记，以业务链实测为准 |
+| `platform.CopyrightManage` | 软著管理 | 列表页 | 基础资料 | 平台布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/softwareright/page（WP2 实测）；注册表未登记 | 查询：软件名称、登记号；重置/分页；列：登记号、证书号、软件名称、著作权人、登记日期 等 6 列；行操作：编辑、删除、详情、撤回 | 业务链已验证（软著-列表链） | PASS / list-functional-verified | 注册表接口未登记，以业务链实测为准 |
+| `platform.AwardManage` | 奖项管理 | 列表页 | 基础资料 | 平台布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/award/page（WP2 实测）；注册表未登记 | 查询：成果名称、获奖级别、社会力量细分等级；重置/分页；列：成果名称、获奖年份、获奖级别、社会力量细分等级、奖项名称 等 8 列；行操作：编辑、删除、详情、撤回 | 业务链已验证（获奖-列表链） | PASS / list-functional-verified | 注册表接口未登记，以业务链实测为准 |
+| `platform.ThreeTopManage` | 三首管理 | 列表页 | 基础资料 | 平台布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/threefirst/page（WP2 实测）；注册表未登记 | 查询：产品名称、认定类型；重置/分页；列：产品名称、认定时间、认定类型、认定部门、有效期 等 7 列；行操作：编辑、删除、详情、撤回 | 业务链已验证（三首-列表链） | PASS / list-functional-verified | 注册表接口未登记，以业务链实测为准 |
+| `platform.ListManage` | 成果转化清单管理 | 列表页 | 基础资料 | 平台布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/achivementconversion/page（WP2 实测）；注册表未登记 | 查询：成果名称、成果类型；重置/分页；列：所属版本、成果类型、清单成果ID值、成果名称、产品属性 等 10 列；行操作：编辑、删除、详情、撤回 | 业务链已验证（转化清单-列表链） | PASS / list-functional-verified | 注册表接口未登记，以业务链实测为准 |
+| `platform.ResearchManage` | 研发项目管理 | 列表页 | 基础资料 | 平台布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/project/page（WP2 实测）；注册表未登记 | 查询：项目名称、项目级别；重置/分页；列：年份、项目名称、项目编号、项目类型、牵头单位 等 8 列；行操作：编辑、删除、详情、撤回 | 业务链已验证（研发项目-列表链） | PASS / list-functional-verified | 注册表接口未登记，以业务链实测为准 |
+| `platform.ProductManage` | 产品管理 | 列表页 | 基础资料 | 平台布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | 注册表未登记接口 | 查询：产品类别ID、产品类别、产品名称、产品经理；重置/分页；列：产品类别、产品ID、产品名称、产品总收益（万元）、子产品ID 等 10 列；行操作：删除、详情 | 已访问/结构 WARN | PASS / list-functional-verified | 主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认 |
+| `platform.RevolutionManage` | 在岗革新管理 | 列表页 | 基础资料 | 平台布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | 注册表未登记接口 | 查询：成果名称、业务领域、奖项级别、成果分类；重置/分页；列：成果名称、申报单位、业务领域、成果负责人、联系电话 等 7 列；行操作：删除、详情 | 已访问/结构 WARN | PASS / list-functional-verified | 主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认 |
+| `platform.QuestionFeedback` | 问题反馈 | 列表页 | 问题反馈 | 平台布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | 注册表未登记接口 | 查询：问题标题、发布人；重置/分页；列：问题标题、发布人、发布日期；行操作：查看 | 已访问/结构 WARN | PASS / list-functional-verified | 主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认 |
+| `platform.TaskCenter` | 任务中心 | 列表页 | 个人中心 | 平台布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | 注册表未登记接口 | 查询：任务环节、任务类型；重置/分页；列：任务环节、任务类型、创建时间、结束时间、任务状态 等 11 列；行操作：下载 | 已访问/结构 WARN | PASS / list-functional-verified | 主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认 |
+| `platform.MenuManage` | 菜单管理 | 列表页 | 系统管理 | 平台布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | 注册表未登记接口 | 未发现独立查询区；分页；列：菜单名称、排序序号、菜单类型、路由地址、图标名称 等 7 列；行操作：编辑、删除 | 已访问/结构 WARN | PASS / list-functional-verified | 主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认 |
+| `platform.MyComment` | 我的评价 | 列表页 | 个人中心 | 平台布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | 注册表未登记接口 | 未发现独立查询区；分页；列：被评价成果、所属单位、评价内容、发表时间；行操作：删除、查看、撤回 | 已访问/结构 WARN | PASS / list-functional-verified | 主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认 |
+| `platform.MyQuestion` | 我的提问 | 列表页 | 个人中心 | 平台布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | 注册表未登记接口 | 查询：主题、状态、发布时间；重置/分页；列：被评价成果、所属单位、评价内容、发表时间；行操作：删除、查看、撤回 | 已访问/结构 WARN | PASS / list-functional-verified | 主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认 |
+| `platform.ActivityList` | 活动列表 | 列表页 | 活动管理 | 平台布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | POST /api/activity/queryActivityPage 等 7 个 | 查询：活动标题、拟稿人、拟稿部门、活动主题；重置/分页 | 业务链已验证（活动编辑链） | PASS / list-functional-verified | — |
+| `platform.AutoOutcome` | 分公司自主成果 | 列表页 | 成果管理 | 平台布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | 注册表未登记接口 | 查询：申报单编号、成果名称、所属组织、申报人；重置/分页；列：申报单编号、成果名称、所属组织、申报人、申报状态 等 6 列；行操作：详情、编辑、查看成果、撤回 | 已访问/结构 WARN | PASS / list-functional-verified | 主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认 |
 
-### 详情页（22）
+### 详情页（23）
 
-| routeId | 页面 | 页面类型 | 业务模块 | 父级入口 | 动态 | 所需角色 | 主要接口 | 核心页面操作 | 当前自动化覆盖 | 尚缺测试数据/条件 |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `web.achievementFairDetail` | 成果集市详情 | 详情页 | 成果集市 | 成果集市（web.achievementfair） | 是（id） | admin（实测）/ 其他待验证 | GET /api/outcome/detail/${id} 等 10 个 | 页面加载与详情数据展示；详情字段按页面分组展示（未使用 el-descriptions）；区块：头部、Tab 导航、成果详情 | 业务链已验证（WP3 真实入口详情） | — |
-| `web.SpecialAreaDetail` | 专区详情 | 详情页 | 专区 | 专区（web.SpecialArea） | 是（id） | admin（实测）/ 其他待验证 | GET /api/sys/presetData/${module} | 页面加载与详情数据展示；详情字段按页面分组展示（未使用 el-descriptions）；区块：头部区域、内容区域、AI 搜索框 | 业务链已验证（WP3 真实入口详情） | — |
-| `web.NoticeDetailWeb` | 详情（NoticeDetailWeb） | 详情页 | 公告管理 | 公告管理 → 公告详情（query.type/id） | 否 | admin（实测）/ 其他待验证 | GET /api/sys/infohelp/detail 等 2 个 | 页面加载与详情数据展示；详情字段按页面分组展示（未使用 el-descriptions） | 已访问/结构 WARN | 依赖 query：type/id；需存在可访问的真实记录；主查询未配置，仅结构判定 |
-| `web.activityDetail` | 成果推广详情 | 详情页 | 成果推广 | 成果推广 / 调度中心 → 成果推广详情（query.from/taskId） | 否 | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/achivementconversion/add 等 6 个 | 页面加载与详情数据展示；详情字段按页面分组展示（未使用 el-descriptions）；区块：顶部操作、提交处理、已阅；流程跟踪 | 已访问/结构 FAIL | 依赖 query：from/taskId/categoryType/instanceId；需存在可访问的真实记录；主查询未配置，仅结构判定 |
-| `web.NewsSectionDetail` | 资讯专区详情 | 详情页 | 资讯专区 | 资讯专区 → 资讯详情（query.newsId） | 否 | admin（实测）/ 其他待验证 | POST /api/sys/market/recommend 等 6 个 | 页面加载与详情数据展示；详情字段按页面分组展示（未使用 el-descriptions）；区块：顶部操作、已阅、附件下载；按钮：全量下载 | 已访问/结构 FAIL | 依赖 query：newsId；需存在可访问的真实记录；主查询未配置，仅结构判定 |
-| `platform.DetailInfoManage` | 资讯详情 | 详情页 | 资讯管理 | 资讯管理 → 资讯详情（query.newsId） | 否 | admin（实测）/ 其他待验证 | POST /api/news/queryNewsDetail 等 5 个 | 页面加载与详情数据展示；详情字段按页面分组展示（未使用 el-descriptions）；区块：头部、Tab 标签页、基础信息；按钮：导入详情、下载 | 已访问/结构 FAIL | 依赖 query：newsId；需存在可访问的真实记录 |
-| `platform.DetailOutcome` | 成果详情 | 详情页 | 成果管理 | 我的成果 → 成果详情（:id） | 是（id） | admin（实测）/ 其他待验证 | 注册表未登记接口 | 页面加载与详情数据展示；详情字段按页面分组展示（未使用 el-descriptions）；区块：任务进度 流程跟踪、tab流程、审批处理弹窗；流程跟踪 | 业务链已验证（WP3 真实入口详情） | 接口未登记，需补扫描或人工确认 |
-| `platform.BenefitOverview` | 效益详情 | 详情页 | 成果管理 | 我的应用 → 效益详情（query.outcomeName） | 否 | admin（实测）/ 其他待验证 | 注册表未登记接口 | 页面加载与详情数据展示；详情字段按页面分组展示（未使用 el-descriptions） | 已访问/结构 FAIL | 依赖 query：outcomeName/id；需存在可访问的真实记录；主查询未配置，仅结构判定 |
-| `platform.PatentDetail` | 专利详情 | 详情页 | 基础资料 | 专利管理（platform.PatentManage） | 是（id） | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/patent/detail 等 3 个 | 页面加载与详情数据展示；详情字段：附件；区块：附件单独一行；按钮：返回 | 业务链已验证（专利详情/编辑链） | — |
-| `platform.PaperDetail` | 论文详情 | 详情页 | 基础资料 | 论文管理（platform.PaperManage） | 是（id） | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/thesis/detail 等 3 个 | 页面加载与详情数据展示；详情字段：附件；区块：附件单独一行；按钮：返回 | 业务链已验证（论文-详情链） | — |
-| `platform.StandardDetail` | 标准详情 | 详情页 | 基础资料 | 标准管理（platform.StandardManage） | 是（id） | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/standard/detail 等 3 个 | 页面加载与详情数据展示；详情字段：附件；区块：附件单独一行；按钮：返回 | 业务链已验证（标准-详情链） | — |
-| `platform.CopyrightDetail` | 软著详情 | 详情页 | 基础资料 | 软著管理（platform.CopyrightManage） | 是（id） | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/softwareright/detail 等 3 个 | 页面加载与详情数据展示；详情字段：附件；区块：附件单独一行；按钮：返回 | 业务链已验证（软著-详情链） | — |
-| `platform.AwardDetail` | 奖项详情 | 详情页 | 基础资料 | 奖项管理（platform.AwardManage） | 是（id） | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/award/detail 等 2 个 | 页面加载与详情数据展示；详情字段：证明材料；区块：附件单独一行；按钮：返回 | 业务链已验证（获奖-详情链） | — |
-| `platform.ThreeTopDetail` | 三首详情 | 详情页 | 基础资料 | 三首管理（platform.ThreeTopManage） | 是（id） | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/threefirst/detail 等 3 个 | 页面加载与详情数据展示；详情字段：附件；按钮：返回 | 业务链已验证（三首-详情链） | — |
-| `platform.ListDetail` | 成果转化清单详情 | 详情页 | 基础资料 | 成果转化清单管理（platform.ListManage） | 是（id） | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/achivementconversion/detail 等 3 个 | 页面加载与详情数据展示；详情字段：附件；区块：附件单独一行；按钮：返回 | 业务链已验证（转化清单-详情链） | — |
-| `platform.ResearchDetail` | 研发项目详情 | 详情页 | 基础资料 | 研发项目管理（platform.ResearchManage） | 是（id） | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/project/detail 等 3 个 | 页面加载与详情数据展示；详情字段：附件；区块：附件单独一行；按钮：返回 | 业务链已验证（研发项目-详情链） | — |
-| `platform.ProductDetail` | 产品详情 | 详情页 | 基础资料 | 产品管理（platform.ProductManage） | 是（id） | admin（实测）/ 其他待验证 | POST /api/sys/product/productInfoPage 等 2 个 | 页面加载与详情数据展示；详情字段按页面分组展示（未使用 el-descriptions）；按钮：返回 | 业务链已验证（WP3 真实入口详情） | — |
-| `platform.revolutionDetail` | 在岗革新详情 | 详情页 | 基础资料 | 在岗革新管理（platform.RevolutionManage） | 是（id） | admin（实测）/ 其他待验证 | POST /api/sys/innovation/onTheJobInnovationPage 等 3 个 | 页面加载与详情数据展示；详情字段按页面分组展示（未使用 el-descriptions）；按钮：返回 | 业务链已验证（WP3 真实入口详情） | — |
-| `platform.QuestionView` | 问题详情 | 详情页 | 问题反馈 | 问题反馈 → 问题详情（query.id） | 否 | admin（实测）/ 其他待验证 | GET /api/sys/personal/questionfeedback/detail | 页面加载与详情数据展示；详情字段按页面分组展示（未使用 el-descriptions）；区块：统一的Header组件、问题详情内容 | 已访问/结构 FAIL | 依赖 query：id；需存在可访问的真实记录；主查询未配置，仅结构判定 |
-| `platform.NoticeDetail` | 详情（NoticeDetail） | 详情页 | 系统管理 | 信息帮助 → 公告详情（query.id，与 HelpDetail 共用组件） | 否 | admin（实测）/ 其他待验证 | GET /api/sys/infohelp/detail | 页面加载与详情数据展示；详情字段按页面分组展示（未使用 el-descriptions） | 已访问/结构 FAIL | 依赖 query：id；需存在可访问的真实记录；主查询未配置，仅结构判定 |
-| `platform.HelpDetail` | 详情（HelpDetail） | 详情页 | 系统管理 | 信息帮助 → 帮助详情（query.id） | 否 | admin（实测）/ 其他待验证 | GET /api/sys/infohelp/detail | 页面加载与详情数据展示；详情字段按页面分组展示（未使用 el-descriptions） | 已访问/结构 FAIL | 依赖 query：id；需存在可访问的真实记录；主查询未配置，仅结构判定 |
-| `platform.AutoOutcomeDetail` | 详情（AutoOutcomeDetail） | 详情页 | 成果管理 | 分公司自主成果 → 详情（query.recordId） | 否 | admin（实测）/ 其他待验证 | 注册表未登记接口 | 页面加载与详情数据展示；详情字段按页面分组展示（未使用 el-descriptions）；区块：头部导航、表单主体卡片、成果入库审批进度；附件区；按钮：取 消、提 交 | 已访问/结构 FAIL | 依赖 query：from/recordId/definitionId/curNodeCode；需存在可访问的真实记录；主查询未配置，仅结构判定 |
+| routeId | 页面 | 页面类型 | 业务模块 | 父级入口 | 动态 | 所需角色 | 主要接口 | 核心页面操作 | 当前自动化覆盖 | WP4-A | 尚缺测试数据/条件 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `web.achievementFairDetail` | 成果集市详情 | 详情页 | 成果集市 | 成果集市（web.achievementfair） | 是（id） | admin（实测）/ 其他待验证 | GET /api/outcome/detail/${id} 等 10 个 | 页面加载与详情数据展示；详情字段按页面分组展示（未使用 el-descriptions）；区块：头部、Tab 导航、成果详情 | 业务链已验证（WP3 真实入口详情） | - | — |
+| `web.SpecialAreaDetail` | 专区详情 | 详情页 | 专区 | 专区（web.SpecialArea） | 是（id） | admin（实测）/ 其他待验证 | GET /api/sys/presetData/${module} | 页面加载与详情数据展示；详情字段按页面分组展示（未使用 el-descriptions）；区块：头部区域、内容区域、AI 搜索框 | 业务链已验证（WP3 真实入口详情） | - | — |
+| `web.NoticeDetailWeb` | 详情（NoticeDetailWeb） | 详情页 | 公告管理 | 公告管理 → 公告详情（query.type/id） | 否 | admin（实测）/ 其他待验证 | GET /api/sys/infohelp/detail 等 2 个 | 页面加载与详情数据展示；详情字段按页面分组展示（未使用 el-descriptions） | 已访问/结构 WARN | - | 依赖 query：type/id；需存在可访问的真实记录；主查询未配置，仅结构判定 |
+| `web.activityDetail` | 成果推广详情 | 详情页 | 成果推广 | 成果推广 / 调度中心 → 成果推广详情（query.from/taskId） | 否 | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/achivementconversion/add 等 6 个 | 页面加载与详情数据展示；详情字段按页面分组展示（未使用 el-descriptions）；区块：顶部操作、提交处理、已阅；流程跟踪 | 已访问/结构 FAIL | - | 依赖 query：from/taskId/categoryType/instanceId；需存在可访问的真实记录；主查询未配置，仅结构判定 |
+| `web.NewsSectionDetail` | 资讯专区详情 | 详情页 | 资讯专区 | 资讯专区 → 资讯详情（query.newsId） | 否 | admin（实测）/ 其他待验证 | POST /api/sys/market/recommend 等 6 个 | 页面加载与详情数据展示；详情字段按页面分组展示（未使用 el-descriptions）；区块：顶部操作、已阅、附件下载；按钮：全量下载 | 已访问/结构 FAIL | - | 依赖 query：newsId；需存在可访问的真实记录；主查询未配置，仅结构判定 |
+| `platform.DetailInfoManage` | 资讯详情 | 详情页 | 资讯管理 | 资讯管理 → 资讯详情（query.newsId） | 否 | admin（实测）/ 其他待验证 | POST /api/news/queryNewsDetail 等 5 个 | 页面加载与详情数据展示；详情字段按页面分组展示（未使用 el-descriptions）；区块：头部、Tab 标签页、基础信息；按钮：导入详情、下载 | 已访问/结构 FAIL | - | 依赖 query：newsId；需存在可访问的真实记录 |
+| `platform.DetailOutcome` | 成果详情 | 详情页 | 成果管理 | 我的成果 → 成果详情（:id） | 是（id） | admin（实测）/ 其他待验证 | 注册表未登记接口 | 页面加载与详情数据展示；详情字段按页面分组展示（未使用 el-descriptions）；区块：任务进度 流程跟踪、tab流程、审批处理弹窗；流程跟踪 | 业务链已验证（WP3 真实入口详情） | - | 接口未登记，需补扫描或人工确认 |
+| `platform.ProjectInputs` | 项目导入 | 详情页 | 成果管理 | 平台布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | 注册表未登记接口 | 页面加载与详情数据展示；详情字段按页面分组展示（未使用 el-descriptions）；区块：表格 | 已访问/结构 WARN | - | 依赖 query：row/instanceId；需存在可访问的真实记录；主查询未配置，仅结构判定 |
+| `platform.BenefitOverview` | 效益详情 | 详情页 | 成果管理 | 我的应用 → 效益详情（query.outcomeName） | 否 | admin（实测）/ 其他待验证 | 注册表未登记接口 | 页面加载与详情数据展示；详情字段按页面分组展示（未使用 el-descriptions） | 已访问/结构 FAIL | - | 依赖 query：outcomeName/id；需存在可访问的真实记录；主查询未配置，仅结构判定 |
+| `platform.PatentDetail` | 专利详情 | 详情页 | 基础资料 | 专利管理（platform.PatentManage） | 是（id） | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/patent/detail 等 3 个 | 页面加载与详情数据展示；详情字段：附件；区块：附件单独一行；按钮：返回 | 业务链已验证（专利详情/编辑链） | - | — |
+| `platform.PaperDetail` | 论文详情 | 详情页 | 基础资料 | 论文管理（platform.PaperManage） | 是（id） | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/thesis/detail 等 3 个 | 页面加载与详情数据展示；详情字段：附件；区块：附件单独一行；按钮：返回 | 业务链已验证（论文-详情链） | - | — |
+| `platform.StandardDetail` | 标准详情 | 详情页 | 基础资料 | 标准管理（platform.StandardManage） | 是（id） | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/standard/detail 等 3 个 | 页面加载与详情数据展示；详情字段：附件；区块：附件单独一行；按钮：返回 | 业务链已验证（标准-详情链） | - | — |
+| `platform.CopyrightDetail` | 软著详情 | 详情页 | 基础资料 | 软著管理（platform.CopyrightManage） | 是（id） | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/softwareright/detail 等 3 个 | 页面加载与详情数据展示；详情字段：附件；区块：附件单独一行；按钮：返回 | 业务链已验证（软著-详情链） | - | — |
+| `platform.AwardDetail` | 奖项详情 | 详情页 | 基础资料 | 奖项管理（platform.AwardManage） | 是（id） | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/award/detail 等 2 个 | 页面加载与详情数据展示；详情字段：证明材料；区块：附件单独一行；按钮：返回 | 业务链已验证（获奖-详情链） | - | — |
+| `platform.ThreeTopDetail` | 三首详情 | 详情页 | 基础资料 | 三首管理（platform.ThreeTopManage） | 是（id） | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/threefirst/detail 等 3 个 | 页面加载与详情数据展示；详情字段：附件；按钮：返回 | 业务链已验证（三首-详情链） | - | — |
+| `platform.ListDetail` | 成果转化清单详情 | 详情页 | 基础资料 | 成果转化清单管理（platform.ListManage） | 是（id） | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/achivementconversion/detail 等 3 个 | 页面加载与详情数据展示；详情字段：附件；区块：附件单独一行；按钮：返回 | 业务链已验证（转化清单-详情链） | - | — |
+| `platform.ResearchDetail` | 研发项目详情 | 详情页 | 基础资料 | 研发项目管理（platform.ResearchManage） | 是（id） | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/project/detail 等 3 个 | 页面加载与详情数据展示；详情字段：附件；区块：附件单独一行；按钮：返回 | 业务链已验证（研发项目-详情链） | - | — |
+| `platform.ProductDetail` | 产品详情 | 详情页 | 基础资料 | 产品管理（platform.ProductManage） | 是（id） | admin（实测）/ 其他待验证 | POST /api/sys/product/productInfoPage 等 2 个 | 页面加载与详情数据展示；详情字段按页面分组展示（未使用 el-descriptions）；按钮：返回 | 业务链已验证（WP3 真实入口详情） | - | — |
+| `platform.revolutionDetail` | 在岗革新详情 | 详情页 | 基础资料 | 在岗革新管理（platform.RevolutionManage） | 是（id） | admin（实测）/ 其他待验证 | POST /api/sys/innovation/onTheJobInnovationPage 等 3 个 | 页面加载与详情数据展示；详情字段按页面分组展示（未使用 el-descriptions）；按钮：返回 | 业务链已验证（WP3 真实入口详情） | - | — |
+| `platform.QuestionView` | 问题详情 | 详情页 | 问题反馈 | 问题反馈 → 问题详情（query.id） | 否 | admin（实测）/ 其他待验证 | GET /api/sys/personal/questionfeedback/detail | 页面加载与详情数据展示；详情字段按页面分组展示（未使用 el-descriptions）；区块：统一的Header组件、问题详情内容 | 已访问/结构 FAIL | - | 依赖 query：id；需存在可访问的真实记录；主查询未配置，仅结构判定 |
+| `platform.NoticeDetail` | 详情（NoticeDetail） | 详情页 | 系统管理 | 信息帮助 → 公告详情（query.id，与 HelpDetail 共用组件） | 否 | admin（实测）/ 其他待验证 | GET /api/sys/infohelp/detail | 页面加载与详情数据展示；详情字段按页面分组展示（未使用 el-descriptions） | 已访问/结构 FAIL | - | 依赖 query：id；需存在可访问的真实记录；主查询未配置，仅结构判定 |
+| `platform.HelpDetail` | 详情（HelpDetail） | 详情页 | 系统管理 | 信息帮助 → 帮助详情（query.id） | 否 | admin（实测）/ 其他待验证 | GET /api/sys/infohelp/detail | 页面加载与详情数据展示；详情字段按页面分组展示（未使用 el-descriptions） | 已访问/结构 FAIL | - | 依赖 query：id；需存在可访问的真实记录；主查询未配置，仅结构判定 |
+| `platform.AutoOutcomeDetail` | 详情（AutoOutcomeDetail） | 详情页 | 成果管理 | 分公司自主成果 → 详情（query.recordId） | 否 | admin（实测）/ 其他待验证 | 注册表未登记接口 | 页面加载与详情数据展示；详情字段按页面分组展示（未使用 el-descriptions）；区块：头部导航、表单主体卡片、成果入库审批进度；附件区；按钮：取 消、提 交 | 已访问/结构 FAIL | - | 依赖 query：from/recordId/definitionId/curNodeCode；需存在可访问的真实记录；主查询未配置，仅结构判定 |
 
 ### 表单页（32）
 
-| routeId | 页面 | 页面类型 | 业务模块 | 父级入口 | 动态 | 所需角色 | 主要接口 | 核心页面操作 | 当前自动化覆盖 | 尚缺测试数据/条件 |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `platform.AddUser` | 新增用户 | 表单页 | 系统管理 | 用户管理 → 新增用户 | 否 | admin（实测）/ 其他待验证 | 注册表未登记接口 | 表单字段：17 项；必填规则：18 条 | 已访问/结构 WARN | 依赖 query：isEdit/id；写操作需专用测试数据并可清理；主查询未配置，仅结构判定 |
-| `platform.UpdateUser` | 编辑用户 | 表单页 | 系统管理 | 用户管理 → 编辑用户 | 否 | admin（实测）/ 其他待验证 | 注册表未登记接口 | 表单字段：12 项；必填规则：18 条；编辑回填 | 已访问/结构 WARN | 依赖 query：id，需真实任务或记录；写操作需专用测试数据并可清理；主查询未配置，仅结构判定 |
-| `platform.Configuration` | 属性配置 | 表单页 | 系统管理 | 平台布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | 注册表未登记接口 | 表单字段（未提取到显式 label） | 已访问/结构 FAIL | 主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认 |
-| `platform.AddInfoManage` | 新增资讯 | 表单页 | 资讯管理 | 资讯管理 → 新增资讯 | 否 | admin（实测）/ 其他待验证 | GET /api/outcome/detail/${id} 等 5 个 | 表单字段（未提取到显式 label） | 已访问/结构 WARN | 依赖 query：fromType/newsId；写操作需专用测试数据并可清理；主查询未配置，仅结构判定 |
-| `platform.EditInfoManage` | 编辑资讯 | 表单页 | 资讯管理 | 资讯管理 → 编辑资讯 | 否 | admin（实测）/ 其他待验证 | GET /api/outcome/detail/${id} 等 5 个 | 表单字段（未提取到显式 label）；编辑回填 | 已访问/结构 WARN | 依赖 query：fromType/newsId；写操作需专用测试数据并可清理；主查询未配置，仅结构判定 |
-| `platform.AddOutcome` | 新建成果 | 表单页 | 成果管理 | 我的成果 → 新建成果 | 否 | admin（实测）/ 其他待验证 | POST /api/outcome/add 等 3 个 | 表单字段（未提取到显式 label）；Tab：当前处理状态、成果提交；附件上传 | 已访问/结构 WARN | 依赖 query：instanceId；主查询未配置，仅结构判定 |
-| `platform.EditOutcome` | 编辑成果 | 表单页 | 成果管理 | 我的成果 → 编辑成果（query.id） | 否 | admin（实测）/ 其他待验证 | GET /api/outcome/detail/${id} 等 4 个 | 表单字段（未提取到显式 label）；Tab：当前处理状态、成果提交；附件上传；编辑回填 | 已访问/结构 FAIL | 依赖 query：id/from/taskId，需真实任务或记录；写操作需专用测试数据并可清理；主查询未配置，仅结构判定 |
-| `platform.OutcomeSetting` | 属性配置 | 表单页 | 成果管理 | 平台布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | 注册表未登记接口 | 表单字段（未提取到显式 label） | 已访问/结构 FAIL | 主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认 |
-| `platform.PatentAdd` | 新增专利 | 表单页 | 基础资料 | 专利管理（platform.PatentManage） | 否 | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/patent/add 等 4 个 | 表单字段：12 项；必填规则：4 条；附件上传 | 已访问/结构 WARN | 写操作需专用测试数据并可清理；主查询未配置，仅结构判定；与 platform.PatentEdit 共用组件，需分别验证入口参数 |
-| `platform.PatentEdit` | 编辑专利 | 表单页 | 基础资料 | 专利管理（platform.PatentManage） | 是（id） | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/patent/add 等 4 个 | 表单字段：12 项；必填规则：4 条；附件上传；编辑回填 | 业务链已验证（专利详情/编辑链） | 写操作需专用测试数据并可清理；与 platform.PatentAdd 共用组件，需分别验证入口参数 |
-| `platform.PaperAdd` | 新增论文 | 表单页 | 基础资料 | 论文管理（platform.PaperManage） | 否 | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/thesis/add 等 4 个 | 表单字段：7 项；必填规则：6 条；附件上传 | 已访问/结构 WARN | 写操作需专用测试数据并可清理；主查询未配置，仅结构判定；与 platform.PaperEdit 共用组件，需分别验证入口参数 |
-| `platform.PaperEdit` | 编辑论文 | 表单页 | 基础资料 | 论文管理（platform.PaperManage） | 是（id） | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/thesis/add 等 4 个 | 表单字段：7 项；必填规则：6 条；附件上传；编辑回填 | 业务链已验证（论文-编辑链） | 写操作需专用测试数据并可清理；与 platform.PaperAdd 共用组件，需分别验证入口参数 |
-| `platform.StandardAdd` | 新增标准 | 表单页 | 基础资料 | 标准管理（platform.StandardManage） | 否 | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/standard/add 等 4 个 | 表单字段：7 项；必填规则：2 条；附件上传 | 已访问/结构 WARN | 写操作需专用测试数据并可清理；主查询未配置，仅结构判定；与 platform.StandardEdit 共用组件，需分别验证入口参数 |
-| `platform.StandardEdit` | 编辑标准 | 表单页 | 基础资料 | 标准管理（platform.StandardManage） | 是（id） | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/standard/add 等 4 个 | 表单字段：7 项；必填规则：2 条；附件上传；编辑回填 | 业务链已验证（标准-编辑链） | 写操作需专用测试数据并可清理；与 platform.StandardAdd 共用组件，需分别验证入口参数 |
-| `platform.CopyrightAdd` | 新增软著 | 表单页 | 基础资料 | 软著管理（platform.CopyrightManage） | 否 | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/softwareright/add 等 4 个 | 表单字段：6 项；必填规则：3 条；附件上传 | 已访问/结构 WARN | 写操作需专用测试数据并可清理；主查询未配置，仅结构判定；与 platform.CopyrightEdit 共用组件，需分别验证入口参数 |
-| `platform.CopyrightEdit` | 编辑软著 | 表单页 | 基础资料 | 软著管理（platform.CopyrightManage） | 是（id） | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/softwareright/add 等 4 个 | 表单字段：6 项；必填规则：3 条；附件上传；编辑回填 | 业务链已验证（软著-编辑链） | 写操作需专用测试数据并可清理；与 platform.CopyrightAdd 共用组件，需分别验证入口参数 |
-| `platform.AwardAdd` | 新增奖项 | 表单页 | 基础资料 | 奖项管理（platform.AwardManage） | 否 | admin（实测）/ 其他待验证 | GET /api/sys/outcomemanage/award/catalog/list 等 6 个 | 表单字段：8 项；附件上传 | 已访问/结构 PASS | 写操作需专用测试数据并可清理；与 platform.AwardEdit 共用组件，需分别验证入口参数 |
-| `platform.AwardEdit` | 编辑奖项 | 表单页 | 基础资料 | 奖项管理（platform.AwardManage） | 是（id） | admin（实测）/ 其他待验证 | GET /api/sys/outcomemanage/award/catalog/list 等 6 个 | 表单字段：8 项；附件上传；编辑回填 | BLOCKED：存在 1 条 draft/rejected 记录，但都缺少可用于真实搜索的名称，无法从 UI 定位 | 存在 1 条 draft/rejected 记录，但都缺少可用于真实搜索的名称，无法从 UI 定位 |
-| `platform.ThreeTopAdd` | 新增三首 | 表单页 | 基础资料 | 三首管理（platform.ThreeTopManage） | 否 | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/threefirst/add 等 4 个 | 表单字段：6 项；必填规则：5 条；附件上传 | 已访问/结构 WARN | 写操作需专用测试数据并可清理；主查询未配置，仅结构判定；与 platform.ThreeTopEdit 共用组件，需分别验证入口参数 |
-| `platform.ThreeTopEdit` | 编辑三首 | 表单页 | 基础资料 | 三首管理（platform.ThreeTopManage） | 是（id） | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/threefirst/add 等 4 个 | 表单字段：6 项；必填规则：5 条；附件上传；编辑回填 | 业务链已验证（三首-编辑链） | 写操作需专用测试数据并可清理；与 platform.ThreeTopAdd 共用组件，需分别验证入口参数 |
-| `platform.ListAdd` | 新增成果转化清单 | 表单页 | 基础资料 | 成果转化清单管理（platform.ListManage） | 否 | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/achivementconversion/add 等 5 个 | 表单字段：11 项；必填规则：7 条；附件上传 | 已访问/结构 WARN | 写操作需专用测试数据并可清理；主查询未配置，仅结构判定；与 platform.ListEdit 共用组件，需分别验证入口参数 |
-| `platform.ListEdit` | 编辑成果转化清单 | 表单页 | 基础资料 | 成果转化清单管理（platform.ListManage） | 是（id） | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/achivementconversion/add 等 5 个 | 表单字段：11 项；必填规则：7 条；附件上传；编辑回填 | 业务链已验证（转化清单-编辑链） | 写操作需专用测试数据并可清理；与 platform.ListAdd 共用组件，需分别验证入口参数 |
-| `platform.ResearchAdd` | 新增研发项目 | 表单页 | 基础资料 | 研发项目管理（platform.ResearchManage） | 否 | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/project/add 等 5 个 | 表单字段：8 项；必填规则：7 条；附件上传 | 已访问/结构 WARN | 写操作需专用测试数据并可清理；主查询未配置，仅结构判定；与 platform.ResearchEdit 共用组件，需分别验证入口参数 |
-| `platform.ResearchEdit` | 编辑研发项目 | 表单页 | 基础资料 | 研发项目管理（platform.ResearchManage） | 是（id） | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/project/add 等 5 个 | 表单字段：8 项；必填规则：7 条；附件上传；编辑回填 | 业务链已验证（研发项目-编辑链） | 写操作需专用测试数据并可清理；与 platform.ResearchAdd 共用组件，需分别验证入口参数 |
-| `platform.BasicSetting` | 用户画像 | 表单页 | 系统管理 | 平台布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | GET /api/sys/user/detail/${id} 等 2 个 | 表单字段（未提取到显式 label） | 已访问/结构 FAIL | 依赖 query：fromLogin；主查询未配置，仅结构判定 |
-| `platform.ActivityListAdd` | 新增活动 | 表单页 | 活动管理 | 平台布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | POST /api/sys/file/upload 等 8 个 | 表单字段：21 项；必填规则：15 条；附件上传 | 已访问/结构 PASS | 写操作需专用测试数据并可清理；与 platform.ActivityListEdit 共用组件，需分别验证入口参数 |
-| `platform.ActivityListEdit` | 编辑活动 | 表单页 | 活动管理 | 平台布局（一级菜单） | 是（id） | admin（实测）/ 其他待验证 | POST /api/sys/file/upload 等 8 个 | 表单字段：21 项；必填规则：15 条；附件上传；编辑回填 | 业务链已验证（活动编辑链） | 依赖 query：taskId/from/curNodeCode/instanceId，需真实任务或记录；写操作需专用测试数据并可清理；与 platform.ActivityListAdd 共用组件，需分别验证入口参数 |
-| `platform.ActivitySubmit` | 活动投稿 | 表单页 | 活动管理 | 活动列表 → 活动投稿 | 否 | admin（实测）/ 其他待验证 | 注册表未登记接口 | 表单字段（未提取到显式 label） | 已访问/结构 WARN | 主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认 |
-| `platform.AddBusiness` | 新建商机 | 表单页 | 成果转化 | 商机管理 → 新建商机 | 否 | admin（实测）/ 其他待验证 | POST /api/businessOpportunity/addBusinessOpportunity | 表单字段：2 项；必填规则：36 条；Tab：基础信息；操作：取消 | 已访问/结构 WARN | 依赖 query：opportunityType/categoryType/id/recordId；主查询未配置，仅结构判定 |
-| `platform.EditBusiness` | 编辑商机 | 表单页 | 成果转化 | 商机管理 → 编辑商机 | 否 | admin（实测）/ 其他待验证 | POST /api/businessOpportunity/updateBusinessOpportunity | 表单字段：1 项；必填规则：36 条；Tab：基础信息、转化进展；操作：取消；编辑回填 | 已访问/结构 WARN | 依赖 query：opportunityType/categoryType/id/recordId；写操作需专用测试数据并可清理；主查询未配置，仅结构判定 |
-| `platform.AddAutoOutcome` | 新增申报 | 表单页 | 成果管理 | 分公司自主成果 → 新增申报 | 否 | admin（实测）/ 其他待验证 | 注册表未登记接口 | 表单字段（未提取到显式 label）；必填规则：6 条；附件上传；操作：模板下载、取 消、保存、提交审批 | 已访问/结构 WARN | 依赖 query：id/recordId；写操作需专用测试数据并可清理；主查询未配置，仅结构判定 |
-| `platform.EditAutoOutcome` | 编辑申报 | 表单页 | 成果管理 | 分公司自主成果 → 编辑申报（query.id） | 否 | admin（实测）/ 其他待验证 | 注册表未登记接口 | 表单字段（未提取到显式 label）；必填规则：6 条；附件上传；操作：模板下载、取 消、保存、提交审批；编辑回填 | 已访问/结构 FAIL | 依赖 query：id/from/taskId，需真实任务或记录；写操作需专用测试数据并可清理；主查询未配置，仅结构判定 |
+| routeId | 页面 | 页面类型 | 业务模块 | 父级入口 | 动态 | 所需角色 | 主要接口 | 核心页面操作 | 当前自动化覆盖 | WP4-A | 尚缺测试数据/条件 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `platform.AddUser` | 新增用户 | 表单页 | 系统管理 | 用户管理 → 新增用户 | 否 | admin（实测）/ 其他待验证 | 注册表未登记接口 | 表单字段：17 项；必填规则：18 条 | 已访问/结构 WARN | - | 依赖 query：isEdit/id；写操作需专用测试数据并可清理；主查询未配置，仅结构判定 |
+| `platform.UpdateUser` | 编辑用户 | 表单页 | 系统管理 | 用户管理 → 编辑用户 | 否 | admin（实测）/ 其他待验证 | 注册表未登记接口 | 表单字段：12 项；必填规则：18 条；编辑回填 | 已访问/结构 WARN | - | 依赖 query：id，需真实任务或记录；写操作需专用测试数据并可清理；主查询未配置，仅结构判定 |
+| `platform.Configuration` | 属性配置 | 表单页 | 系统管理 | 平台布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | 注册表未登记接口 | 表单字段（未提取到显式 label） | 已访问/结构 FAIL | - | 主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认 |
+| `platform.AddInfoManage` | 新增资讯 | 表单页 | 资讯管理 | 资讯管理 → 新增资讯 | 否 | admin（实测）/ 其他待验证 | GET /api/outcome/detail/${id} 等 5 个 | 表单字段（未提取到显式 label） | 已访问/结构 WARN | - | 依赖 query：fromType/newsId；写操作需专用测试数据并可清理；主查询未配置，仅结构判定 |
+| `platform.EditInfoManage` | 编辑资讯 | 表单页 | 资讯管理 | 资讯管理 → 编辑资讯 | 否 | admin（实测）/ 其他待验证 | GET /api/outcome/detail/${id} 等 5 个 | 表单字段（未提取到显式 label）；编辑回填 | 已访问/结构 WARN | - | 依赖 query：fromType/newsId；写操作需专用测试数据并可清理；主查询未配置，仅结构判定 |
+| `platform.AddOutcome` | 新建成果 | 表单页 | 成果管理 | 我的成果 → 新建成果 | 否 | admin（实测）/ 其他待验证 | POST /api/outcome/add 等 3 个 | 表单字段（未提取到显式 label）；Tab：当前处理状态、成果提交；附件上传 | 已访问/结构 WARN | - | 依赖 query：instanceId；主查询未配置，仅结构判定 |
+| `platform.EditOutcome` | 编辑成果 | 表单页 | 成果管理 | 我的成果 → 编辑成果（query.id） | 否 | admin（实测）/ 其他待验证 | GET /api/outcome/detail/${id} 等 4 个 | 表单字段（未提取到显式 label）；Tab：当前处理状态、成果提交；附件上传；编辑回填 | 已访问/结构 FAIL | - | 依赖 query：id/from/taskId，需真实任务或记录；写操作需专用测试数据并可清理；主查询未配置，仅结构判定 |
+| `platform.OutcomeSetting` | 属性配置 | 表单页 | 成果管理 | 平台布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | 注册表未登记接口 | 表单字段（未提取到显式 label） | 已访问/结构 FAIL | - | 主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认 |
+| `platform.PatentAdd` | 新增专利 | 表单页 | 基础资料 | 专利管理（platform.PatentManage） | 否 | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/patent/add 等 4 个 | 表单字段：12 项；必填规则：4 条；附件上传 | 已访问/结构 WARN | - | 写操作需专用测试数据并可清理；主查询未配置，仅结构判定；与 platform.PatentEdit 共用组件，需分别验证入口参数 |
+| `platform.PatentEdit` | 编辑专利 | 表单页 | 基础资料 | 专利管理（platform.PatentManage） | 是（id） | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/patent/add 等 4 个 | 表单字段：12 项；必填规则：4 条；附件上传；编辑回填 | 业务链已验证（专利详情/编辑链） | - | 写操作需专用测试数据并可清理；与 platform.PatentAdd 共用组件，需分别验证入口参数 |
+| `platform.PaperAdd` | 新增论文 | 表单页 | 基础资料 | 论文管理（platform.PaperManage） | 否 | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/thesis/add 等 4 个 | 表单字段：7 项；必填规则：6 条；附件上传 | 已访问/结构 WARN | - | 写操作需专用测试数据并可清理；主查询未配置，仅结构判定；与 platform.PaperEdit 共用组件，需分别验证入口参数 |
+| `platform.PaperEdit` | 编辑论文 | 表单页 | 基础资料 | 论文管理（platform.PaperManage） | 是（id） | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/thesis/add 等 4 个 | 表单字段：7 项；必填规则：6 条；附件上传；编辑回填 | 业务链已验证（论文-编辑链） | - | 写操作需专用测试数据并可清理；与 platform.PaperAdd 共用组件，需分别验证入口参数 |
+| `platform.StandardAdd` | 新增标准 | 表单页 | 基础资料 | 标准管理（platform.StandardManage） | 否 | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/standard/add 等 4 个 | 表单字段：7 项；必填规则：2 条；附件上传 | 已访问/结构 WARN | - | 写操作需专用测试数据并可清理；主查询未配置，仅结构判定；与 platform.StandardEdit 共用组件，需分别验证入口参数 |
+| `platform.StandardEdit` | 编辑标准 | 表单页 | 基础资料 | 标准管理（platform.StandardManage） | 是（id） | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/standard/add 等 4 个 | 表单字段：7 项；必填规则：2 条；附件上传；编辑回填 | 业务链已验证（标准-编辑链） | - | 写操作需专用测试数据并可清理；与 platform.StandardAdd 共用组件，需分别验证入口参数 |
+| `platform.CopyrightAdd` | 新增软著 | 表单页 | 基础资料 | 软著管理（platform.CopyrightManage） | 否 | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/softwareright/add 等 4 个 | 表单字段：6 项；必填规则：3 条；附件上传 | 已访问/结构 WARN | - | 写操作需专用测试数据并可清理；主查询未配置，仅结构判定；与 platform.CopyrightEdit 共用组件，需分别验证入口参数 |
+| `platform.CopyrightEdit` | 编辑软著 | 表单页 | 基础资料 | 软著管理（platform.CopyrightManage） | 是（id） | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/softwareright/add 等 4 个 | 表单字段：6 项；必填规则：3 条；附件上传；编辑回填 | 业务链已验证（软著-编辑链） | - | 写操作需专用测试数据并可清理；与 platform.CopyrightAdd 共用组件，需分别验证入口参数 |
+| `platform.AwardAdd` | 新增奖项 | 表单页 | 基础资料 | 奖项管理（platform.AwardManage） | 否 | admin（实测）/ 其他待验证 | GET /api/sys/outcomemanage/award/catalog/list 等 6 个 | 表单字段：8 项；附件上传 | 已访问/结构 PASS | - | 写操作需专用测试数据并可清理；与 platform.AwardEdit 共用组件，需分别验证入口参数 |
+| `platform.AwardEdit` | 编辑奖项 | 表单页 | 基础资料 | 奖项管理（platform.AwardManage） | 是（id） | admin（实测）/ 其他待验证 | GET /api/sys/outcomemanage/award/catalog/list 等 6 个 | 表单字段：8 项；附件上传；编辑回填 | BLOCKED：存在 1 条 draft/rejected 记录，但都缺少可用于真实搜索的名称，无法从 UI 定位 | - | 存在 1 条 draft/rejected 记录，但都缺少可用于真实搜索的名称，无法从 UI 定位 |
+| `platform.ThreeTopAdd` | 新增三首 | 表单页 | 基础资料 | 三首管理（platform.ThreeTopManage） | 否 | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/threefirst/add 等 4 个 | 表单字段：6 项；必填规则：5 条；附件上传 | 已访问/结构 WARN | - | 写操作需专用测试数据并可清理；主查询未配置，仅结构判定；与 platform.ThreeTopEdit 共用组件，需分别验证入口参数 |
+| `platform.ThreeTopEdit` | 编辑三首 | 表单页 | 基础资料 | 三首管理（platform.ThreeTopManage） | 是（id） | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/threefirst/add 等 4 个 | 表单字段：6 项；必填规则：5 条；附件上传；编辑回填 | 业务链已验证（三首-编辑链） | - | 写操作需专用测试数据并可清理；与 platform.ThreeTopAdd 共用组件，需分别验证入口参数 |
+| `platform.ListAdd` | 新增成果转化清单 | 表单页 | 基础资料 | 成果转化清单管理（platform.ListManage） | 否 | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/achivementconversion/add 等 5 个 | 表单字段：11 项；必填规则：7 条；附件上传 | 已访问/结构 WARN | - | 写操作需专用测试数据并可清理；主查询未配置，仅结构判定；与 platform.ListEdit 共用组件，需分别验证入口参数 |
+| `platform.ListEdit` | 编辑成果转化清单 | 表单页 | 基础资料 | 成果转化清单管理（platform.ListManage） | 是（id） | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/achivementconversion/add 等 5 个 | 表单字段：11 项；必填规则：7 条；附件上传；编辑回填 | 业务链已验证（转化清单-编辑链） | - | 写操作需专用测试数据并可清理；与 platform.ListAdd 共用组件，需分别验证入口参数 |
+| `platform.ResearchAdd` | 新增研发项目 | 表单页 | 基础资料 | 研发项目管理（platform.ResearchManage） | 否 | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/project/add 等 5 个 | 表单字段：8 项；必填规则：7 条；附件上传 | 已访问/结构 WARN | - | 写操作需专用测试数据并可清理；主查询未配置，仅结构判定；与 platform.ResearchEdit 共用组件，需分别验证入口参数 |
+| `platform.ResearchEdit` | 编辑研发项目 | 表单页 | 基础资料 | 研发项目管理（platform.ResearchManage） | 是（id） | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/project/add 等 5 个 | 表单字段：8 项；必填规则：7 条；附件上传；编辑回填 | 业务链已验证（研发项目-编辑链） | - | 写操作需专用测试数据并可清理；与 platform.ResearchAdd 共用组件，需分别验证入口参数 |
+| `platform.BasicSetting` | 用户画像 | 表单页 | 系统管理 | 平台布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | GET /api/sys/user/detail/${id} 等 2 个 | 表单字段（未提取到显式 label） | 已访问/结构 FAIL | - | 依赖 query：fromLogin；主查询未配置，仅结构判定 |
+| `platform.ActivityListAdd` | 新增活动 | 表单页 | 活动管理 | 平台布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | POST /api/sys/file/upload 等 8 个 | 表单字段：21 项；必填规则：15 条；附件上传 | 已访问/结构 PASS | - | 写操作需专用测试数据并可清理；与 platform.ActivityListEdit 共用组件，需分别验证入口参数 |
+| `platform.ActivityListEdit` | 编辑活动 | 表单页 | 活动管理 | 平台布局（一级菜单） | 是（id） | admin（实测）/ 其他待验证 | POST /api/sys/file/upload 等 8 个 | 表单字段：21 项；必填规则：15 条；附件上传；编辑回填 | 业务链已验证（活动编辑链） | - | 依赖 query：taskId/from/curNodeCode/instanceId，需真实任务或记录；写操作需专用测试数据并可清理；与 platform.ActivityListAdd 共用组件，需分别验证入口参数 |
+| `platform.ActivitySubmit` | 活动投稿 | 表单页 | 活动管理 | 活动列表 → 活动投稿 | 否 | admin（实测）/ 其他待验证 | 注册表未登记接口 | 表单字段（未提取到显式 label） | 已访问/结构 WARN | - | 主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认 |
+| `platform.AddBusiness` | 新建商机 | 表单页 | 成果转化 | 商机管理 → 新建商机 | 否 | admin（实测）/ 其他待验证 | POST /api/businessOpportunity/addBusinessOpportunity | 表单字段：2 项；必填规则：36 条；Tab：基础信息；操作：取消 | 已访问/结构 WARN | - | 依赖 query：opportunityType/categoryType/id/recordId；主查询未配置，仅结构判定 |
+| `platform.EditBusiness` | 编辑商机 | 表单页 | 成果转化 | 商机管理 → 编辑商机 | 否 | admin（实测）/ 其他待验证 | POST /api/businessOpportunity/updateBusinessOpportunity | 表单字段：1 项；必填规则：36 条；Tab：基础信息、转化进展；操作：取消；编辑回填 | 已访问/结构 WARN | - | 依赖 query：opportunityType/categoryType/id/recordId；写操作需专用测试数据并可清理；主查询未配置，仅结构判定 |
+| `platform.AddAutoOutcome` | 新增申报 | 表单页 | 成果管理 | 分公司自主成果 → 新增申报 | 否 | admin（实测）/ 其他待验证 | 注册表未登记接口 | 表单字段（未提取到显式 label）；必填规则：6 条；附件上传；操作：模板下载、取 消、保存、提交审批 | 已访问/结构 WARN | - | 依赖 query：id/recordId；写操作需专用测试数据并可清理；主查询未配置，仅结构判定 |
+| `platform.EditAutoOutcome` | 编辑申报 | 表单页 | 成果管理 | 分公司自主成果 → 编辑申报（query.id） | 否 | admin（实测）/ 其他待验证 | 注册表未登记接口 | 表单字段（未提取到显式 label）；必填规则：6 条；附件上传；操作：模板下载、取 消、保存、提交审批；编辑回填 | 已访问/结构 FAIL | - | 依赖 query：id/from/taskId，需真实任务或记录；写操作需专用测试数据并可清理；主查询未配置，仅结构判定 |
 
 ### 看板页（3）
 
-| routeId | 页面 | 页面类型 | 业务模块 | 父级入口 | 动态 | 所需角色 | 主要接口 | 核心页面操作 | 当前自动化覆盖 | 尚缺测试数据/条件 |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `web.DataGovernance` | 数据治理 | 看板页 | 数据看板 | 门户布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | 注册表未登记；必需指标接口 7 个 | 指标接口：7 个；指标数据加载 | 已访问/结构 PASS | 需指标基线数据；主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认 |
-| `web.DataSolute` | 成果溯源 | 看板页 | 数据看板 | 门户布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | 注册表未登记接口 | 区块：Left Column: 成果信息；指标数据加载 | 已访问/结构 WARN | 需指标基线数据；主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认 |
-| `platform.DataBoard` | 数据看板 | 看板页 | 数据看板 | 平台布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | 注册表未登记；必需指标接口 2 个 | 区块：标签头、整体情况、趋势统计、统计指标、成果统计；筛选：排名前十、排名后十、对外转化金额、转化利润；指标接口：2 个；指标数据加载 | 已访问/结构 PASS | 需指标基线数据；主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认 |
+| routeId | 页面 | 页面类型 | 业务模块 | 父级入口 | 动态 | 所需角色 | 主要接口 | 核心页面操作 | 当前自动化覆盖 | WP4-A | 尚缺测试数据/条件 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `web.DataGovernance` | 数据治理 | 看板页 | 数据看板 | 门户布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | 注册表未登记；必需指标接口 7 个 | 指标接口：7 个；指标数据加载 | 已访问/结构 PASS | - | 需指标基线数据；主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认 |
+| `web.DataSolute` | 成果溯源 | 看板页 | 数据看板 | 门户布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | 注册表未登记接口 | 区块：Left Column: 成果信息；指标数据加载 | 已访问/结构 WARN | - | 需指标基线数据；主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认 |
+| `platform.DataBoard` | 数据看板 | 看板页 | 数据看板 | 平台布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | 注册表未登记；必需指标接口 2 个 | 区块：标签头、整体情况、趋势统计、统计指标、成果统计；筛选：排名前十、排名后十、对外转化金额、转化利润；指标接口：2 个；指标数据加载 | 已访问/结构 PASS | - | 需指标基线数据；主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认 |
 
 ### 自定义页（12）
 
-| routeId | 页面 | 页面类型 | 业务模块 | 父级入口 | 动态 | 所需角色 | 主要接口 | 核心页面操作 | 当前自动化覆盖 | 尚缺测试数据/条件 |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `web.AIAssitant` | AI助手 | 自定义页 | AI 助手 | 门户布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | GET /api/sys/aichat/capabilities 等 2 个 | 区块组件：Slider、NoticeBar、UnifiedAiSession、EmptyAiSesstion | 已访问/结构 WARN | 主查询未配置，仅结构判定 |
-| `web.Main` | 首页 | 自定义页 | 门户首页 | 门户布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | 注册表未登记接口 | 区块：搜索框、表格内容 | 已访问/结构 WARN | 主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认 |
-| `web.achievementfair` | 成果集市 | 自定义页 | 成果集市 | 门户布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | GET /api/sys/market/myTags | 区块：右侧贴边标签、顶部banner、四个数量 展示、AI专属推荐、最新榜 | 已访问/结构 WARN | 主查询未配置，仅结构判定 |
-| `web.achievementFairFirstlevel` | 成果集市一级筛选 | 自定义页 | 成果集市 | 成果集市（web.achievementfair） | 否 | admin（实测）/ 其他待验证 | 注册表未登记接口 | 区块：AI搜索 | 已访问/结构 WARN | 主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认 |
-| `web.SpecialArea` | 专区 | 自定义页 | 专区 | 门户布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | POST /api/sys/specialarea/page 等 5 个 | 区块：卡片列表 | 已访问/结构 PASS | — |
-| `web.PromotionManage` | 成果推广 | 自定义页 | 成果推广 | 门户布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | GET /api/sys/achievementpromotion/queryActivityNavigationTree | 区块：顶部banner、搜索框、AI搜索提示、活动展示区域、左侧菜单 | 已访问/结构 WARN | 主查询未配置，仅结构判定 |
-| `web.NewsSection` | 资讯专区 | 自定义页 | 资讯专区 | 门户布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | POST /api/sys/market/outcome/search 等 2 个 | 区块：顶部banner、搜索框、展示区域、左侧菜单 | 已访问/结构 PASS | — |
-| `platform.UserInfo` | 个人中心 | 自定义页 | 个人中心 | 平台布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | 注册表未登记接口 | 区块：主内容区域、左侧导航栏、右侧内容区域、重定向到基本设置 | 已访问/结构 WARN | 主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认 |
-| `platform.ProfitMaintenance` | 效益维护 | 自定义页 | 成果管理 | 平台布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | 注册表未登记接口 | 区块组件：Header | 已访问/结构 WARN | 主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认 |
-| `platform.MyFavorite` | 我的收藏 | 自定义页 | 个人中心 | 平台布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | POST /api/sys/personal/collection/page 等 3 个 | 区块：左侧导航栏、右侧内容区域、底部信息、空状态、分页 | 已访问/结构 PASS | — |
-| `platform.BusinessManage` | 商机管理 | 自定义页 | 成果转化 | 平台布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | 注册表未登记接口 | 区块组件：BusinessList | 已访问/结构 WARN | 主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认 |
-| `platform.AutoOutcomeProcess` | 分公司自主成果转化进展 | 自定义页 | 成果转化 | 平台布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | 注册表未登记接口 | 区块组件：BusinessList | 已访问/结构 WARN | 主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认 |
+| routeId | 页面 | 页面类型 | 业务模块 | 父级入口 | 动态 | 所需角色 | 主要接口 | 核心页面操作 | 当前自动化覆盖 | WP4-A | 尚缺测试数据/条件 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `web.AIAssitant` | AI助手 | 自定义页 | AI 助手 | 门户布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | GET /api/sys/aichat/capabilities 等 2 个 | 区块组件：Slider、NoticeBar、UnifiedAiSession、EmptyAiSesstion | 已访问/结构 WARN | - | 主查询未配置，仅结构判定 |
+| `web.Main` | 首页 | 自定义页 | 门户首页 | 门户布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | 注册表未登记接口 | 区块：搜索框、表格内容 | 已访问/结构 WARN | - | 主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认 |
+| `web.achievementfair` | 成果集市 | 自定义页 | 成果集市 | 门户布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | GET /api/sys/market/myTags | 区块：右侧贴边标签、顶部banner、四个数量 展示、AI专属推荐、最新榜 | 已访问/结构 WARN | - | 主查询未配置，仅结构判定 |
+| `web.achievementFairFirstlevel` | 成果集市一级筛选 | 自定义页 | 成果集市 | 成果集市（web.achievementfair） | 否 | admin（实测）/ 其他待验证 | 注册表未登记接口 | 区块：AI搜索 | 已访问/结构 WARN | - | 主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认 |
+| `web.SpecialArea` | 专区 | 自定义页 | 专区 | 门户布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | POST /api/sys/specialarea/page 等 5 个 | 区块：卡片列表 | 已访问/结构 PASS | - | — |
+| `web.PromotionManage` | 成果推广 | 自定义页 | 成果推广 | 门户布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | GET /api/sys/achievementpromotion/queryActivityNavigationTree | 区块：顶部banner、搜索框、AI搜索提示、活动展示区域、左侧菜单 | 已访问/结构 WARN | - | 主查询未配置，仅结构判定 |
+| `web.NewsSection` | 资讯专区 | 自定义页 | 资讯专区 | 门户布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | POST /api/sys/market/outcome/search 等 2 个 | 区块：顶部banner、搜索框、展示区域、左侧菜单 | 已访问/结构 PASS | - | — |
+| `platform.UserInfo` | 个人中心 | 自定义页 | 个人中心 | 平台布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | 注册表未登记接口 | 区块：主内容区域、左侧导航栏、右侧内容区域、重定向到基本设置 | 已访问/结构 WARN | - | 主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认 |
+| `platform.ProfitMaintenance` | 效益维护 | 自定义页 | 成果管理 | 平台布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | 注册表未登记接口 | 区块组件：Header | 已访问/结构 WARN | - | 主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认 |
+| `platform.MyFavorite` | 我的收藏 | 自定义页 | 个人中心 | 平台布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | POST /api/sys/personal/collection/page 等 3 个 | 区块：左侧导航栏、右侧内容区域、底部信息、空状态、分页 | 已访问/结构 PASS | - | — |
+| `platform.BusinessManage` | 商机管理 | 自定义页 | 成果转化 | 平台布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | 注册表未登记接口 | 区块组件：BusinessList | 已访问/结构 WARN | - | 主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认 |
+| `platform.AutoOutcomeProcess` | 分公司自主成果转化进展 | 自定义页 | 成果转化 | 平台布局（一级菜单） | 否 | admin（实测）/ 其他待验证 | 注册表未登记接口 | 区块组件：BusinessList | 已访问/结构 WARN | - | 主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认 |
 
 ### 业务流程页（6）
 
-| routeId | 页面 | 页面类型 | 业务模块 | 父级入口 | 动态 | 所需角色 | 主要接口 | 核心页面操作 | 当前自动化覆盖 | 尚缺测试数据/条件 |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `platform.FlowTrack` | 流程跟踪 | 业务流程页 | 成果管理 | 我的应用 / 调度中心 → 流程跟踪（:id + query） | 是（id） | admin（实测）/ 其他待验证 | POST /api/sys/application/${type}/detail 等 2 个 | 审批状态/审批流；按钮：返回；query：dealType、taskId、recordId、categoryType | BLOCKED：已扫描 39 条应用、1 页、39 条效益接口，0 条效益记录（经济效益/市场效益/其他效益） | 已扫描 39 条应用、1 页、39 条效益接口，0 条效益记录（经济效益/市场效益/其他效益） |
-| `platform.Flowconfig` | 流程配置 | 业务流程页 | 流程管理 | 流程管理 → 流程配置（:id） | 是（id） | admin（实测）/ 其他待验证 | POST /api/flow/design/saveConfig 等 3 个 | 审批状态/审批流；按钮：返回；query：iscopy、flow | 业务链已验证（WP3 真实入口详情） | 业务状态前置条件需构造 |
-| `platform.PlanConfrimBusiness` | 分润计划制定 | 业务流程页 | 成果转化 | 商机管理 / 调度中心 → 分润计划制定（query.id） | 否 | admin（实测）/ 其他待验证 | POST /api/businessOpportunity/updateBusinessOpportunity 等 2 个 | Tab：基础信息、转化进展、分润信息、结项信息；审批状态/审批流；按钮：取消；query：instanceId、opportunityType、id、categoryType | 已访问/结构 WARN | 依赖 query：id/recordId/categoryType/definitionId/opportunityType，需真实任务或记录；主查询未配置，仅结构判定；业务状态前置条件需构造 |
-| `platform.ProfitShareAudit` | 分润审核 | 业务流程页 | 成果转化 | 商机管理 / 调度中心 → 分润审核（query.id） | 否 | admin（实测）/ 其他待验证 | POST /api/businessOpportunity/confirmProfitShareConfig 等 2 个 | Tab：基础信息、转化进展、分润信息、结项信息；审批状态/审批流；按钮：取消；query：instanceId、opportunityType、id、categoryType | 已访问/结构 WARN | 依赖 query：id/recordId/categoryType/definitionId/opportunityType，需真实任务或记录；主查询未配置，仅结构判定；业务状态前置条件需构造 |
-| `platform.BusinessFinish` | 结项收入确认 | 业务流程页 | 成果转化 | 商机管理 / 调度中心 → 结项（:id） | 是（id） | admin（实测）/ 其他待验证 | POST /api/businessOpportunity/updateBusinessOpportunity 等 2 个 | Tab：基础信息、转化进展、分润信息、结项信息；审批状态/审批流；按钮：取消；query：opportunityType、categoryType、id、recordId | 业务链已验证（WP3 真实入口详情） | 业务状态前置条件需构造 |
-| `platform.DetailsBusiness` | 商机详情 | 业务流程页 | 成果转化 | 商机管理 / 调度中心 → 商机详情（:id） | 是（id） | admin（实测）/ 其他待验证 | POST /api/businessOpportunity/activateBusinessOpportunity/${id} 等 3 个 | Tab：基础信息、转化进展、分润信息、结项信息；审批状态/审批流；按钮：取消；query：from、curNodeCode、definitionId、opportunityType | 业务链已验证（WP3 真实入口详情） | 业务状态前置条件需构造 |
+| routeId | 页面 | 页面类型 | 业务模块 | 父级入口 | 动态 | 所需角色 | 主要接口 | 核心页面操作 | 当前自动化覆盖 | WP4-A | 尚缺测试数据/条件 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `platform.FlowTrack` | 流程跟踪 | 业务流程页 | 成果管理 | 我的应用 / 调度中心 → 流程跟踪（:id + query） | 是（id） | admin（实测）/ 其他待验证 | POST /api/sys/application/${type}/detail 等 2 个 | 审批状态/审批流；按钮：返回；query：dealType、taskId、recordId、categoryType | BLOCKED：已扫描 39 条应用、1 页、39 条效益接口，0 条效益记录（经济效益/市场效益/其他效益） | - | 已扫描 39 条应用、1 页、39 条效益接口，0 条效益记录（经济效益/市场效益/其他效益） |
+| `platform.Flowconfig` | 流程配置 | 业务流程页 | 流程管理 | 流程管理 → 流程配置（:id） | 是（id） | admin（实测）/ 其他待验证 | POST /api/flow/design/saveConfig 等 3 个 | 审批状态/审批流；按钮：返回；query：iscopy、flow | 业务链已验证（WP3 真实入口详情） | - | 业务状态前置条件需构造 |
+| `platform.PlanConfrimBusiness` | 分润计划制定 | 业务流程页 | 成果转化 | 商机管理 / 调度中心 → 分润计划制定（query.id） | 否 | admin（实测）/ 其他待验证 | POST /api/businessOpportunity/updateBusinessOpportunity 等 2 个 | Tab：基础信息、转化进展、分润信息、结项信息；审批状态/审批流；按钮：取消；query：instanceId、opportunityType、id、categoryType | 已访问/结构 WARN | - | 依赖 query：id/recordId/categoryType/definitionId/opportunityType，需真实任务或记录；主查询未配置，仅结构判定；业务状态前置条件需构造 |
+| `platform.ProfitShareAudit` | 分润审核 | 业务流程页 | 成果转化 | 商机管理 / 调度中心 → 分润审核（query.id） | 否 | admin（实测）/ 其他待验证 | POST /api/businessOpportunity/confirmProfitShareConfig 等 2 个 | Tab：基础信息、转化进展、分润信息、结项信息；审批状态/审批流；按钮：取消；query：instanceId、opportunityType、id、categoryType | 已访问/结构 WARN | - | 依赖 query：id/recordId/categoryType/definitionId/opportunityType，需真实任务或记录；主查询未配置，仅结构判定；业务状态前置条件需构造 |
+| `platform.BusinessFinish` | 结项收入确认 | 业务流程页 | 成果转化 | 商机管理 / 调度中心 → 结项（:id） | 是（id） | admin（实测）/ 其他待验证 | POST /api/businessOpportunity/updateBusinessOpportunity 等 2 个 | Tab：基础信息、转化进展、分润信息、结项信息；审批状态/审批流；按钮：取消；query：opportunityType、categoryType、id、recordId | 业务链已验证（WP3 真实入口详情） | - | 业务状态前置条件需构造 |
+| `platform.DetailsBusiness` | 商机详情 | 业务流程页 | 成果转化 | 商机管理 / 调度中心 → 商机详情（:id） | 是（id） | admin（实测）/ 其他待验证 | POST /api/businessOpportunity/activateBusinessOpportunity/${id} 等 3 个 | Tab：基础信息、转化进展、分润信息、结项信息；审批状态/审批流；按钮：取消；query：from、curNodeCode、definitionId、opportunityType | 业务链已验证（WP3 真实入口详情） | - | 业务状态前置条件需构造 |
 
 ## 五、动态路由与参数缺口
 
@@ -211,6 +211,7 @@
 | `platform.AddOutcome` | 新建成果 | 表单页 | query:instanceId | 我的成果 → 新建成果 | 缺 | 已访问/结构 WARN |
 | `platform.EditOutcome` | 编辑成果 | 表单页 | query:id/from/taskId | 我的成果 → 编辑成果（query.id） | 缺 | 已访问/结构 FAIL |
 | `platform.DetailOutcome` | 成果详情 | 详情页 | id | 我的成果 → 成果详情（:id） | 缺 | 业务链已验证（WP3 真实入口详情） |
+| `platform.ProjectInputs` | 项目导入 | 详情页 | query:row/instanceId | 平台布局（一级菜单） | 缺 | 已访问/结构 WARN |
 | `platform.BenefitOverview` | 效益详情 | 详情页 | query:outcomeName/id | 我的应用 → 效益详情（query.outcomeName） | 缺 | 已访问/结构 FAIL |
 | `platform.FlowTrack` | 流程跟踪 | 业务流程页 | id | 我的应用 / 调度中心 → 流程跟踪（:id + query） | 缺 | BLOCKED：已扫描 39 条应用、1 页、39 条效益接口，0 条效益记录（经济效益/市场效益/其他效益） |
 | `platform.PatentDetail` | 专利详情 | 详情页 | id | 专利管理（platform.PatentManage） | 缺 | 业务链已验证（专利详情/编辑链） |
@@ -334,12 +335,50 @@
 - 106 条页面分别覆盖了什么：106 条完成静态分类；104 条完成实际访问（结构巡检）；33 条完成只读业务链（web.achievementFairDetail、web.SpecialAreaDetail、platform.DetailOutcome、platform.PatentManage、platform.PatentDetail、platform.PatentEdit、platform.PaperManage、platform.PaperDetail、platform.PaperEdit、platform.StandardManage、platform.StandardDetail、platform.StandardEdit、platform.CopyrightManage、platform.CopyrightDetail、platform.CopyrightEdit、platform.AwardManage、platform.AwardDetail、platform.ThreeTopManage、platform.ThreeTopDetail、platform.ThreeTopEdit、platform.ListManage、platform.ListDetail、platform.ListEdit、platform.ResearchManage、platform.ResearchDetail、platform.ResearchEdit、platform.ProductDetail、platform.revolutionDetail、platform.Flowconfig、platform.ActivityList、platform.ActivityListEdit、platform.BusinessFinish、platform.DetailsBusiness）；写操作 0 条。
 - 已实际访问：104 条，其中 Day2 PASS 10、WARN 57、FAIL 13。
 - 仍 BLOCKED：2 条，全部是缺真实记录/任务参数或业务状态前置条件，未猜 ID、未放宽请求策略。
-- 需要测试数据：26 条动态路由中有 2 条缺样本；23 条页面依赖 query 参数；26 条新增/编辑表单需要可清理的写测试数据。
+- 需要测试数据：26 条动态路由中有 2 条缺样本；24 条页面依赖 query 参数；26 条新增/编辑表单需要可清理的写测试数据。
 - 疑似产品缺陷：1 条已确认页面文案缺陷（platform.StandardDetail 把“标准号”显示为“标准”）；1 组待复核路由重复（platform.NoticeDetail / platform.HelpDetail 共用 helpDetail.vue）。Day2 13 条 FAIL 中 11 条已确认依赖 query 参数，无参访问失败不代表页面缺陷。
 - 需求用例未覆盖：WP5 需求驱动回归尚未开始，当前矩阵不回答需求覆盖率。
 - 新版本回归：按 WP5 的 A（106 条全站页面）+ B（需求用例 Excel 回填）两套范围执行；本矩阵可直接作为 A 的范围清单。
 
-## 九、复现
+## 九、WP4-A 列表页逐页功能结论
+
+- 运行：`wp4a-list-20261215-final`；覆盖 30 条真实列表页；PASS 29 / FAIL 1 / BLOCKED 0 / N/A 0。
+- ProjectInputs 是项目投入详情页（需要 `row` 参数），不属于列表页，已转入 WP4-B。
+
+| routeId | 页面 | 结论 | 原因码 | 主查询 | HTTP/code | 接口/页面行数 | 查询（值 / 页面行） | 重置（请求/重复/恢复） | 分页（请求 / 接口/页面 / 首行） | 行操作 | 证据 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `web.DispatchingCenter` | 调度中心 | **PASS** | list-functional-verified | `POST /api/approval/todo` | 200 / 0 | 2 / 2 | 无查询区 | PASS（1/0/已恢复） | NOT_APPLICABLE（page=-，-/-，首行未变） | PASS | `reports/site/wp4a-list/wp4a-list-20261215-final/dispatchingCenter/chain.json` |
+| `web.InfoManage` | 公告管理 | **PASS** | list-functional-verified | `POST /api/sys/systemnotice/page` | 200 / 0 | 10 / 10 | 无查询区 | PASS（1/0/已恢复） | PASS（page=2，6/6，首行变化） | NOT_APPLICABLE | `reports/site/wp4a-list/wp4a-list-20261215-final/infoManage/chain.json` |
+| `platform.RoleManage` | 角色管理 | **PASS** | list-functional-verified | `GET /api/sys/role/page` | 200 / 0 | 10 / 10 | 无查询区 | NOT_APPLICABLE（-/0/未恢复） | PASS（page=2，4/4，首行变化） | NOT_APPLICABLE | `reports/site/wp4a-list/wp4a-list-20261215-final/roleManage/chain.json` |
+| `platform.UserManage` | 用户管理 | **PASS** | list-functional-verified | `POST /api/sys/user/page` | 200 / 0 | 10 / 10 | 无查询区 | PASS（1/0/已恢复） | PASS（page=2，10/10，首行变化） | NOT_APPLICABLE | `reports/site/wp4a-list/wp4a-list-20261215-final/userManage/chain.json` |
+| `platform.OrgManage` | 组织管理 | **PASS** | list-functional-verified | `GET /api/sys/dept/tree` | 200 / 0 | 14 / 291 | 无查询区 | NOT_APPLICABLE（-/0/未恢复） | NOT_APPLICABLE（page=-，-/-，首行未变） | NOT_APPLICABLE | `reports/site/wp4a-list/wp4a-list-20261215-final/orgManage/chain.json` |
+| `platform.TagManage` | 标签管理 | **PASS** | list-functional-verified | `GET /api/sys/tag/tree` | 200 / 0 | 58 / 597 | 无查询区 | NOT_APPLICABLE（-/0/未恢复） | NOT_APPLICABLE（page=-，-/-，首行未变） | NOT_APPLICABLE | `reports/site/wp4a-list/wp4a-list-20261215-final/tagManage/chain.json` |
+| `platform.LineManage` | 流程管理 | **PASS** | list-functional-verified | `POST /api/flow/design/page` | 200 / 0 | 10 / 10 | 无查询区 | PASS（1/0/已恢复） | PASS（page=2，10/10，首行变化） | NOT_APPLICABLE | `reports/site/wp4a-list/wp4a-list-20261215-final/lineManage/chain.json` |
+| `platform.MessageManage` | 信息帮助 | **FAIL** | reset-failed | `POST /api/sys/infohelp/page` | 200 / 0 | 10 / 10 | 无查询区 | FAIL（1/1/未恢复） | BLOCKED（page=-，-/-，首行未变） | NOT_APPLICABLE | `reports/site/wp4a-list/wp4a-list-20261215-final/messageManage/chain.json` |
+| `platform.TabletManage` | 系统公告 | **PASS** | list-functional-verified | `POST /api/sys/systemnotice/page` | 200 / 0 | 10 / 10 | 无查询区 | PASS（1/0/已恢复） | PASS（page=2，8/8，首行变化） | NOT_APPLICABLE | `reports/site/wp4a-list/wp4a-list-20261215-final/tabletManage/chain.json` |
+| `platform.InformationManage` | 资讯管理 | **PASS** | list-functional-verified | `POST /api/news/queryNewsPage` | 200 / 0 | 10 / 10 | 无查询区 | PASS（1/0/已恢复） | PASS（page=2，10/10，首行变化） | NOT_APPLICABLE | `reports/site/wp4a-list/wp4a-list-20261215-final/informationManage/chain.json` |
+| `platform.MyOutcome` | 我的成果 | **PASS** | list-functional-verified | `POST /api/outcome/page` | 200 / 0 | 10 / 10 | 无查询区 | PASS（1/0/已恢复） | PASS（page=2，10/10，首行变化） | PASS | `reports/site/wp4a-list/wp4a-list-20261215-final/myOutcome/chain.json` |
+| `platform.MyApplication` | 我的应用 | **PASS** | list-functional-verified | `POST /api/sys/application/page` | 200 / 0 | 10 / 10 | 无查询区 | PASS（1/0/已恢复） | PASS（page=2，10/10，首行变化） | NOT_APPLICABLE | `reports/site/wp4a-list/wp4a-list-20261215-final/myApplication/chain.json` |
+| `platform.MyManage` | 我的管理 | **PASS** | list-functional-verified | `POST /api/outcome/manage/page` | 200 / 0 | 10 / 10 | 无查询区 | PASS（1/0/已恢复） | PASS（page=2，10/10，首行变化） | PASS | `reports/site/wp4a-list/wp4a-list-20261215-final/myManage/chain.json` |
+| `platform.PatentManage` | 专利管理 | **PASS** | list-functional-verified | `POST /api/sys/outcomemanage/patent/page` | 200 / 0 | 10 / 10 | 无查询区 | PASS（1/0/已恢复） | PASS（page=2，10/10，首行变化） | PASS | `reports/site/wp4a-list/wp4a-list-20261215-final/patentManage/chain.json` |
+| `platform.PaperManage` | 论文管理 | **PASS** | list-functional-verified | `POST /api/sys/outcomemanage/thesis/page` | 200 / 0 | 10 / 10 | 无查询区 | PASS（1/0/已恢复） | PASS（page=2，10/10，首行变化） | PASS | `reports/site/wp4a-list/wp4a-list-20261215-final/paperManage/chain.json` |
+| `platform.StandardManage` | 标准管理 | **PASS** | list-functional-verified | `POST /api/sys/outcomemanage/standard/page` | 200 / 0 | 10 / 10 | 无查询区 | PASS（1/0/已恢复） | PASS（page=2，10/10，首行变化） | PASS | `reports/site/wp4a-list/wp4a-list-20261215-final/standardManage/chain.json` |
+| `platform.CopyrightManage` | 软著管理 | **PASS** | list-functional-verified | `POST /api/sys/outcomemanage/softwareright/page` | 200 / 0 | 10 / 10 | 无查询区 | PASS（1/0/已恢复） | PASS（page=2，10/10，首行变化） | PASS | `reports/site/wp4a-list/wp4a-list-20261215-final/copyrightManage/chain.json` |
+| `platform.AwardManage` | 奖项管理 | **PASS** | list-functional-verified | `POST /api/sys/outcomemanage/award/page` | 200 / 0 | 10 / 10 | 无查询区 | PASS（1/0/已恢复） | PASS（page=2，10/10，首行变化） | PASS | `reports/site/wp4a-list/wp4a-list-20261215-final/awardManage/chain.json` |
+| `platform.ThreeTopManage` | 三首管理 | **PASS** | list-functional-verified | `POST /api/sys/outcomemanage/threefirst/page` | 200 / 0 | 10 / 10 | 无查询区 | PASS（1/0/已恢复） | PASS（page=2，10/10，首行变化） | PASS | `reports/site/wp4a-list/wp4a-list-20261215-final/threeTopManage/chain.json` |
+| `platform.ListManage` | 成果转化清单管理 | **PASS** | list-functional-verified | `POST /api/sys/outcomemanage/achivementconversion/page` | 200 / 0 | 10 / 10 | 无查询区 | PASS（1/0/已恢复） | PASS（page=2，10/10，首行变化） | PASS | `reports/site/wp4a-list/wp4a-list-20261215-final/listManage/chain.json` |
+| `platform.ResearchManage` | 研发项目管理 | **PASS** | list-functional-verified | `POST /api/sys/outcomemanage/project/page` | 200 / 0 | 10 / 10 | 无查询区 | PASS（1/0/已恢复） | PASS（page=2，10/10，首行变化） | PASS | `reports/site/wp4a-list/wp4a-list-20261215-final/researchManage/chain.json` |
+| `platform.ProductManage` | 产品管理 | **PASS** | list-functional-verified | `POST /api/sys/product/productInfoPage` | 200 / 0 | 10 / 10 | 无查询区 | PASS（1/0/已恢复） | PASS（page=2，10/10，首行变化） | PASS | `reports/site/wp4a-list/wp4a-list-20261215-final/productManage/chain.json` |
+| `platform.RevolutionManage` | 在岗革新管理 | **PASS** | list-functional-verified | `POST /api/sys/innovation/onTheJobInnovationPage` | 200 / 0 | 10 / 10 | 无查询区 | PASS（1/0/已恢复） | PASS（page=2，10/10，首行变化） | PASS | `reports/site/wp4a-list/wp4a-list-20261215-final/revolutionManage/chain.json` |
+| `platform.QuestionFeedback` | 问题反馈 | **PASS** | list-functional-verified | `POST /api/sys/market/questionFeedback/page` | 200 / 0 | 10 / 10 | 无查询区 | PASS（1/0/已恢复） | PASS（page=2，2/2，首行变化） | PASS | `reports/site/wp4a-list/wp4a-list-20261215-final/questionFeedback/chain.json` |
+| `platform.TaskCenter` | 任务中心 | **PASS** | list-functional-verified | `POST /api/tasks/list` | 200 / 0 | 10 / 10 | 无查询区 | PASS（1/0/已恢复） | PASS（page=2，10/10，首行变化） | NOT_APPLICABLE | `reports/site/wp4a-list/wp4a-list-20261215-final/taskCenter/chain.json` |
+| `platform.MenuManage` | 菜单管理 | **PASS** | list-functional-verified | `GET /api//sys/menu/tree` | 200 / 0 | 9 / 240 | 无查询区 | NOT_APPLICABLE（-/0/未恢复） | NOT_APPLICABLE（page=-，-/-，首行未变） | NOT_APPLICABLE | `reports/site/wp4a-list/wp4a-list-20261215-final/menuManage/chain.json` |
+| `platform.MyComment` | 我的评价 | **PASS** | list-functional-verified | `POST /api/sys/personal/evaluation/page` | 200 / 0 | 10 / 10 | 无查询区 | NOT_APPLICABLE（-/0/未恢复） | PASS（page=2，7/7，首行变化） | NOT_APPLICABLE | `reports/site/wp4a-list/wp4a-list-20261215-final/myComment/chain.json` |
+| `platform.MyQuestion` | 我的提问 | **PASS** | list-functional-verified | `POST /api/sys/personal/question/pageOwn` | 200 / 0 | 10 / 10 | 无查询区 | PASS（1/0/已恢复） | PASS（page=2，3/3，首行变化） | PASS | `reports/site/wp4a-list/wp4a-list-20261215-final/myQuestion/chain.json` |
+| `platform.ActivityList` | 活动列表 | **PASS** | list-functional-verified | `POST /api/activity/queryActivityPage` | 200 / 0 | 10 / 10 | 无查询区 | PASS（1/0/已恢复） | PASS（page=2，10/10，首行变化） | PASS | `reports/site/wp4a-list/wp4a-list-20261215-final/activityList/chain.json` |
+| `platform.AutoOutcome` | 分公司自主成果 | **PASS** | list-functional-verified | `POST /api/branchOutcomeApply/page` | 200 / 0 | 10 / 10 | 无查询区 | PASS（1/0/已恢复） | PASS（page=2，10/10，首行变化） | PASS | `reports/site/wp4a-list/wp4a-list-20261215-final/autoOutcome/chain.json` |
+
+## 十、复现
 
 ```powershell
 cd <qa-automation 仓库根目录>

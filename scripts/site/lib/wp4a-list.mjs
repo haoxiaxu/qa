@@ -164,6 +164,91 @@ export function queryResultsMatch(records, recordKey, queryValue) {
   return { matched: mismatches.length === 0 && checked > 0, checked, mismatches: mismatches.slice(0, 5) }
 }
 
+function normalizedText(value) {
+  return String(value ?? '').replace(/\s+/g, ' ').trim()
+}
+
+/** UI 表格的查询列必须逐行包含查询值；空单元格同样算不匹配。 */
+export function uiQueryResultsMatch(values, queryValue) {
+  const list = Array.isArray(values) ? values : []
+  if (!queryValue) return { matched: false, checked: 0, mismatches: [] }
+  const needle = String(queryValue).toLowerCase()
+  const mismatches = []
+  let checked = 0
+  for (const value of list) {
+    const text = normalizedText(value)
+    checked += 1
+    if (!text || !text.toLowerCase().includes(needle)) mismatches.push({ actual: text })
+  }
+  return { matched: mismatches.length === 0 && checked > 0, checked, mismatches: mismatches.slice(0, 5) }
+}
+
+/**
+ * 表格实际渲染行数必须与接口当前页记录数一致。
+ * 树表（组织/标签/菜单）会把子节点展开成额外行，只要求有真实行，不强行等值。
+ */
+export function tableRowCountConsistent({ uiRowCount, apiRecordCount, treeTable = false }) {
+  const ui = Number(uiRowCount) || 0
+  const api = Number(apiRecordCount) || 0
+  if (treeTable) {
+    return { consistent: ui > 0, expected: null, difference: ui - api, treeTable: true }
+  }
+  return { consistent: api > 0 && ui === api, expected: api, difference: ui - api, treeTable: false }
+}
+
+/** 重置必须把列表恢复成查询前的真实基线，而不只是清空输入框。 */
+export function resetRestored({ baseline, after }) {
+  const base = baseline || {}
+  const current = after || {}
+  const baseRows = Number(base.rowCount) || 0
+  const currentRows = Number(current.rowCount) || 0
+  const baseTotal = base.total === null || base.total === undefined ? null : Number(base.total)
+  const currentTotal = current.total === null || current.total === undefined ? null : Number(current.total)
+  const checks = {
+    rowCount: baseRows > 0 && currentRows === baseRows,
+    firstRow: Boolean(normalizedText(base.firstRowText)) && normalizedText(current.firstRowText) === normalizedText(base.firstRowText),
+    total: baseTotal === null || currentTotal === null ? true : currentTotal === baseTotal
+  }
+  const mismatches = []
+  if (!checks.rowCount) mismatches.push(`行数未恢复：基线 ${baseRows} / 重置后 ${currentRows}`)
+  if (!checks.firstRow) mismatches.push(`首行未恢复：基线“${normalizedText(base.firstRowText).slice(0, 60)}” / 重置后“${normalizedText(current.firstRowText).slice(0, 60)}”`)
+  if (!checks.total) mismatches.push(`总数未恢复：基线 ${baseTotal} / 重置后 ${currentTotal}`)
+  return { restored: mismatches.length === 0, checks, mismatches }
+}
+
+/** 第二页请求必须显式携带页码 2，且页大小与第一页一致。
+ * @param {{ request?: any, expectedPage?: number, firstPageSize?: number|null }} input
+ */
+export function paginationRequestCheck({ request, expectedPage = 2, firstPageSize = null }) {
+  const params = request && typeof request === 'object' ? request : {}
+  const pageKeys = ['pageNumber', 'pageNum', 'current', 'page']
+  const sizeKeys = ['pageSize', 'size', 'limit']
+  const pageKey = pageKeys.find((key) => params[key] !== undefined && params[key] !== null && params[key] !== '')
+  const sizeKey = sizeKeys.find((key) => params[key] !== undefined && params[key] !== null && params[key] !== '')
+  const pageNumber = pageKey ? Number(params[pageKey]) : null
+  const pageSize = sizeKey ? Number(params[sizeKey]) : null
+  const reasons = []
+  if (!pageKey) reasons.push('第二页请求未携带可识别的页码参数（pageNumber/pageNum/current/page）')
+  else if (pageNumber !== expectedPage) reasons.push(`第二页请求页码为 ${Number.isNaN(pageNumber) ? String(params[pageKey]) : pageNumber}`)
+  if (firstPageSize !== null && firstPageSize !== undefined && pageSize !== null && pageSize !== Number(firstPageSize)) {
+    reasons.push(`第二页请求页大小 ${pageSize}，与第一页 ${firstPageSize} 不一致`)
+  }
+  return { ok: reasons.length === 0, pageKey, pageNumber, pageSize, reasons }
+}
+
+/** 第二页必须真实换了一页数据：首行变化，且不是整页重复。 */
+export function secondPageChanged({ firstRows, secondRows }) {
+  const first = (Array.isArray(firstRows) ? firstRows : []).map(normalizedText)
+  const second = (Array.isArray(secondRows) ? secondRows : []).map(normalizedText)
+  const firstRowChanged = Boolean(first[0] && second[0] && first[0] !== second[0])
+  const overlapCount = second.filter((row) => first.includes(row)).length
+  return {
+    firstRowChanged,
+    overlapCount,
+    changed: firstRowChanged && second.length > 0 && overlapCount < second.length
+  }
+}
+
 export function renderListMarkdown(result) {
   const lines = [
     `# ${result.name}（${result.routeId}）`,
@@ -172,7 +257,8 @@ export function renderListMarkdown(result) {
     `- 页面：\`${result.path}\``,
     `- 主查询：\`${result.mainQuery?.method || '-'} ${result.mainQuery?.path || '-'}\``,
     `- HTTP / 业务码：${result.mainQuery?.httpStatus ?? '-'} / ${result.mainQuery?.code ?? '-'}`,
-    `- 数据行：${result.table?.rowCount ?? '-'}`,
+    `- 接口记录数 / 表格实际行数：${result.mainQuery?.resultCount ?? '-'} / ${result.table?.rowCount ?? '-'}`,
+    `- 行数一致性：${result.table?.rowCountConsistent === true ? '一致' : result.table?.rowCountConsistent === false ? '不一致' : '-'}`,
     `- 耗时：${result.durationMs} ms`,
     ''
   ]
@@ -192,15 +278,25 @@ export function renderListMarkdown(result) {
     lines.push(`- 字段：${result.query.label}`)
     lines.push(`- 值：${result.query.value}`)
     lines.push(`- 请求：${JSON.stringify(result.query.request || {})}`)
-    lines.push(`- 结果：${result.query.resultCount ?? '-'} 条，匹配：${result.query.matched ? '是' : '否'}`)
+    lines.push(`- 接口结果：${result.query.resultCount ?? '-'} 条，匹配：${result.query.matched ? '是' : '否'}`)
+    lines.push(`- 页面结果：${result.query.uiRowCount ?? '-'} 行，匹配：${result.query.uiMatched ? '是' : '否'}`)
+    lines.push('')
+  }
+  if (result.reset?.applicable) {
+    lines.push('## 重置', '')
+    lines.push(`- 基线：${result.reset.baselineRowCount ?? '-'} 行 / 首行“${normalizedText(result.reset.baselineFirstRow).slice(0, 60)}”`)
+    lines.push(`- 重置后：${result.reset.afterRowCount ?? '-'} 行 / 首行“${normalizedText(result.reset.afterFirstRow).slice(0, 60)}”`)
+    lines.push(`- 请求次数：${result.reset.requestCount ?? '-'}，重复提交拦截：${result.reset.duplicateSubmitCount ?? 0}`)
+    lines.push(`- 列表恢复：${result.reset.restored ? '是' : '否'}${result.reset.mismatches?.length ? `（${result.reset.mismatches.join('；')}）` : ''}`)
     lines.push('')
   }
   if (result.pagination?.applicable) {
     lines.push('## 分页', '')
     lines.push(`- 总数：${result.pagination.total ?? '-'}`)
     lines.push(`- 页大小：${result.pagination.pageSize ?? '-'}`)
-    lines.push(`- 第二页：${result.pagination.secondPageCount ?? '-'} 条`)
-    lines.push(`- 首页/次页首条不同：${result.pagination.firstRowChanged ? '是' : '否'}`)
+    lines.push(`- 第二页请求：page=${result.pagination.requestPage ?? '-'}，pageSize=${result.pagination.requestPageSize ?? '-'}`)
+    lines.push(`- 第二页接口/页面：${result.pagination.secondPageCount ?? '-'} / ${result.pagination.secondPageRowCount ?? '-'} 条`)
+    lines.push(`- 首行变化：${result.pagination.firstRowChanged ? '是' : '否'}；重复行：${result.pagination.overlapCount ?? '-'}`)
     lines.push('')
   }
   if (result.table?.headers?.length) {

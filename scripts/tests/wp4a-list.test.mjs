@@ -7,8 +7,13 @@ import {
   passFacet,
   failFacet,
   blockedFacet,
+  paginationRequestCheck,
   pickQueryValue,
   queryResultsMatch,
+  resetRestored,
+  secondPageChanged,
+  tableRowCountConsistent,
+  uiQueryResultsMatch,
   renderListMarkdown
 } from '../site/lib/wp4a-list.mjs'
 
@@ -144,6 +149,53 @@ test('queryResultsMatch: 空结果不算匹配', () => {
   assert.equal(queryResultsMatch([], 'name', '测试').matched, false)
 })
 
+test('uiQueryResultsMatch: 页面每一行都必须包含查询值', () => {
+  const ok = uiQueryResultsMatch(['测试成果A', '测试成果B'], '测试成果')
+  assert.equal(ok.matched, true)
+  const bad = uiQueryResultsMatch(['测试成果A', '', '别的成果'], '测试成果')
+  assert.equal(bad.matched, false)
+  assert.equal(bad.mismatches.length, 2)
+})
+
+test('uiQueryResultsMatch: 页面没有行时不算匹配', () => {
+  assert.equal(uiQueryResultsMatch([], '测试').matched, false)
+})
+
+test('tableRowCountConsistent: 普通列表行数必须与接口当前页一致', () => {
+  assert.equal(tableRowCountConsistent({ uiRowCount: 10, apiRecordCount: 10 }).consistent, true)
+  assert.equal(tableRowCountConsistent({ uiRowCount: 0, apiRecordCount: 10 }).consistent, false)
+  assert.equal(tableRowCountConsistent({ uiRowCount: 9, apiRecordCount: 10 }).consistent, false)
+})
+
+test('tableRowCountConsistent: 树表允许子节点展开成更多行', () => {
+  assert.equal(tableRowCountConsistent({ uiRowCount: 291, apiRecordCount: 40, treeTable: true }).consistent, true)
+  assert.equal(tableRowCountConsistent({ uiRowCount: 0, apiRecordCount: 40, treeTable: true }).consistent, false)
+})
+
+test('resetRestored: 行数、首行、总数都恢复才算恢复', () => {
+  const baseline = { rowCount: 10, firstRowText: 'A 1', total: 100 }
+  assert.equal(resetRestored({ baseline, after: { rowCount: 10, firstRowText: 'A 1', total: 100 } }).restored, true)
+  const fewer = resetRestored({ baseline, after: { rowCount: 1, firstRowText: 'A 1', total: 100 } })
+  assert.equal(fewer.restored, false)
+  assert.match(fewer.mismatches[0], /行数未恢复/)
+  assert.equal(resetRestored({ baseline, after: { rowCount: 10, firstRowText: 'B 2', total: 100 } }).restored, false)
+})
+
+test('paginationRequestCheck: 第二页必须显式携带 page=2 且页大小一致', () => {
+  assert.equal(paginationRequestCheck({ request: { pageNumber: 2, pageSize: 10 }, firstPageSize: 10 }).ok, true)
+  const missing = paginationRequestCheck({ request: { pageSize: 10 }, firstPageSize: 10 })
+  assert.equal(missing.ok, false)
+  assert.match(missing.reasons[0], /未携带/)
+  const wrongSize = paginationRequestCheck({ request: { pageNumber: 2, pageSize: 20 }, firstPageSize: 10 })
+  assert.equal(wrongSize.ok, false)
+})
+
+test('secondPageChanged: 首行变化且非整页重复才算真实翻页', () => {
+  assert.equal(secondPageChanged({ firstRows: ['A', 'B'], secondRows: ['C', 'D'] }).changed, true)
+  assert.equal(secondPageChanged({ firstRows: ['A', 'B'], secondRows: ['A', 'B'] }).changed, false)
+  assert.equal(secondPageChanged({ firstRows: ['A', 'B'], secondRows: ['A', 'C'] }).firstRowChanged, false)
+})
+
 test('renderListMarkdown: 输出结论、能力表和查询信息', () => {
   const markdown = renderListMarkdown({
     name: '演示页',
@@ -151,10 +203,12 @@ test('renderListMarkdown: 输出结论、能力表和查询信息', () => {
     status: 'PASS',
     reasonCode: 'list-functional-verified',
     path: '/demo',
-    mainQuery: { method: 'POST', path: '/api/demo/page', httpStatus: 200, code: 0 },
-    table: { rowCount: 2, headers: ['名称'] },
-    query: { applicable: true, label: '名称', value: '测试', request: { name: '测试' }, resultCount: 1, matched: true },
-    pagination: { applicable: true, total: 30, pageSize: 10, secondPageCount: 10, firstRowChanged: true },
+    mainQuery: { method: 'POST', path: '/api/demo/page', httpStatus: 200, code: 0, resultCount: 2 },
+    table: { rowCount: 2, headers: ['名称'], rowCountConsistent: true },
+    baseline: { rowCount: 2, firstRowText: '测试 A', total: 30 },
+    query: { applicable: true, label: '名称', value: '测试', request: { name: '测试' }, resultCount: 1, matched: true, uiRowCount: 1, uiMatched: true },
+    reset: { applicable: true, baselineRowCount: 2, afterRowCount: 2, requestCount: 1, duplicateSubmitCount: 0, restored: true, mismatches: [] },
+    pagination: { applicable: true, total: 30, pageSize: 10, secondPageCount: 10, secondPageRowCount: 10, requestPage: 2, requestPageSize: 10, firstRowChanged: true, overlapCount: 0 },
     facets: { open: passFacet(), table: passFacet(), query: passFacet(), reset: passFacet(), pagination: passFacet(), rowAction: naFacet() },
     screenshots: ['/tmp/demo.png'],
     safety: { writeCount: 0, nonGetRequestCount: 3 },
@@ -163,6 +217,7 @@ test('renderListMarkdown: 输出结论、能力表和查询信息', () => {
   assert.match(markdown, /结论：\*\*PASS\*\*/)
   assert.match(markdown, /字段：名称/)
   assert.match(markdown, /值：测试/)
-  assert.match(markdown, /第二页：10 条/)
+  assert.match(markdown, /第二页接口\/页面：10 \/ 10 条/)
+  assert.match(markdown, /列表恢复：是/)
   assert.match(markdown, /业务写请求：0/)
 })

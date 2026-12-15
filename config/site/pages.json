@@ -1,6 +1,6 @@
 {
   "note": "页面注册表：自动扫描生成；menuStatus / roles / sample / notes 从旧表保留，pageType / mainQuery / requiredQueries 的人工定点覆盖维护在 page-overrides.json",
-  "generatedAt": "2026-12-14T08:20:20.586Z",
+  "generatedAt": "2026-12-15T04:21:39.119Z",
   "totals": {
     "pages": 108,
     "pageLevel": 106,
@@ -1134,7 +1134,7 @@
       "title": "项目导入",
       "name": "ProjectInputs",
       "parentPath": "/innovationachievementplatform",
-      "pageType": "list",
+      "pageType": "detail",
       "component": "../v1.8.2/web/src/views/outcomeManage/myoutcome/projectInputs.vue",
       "params": [],
       "menuStatus": "unknown",
@@ -3025,8 +3025,8 @@
       "sample": null,
       "mainQuery": {
         "name": "editQueryActivityDetail",
-        "url": "/api/activity/queryActivityDetail/${data.id}",
-        "method": "get"
+        "method": "GET",
+        "url": "/api/activity/queryActivityDetail/${data.id}"
       },
       "requiredQueries": [],
       "apiCount": 8,

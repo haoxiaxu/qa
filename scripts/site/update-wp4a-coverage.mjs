@@ -1,6 +1,7 @@
 /**
- * 将 WP4-A 的 31 条列表页功能测试结论写回全站覆盖矩阵。
- * 只更新 coverage.wp4a* 字段，不覆盖既有 day2/chain/basic 结论。
+ * 将 WP4-A 的 30 条真实列表页功能测试结论写回全站覆盖矩阵。
+ * ProjectInputs 是详情页，不在这里更新；只更新 coverage.wp4a* 字段，
+ * 不覆盖既有 day2/chain/basic 结论。
  */
 import fs from 'node:fs'
 import path from 'node:path'
@@ -34,6 +35,17 @@ if (missing.length) {
   process.exit(1)
 }
 
+// 清理历史残留：ProjectInputs 已转为详情页，不能再保留 wp4a 缓存。
+const currentRoutes = new Set(results.map((item) => item.routeId))
+for (const page of matrix.pages) {
+  if (page.coverage?.wp4a && !currentRoutes.has(page.routeId)) {
+    delete page.coverage.wp4a
+    delete page.coverage.wp4aStatus
+    delete page.coverage.wp4aReasonCode
+    delete page.coverage.wp4aEvidence
+  }
+}
+
 const counts = { PASS: 0, FAIL: 0, BLOCKED: 0, NOT_APPLICABLE: 0 }
 for (const result of results) {
   if (counts[result.status] !== undefined) counts[result.status] += 1
@@ -62,21 +74,48 @@ for (const result of results) {
             value: result.query.value ?? '',
             request: result.query.request ?? null,
             resultCount: result.query.resultCount ?? null,
-            matched: Boolean(result.query.matched)
+            matched: Boolean(result.query.matched),
+            uiColumn: result.query.uiColumn ?? '',
+            uiRowCount: result.query.uiRowCount ?? null,
+            uiMatched: Boolean(result.query.uiMatched)
           }
         : { applicable: false },
-      reset: result.facets?.reset?.status || '',
+      reset: result.reset?.applicable
+        ? {
+            status: result.facets?.reset?.status || '',
+            requestCount: result.reset.requestCount ?? 0,
+            duplicateSubmitCount: result.reset.duplicateSubmitCount ?? 0,
+            baselineRowCount: result.reset.baselineRowCount ?? null,
+            afterRowCount: result.reset.afterRowCount ?? null,
+            restored: Boolean(result.reset.restored),
+            mismatches: result.reset.mismatches || [],
+            responses: result.reset.responses || [],
+            toast: result.reset.toast || ''
+          }
+        : { status: result.facets?.reset?.status || '' },
       pagination: {
         status: result.facets?.pagination?.status || '',
         total: result.pagination?.total ?? null,
         pageSize: result.pagination?.pageSize ?? null,
-        secondPageCount: result.pagination?.secondPageCount ?? null
+        requestPage: result.pagination?.requestPage ?? null,
+        requestPageSize: result.pagination?.requestPageSize ?? null,
+        secondPageCount: result.pagination?.secondPageCount ?? null,
+        secondPageRowCount: result.pagination?.secondPageRowCount ?? null,
+        expectedSecondPageCount: result.pagination?.expectedSecondPageCount ?? null,
+        countMatches: Boolean(result.pagination?.countMatches),
+        firstRowChanged: Boolean(result.pagination?.firstRowChanged),
+        overlapCount: result.pagination?.overlapCount ?? null,
+        activePage: result.pagination?.activePage ?? ''
       },
       rowAction: {
         status: result.facets?.rowAction?.status || '',
         label: config.pages.find((item) => item.key === result.key)?.rowAction?.label || ''
       },
       tableRowCount: result.table?.rowCount ?? 0,
+      apiRecordCount: result.mainQuery?.resultCount ?? null,
+      rowCountConsistent: Boolean(result.table?.rowCountConsistent),
+      baseline: result.baseline || null,
+      safety: result.safety || null,
       screenshots: result.screenshots || [],
       reasons: result.reasons || [],
       report: evidence
