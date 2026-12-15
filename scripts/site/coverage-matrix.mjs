@@ -643,6 +643,9 @@ function toMarkdown(report) {
   if (report.inputs.wp3?.run) {
     lines.push(`- WP3 动态路由链：采用 \`${report.inputs.wp3.run}\`，${report.inputs.wp3.total} 条路由；PASS ${report.inputs.wp3.passed}、BLOCKED ${report.inputs.wp3.blocked}、FAIL ${report.inputs.wp3.failed}。`)
   }
+  if (report.inputs.wp4a?.run) {
+    lines.push(`- WP4-A 列表页功能测试：采用 \`${report.inputs.wp4a.run}\`，${report.inputs.wp4a.total} 条列表页；PASS ${report.inputs.wp4a.pass}、FAIL ${report.inputs.wp4a.fail}、BLOCKED ${report.inputs.wp4a.blocked}、N/A ${report.inputs.wp4a.notApplicable}。结论来自真实查询/重置/分页/行操作，不是结构巡检。`)
+  }
   lines.push(`- 角色口径：Day2 只跑了 admin；viewer 菜单数为 0，普通用户/审批人角色未验证，不能把 admin 结果当成全角色通过。`)
   lines.push(`- 类型口径：注册表 5 类之外，按源码证据把 ${report.pages.filter((page) => page.pageType === 'business').length} 条页面归为业务流程页（流程配置/跟踪、结项、分润制定/审核、商机详情），不按页面名称猜测。`)
   lines.push(`- 接口口径：注册表未登记接口的页面保留“需补扫描”，业务链实际观察到的接口单独标注，不把扫描缺口写成“无接口”。`)
@@ -956,7 +959,24 @@ function main() {
   }
 
   ensureDir(OUT_DIR)
-  writeJson(path.join(OUT_DIR, 'coverage-matrix.json'), report)
+  const matrixFile = path.join(OUT_DIR, 'coverage-matrix.json')
+  // WP4-A 的功能测试结论由独立执行器写入；重建矩阵时保留已有 wp4a 证据，避免被结构巡检覆盖。
+  if (fs.existsSync(matrixFile)) {
+    const previous = readJson(matrixFile)
+    const previousByRoute = new Map((previous.pages || []).map((page) => [page.routeId, page]))
+    for (const page of pages) {
+      const prev = previousByRoute.get(page.routeId)
+      if (prev?.coverage?.wp4a) {
+        page.coverage.wp4a = prev.coverage.wp4a
+        page.coverage.wp4aStatus = prev.coverage.wp4aStatus
+        page.coverage.wp4aReasonCode = prev.coverage.wp4aReasonCode
+        page.coverage.wp4aEvidence = prev.coverage.wp4aEvidence
+      }
+    }
+    if (previous.inputs?.wp4a) report.inputs.wp4a = previous.inputs.wp4a
+    if (previous.totals?.wp4a) report.totals.wp4a = previous.totals.wp4a
+  }
+  writeJson(matrixFile, report)
   writeText(path.join(OUT_DIR, 'coverage-matrix.csv'), toCsv(report))
   writeText(path.join(OUT_DIR, 'coverage-matrix.md'), toMarkdown(report))
   writeText(path.join(OUT_DIR, 'coverage-summary.md'), toSummary(report))

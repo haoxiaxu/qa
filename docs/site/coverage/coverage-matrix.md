@@ -1,6 +1,6 @@
 # 科创平台 v1.8.2 全站页面覆盖矩阵（WP1）
 
-- 生成时间：2026-12-15T02:19:55.507Z
+- 生成时间：2026-12-15T03:51:40.580Z
 - 页面基线：106 条业务页面（另有 2 条布局容器，不计入矩阵）
 - 输入：`config/site/pages.json`、页面源码、Day2 巡检 `day2-p1-final-clean-20261214-163712`、Day3/4 业务链
 - 口径：矩阵只记录已由源码、路由或运行结果确认的事实；缺样本记缺口，不猜 ID、不伪造 PASS。
@@ -24,10 +24,11 @@
 ## 二、证据与口径
 
 - Day2 巡检：`day2-p1-final-clean-20261214-163712`，共 106 条，结论只代表页面挂载与结构判定。
-- 活动编辑链：采用 `day3-activity-edit-final-20261214`（status=PASS）。
-- 专利详情/编辑链：采用 `wp2-patent-20261215-01`（status=PASS）。
-- 基础资料批量链：采用 `wp2-basic-20261215-final`，7 个模块；详情 PASS 7/7，编辑 PASS 6/7；编辑 BLOCKED：获奖。
-- WP3 动态路由链：采用 `wp3-chain-20261215-final4`，9 条路由；PASS 8、BLOCKED 1、FAIL 0。
+- 活动编辑链：采用 `activity-edit-20261215T034941`（status=PASS）。
+- 专利详情/编辑链：采用 `patent-chain-20261215T035003`（status=PASS）。
+- 基础资料批量链：采用 `basic-chain-20261215T035027`，7 个模块；详情 PASS 7/7，编辑 PASS 6/7；编辑 BLOCKED：获奖。
+- WP3 动态路由链：采用 `wp3-chain-wp31-20261215-r2`，9 条路由；PASS 8、BLOCKED 1、FAIL 0。
+- WP4-A 列表页功能测试：采用 `wp4a-list-20261215-final`，31 条列表页；PASS 29、FAIL 1、BLOCKED 0、N/A 1。结论来自真实查询/重置/分页/行操作，不是结构巡检。
 - 角色口径：Day2 只跑了 admin；viewer 菜单数为 0，普通用户/审批人角色未验证，不能把 admin 结果当成全角色通过。
 - 类型口径：注册表 5 类之外，按源码证据把 6 条页面归为业务流程页（流程配置/跟踪、结项、分润制定/审核、商机详情），不按页面名称猜测。
 - 接口口径：注册表未登记接口的页面保留“需补扫描”，业务链实际观察到的接口单独标注，不把扫描缺口写成“无接口”。
@@ -186,7 +187,7 @@
 
 | routeId | 页面 | 页面类型 | 业务模块 | 父级入口 | 动态 | 所需角色 | 主要接口 | 核心页面操作 | 当前自动化覆盖 | 尚缺测试数据/条件 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `platform.FlowTrack` | 流程跟踪 | 业务流程页 | 成果管理 | 我的应用 / 调度中心 → 流程跟踪（:id + query） | 是（id） | admin（实测）/ 其他待验证 | POST /api/sys/application/${type}/detail 等 2 个 | 审批状态/审批流；按钮：返回；query：dealType、taskId、recordId、categoryType | BLOCKED：当前账号首个应用的“经济效益/市场效益/其他效益”三个页签均无效益记录，无法从真实入口进入流程跟踪 | 当前账号首个应用的“经济效益/市场效益/其他效益”三个页签均无效益记录，无法从真实入口进入流程跟踪 |
+| `platform.FlowTrack` | 流程跟踪 | 业务流程页 | 成果管理 | 我的应用 / 调度中心 → 流程跟踪（:id + query） | 是（id） | admin（实测）/ 其他待验证 | POST /api/sys/application/${type}/detail 等 2 个 | 审批状态/审批流；按钮：返回；query：dealType、taskId、recordId、categoryType | BLOCKED：已扫描 39 条应用、1 页、39 条效益接口，0 条效益记录（经济效益/市场效益/其他效益） | 已扫描 39 条应用、1 页、39 条效益接口，0 条效益记录（经济效益/市场效益/其他效益） |
 | `platform.Flowconfig` | 流程配置 | 业务流程页 | 流程管理 | 流程管理 → 流程配置（:id） | 是（id） | admin（实测）/ 其他待验证 | POST /api/flow/design/saveConfig 等 3 个 | 审批状态/审批流；按钮：返回；query：iscopy、flow | 业务链已验证（WP3 真实入口详情） | 业务状态前置条件需构造 |
 | `platform.PlanConfrimBusiness` | 分润计划制定 | 业务流程页 | 成果转化 | 商机管理 / 调度中心 → 分润计划制定（query.id） | 否 | admin（实测）/ 其他待验证 | POST /api/businessOpportunity/updateBusinessOpportunity 等 2 个 | Tab：基础信息、转化进展、分润信息、结项信息；审批状态/审批流；按钮：取消；query：instanceId、opportunityType、id、categoryType | 已访问/结构 WARN | 依赖 query：id/recordId/categoryType/definitionId/opportunityType，需真实任务或记录；主查询未配置，仅结构判定；业务状态前置条件需构造 |
 | `platform.ProfitShareAudit` | 分润审核 | 业务流程页 | 成果转化 | 商机管理 / 调度中心 → 分润审核（query.id） | 否 | admin（实测）/ 其他待验证 | POST /api/businessOpportunity/confirmProfitShareConfig 等 2 个 | Tab：基础信息、转化进展、分润信息、结项信息；审批状态/审批流；按钮：取消；query：instanceId、opportunityType、id、categoryType | 已访问/结构 WARN | 依赖 query：id/recordId/categoryType/definitionId/opportunityType，需真实任务或记录；主查询未配置，仅结构判定；业务状态前置条件需构造 |
@@ -211,7 +212,7 @@
 | `platform.EditOutcome` | 编辑成果 | 表单页 | query:id/from/taskId | 我的成果 → 编辑成果（query.id） | 缺 | 已访问/结构 FAIL |
 | `platform.DetailOutcome` | 成果详情 | 详情页 | id | 我的成果 → 成果详情（:id） | 缺 | 业务链已验证（WP3 真实入口详情） |
 | `platform.BenefitOverview` | 效益详情 | 详情页 | query:outcomeName/id | 我的应用 → 效益详情（query.outcomeName） | 缺 | 已访问/结构 FAIL |
-| `platform.FlowTrack` | 流程跟踪 | 业务流程页 | id | 我的应用 / 调度中心 → 流程跟踪（:id + query） | 缺 | BLOCKED：当前账号首个应用的“经济效益/市场效益/其他效益”三个页签均无效益记录，无法从真实入口进入流程跟踪 |
+| `platform.FlowTrack` | 流程跟踪 | 业务流程页 | id | 我的应用 / 调度中心 → 流程跟踪（:id + query） | 缺 | BLOCKED：已扫描 39 条应用、1 页、39 条效益接口，0 条效益记录（经济效益/市场效益/其他效益） |
 | `platform.PatentDetail` | 专利详情 | 详情页 | id | 专利管理（platform.PatentManage） | 缺 | 业务链已验证（专利详情/编辑链） |
 | `platform.PatentEdit` | 编辑专利 | 表单页 | id | 专利管理（platform.PatentManage） | 缺 | 业务链已验证（专利详情/编辑链） |
 | `platform.PaperDetail` | 论文详情 | 详情页 | id | 论文管理（platform.PaperManage） | 缺 | 业务链已验证（论文-详情链） |
@@ -250,7 +251,7 @@
 
 | routeId | 页面 | 原因 | 补齐条件 |
 | --- | --- | --- | --- |
-| `platform.FlowTrack` | 流程跟踪 | 当前账号首个应用的“经济效益/市场效益/其他效益”三个页签均无效益记录，无法从真实入口进入流程跟踪 | 当前账号首个应用的“经济效益/市场效益/其他效益”三个页签均无效益记录，无法从真实入口进入流程跟踪 |
+| `platform.FlowTrack` | 流程跟踪 | 已扫描 39 条应用、1 页、39 条效益接口，0 条效益记录（经济效益/市场效益/其他效益） | 已扫描 39 条应用、1 页、39 条效益接口，0 条效益记录（经济效益/市场效益/其他效益） |
 | `platform.AwardEdit` | 编辑奖项 | 存在 1 条 draft/rejected 记录，但都缺少可用于真实搜索的名称，无法从 UI 定位 | 存在 1 条 draft/rejected 记录，但都缺少可用于真实搜索的名称，无法从 UI 定位 |
 
 ## 七、Day2 FAIL / WARN 需人工复核

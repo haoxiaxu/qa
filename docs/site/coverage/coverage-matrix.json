@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-15T02:19:55.507Z",
+  "generatedAt": "2026-12-15T03:51:40.580Z",
   "scope": "v1.8.2 全站 106 条业务页面（不含 2 条布局容器）",
   "inputs": {
     "registry": "config/site/pages.json",
@@ -10,25 +10,25 @@
     "chains": [
       {
         "kind": "activity",
-        "run": "day3-activity-edit-final-20261214",
+        "run": "activity-edit-20261215T034941",
         "status": "PASS",
         "latest": {
-          "run": "day3-activity-edit-final-20261214",
+          "run": "activity-edit-20261215T034941",
           "status": "PASS"
         }
       },
       {
         "kind": "patent",
-        "run": "wp2-patent-20261215-01",
+        "run": "patent-chain-20261215T035003",
         "status": "PASS",
         "latest": {
-          "run": "wp2-patent-20261215-01",
+          "run": "patent-chain-20261215T035003",
           "status": "PASS"
         }
       }
     ],
     "basic": {
-      "run": "wp2-basic-20261215-final",
+      "run": "basic-chain-20261215T035027",
       "modules": [
         {
           "key": "award",
@@ -37,7 +37,7 @@
           "list": "PASS",
           "detail": "PASS",
           "edit": "BLOCKED",
-          "report": "reports/site/basic-chain/wp2-basic-20261215-final/award/chain.json"
+          "report": "reports/site/basic-chain/basic-chain-20261215T035027/award/chain.json"
         },
         {
           "key": "copyright",
@@ -46,7 +46,7 @@
           "list": "PASS",
           "detail": "PASS",
           "edit": "PASS",
-          "report": "reports/site/basic-chain/wp2-basic-20261215-final/copyright/chain.json"
+          "report": "reports/site/basic-chain/basic-chain-20261215T035027/copyright/chain.json"
         },
         {
           "key": "list",
@@ -55,7 +55,7 @@
           "list": "PASS",
           "detail": "PASS",
           "edit": "PASS",
-          "report": "reports/site/basic-chain/wp2-basic-20261215-final/list/chain.json"
+          "report": "reports/site/basic-chain/basic-chain-20261215T035027/list/chain.json"
         },
         {
           "key": "paper",
@@ -64,7 +64,7 @@
           "list": "PASS",
           "detail": "PASS",
           "edit": "PASS",
-          "report": "reports/site/basic-chain/wp2-basic-20261215-final/paper/chain.json"
+          "report": "reports/site/basic-chain/basic-chain-20261215T035027/paper/chain.json"
         },
         {
           "key": "research",
@@ -73,7 +73,7 @@
           "list": "PASS",
           "detail": "PASS",
           "edit": "PASS",
-          "report": "reports/site/basic-chain/wp2-basic-20261215-final/research/chain.json"
+          "report": "reports/site/basic-chain/basic-chain-20261215T035027/research/chain.json"
         },
         {
           "key": "standard",
@@ -82,7 +82,7 @@
           "list": "PASS",
           "detail": "PASS",
           "edit": "PASS",
-          "report": "reports/site/basic-chain/wp2-basic-20261215-final/standard/chain.json"
+          "report": "reports/site/basic-chain/basic-chain-20261215T035027/standard/chain.json"
         },
         {
           "key": "threeTop",
@@ -91,16 +91,24 @@
           "list": "PASS",
           "detail": "PASS",
           "edit": "PASS",
-          "report": "reports/site/basic-chain/wp2-basic-20261215-final/threeTop/chain.json"
+          "report": "reports/site/basic-chain/basic-chain-20261215T035027/threeTop/chain.json"
         }
       ]
     },
     "wp3": {
-      "run": "wp3-chain-20261215-final4",
+      "run": "wp3-chain-wp31-20261215-r2",
       "total": 9,
       "passed": 8,
       "blocked": 1,
       "failed": 0
+    },
+    "wp4a": {
+      "run": "wp4a-list-20261215-final",
+      "total": 31,
+      "pass": 29,
+      "fail": 1,
+      "blocked": 0,
+      "notApplicable": 1
     }
   },
   "totals": {
@@ -130,7 +138,15 @@
       "custom": 12,
       "business": 6
     },
-    "unclassified": 0
+    "unclassified": 0,
+    "wp4a": {
+      "run": "wp4a-list-20261215-final",
+      "total": 31,
+      "pass": 29,
+      "fail": 1,
+      "blocked": 0,
+      "notApplicable": 1
+    }
   },
   "modules": [
     {
@@ -600,7 +616,7 @@
         "reason": "",
         "text": "业务链已验证（WP3 真实入口详情）",
         "visited": true,
-        "evidence": "wp3-chain-20261215-final4/achievementFair/chain.json"
+        "evidence": "wp3-chain-wp31-20261215-r2/achievementFair/chain.json"
       },
       "gaps": "—",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -743,7 +759,7 @@
         "reason": "",
         "text": "业务链已验证（WP3 真实入口详情）",
         "visited": true,
-        "evidence": "wp3-chain-20261215-final4/specialArea/chain.json"
+        "evidence": "wp3-chain-wp31-20261215-r2/specialArea/chain.json"
       },
       "gaps": "—",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -808,7 +824,55 @@
         "reason": "",
         "text": "已访问/结构 PASS",
         "visited": true,
-        "evidence": "day2-p1-final-clean-20261214-163712/web.DispatchingCenter"
+        "evidence": "day2-p1-final-clean-20261214-163712/web.DispatchingCenter",
+        "wp4a": {
+          "run": "wp4a-list-20261215-final",
+          "status": "PASS",
+          "reasonCode": "list-functional-verified",
+          "mainQuery": {
+            "method": "POST",
+            "path": "/api/approval/todo",
+            "httpStatus": 200,
+            "code": 0,
+            "resultCount": 2,
+            "total": 2
+          },
+          "query": {
+            "label": "工单名称",
+            "value": "【驳回】关于测试提交校验的成果下架申请",
+            "request": {
+              "pageNumber": 1,
+              "pageSize": 10,
+              "applicationName": "【驳回】关于测试提交校验的成果下架申请",
+              "categoryId": ""
+            },
+            "resultCount": 1,
+            "matched": true
+          },
+          "reset": "PASS",
+          "pagination": {
+            "status": "NOT_APPLICABLE",
+            "total": 2,
+            "pageSize": 10,
+            "secondPageCount": null
+          },
+          "rowAction": {
+            "status": "PASS",
+            "label": "查看"
+          },
+          "tableRowCount": 2,
+          "screenshots": [
+            "shots/dispatchingCenter-list.png",
+            "shots/dispatchingCenter-query.png",
+            "shots/dispatchingCenter-reset.png",
+            "shots/dispatchingCenter-row-action.png"
+          ],
+          "reasons": [],
+          "report": "reports/site/wp4a-list/wp4a-list-20261215-final/dispatchingCenter/chain.json"
+        },
+        "wp4aStatus": "PASS",
+        "wp4aReasonCode": "list-functional-verified",
+        "wp4aEvidence": "reports/site/wp4a-list/wp4a-list-20261215-final/dispatchingCenter/chain.json"
       },
       "gaps": "—",
       "reviewHint": "需人工复核页面结构与数据",
@@ -865,7 +929,56 @@
         "reason": "未配置主查询，仅按页面结构判定",
         "text": "已访问/结构 WARN",
         "visited": true,
-        "evidence": "day2-p1-final-clean-20261214-163712/web.InfoManage"
+        "evidence": "day2-p1-final-clean-20261214-163712/web.InfoManage",
+        "wp4a": {
+          "run": "wp4a-list-20261215-final",
+          "status": "PASS",
+          "reasonCode": "list-functional-verified",
+          "mainQuery": {
+            "method": "POST",
+            "path": "/api/sys/systemnotice/page",
+            "httpStatus": 200,
+            "code": 0,
+            "resultCount": 10,
+            "total": 16
+          },
+          "query": {
+            "label": "公告标题",
+            "value": "测试公告525",
+            "request": {
+              "pageNumber": 1,
+              "pageSize": 10,
+              "noticeTitle": "测试公告525",
+              "noticeType": null,
+              "isPublic": 1
+            },
+            "resultCount": 1,
+            "matched": true
+          },
+          "reset": "PASS",
+          "pagination": {
+            "status": "PASS",
+            "total": 16,
+            "pageSize": 10,
+            "secondPageCount": 6
+          },
+          "rowAction": {
+            "status": "NOT_APPLICABLE",
+            "label": ""
+          },
+          "tableRowCount": 10,
+          "screenshots": [
+            "shots/infoManage-list.png",
+            "shots/infoManage-query.png",
+            "shots/infoManage-reset.png",
+            "shots/infoManage-page2.png"
+          ],
+          "reasons": [],
+          "report": "reports/site/wp4a-list/wp4a-list-20261215-final/infoManage/chain.json"
+        },
+        "wp4aStatus": "PASS",
+        "wp4aReasonCode": "list-functional-verified",
+        "wp4aEvidence": "reports/site/wp4a-list/wp4a-list-20261215-final/infoManage/chain.json"
       },
       "gaps": "主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -1455,7 +1568,44 @@
         "reason": "列表页没有查询区（可能是查询条件内联或页面结构不同，需人工确认）；未配置主查询，仅按页面结构判定",
         "text": "已访问/结构 WARN",
         "visited": true,
-        "evidence": "day2-p1-final-clean-20261214-163712/platform.RoleManage"
+        "evidence": "day2-p1-final-clean-20261214-163712/platform.RoleManage",
+        "wp4a": {
+          "run": "wp4a-list-20261215-final",
+          "status": "PASS",
+          "reasonCode": "list-functional-verified",
+          "mainQuery": {
+            "method": "GET",
+            "path": "/api/sys/role/page",
+            "httpStatus": 200,
+            "code": 0,
+            "resultCount": 10,
+            "total": 14
+          },
+          "query": {
+            "applicable": false
+          },
+          "reset": "NOT_APPLICABLE",
+          "pagination": {
+            "status": "PASS",
+            "total": 14,
+            "pageSize": 10,
+            "secondPageCount": 4
+          },
+          "rowAction": {
+            "status": "NOT_APPLICABLE",
+            "label": ""
+          },
+          "tableRowCount": 10,
+          "screenshots": [
+            "shots/roleManage-list.png",
+            "shots/roleManage-page2.png"
+          ],
+          "reasons": [],
+          "report": "reports/site/wp4a-list/wp4a-list-20261215-final/roleManage/chain.json"
+        },
+        "wp4aStatus": "PASS",
+        "wp4aReasonCode": "list-functional-verified",
+        "wp4aEvidence": "reports/site/wp4a-list/wp4a-list-20261215-final/roleManage/chain.json"
       },
       "gaps": "主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -1506,7 +1656,61 @@
         "reason": "未配置主查询，仅按页面结构判定",
         "text": "已访问/结构 WARN",
         "visited": true,
-        "evidence": "day2-p1-final-clean-20261214-163712/platform.UserManage"
+        "evidence": "day2-p1-final-clean-20261214-163712/platform.UserManage",
+        "wp4a": {
+          "run": "wp4a-list-20261215-final",
+          "status": "PASS",
+          "reasonCode": "list-functional-verified",
+          "mainQuery": {
+            "method": "POST",
+            "path": "/api/sys/user/page",
+            "httpStatus": 200,
+            "code": 0,
+            "resultCount": 10,
+            "total": 2660
+          },
+          "query": {
+            "label": "用户名",
+            "value": "Jmeter编辑用户202612101623",
+            "request": {
+              "pageSize": 10,
+              "pageNumber": 1,
+              "hrAsyncBeginTime": "",
+              "hrAsyncEndTime": "",
+              "nickName": "Jmeter编辑用户202612101623",
+              "account": null,
+              "deptId": null,
+              "roleIds": null,
+              "tagIds": null,
+              "hrAsyncTimeList": null
+            },
+            "resultCount": 1,
+            "matched": true
+          },
+          "reset": "PASS",
+          "pagination": {
+            "status": "PASS",
+            "total": 2660,
+            "pageSize": 10,
+            "secondPageCount": 10
+          },
+          "rowAction": {
+            "status": "NOT_APPLICABLE",
+            "label": ""
+          },
+          "tableRowCount": 10,
+          "screenshots": [
+            "shots/userManage-list.png",
+            "shots/userManage-query.png",
+            "shots/userManage-reset.png",
+            "shots/userManage-page2.png"
+          ],
+          "reasons": [],
+          "report": "reports/site/wp4a-list/wp4a-list-20261215-final/userManage/chain.json"
+        },
+        "wp4aStatus": "PASS",
+        "wp4aReasonCode": "list-functional-verified",
+        "wp4aEvidence": "reports/site/wp4a-list/wp4a-list-20261215-final/userManage/chain.json"
       },
       "gaps": "主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -1681,7 +1885,43 @@
         "reason": "未配置主查询，仅按页面结构判定；控制台报错 291 条",
         "text": "已访问/结构 WARN",
         "visited": true,
-        "evidence": "day2-p1-final-clean-20261214-163712/platform.OrgManage"
+        "evidence": "day2-p1-final-clean-20261214-163712/platform.OrgManage",
+        "wp4a": {
+          "run": "wp4a-list-20261215-final",
+          "status": "PASS",
+          "reasonCode": "list-functional-verified",
+          "mainQuery": {
+            "method": "GET",
+            "path": "/api/sys/dept/tree",
+            "httpStatus": 200,
+            "code": 0,
+            "resultCount": 14,
+            "total": 14
+          },
+          "query": {
+            "applicable": false
+          },
+          "reset": "NOT_APPLICABLE",
+          "pagination": {
+            "status": "NOT_APPLICABLE",
+            "total": null,
+            "pageSize": null,
+            "secondPageCount": null
+          },
+          "rowAction": {
+            "status": "NOT_APPLICABLE",
+            "label": ""
+          },
+          "tableRowCount": 291,
+          "screenshots": [
+            "shots/orgManage-list.png"
+          ],
+          "reasons": [],
+          "report": "reports/site/wp4a-list/wp4a-list-20261215-final/orgManage/chain.json"
+        },
+        "wp4aStatus": "PASS",
+        "wp4aReasonCode": "list-functional-verified",
+        "wp4aEvidence": "reports/site/wp4a-list/wp4a-list-20261215-final/orgManage/chain.json"
       },
       "gaps": "主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -1738,7 +1978,43 @@
         "reason": "列表页没有查询区（可能是查询条件内联或页面结构不同，需人工确认）；未配置主查询，仅按页面结构判定",
         "text": "已访问/结构 WARN",
         "visited": true,
-        "evidence": "day2-p1-final-clean-20261214-163712/platform.TagManage"
+        "evidence": "day2-p1-final-clean-20261214-163712/platform.TagManage",
+        "wp4a": {
+          "run": "wp4a-list-20261215-final",
+          "status": "PASS",
+          "reasonCode": "list-functional-verified",
+          "mainQuery": {
+            "method": "GET",
+            "path": "/api/sys/tag/tree",
+            "httpStatus": 200,
+            "code": 0,
+            "resultCount": 58,
+            "total": 58
+          },
+          "query": {
+            "applicable": false
+          },
+          "reset": "NOT_APPLICABLE",
+          "pagination": {
+            "status": "NOT_APPLICABLE",
+            "total": null,
+            "pageSize": null,
+            "secondPageCount": null
+          },
+          "rowAction": {
+            "status": "NOT_APPLICABLE",
+            "label": ""
+          },
+          "tableRowCount": 597,
+          "screenshots": [
+            "shots/tagManage-list.png"
+          ],
+          "reasons": [],
+          "report": "reports/site/wp4a-list/wp4a-list-20261215-final/tagManage/chain.json"
+        },
+        "wp4aStatus": "PASS",
+        "wp4aReasonCode": "list-functional-verified",
+        "wp4aEvidence": "reports/site/wp4a-list/wp4a-list-20261215-final/tagManage/chain.json"
       },
       "gaps": "主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -1793,7 +2069,56 @@
         "reason": "未配置主查询，仅按页面结构判定",
         "text": "已访问/结构 WARN",
         "visited": true,
-        "evidence": "day2-p1-final-clean-20261214-163712/platform.LineManage"
+        "evidence": "day2-p1-final-clean-20261214-163712/platform.LineManage",
+        "wp4a": {
+          "run": "wp4a-list-20261215-final",
+          "status": "PASS",
+          "reasonCode": "list-functional-verified",
+          "mainQuery": {
+            "method": "POST",
+            "path": "/api/flow/design/page",
+            "httpStatus": 200,
+            "code": 0,
+            "resultCount": 10,
+            "total": 100
+          },
+          "query": {
+            "label": "流程名称",
+            "value": "测试111-分公司成果入库",
+            "request": {
+              "pageSize": 10,
+              "pageNumber": 1,
+              "flowName": "测试111-分公司成果入库",
+              "deptId": null,
+              "categoryId": null
+            },
+            "resultCount": 1,
+            "matched": true
+          },
+          "reset": "PASS",
+          "pagination": {
+            "status": "PASS",
+            "total": 100,
+            "pageSize": 10,
+            "secondPageCount": 10
+          },
+          "rowAction": {
+            "status": "NOT_APPLICABLE",
+            "label": ""
+          },
+          "tableRowCount": 10,
+          "screenshots": [
+            "shots/lineManage-list.png",
+            "shots/lineManage-query.png",
+            "shots/lineManage-reset.png",
+            "shots/lineManage-page2.png"
+          ],
+          "reasons": [],
+          "report": "reports/site/wp4a-list/wp4a-list-20261215-final/lineManage/chain.json"
+        },
+        "wp4aStatus": "PASS",
+        "wp4aReasonCode": "list-functional-verified",
+        "wp4aEvidence": "reports/site/wp4a-list/wp4a-list-20261215-final/lineManage/chain.json"
       },
       "gaps": "主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -1850,7 +2175,57 @@
         "reason": "未配置主查询，仅按页面结构判定",
         "text": "已访问/结构 WARN",
         "visited": true,
-        "evidence": "day2-p1-final-clean-20261214-163712/platform.MessageManage"
+        "evidence": "day2-p1-final-clean-20261214-163712/platform.MessageManage",
+        "wp4a": {
+          "run": "wp4a-list-20261215-final",
+          "status": "FAIL",
+          "reasonCode": "reset-failed",
+          "mainQuery": {
+            "method": "POST",
+            "path": "/api/sys/infohelp/page",
+            "httpStatus": 200,
+            "code": 0,
+            "resultCount": 10,
+            "total": 42
+          },
+          "query": {
+            "label": "文档标题",
+            "value": "文档",
+            "request": {
+              "pageSize": 10,
+              "pageNumber": 1,
+              "docTitle": "文档",
+              "docType": null,
+              "isPublic": 0
+            },
+            "resultCount": 5,
+            "matched": true
+          },
+          "reset": "FAIL",
+          "pagination": {
+            "status": "BLOCKED",
+            "total": null,
+            "pageSize": null,
+            "secondPageCount": null
+          },
+          "rowAction": {
+            "status": "NOT_APPLICABLE",
+            "label": ""
+          },
+          "tableRowCount": 10,
+          "screenshots": [
+            "shots/messageManage-list.png",
+            "shots/messageManage-query.png",
+            "shots/messageManage-reset.png"
+          ],
+          "reasons": [
+            "reset: 重置接口 HTTP 200 / code 10013"
+          ],
+          "report": "reports/site/wp4a-list/wp4a-list-20261215-final/messageManage/chain.json"
+        },
+        "wp4aStatus": "FAIL",
+        "wp4aReasonCode": "reset-failed",
+        "wp4aEvidence": "reports/site/wp4a-list/wp4a-list-20261215-final/messageManage/chain.json"
       },
       "gaps": "主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -1905,7 +2280,56 @@
         "reason": "未配置主查询，仅按页面结构判定",
         "text": "已访问/结构 WARN",
         "visited": true,
-        "evidence": "day2-p1-final-clean-20261214-163712/platform.TabletManage"
+        "evidence": "day2-p1-final-clean-20261214-163712/platform.TabletManage",
+        "wp4a": {
+          "run": "wp4a-list-20261215-final",
+          "status": "PASS",
+          "reasonCode": "list-functional-verified",
+          "mainQuery": {
+            "method": "POST",
+            "path": "/api/sys/systemnotice/page",
+            "httpStatus": 200,
+            "code": 0,
+            "resultCount": 10,
+            "total": 18
+          },
+          "query": {
+            "label": "公告标题",
+            "value": "测试公告525",
+            "request": {
+              "pageSize": 10,
+              "pageNumber": 1,
+              "noticeTitle": "测试公告525",
+              "noticeType": null,
+              "isPublic": 0
+            },
+            "resultCount": 1,
+            "matched": true
+          },
+          "reset": "PASS",
+          "pagination": {
+            "status": "PASS",
+            "total": 18,
+            "pageSize": 10,
+            "secondPageCount": 8
+          },
+          "rowAction": {
+            "status": "NOT_APPLICABLE",
+            "label": ""
+          },
+          "tableRowCount": 10,
+          "screenshots": [
+            "shots/tabletManage-list.png",
+            "shots/tabletManage-query.png",
+            "shots/tabletManage-reset.png",
+            "shots/tabletManage-page2.png"
+          ],
+          "reasons": [],
+          "report": "reports/site/wp4a-list/wp4a-list-20261215-final/tabletManage/chain.json"
+        },
+        "wp4aStatus": "PASS",
+        "wp4aReasonCode": "list-functional-verified",
+        "wp4aEvidence": "reports/site/wp4a-list/wp4a-list-20261215-final/tabletManage/chain.json"
       },
       "gaps": "主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -2013,7 +2437,60 @@
         "reason": "未配置主查询，仅按页面结构判定",
         "text": "已访问/结构 WARN",
         "visited": true,
-        "evidence": "day2-p1-final-clean-20261214-163712/platform.InformationManage"
+        "evidence": "day2-p1-final-clean-20261214-163712/platform.InformationManage",
+        "wp4a": {
+          "run": "wp4a-list-20261215-final",
+          "status": "PASS",
+          "reasonCode": "list-functional-verified",
+          "mainQuery": {
+            "method": "POST",
+            "path": "/api/news/queryNewsPage",
+            "httpStatus": 200,
+            "code": 0,
+            "resultCount": 10,
+            "total": 128
+          },
+          "query": {
+            "label": "资讯标题",
+            "value": "Jmeter自动化编辑资讯20261210143037",
+            "request": {
+              "pageSize": 10,
+              "pageNumber": 1,
+              "newsTitle": "Jmeter自动化编辑资讯20261210143037",
+              "publishTime": null,
+              "tagName": null,
+              "newsThemeId": null,
+              "status": null,
+              "publishBeginTime": "",
+              "publishEndTime": ""
+            },
+            "resultCount": 1,
+            "matched": true
+          },
+          "reset": "PASS",
+          "pagination": {
+            "status": "PASS",
+            "total": 128,
+            "pageSize": 10,
+            "secondPageCount": 10
+          },
+          "rowAction": {
+            "status": "NOT_APPLICABLE",
+            "label": ""
+          },
+          "tableRowCount": 10,
+          "screenshots": [
+            "shots/informationManage-list.png",
+            "shots/informationManage-query.png",
+            "shots/informationManage-reset.png",
+            "shots/informationManage-page2.png"
+          ],
+          "reasons": [],
+          "report": "reports/site/wp4a-list/wp4a-list-20261215-final/informationManage/chain.json"
+        },
+        "wp4aStatus": "PASS",
+        "wp4aReasonCode": "list-functional-verified",
+        "wp4aEvidence": "reports/site/wp4a-list/wp4a-list-20261215-final/informationManage/chain.json"
       },
       "gaps": "主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -2349,7 +2826,69 @@
         "reason": "未配置主查询，仅按页面结构判定",
         "text": "已访问/结构 WARN",
         "visited": true,
-        "evidence": "day2-p1-final-clean-20261214-163712/platform.MyOutcome"
+        "evidence": "day2-p1-final-clean-20261214-163712/platform.MyOutcome",
+        "wp4a": {
+          "run": "wp4a-list-20261215-final",
+          "status": "PASS",
+          "reasonCode": "list-functional-verified",
+          "mainQuery": {
+            "method": "POST",
+            "path": "/api/outcome/page",
+            "httpStatus": 200,
+            "code": 0,
+            "resultCount": 10,
+            "total": 301
+          },
+          "query": {
+            "label": "成果名称",
+            "value": "【xin】创建成果248",
+            "request": {
+              "pageNumber": 1,
+              "pageSize": 10,
+              "outcomeName": "【xin】创建成果248",
+              "outcomeSource": null,
+              "purchaseFrom": null,
+              "status": "",
+              "approvalStatus": "",
+              "dynamicPropertys": [
+                {
+                  "columnName": "dy13_she",
+                  "value": ""
+                },
+                {
+                  "columnName": "dy13_sheet",
+                  "value": ""
+                }
+              ]
+            },
+            "resultCount": 1,
+            "matched": true
+          },
+          "reset": "PASS",
+          "pagination": {
+            "status": "PASS",
+            "total": 301,
+            "pageSize": 10,
+            "secondPageCount": 10
+          },
+          "rowAction": {
+            "status": "PASS",
+            "label": "查看"
+          },
+          "tableRowCount": 10,
+          "screenshots": [
+            "shots/myOutcome-list.png",
+            "shots/myOutcome-query.png",
+            "shots/myOutcome-reset.png",
+            "shots/myOutcome-page2.png",
+            "shots/myOutcome-row-action.png"
+          ],
+          "reasons": [],
+          "report": "reports/site/wp4a-list/wp4a-list-20261215-final/myOutcome/chain.json"
+        },
+        "wp4aStatus": "PASS",
+        "wp4aReasonCode": "list-functional-verified",
+        "wp4aEvidence": "reports/site/wp4a-list/wp4a-list-20261215-final/myOutcome/chain.json"
       },
       "gaps": "主查询未配置，仅结构判定",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -2620,7 +3159,7 @@
         "reason": "",
         "text": "业务链已验证（WP3 真实入口详情）",
         "visited": true,
-        "evidence": "wp3-chain-20261215-final4/detailOutcome/chain.json"
+        "evidence": "wp3-chain-wp31-20261215-r2/detailOutcome/chain.json"
       },
       "gaps": "接口未登记，需补扫描或人工确认",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -2692,7 +3231,45 @@
         "reason": "列表页没有查询区（可能是查询条件内联或页面结构不同，需人工确认）；未配置主查询，仅按页面结构判定；控制台报错 1 条",
         "text": "已访问/结构 WARN",
         "visited": true,
-        "evidence": "day2-p1-final-clean-20261214-163712/platform.ProjectInputs"
+        "evidence": "day2-p1-final-clean-20261214-163712/platform.ProjectInputs",
+        "wp4a": {
+          "run": "wp4a-list-20261215-final",
+          "status": "NOT_APPLICABLE",
+          "reasonCode": "not-a-list-page",
+          "mainQuery": {
+            "method": "",
+            "path": "",
+            "httpStatus": null,
+            "code": null,
+            "resultCount": null,
+            "total": null
+          },
+          "query": {
+            "applicable": false
+          },
+          "reset": "NOT_APPLICABLE",
+          "pagination": {
+            "status": "NOT_APPLICABLE",
+            "total": null,
+            "pageSize": null,
+            "secondPageCount": null
+          },
+          "rowAction": {
+            "status": "NOT_APPLICABLE",
+            "label": ""
+          },
+          "tableRowCount": 0,
+          "screenshots": [
+            "shots/projectInputs-not-list.png"
+          ],
+          "reasons": [
+            "源码为项目投入详情页，非列表页；需要 row 参数"
+          ],
+          "report": "reports/site/wp4a-list/wp4a-list-20261215-final/projectInputs/chain.json"
+        },
+        "wp4aStatus": "NOT_APPLICABLE",
+        "wp4aReasonCode": "not-a-list-page",
+        "wp4aEvidence": "reports/site/wp4a-list/wp4a-list-20261215-final/projectInputs/chain.json"
       },
       "gaps": "主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -2755,7 +3332,54 @@
         "reason": "未配置主查询，仅按页面结构判定",
         "text": "已访问/结构 WARN",
         "visited": true,
-        "evidence": "day2-p1-final-clean-20261214-163712/platform.MyApplication"
+        "evidence": "day2-p1-final-clean-20261214-163712/platform.MyApplication",
+        "wp4a": {
+          "run": "wp4a-list-20261215-final",
+          "status": "PASS",
+          "reasonCode": "list-functional-verified",
+          "mainQuery": {
+            "method": "POST",
+            "path": "/api/sys/application/page",
+            "httpStatus": 200,
+            "code": 0,
+            "resultCount": 10,
+            "total": 39
+          },
+          "query": {
+            "label": "成果名称",
+            "value": "【0731新成果】绿色转型新机遇：政企携手共促碳达峰",
+            "request": {
+              "pageNumber": 1,
+              "pageSize": 10,
+              "outcomeName": "【0731新成果】绿色转型新机遇：政企携手共促碳达峰"
+            },
+            "resultCount": 1,
+            "matched": true
+          },
+          "reset": "PASS",
+          "pagination": {
+            "status": "PASS",
+            "total": 39,
+            "pageSize": 10,
+            "secondPageCount": 10
+          },
+          "rowAction": {
+            "status": "NOT_APPLICABLE",
+            "label": ""
+          },
+          "tableRowCount": 10,
+          "screenshots": [
+            "shots/myApplication-list.png",
+            "shots/myApplication-query.png",
+            "shots/myApplication-reset.png",
+            "shots/myApplication-page2.png"
+          ],
+          "reasons": [],
+          "report": "reports/site/wp4a-list/wp4a-list-20261215-final/myApplication/chain.json"
+        },
+        "wp4aStatus": "PASS",
+        "wp4aReasonCode": "list-functional-verified",
+        "wp4aEvidence": "reports/site/wp4a-list/wp4a-list-20261215-final/myApplication/chain.json"
       },
       "gaps": "主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -2920,12 +3544,12 @@
         "level": "blocked",
         "day2Status": "BLOCKED",
         "day2MainQueryState": "not-configured",
-        "reason": "当前账号首个应用的“经济效益/市场效益/其他效益”三个页签均无效益记录，无法从真实入口进入流程跟踪",
-        "text": "BLOCKED：当前账号首个应用的“经济效益/市场效益/其他效益”三个页签均无效益记录，无法从真实入口进入流程跟踪",
+        "reason": "已扫描 39 条应用、1 页、39 条效益接口，0 条效益记录（经济效益/市场效益/其他效益）",
+        "text": "BLOCKED：已扫描 39 条应用、1 页、39 条效益接口，0 条效益记录（经济效益/市场效益/其他效益）",
         "visited": false,
-        "evidence": "wp3-chain-20261215-final4/flowTrack/chain.json"
+        "evidence": "wp3-chain-wp31-20261215-r2/flowTrack/chain.json"
       },
-      "gaps": "当前账号首个应用的“经济效益/市场效益/其他效益”三个页签均无效益记录，无法从真实入口进入流程跟踪",
+      "gaps": "已扫描 39 条应用、1 页、39 条效益接口，0 条效益记录（经济效益/市场效益/其他效益）",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
       "evidenceFiles": [
         "../v1.8.2/web/src/views/outcomeManage/myapplication/benefitDetail.vue",
@@ -3026,7 +3650,56 @@
         "reason": "",
         "text": "已访问/结构 PASS",
         "visited": true,
-        "evidence": "day2-p1-final-clean-20261214-163712/platform.MyManage"
+        "evidence": "day2-p1-final-clean-20261214-163712/platform.MyManage",
+        "wp4a": {
+          "run": "wp4a-list-20261215-final",
+          "status": "PASS",
+          "reasonCode": "list-functional-verified",
+          "mainQuery": {
+            "method": "POST",
+            "path": "/api/outcome/manage/page",
+            "httpStatus": 200,
+            "code": 0,
+            "resultCount": 10,
+            "total": 216
+          },
+          "query": {
+            "label": "成果名称",
+            "value": "【xin】创建成果248",
+            "request": {
+              "pageNumber": 1,
+              "pageSize": 10,
+              "outcomeName": "【xin】创建成果248",
+              "approvalStatus": ""
+            },
+            "resultCount": 1,
+            "matched": true
+          },
+          "reset": "PASS",
+          "pagination": {
+            "status": "PASS",
+            "total": 216,
+            "pageSize": 10,
+            "secondPageCount": 10
+          },
+          "rowAction": {
+            "status": "PASS",
+            "label": "查看"
+          },
+          "tableRowCount": 10,
+          "screenshots": [
+            "shots/myManage-list.png",
+            "shots/myManage-query.png",
+            "shots/myManage-reset.png",
+            "shots/myManage-page2.png",
+            "shots/myManage-row-action.png"
+          ],
+          "reasons": [],
+          "report": "reports/site/wp4a-list/wp4a-list-20261215-final/myManage/chain.json"
+        },
+        "wp4aStatus": "PASS",
+        "wp4aReasonCode": "list-functional-verified",
+        "wp4aEvidence": "reports/site/wp4a-list/wp4a-list-20261215-final/myManage/chain.json"
       },
       "gaps": "—",
       "reviewHint": "需人工复核页面结构与数据",
@@ -3138,7 +3811,56 @@
         "reason": "",
         "text": "业务链已验证（专利详情/编辑链）",
         "visited": true,
-        "evidence": "wp2-patent-20261215-01@2026-12-15T01:36:27.572Z"
+        "evidence": "patent-chain-20261215T035003@2026-12-15T03:50:03.794Z",
+        "wp4a": {
+          "run": "wp4a-list-20261215-final",
+          "status": "PASS",
+          "reasonCode": "list-functional-verified",
+          "mainQuery": {
+            "method": "POST",
+            "path": "/api/sys/outcomemanage/patent/page",
+            "httpStatus": 200,
+            "code": 0,
+            "resultCount": 10,
+            "total": 13398
+          },
+          "query": {
+            "label": "专利名称",
+            "value": "新建专利18387",
+            "request": {
+              "pageSize": 10,
+              "pageNumber": 1,
+              "patentName": "新建专利18387",
+              "caseStatus": null
+            },
+            "resultCount": 1,
+            "matched": true
+          },
+          "reset": "PASS",
+          "pagination": {
+            "status": "PASS",
+            "total": 13398,
+            "pageSize": 10,
+            "secondPageCount": 10
+          },
+          "rowAction": {
+            "status": "PASS",
+            "label": "详情"
+          },
+          "tableRowCount": 10,
+          "screenshots": [
+            "shots/patentManage-list.png",
+            "shots/patentManage-query.png",
+            "shots/patentManage-reset.png",
+            "shots/patentManage-page2.png",
+            "shots/patentManage-row-action.png"
+          ],
+          "reasons": [],
+          "report": "reports/site/wp4a-list/wp4a-list-20261215-final/patentManage/chain.json"
+        },
+        "wp4aStatus": "PASS",
+        "wp4aReasonCode": "list-functional-verified",
+        "wp4aEvidence": "reports/site/wp4a-list/wp4a-list-20261215-final/patentManage/chain.json"
       },
       "gaps": "注册表接口未登记，以业务链实测为准",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -3213,7 +3935,7 @@
         "reason": "",
         "text": "业务链已验证（专利详情/编辑链）",
         "visited": true,
-        "evidence": "wp2-patent-20261215-01@2026-12-15T01:36:27.572Z"
+        "evidence": "patent-chain-20261215T035003@2026-12-15T03:50:03.794Z"
       },
       "gaps": "—",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -3370,7 +4092,7 @@
         "reason": "",
         "text": "业务链已验证（专利详情/编辑链）",
         "visited": true,
-        "evidence": "wp2-patent-20261215-01@2026-12-15T01:36:27.572Z"
+        "evidence": "patent-chain-20261215T035003@2026-12-15T03:50:03.794Z"
       },
       "gaps": "写操作需专用测试数据并可清理；与 platform.PatentAdd 共用组件，需分别验证入口参数",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -3424,7 +4146,56 @@
         "reason": "",
         "text": "业务链已验证（论文-列表链）",
         "visited": true,
-        "evidence": "wp2-basic-20261215-final/reports/site/basic-chain/wp2-basic-20261215-final/paper/chain.json"
+        "evidence": "basic-chain-20261215T035027/reports/site/basic-chain/basic-chain-20261215T035027/paper/chain.json",
+        "wp4a": {
+          "run": "wp4a-list-20261215-final",
+          "status": "PASS",
+          "reasonCode": "list-functional-verified",
+          "mainQuery": {
+            "method": "POST",
+            "path": "/api/sys/outcomemanage/thesis/page",
+            "httpStatus": 200,
+            "code": 0,
+            "resultCount": 10,
+            "total": 104
+          },
+          "query": {
+            "label": "论文名称",
+            "value": "xin新建论文名称10602",
+            "request": {
+              "pageSize": 10,
+              "pageNumber": 1,
+              "thesisName": "xin新建论文名称10602",
+              "publicationType": null
+            },
+            "resultCount": 1,
+            "matched": true
+          },
+          "reset": "PASS",
+          "pagination": {
+            "status": "PASS",
+            "total": 104,
+            "pageSize": 10,
+            "secondPageCount": 10
+          },
+          "rowAction": {
+            "status": "PASS",
+            "label": "详情"
+          },
+          "tableRowCount": 10,
+          "screenshots": [
+            "shots/paperManage-list.png",
+            "shots/paperManage-query.png",
+            "shots/paperManage-reset.png",
+            "shots/paperManage-page2.png",
+            "shots/paperManage-row-action.png"
+          ],
+          "reasons": [],
+          "report": "reports/site/wp4a-list/wp4a-list-20261215-final/paperManage/chain.json"
+        },
+        "wp4aStatus": "PASS",
+        "wp4aReasonCode": "list-functional-verified",
+        "wp4aEvidence": "reports/site/wp4a-list/wp4a-list-20261215-final/paperManage/chain.json"
       },
       "gaps": "注册表接口未登记，以业务链实测为准",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -3498,7 +4269,7 @@
         "reason": "",
         "text": "业务链已验证（论文-详情链）",
         "visited": true,
-        "evidence": "wp2-basic-20261215-final/reports/site/basic-chain/wp2-basic-20261215-final/paper/chain.json"
+        "evidence": "basic-chain-20261215T035027/reports/site/basic-chain/basic-chain-20261215T035027/paper/chain.json"
       },
       "gaps": "—",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -3653,7 +4424,7 @@
         "reason": "",
         "text": "业务链已验证（论文-编辑链）",
         "visited": true,
-        "evidence": "wp2-basic-20261215-final/reports/site/basic-chain/wp2-basic-20261215-final/paper/chain.json"
+        "evidence": "basic-chain-20261215T035027/reports/site/basic-chain/basic-chain-20261215T035027/paper/chain.json"
       },
       "gaps": "写操作需专用测试数据并可清理；与 platform.PaperAdd 共用组件，需分别验证入口参数",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -3706,7 +4477,56 @@
         "reason": "",
         "text": "业务链已验证（标准-列表链）",
         "visited": true,
-        "evidence": "wp2-basic-20261215-final/reports/site/basic-chain/wp2-basic-20261215-final/standard/chain.json"
+        "evidence": "basic-chain-20261215T035027/reports/site/basic-chain/basic-chain-20261215T035027/standard/chain.json",
+        "wp4a": {
+          "run": "wp4a-list-20261215-final",
+          "status": "PASS",
+          "reasonCode": "list-functional-verified",
+          "mainQuery": {
+            "method": "POST",
+            "path": "/api/sys/outcomemanage/standard/page",
+            "httpStatus": 200,
+            "code": 0,
+            "resultCount": 10,
+            "total": 100
+          },
+          "query": {
+            "label": "标准名称",
+            "value": "xin新建标准51442",
+            "request": {
+              "pageSize": 10,
+              "pageNumber": 1,
+              "standardName": "xin新建标准51442",
+              "standardType": null
+            },
+            "resultCount": 1,
+            "matched": true
+          },
+          "reset": "PASS",
+          "pagination": {
+            "status": "PASS",
+            "total": 100,
+            "pageSize": 10,
+            "secondPageCount": 10
+          },
+          "rowAction": {
+            "status": "PASS",
+            "label": "详情"
+          },
+          "tableRowCount": 10,
+          "screenshots": [
+            "shots/standardManage-list.png",
+            "shots/standardManage-query.png",
+            "shots/standardManage-reset.png",
+            "shots/standardManage-page2.png",
+            "shots/standardManage-row-action.png"
+          ],
+          "reasons": [],
+          "report": "reports/site/wp4a-list/wp4a-list-20261215-final/standardManage/chain.json"
+        },
+        "wp4aStatus": "PASS",
+        "wp4aReasonCode": "list-functional-verified",
+        "wp4aEvidence": "reports/site/wp4a-list/wp4a-list-20261215-final/standardManage/chain.json"
       },
       "gaps": "注册表接口未登记，以业务链实测为准",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -3780,7 +4600,7 @@
         "reason": "",
         "text": "业务链已验证（标准-详情链）",
         "visited": true,
-        "evidence": "wp2-basic-20261215-final/reports/site/basic-chain/wp2-basic-20261215-final/standard/chain.json"
+        "evidence": "basic-chain-20261215T035027/reports/site/basic-chain/basic-chain-20261215T035027/standard/chain.json"
       },
       "gaps": "—",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -3935,7 +4755,7 @@
         "reason": "",
         "text": "业务链已验证（标准-编辑链）",
         "visited": true,
-        "evidence": "wp2-basic-20261215-final/reports/site/basic-chain/wp2-basic-20261215-final/standard/chain.json"
+        "evidence": "basic-chain-20261215T035027/reports/site/basic-chain/basic-chain-20261215T035027/standard/chain.json"
       },
       "gaps": "写操作需专用测试数据并可清理；与 platform.StandardAdd 共用组件，需分别验证入口参数",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -3988,7 +4808,56 @@
         "reason": "",
         "text": "业务链已验证（软著-列表链）",
         "visited": true,
-        "evidence": "wp2-basic-20261215-final/reports/site/basic-chain/wp2-basic-20261215-final/copyright/chain.json"
+        "evidence": "basic-chain-20261215T035027/reports/site/basic-chain/basic-chain-20261215T035027/copyright/chain.json",
+        "wp4a": {
+          "run": "wp4a-list-20261215-final",
+          "status": "PASS",
+          "reasonCode": "list-functional-verified",
+          "mainQuery": {
+            "method": "POST",
+            "path": "/api/sys/outcomemanage/softwareright/page",
+            "httpStatus": 200,
+            "code": 0,
+            "resultCount": 10,
+            "total": 87
+          },
+          "query": {
+            "label": "软件名称",
+            "value": "软件名称962",
+            "request": {
+              "pageSize": 10,
+              "pageNumber": 1,
+              "softwareName": "软件名称962",
+              "registrationNumber": null
+            },
+            "resultCount": 1,
+            "matched": true
+          },
+          "reset": "PASS",
+          "pagination": {
+            "status": "PASS",
+            "total": 87,
+            "pageSize": 10,
+            "secondPageCount": 10
+          },
+          "rowAction": {
+            "status": "PASS",
+            "label": "详情"
+          },
+          "tableRowCount": 10,
+          "screenshots": [
+            "shots/copyrightManage-list.png",
+            "shots/copyrightManage-query.png",
+            "shots/copyrightManage-reset.png",
+            "shots/copyrightManage-page2.png",
+            "shots/copyrightManage-row-action.png"
+          ],
+          "reasons": [],
+          "report": "reports/site/wp4a-list/wp4a-list-20261215-final/copyrightManage/chain.json"
+        },
+        "wp4aStatus": "PASS",
+        "wp4aReasonCode": "list-functional-verified",
+        "wp4aEvidence": "reports/site/wp4a-list/wp4a-list-20261215-final/copyrightManage/chain.json"
       },
       "gaps": "注册表接口未登记，以业务链实测为准",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -4062,7 +4931,7 @@
         "reason": "",
         "text": "业务链已验证（软著-详情链）",
         "visited": true,
-        "evidence": "wp2-basic-20261215-final/reports/site/basic-chain/wp2-basic-20261215-final/copyright/chain.json"
+        "evidence": "basic-chain-20261215T035027/reports/site/basic-chain/basic-chain-20261215T035027/copyright/chain.json"
       },
       "gaps": "—",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -4217,7 +5086,7 @@
         "reason": "",
         "text": "业务链已验证（软著-编辑链）",
         "visited": true,
-        "evidence": "wp2-basic-20261215-final/reports/site/basic-chain/wp2-basic-20261215-final/copyright/chain.json"
+        "evidence": "basic-chain-20261215T035027/reports/site/basic-chain/basic-chain-20261215T035027/copyright/chain.json"
       },
       "gaps": "写操作需专用测试数据并可清理；与 platform.CopyrightAdd 共用组件，需分别验证入口参数",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -4270,7 +5139,57 @@
         "reason": "",
         "text": "业务链已验证（获奖-列表链）",
         "visited": true,
-        "evidence": "wp2-basic-20261215-final/reports/site/basic-chain/wp2-basic-20261215-final/award/chain.json"
+        "evidence": "basic-chain-20261215T035027/reports/site/basic-chain/basic-chain-20261215T035027/award/chain.json",
+        "wp4a": {
+          "run": "wp4a-list-20261215-final",
+          "status": "PASS",
+          "reasonCode": "list-functional-verified",
+          "mainQuery": {
+            "method": "POST",
+            "path": "/api/sys/outcomemanage/award/page",
+            "httpStatus": 200,
+            "code": 0,
+            "resultCount": 10,
+            "total": 161
+          },
+          "query": {
+            "label": "成果名称",
+            "value": "云",
+            "request": {
+              "pageSize": 10,
+              "pageNumber": 1,
+              "achievementName": "云",
+              "awardLevel": null,
+              "socialForceSubLevel": null
+            },
+            "resultCount": 3,
+            "matched": true
+          },
+          "reset": "PASS",
+          "pagination": {
+            "status": "PASS",
+            "total": 161,
+            "pageSize": 10,
+            "secondPageCount": 10
+          },
+          "rowAction": {
+            "status": "PASS",
+            "label": "详情"
+          },
+          "tableRowCount": 10,
+          "screenshots": [
+            "shots/awardManage-list.png",
+            "shots/awardManage-query.png",
+            "shots/awardManage-reset.png",
+            "shots/awardManage-page2.png",
+            "shots/awardManage-row-action.png"
+          ],
+          "reasons": [],
+          "report": "reports/site/wp4a-list/wp4a-list-20261215-final/awardManage/chain.json"
+        },
+        "wp4aStatus": "PASS",
+        "wp4aReasonCode": "list-functional-verified",
+        "wp4aEvidence": "reports/site/wp4a-list/wp4a-list-20261215-final/awardManage/chain.json"
       },
       "gaps": "注册表接口未登记，以业务链实测为准",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -4340,7 +5259,7 @@
         "reason": "",
         "text": "业务链已验证（获奖-详情链）",
         "visited": true,
-        "evidence": "wp2-basic-20261215-final/reports/site/basic-chain/wp2-basic-20261215-final/award/chain.json"
+        "evidence": "basic-chain-20261215T035027/reports/site/basic-chain/basic-chain-20261215T035027/award/chain.json"
       },
       "gaps": "—",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -4517,7 +5436,7 @@
         "reason": "存在 1 条 draft/rejected 记录，但都缺少可用于真实搜索的名称，无法从 UI 定位",
         "text": "BLOCKED：存在 1 条 draft/rejected 记录，但都缺少可用于真实搜索的名称，无法从 UI 定位",
         "visited": false,
-        "evidence": "wp2-basic-20261215-final/reports/site/basic-chain/wp2-basic-20261215-final/award/chain.json"
+        "evidence": "basic-chain-20261215T035027/reports/site/basic-chain/basic-chain-20261215T035027/award/chain.json"
       },
       "gaps": "存在 1 条 draft/rejected 记录，但都缺少可用于真实搜索的名称，无法从 UI 定位",
       "reviewHint": "需人工复核页面结构与数据",
@@ -4571,7 +5490,56 @@
         "reason": "",
         "text": "业务链已验证（三首-列表链）",
         "visited": true,
-        "evidence": "wp2-basic-20261215-final/reports/site/basic-chain/wp2-basic-20261215-final/threeTop/chain.json"
+        "evidence": "basic-chain-20261215T035027/reports/site/basic-chain/basic-chain-20261215T035027/threeTop/chain.json",
+        "wp4a": {
+          "run": "wp4a-list-20261215-final",
+          "status": "PASS",
+          "reasonCode": "list-functional-verified",
+          "mainQuery": {
+            "method": "POST",
+            "path": "/api/sys/outcomemanage/threefirst/page",
+            "httpStatus": 200,
+            "code": 0,
+            "resultCount": 10,
+            "total": 45
+          },
+          "query": {
+            "label": "产品名称",
+            "value": "ga-验证三首审批和待办名称及驳回",
+            "request": {
+              "pageSize": 10,
+              "pageNumber": 1,
+              "productName": "ga-验证三首审批和待办名称及驳回",
+              "recognitionType": null
+            },
+            "resultCount": 1,
+            "matched": true
+          },
+          "reset": "PASS",
+          "pagination": {
+            "status": "PASS",
+            "total": 45,
+            "pageSize": 10,
+            "secondPageCount": 10
+          },
+          "rowAction": {
+            "status": "PASS",
+            "label": "详情"
+          },
+          "tableRowCount": 10,
+          "screenshots": [
+            "shots/threeTopManage-list.png",
+            "shots/threeTopManage-query.png",
+            "shots/threeTopManage-reset.png",
+            "shots/threeTopManage-page2.png",
+            "shots/threeTopManage-row-action.png"
+          ],
+          "reasons": [],
+          "report": "reports/site/wp4a-list/wp4a-list-20261215-final/threeTopManage/chain.json"
+        },
+        "wp4aStatus": "PASS",
+        "wp4aReasonCode": "list-functional-verified",
+        "wp4aEvidence": "reports/site/wp4a-list/wp4a-list-20261215-final/threeTopManage/chain.json"
       },
       "gaps": "注册表接口未登记，以业务链实测为准",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -4645,7 +5613,7 @@
         "reason": "",
         "text": "业务链已验证（三首-详情链）",
         "visited": true,
-        "evidence": "wp2-basic-20261215-final/reports/site/basic-chain/wp2-basic-20261215-final/threeTop/chain.json"
+        "evidence": "basic-chain-20261215T035027/reports/site/basic-chain/basic-chain-20261215T035027/threeTop/chain.json"
       },
       "gaps": "—",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -4798,7 +5766,7 @@
         "reason": "",
         "text": "业务链已验证（三首-编辑链）",
         "visited": true,
-        "evidence": "wp2-basic-20261215-final/reports/site/basic-chain/wp2-basic-20261215-final/threeTop/chain.json"
+        "evidence": "basic-chain-20261215T035027/reports/site/basic-chain/basic-chain-20261215T035027/threeTop/chain.json"
       },
       "gaps": "写操作需专用测试数据并可清理；与 platform.ThreeTopAdd 共用组件，需分别验证入口参数",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -4851,7 +5819,56 @@
         "reason": "",
         "text": "业务链已验证（转化清单-列表链）",
         "visited": true,
-        "evidence": "wp2-basic-20261215-final/reports/site/basic-chain/wp2-basic-20261215-final/list/chain.json"
+        "evidence": "basic-chain-20261215T035027/reports/site/basic-chain/basic-chain-20261215T035027/list/chain.json",
+        "wp4a": {
+          "run": "wp4a-list-20261215-final",
+          "status": "PASS",
+          "reasonCode": "list-functional-verified",
+          "mainQuery": {
+            "method": "POST",
+            "path": "/api/sys/outcomemanage/achivementconversion/page",
+            "httpStatus": 200,
+            "code": 0,
+            "resultCount": 10,
+            "total": 72
+          },
+          "query": {
+            "label": "成果名称",
+            "value": "121",
+            "request": {
+              "pageSize": 10,
+              "pageNumber": 1,
+              "achievementName": "121",
+              "achievementType": null
+            },
+            "resultCount": 6,
+            "matched": true
+          },
+          "reset": "PASS",
+          "pagination": {
+            "status": "PASS",
+            "total": 72,
+            "pageSize": 10,
+            "secondPageCount": 10
+          },
+          "rowAction": {
+            "status": "PASS",
+            "label": "详情"
+          },
+          "tableRowCount": 10,
+          "screenshots": [
+            "shots/listManage-list.png",
+            "shots/listManage-query.png",
+            "shots/listManage-reset.png",
+            "shots/listManage-page2.png",
+            "shots/listManage-row-action.png"
+          ],
+          "reasons": [],
+          "report": "reports/site/wp4a-list/wp4a-list-20261215-final/listManage/chain.json"
+        },
+        "wp4aStatus": "PASS",
+        "wp4aReasonCode": "list-functional-verified",
+        "wp4aEvidence": "reports/site/wp4a-list/wp4a-list-20261215-final/listManage/chain.json"
       },
       "gaps": "注册表接口未登记，以业务链实测为准",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -4925,7 +5942,7 @@
         "reason": "",
         "text": "业务链已验证（转化清单-详情链）",
         "visited": true,
-        "evidence": "wp2-basic-20261215-final/reports/site/basic-chain/wp2-basic-20261215-final/list/chain.json"
+        "evidence": "basic-chain-20261215T035027/reports/site/basic-chain/basic-chain-20261215T035027/list/chain.json"
       },
       "gaps": "—",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -5090,7 +6107,7 @@
         "reason": "",
         "text": "业务链已验证（转化清单-编辑链）",
         "visited": true,
-        "evidence": "wp2-basic-20261215-final/reports/site/basic-chain/wp2-basic-20261215-final/list/chain.json"
+        "evidence": "basic-chain-20261215T035027/reports/site/basic-chain/basic-chain-20261215T035027/list/chain.json"
       },
       "gaps": "写操作需专用测试数据并可清理；与 platform.ListAdd 共用组件，需分别验证入口参数",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -5143,7 +6160,56 @@
         "reason": "",
         "text": "业务链已验证（研发项目-列表链）",
         "visited": true,
-        "evidence": "wp2-basic-20261215-final/reports/site/basic-chain/wp2-basic-20261215-final/research/chain.json"
+        "evidence": "basic-chain-20261215T035027/reports/site/basic-chain/basic-chain-20261215T035027/research/chain.json",
+        "wp4a": {
+          "run": "wp4a-list-20261215-final",
+          "status": "PASS",
+          "reasonCode": "list-functional-verified",
+          "mainQuery": {
+            "method": "POST",
+            "path": "/api/sys/outcomemanage/project/page",
+            "httpStatus": 200,
+            "code": 0,
+            "resultCount": 10,
+            "total": 116
+          },
+          "query": {
+            "label": "项目名称",
+            "value": "导入-重点级项目1",
+            "request": {
+              "pageSize": 10,
+              "pageNumber": 1,
+              "projectName": "导入-重点级项目1",
+              "projectLevel": null
+            },
+            "resultCount": 1,
+            "matched": true
+          },
+          "reset": "PASS",
+          "pagination": {
+            "status": "PASS",
+            "total": 116,
+            "pageSize": 10,
+            "secondPageCount": 10
+          },
+          "rowAction": {
+            "status": "PASS",
+            "label": "详情"
+          },
+          "tableRowCount": 10,
+          "screenshots": [
+            "shots/researchManage-list.png",
+            "shots/researchManage-query.png",
+            "shots/researchManage-reset.png",
+            "shots/researchManage-page2.png",
+            "shots/researchManage-row-action.png"
+          ],
+          "reasons": [],
+          "report": "reports/site/wp4a-list/wp4a-list-20261215-final/researchManage/chain.json"
+        },
+        "wp4aStatus": "PASS",
+        "wp4aReasonCode": "list-functional-verified",
+        "wp4aEvidence": "reports/site/wp4a-list/wp4a-list-20261215-final/researchManage/chain.json"
       },
       "gaps": "注册表接口未登记，以业务链实测为准",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -5217,7 +6283,7 @@
         "reason": "",
         "text": "业务链已验证（研发项目-详情链）",
         "visited": true,
-        "evidence": "wp2-basic-20261215-final/reports/site/basic-chain/wp2-basic-20261215-final/research/chain.json"
+        "evidence": "basic-chain-20261215T035027/reports/site/basic-chain/basic-chain-20261215T035027/research/chain.json"
       },
       "gaps": "—",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -5382,7 +6448,7 @@
         "reason": "",
         "text": "业务链已验证（研发项目-编辑链）",
         "visited": true,
-        "evidence": "wp2-basic-20261215-final/reports/site/basic-chain/wp2-basic-20261215-final/research/chain.json"
+        "evidence": "basic-chain-20261215T035027/reports/site/basic-chain/basic-chain-20261215T035027/research/chain.json"
       },
       "gaps": "写操作需专用测试数据并可清理；与 platform.ResearchAdd 共用组件，需分别验证入口参数",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -5435,7 +6501,60 @@
         "reason": "未配置主查询，仅按页面结构判定",
         "text": "已访问/结构 WARN",
         "visited": true,
-        "evidence": "day2-p1-final-clean-20261214-163712/platform.ProductManage"
+        "evidence": "day2-p1-final-clean-20261214-163712/platform.ProductManage",
+        "wp4a": {
+          "run": "wp4a-list-20261215-final",
+          "status": "PASS",
+          "reasonCode": "list-functional-verified",
+          "mainQuery": {
+            "method": "POST",
+            "path": "/api/sys/product/productInfoPage",
+            "httpStatus": 200,
+            "code": 0,
+            "resultCount": 10,
+            "total": 50
+          },
+          "query": {
+            "label": "产品名称",
+            "value": "5G新通话-DC基础功能",
+            "request": {
+              "pageSize": 10,
+              "pageNumber": 1,
+              "productCategoryId": null,
+              "productCategory": null,
+              "productName": "5G新通话-DC基础功能",
+              "productManager": null,
+              "subProductName": null,
+              "businessScenario": null
+            },
+            "resultCount": 1,
+            "matched": true
+          },
+          "reset": "PASS",
+          "pagination": {
+            "status": "PASS",
+            "total": 50,
+            "pageSize": 10,
+            "secondPageCount": 10
+          },
+          "rowAction": {
+            "status": "PASS",
+            "label": "详情"
+          },
+          "tableRowCount": 10,
+          "screenshots": [
+            "shots/productManage-list.png",
+            "shots/productManage-query.png",
+            "shots/productManage-reset.png",
+            "shots/productManage-page2.png",
+            "shots/productManage-row-action.png"
+          ],
+          "reasons": [],
+          "report": "reports/site/wp4a-list/wp4a-list-20261215-final/productManage/chain.json"
+        },
+        "wp4aStatus": "PASS",
+        "wp4aReasonCode": "list-functional-verified",
+        "wp4aEvidence": "reports/site/wp4a-list/wp4a-list-20261215-final/productManage/chain.json"
       },
       "gaps": "主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -5503,7 +6622,7 @@
         "reason": "",
         "text": "业务链已验证（WP3 真实入口详情）",
         "visited": true,
-        "evidence": "wp3-chain-20261215-final4/productDetail/chain.json"
+        "evidence": "wp3-chain-wp31-20261215-r2/productDetail/chain.json"
       },
       "gaps": "—",
       "reviewHint": "需人工复核页面结构与数据",
@@ -5556,7 +6675,58 @@
         "reason": "未配置主查询，仅按页面结构判定",
         "text": "已访问/结构 WARN",
         "visited": true,
-        "evidence": "day2-p1-final-clean-20261214-163712/platform.RevolutionManage"
+        "evidence": "day2-p1-final-clean-20261214-163712/platform.RevolutionManage",
+        "wp4a": {
+          "run": "wp4a-list-20261215-final",
+          "status": "PASS",
+          "reasonCode": "list-functional-verified",
+          "mainQuery": {
+            "method": "POST",
+            "path": "/api/sys/innovation/onTheJobInnovationPage",
+            "httpStatus": 200,
+            "code": 0,
+            "resultCount": 10,
+            "total": 47
+          },
+          "query": {
+            "label": "成果名称",
+            "value": "优化电子商务产品升级机制",
+            "request": {
+              "pageSize": 10,
+              "pageNumber": 1,
+              "resultName": "优化电子商务产品升级机制",
+              "businessField": null,
+              "awardLevelScheme": null,
+              "resultClassification": null
+            },
+            "resultCount": 1,
+            "matched": true
+          },
+          "reset": "PASS",
+          "pagination": {
+            "status": "PASS",
+            "total": 47,
+            "pageSize": 10,
+            "secondPageCount": 10
+          },
+          "rowAction": {
+            "status": "PASS",
+            "label": "详情"
+          },
+          "tableRowCount": 10,
+          "screenshots": [
+            "shots/revolutionManage-list.png",
+            "shots/revolutionManage-query.png",
+            "shots/revolutionManage-reset.png",
+            "shots/revolutionManage-page2.png",
+            "shots/revolutionManage-row-action.png"
+          ],
+          "reasons": [],
+          "report": "reports/site/wp4a-list/wp4a-list-20261215-final/revolutionManage/chain.json"
+        },
+        "wp4aStatus": "PASS",
+        "wp4aReasonCode": "list-functional-verified",
+        "wp4aEvidence": "reports/site/wp4a-list/wp4a-list-20261215-final/revolutionManage/chain.json"
       },
       "gaps": "主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -5629,7 +6799,7 @@
         "reason": "",
         "text": "业务链已验证（WP3 真实入口详情）",
         "visited": true,
-        "evidence": "wp3-chain-20261215-final4/revolutionDetail/chain.json"
+        "evidence": "wp3-chain-wp31-20261215-r2/revolutionDetail/chain.json"
       },
       "gaps": "—",
       "reviewHint": "需人工复核页面结构与数据",
@@ -5680,7 +6850,56 @@
         "reason": "未配置主查询，仅按页面结构判定",
         "text": "已访问/结构 WARN",
         "visited": true,
-        "evidence": "day2-p1-final-clean-20261214-163712/platform.QuestionFeedback"
+        "evidence": "day2-p1-final-clean-20261214-163712/platform.QuestionFeedback",
+        "wp4a": {
+          "run": "wp4a-list-20261215-final",
+          "status": "PASS",
+          "reasonCode": "list-functional-verified",
+          "mainQuery": {
+            "method": "POST",
+            "path": "/api/sys/market/questionFeedback/page",
+            "httpStatus": 200,
+            "code": 0,
+            "resultCount": 10,
+            "total": 12
+          },
+          "query": {
+            "label": "问题标题",
+            "value": "zqq测试1",
+            "request": {
+              "pageSize": 10,
+              "pageNumber": 1,
+              "questionName": "zqq测试1",
+              "publisherName": null
+            },
+            "resultCount": 1,
+            "matched": true
+          },
+          "reset": "PASS",
+          "pagination": {
+            "status": "PASS",
+            "total": 12,
+            "pageSize": 10,
+            "secondPageCount": 2
+          },
+          "rowAction": {
+            "status": "PASS",
+            "label": "查看"
+          },
+          "tableRowCount": 10,
+          "screenshots": [
+            "shots/questionFeedback-list.png",
+            "shots/questionFeedback-query.png",
+            "shots/questionFeedback-reset.png",
+            "shots/questionFeedback-page2.png",
+            "shots/questionFeedback-row-action.png"
+          ],
+          "reasons": [],
+          "report": "reports/site/wp4a-list/wp4a-list-20261215-final/questionFeedback/chain.json"
+        },
+        "wp4aStatus": "PASS",
+        "wp4aReasonCode": "list-functional-verified",
+        "wp4aEvidence": "reports/site/wp4a-list/wp4a-list-20261215-final/questionFeedback/chain.json"
       },
       "gaps": "主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -5795,7 +7014,55 @@
         "reason": "未配置主查询，仅按页面结构判定",
         "text": "已访问/结构 WARN",
         "visited": true,
-        "evidence": "day2-p1-final-clean-20261214-163712/platform.TaskCenter"
+        "evidence": "day2-p1-final-clean-20261214-163712/platform.TaskCenter",
+        "wp4a": {
+          "run": "wp4a-list-20261215-final",
+          "status": "PASS",
+          "reasonCode": "list-functional-verified",
+          "mainQuery": {
+            "method": "POST",
+            "path": "/api/tasks/list",
+            "httpStatus": 200,
+            "code": 0,
+            "resultCount": 10,
+            "total": 847
+          },
+          "query": {
+            "label": "任务环节",
+            "value": "Jmeter新建资讯184资讯邮件推送",
+            "request": {
+              "pageSize": 10,
+              "pageNumber": 1,
+              "taskModule": "Jmeter新建资讯184资讯邮件推送",
+              "taskType": null
+            },
+            "resultCount": 1,
+            "matched": true
+          },
+          "reset": "PASS",
+          "pagination": {
+            "status": "PASS",
+            "total": 847,
+            "pageSize": 10,
+            "secondPageCount": 10
+          },
+          "rowAction": {
+            "status": "NOT_APPLICABLE",
+            "label": ""
+          },
+          "tableRowCount": 10,
+          "screenshots": [
+            "shots/taskCenter-list.png",
+            "shots/taskCenter-query.png",
+            "shots/taskCenter-reset.png",
+            "shots/taskCenter-page2.png"
+          ],
+          "reasons": [],
+          "report": "reports/site/wp4a-list/wp4a-list-20261215-final/taskCenter/chain.json"
+        },
+        "wp4aStatus": "PASS",
+        "wp4aReasonCode": "list-functional-verified",
+        "wp4aEvidence": "reports/site/wp4a-list/wp4a-list-20261215-final/taskCenter/chain.json"
       },
       "gaps": "主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -5867,7 +7134,7 @@
         "reason": "",
         "text": "业务链已验证（WP3 真实入口详情）",
         "visited": true,
-        "evidence": "wp3-chain-20261215-final4/flowconfig/chain.json"
+        "evidence": "wp3-chain-wp31-20261215-r2/flowconfig/chain.json"
       },
       "gaps": "业务状态前置条件需构造",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -5917,7 +7184,43 @@
         "reason": "列表页没有查询区（可能是查询条件内联或页面结构不同，需人工确认）；未配置主查询，仅按页面结构判定",
         "text": "已访问/结构 WARN",
         "visited": true,
-        "evidence": "day2-p1-final-clean-20261214-163712/platform.MenuManage"
+        "evidence": "day2-p1-final-clean-20261214-163712/platform.MenuManage",
+        "wp4a": {
+          "run": "wp4a-list-20261215-final",
+          "status": "PASS",
+          "reasonCode": "list-functional-verified",
+          "mainQuery": {
+            "method": "GET",
+            "path": "/api//sys/menu/tree",
+            "httpStatus": 200,
+            "code": 0,
+            "resultCount": 9,
+            "total": 9
+          },
+          "query": {
+            "applicable": false
+          },
+          "reset": "NOT_APPLICABLE",
+          "pagination": {
+            "status": "NOT_APPLICABLE",
+            "total": null,
+            "pageSize": null,
+            "secondPageCount": null
+          },
+          "rowAction": {
+            "status": "NOT_APPLICABLE",
+            "label": ""
+          },
+          "tableRowCount": 240,
+          "screenshots": [
+            "shots/menuManage-list.png"
+          ],
+          "reasons": [],
+          "report": "reports/site/wp4a-list/wp4a-list-20261215-final/menuManage/chain.json"
+        },
+        "wp4aStatus": "PASS",
+        "wp4aReasonCode": "list-functional-verified",
+        "wp4aEvidence": "reports/site/wp4a-list/wp4a-list-20261215-final/menuManage/chain.json"
       },
       "gaps": "主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -6180,7 +7483,44 @@
         "reason": "列表页没有查询区（可能是查询条件内联或页面结构不同，需人工确认）；未配置主查询，仅按页面结构判定",
         "text": "已访问/结构 WARN",
         "visited": true,
-        "evidence": "day2-p1-final-clean-20261214-163712/platform.MyComment"
+        "evidence": "day2-p1-final-clean-20261214-163712/platform.MyComment",
+        "wp4a": {
+          "run": "wp4a-list-20261215-final",
+          "status": "PASS",
+          "reasonCode": "list-functional-verified",
+          "mainQuery": {
+            "method": "POST",
+            "path": "/api/sys/personal/evaluation/page",
+            "httpStatus": 200,
+            "code": 0,
+            "resultCount": 10,
+            "total": 17
+          },
+          "query": {
+            "applicable": false
+          },
+          "reset": "NOT_APPLICABLE",
+          "pagination": {
+            "status": "PASS",
+            "total": 17,
+            "pageSize": 10,
+            "secondPageCount": 7
+          },
+          "rowAction": {
+            "status": "NOT_APPLICABLE",
+            "label": ""
+          },
+          "tableRowCount": 10,
+          "screenshots": [
+            "shots/myComment-list.png",
+            "shots/myComment-page2.png"
+          ],
+          "reasons": [],
+          "report": "reports/site/wp4a-list/wp4a-list-20261215-final/myComment/chain.json"
+        },
+        "wp4aStatus": "PASS",
+        "wp4aReasonCode": "list-functional-verified",
+        "wp4aEvidence": "reports/site/wp4a-list/wp4a-list-20261215-final/myComment/chain.json"
       },
       "gaps": "主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -6243,7 +7583,56 @@
         "reason": "未配置主查询，仅按页面结构判定",
         "text": "已访问/结构 WARN",
         "visited": true,
-        "evidence": "day2-p1-final-clean-20261214-163712/platform.MyQuestion"
+        "evidence": "day2-p1-final-clean-20261214-163712/platform.MyQuestion",
+        "wp4a": {
+          "run": "wp4a-list-20261215-final",
+          "status": "PASS",
+          "reasonCode": "list-functional-verified",
+          "mainQuery": {
+            "method": "POST",
+            "path": "/api/sys/personal/question/pageOwn",
+            "httpStatus": 200,
+            "code": 0,
+            "resultCount": 10,
+            "total": 13
+          },
+          "query": {
+            "label": "主题",
+            "value": "111",
+            "request": {
+              "pageSize": 10,
+              "pageNumber": 1,
+              "status": null,
+              "theme": "111"
+            },
+            "resultCount": 2,
+            "matched": true
+          },
+          "reset": "PASS",
+          "pagination": {
+            "status": "PASS",
+            "total": 13,
+            "pageSize": 10,
+            "secondPageCount": 3
+          },
+          "rowAction": {
+            "status": "PASS",
+            "label": "查看"
+          },
+          "tableRowCount": 10,
+          "screenshots": [
+            "shots/myQuestion-list.png",
+            "shots/myQuestion-query.png",
+            "shots/myQuestion-reset.png",
+            "shots/myQuestion-page2.png",
+            "shots/myQuestion-row-action.png"
+          ],
+          "reasons": [],
+          "report": "reports/site/wp4a-list/wp4a-list-20261215-final/myQuestion/chain.json"
+        },
+        "wp4aStatus": "PASS",
+        "wp4aReasonCode": "list-functional-verified",
+        "wp4aEvidence": "reports/site/wp4a-list/wp4a-list-20261215-final/myQuestion/chain.json"
       },
       "gaps": "主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -6456,7 +7845,60 @@
         "reason": "",
         "text": "业务链已验证（活动编辑链）",
         "visited": true,
-        "evidence": "day3-activity-edit-final-20261214@2026-12-14T09:38:07.920Z"
+        "evidence": "activity-edit-20261215T034941@2026-12-15T03:49:41.817Z",
+        "wp4a": {
+          "run": "wp4a-list-20261215-final",
+          "status": "PASS",
+          "reasonCode": "list-functional-verified",
+          "mainQuery": {
+            "method": "POST",
+            "path": "/api/activity/queryActivityPage",
+            "httpStatus": 200,
+            "code": 0,
+            "resultCount": 10,
+            "total": 139
+          },
+          "query": {
+            "label": "活动标题",
+            "value": "xin创建活动210",
+            "request": {
+              "activityTitle": "xin创建活动210",
+              "drafterName": "",
+              "draftDeptId": "",
+              "activityThemeId": "",
+              "status": "",
+              "date": "",
+              "pageNumber": 1,
+              "pageSize": 10
+            },
+            "resultCount": 1,
+            "matched": true
+          },
+          "reset": "PASS",
+          "pagination": {
+            "status": "PASS",
+            "total": 139,
+            "pageSize": 10,
+            "secondPageCount": 10
+          },
+          "rowAction": {
+            "status": "PASS",
+            "label": "查看"
+          },
+          "tableRowCount": 10,
+          "screenshots": [
+            "shots/activityList-list.png",
+            "shots/activityList-query.png",
+            "shots/activityList-reset.png",
+            "shots/activityList-page2.png",
+            "shots/activityList-row-action.png"
+          ],
+          "reasons": [],
+          "report": "reports/site/wp4a-list/wp4a-list-20261215-final/activityList/chain.json"
+        },
+        "wp4aStatus": "PASS",
+        "wp4aReasonCode": "list-functional-verified",
+        "wp4aEvidence": "reports/site/wp4a-list/wp4a-list-20261215-final/activityList/chain.json"
       },
       "gaps": "—",
       "reviewHint": "需人工复核页面结构与数据",
@@ -6643,7 +8085,7 @@
         "reason": "",
         "text": "业务链已验证（活动编辑链）",
         "visited": true,
-        "evidence": "day3-activity-edit-final-20261214@2026-12-14T09:38:07.920Z"
+        "evidence": "activity-edit-20261215T034941@2026-12-15T03:49:41.817Z"
       },
       "gaps": "依赖 query：taskId/from/curNodeCode/instanceId，需真实任务或记录；写操作需专用测试数据并可清理；与 platform.ActivityListAdd 共用组件，需分别验证入口参数",
       "reviewHint": "依赖 query 参数（taskId/from/curNodeCode），Day2 无参访问结果不代表页面缺陷，需带真实参数复核",
@@ -7232,7 +8674,7 @@
         "reason": "",
         "text": "业务链已验证（WP3 真实入口详情）",
         "visited": true,
-        "evidence": "wp3-chain-20261215-final4/businessFinish/chain.json"
+        "evidence": "wp3-chain-wp31-20261215-r2/businessFinish/chain.json"
       },
       "gaps": "业务状态前置条件需构造",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -7330,7 +8772,7 @@
         "reason": "",
         "text": "业务链已验证（WP3 真实入口详情）",
         "visited": true,
-        "evidence": "wp3-chain-20261215-final4/detailsBusiness/chain.json"
+        "evidence": "wp3-chain-wp31-20261215-r2/detailsBusiness/chain.json"
       },
       "gaps": "业务状态前置条件需构造",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -7421,7 +8863,62 @@
         "reason": "未配置主查询，仅按页面结构判定",
         "text": "已访问/结构 WARN",
         "visited": true,
-        "evidence": "day2-p1-final-clean-20261214-163712/platform.AutoOutcome"
+        "evidence": "day2-p1-final-clean-20261214-163712/platform.AutoOutcome",
+        "wp4a": {
+          "run": "wp4a-list-20261215-final",
+          "status": "PASS",
+          "reasonCode": "list-functional-verified",
+          "mainQuery": {
+            "method": "POST",
+            "path": "/api/branchOutcomeApply/page",
+            "httpStatus": 200,
+            "code": 0,
+            "resultCount": 10,
+            "total": 30
+          },
+          "query": {
+            "label": "申报单编号",
+            "value": "ZZCG-2026-11-18-001",
+            "request": {
+              "pageSize": 10,
+              "pageNumber": 1,
+              "beginTime": "",
+              "endTime": "",
+              "applyNo": "ZZCG-2026-11-18-001",
+              "outcomeName": null,
+              "deptId": null,
+              "applicantName": null,
+              "status": null,
+              "submitTimeList": null
+            },
+            "resultCount": 1,
+            "matched": true
+          },
+          "reset": "PASS",
+          "pagination": {
+            "status": "PASS",
+            "total": 30,
+            "pageSize": 10,
+            "secondPageCount": 10
+          },
+          "rowAction": {
+            "status": "PASS",
+            "label": "详情"
+          },
+          "tableRowCount": 10,
+          "screenshots": [
+            "shots/autoOutcome-list.png",
+            "shots/autoOutcome-query.png",
+            "shots/autoOutcome-reset.png",
+            "shots/autoOutcome-page2.png",
+            "shots/autoOutcome-row-action.png"
+          ],
+          "reasons": [],
+          "report": "reports/site/wp4a-list/wp4a-list-20261215-final/autoOutcome/chain.json"
+        },
+        "wp4aStatus": "PASS",
+        "wp4aReasonCode": "list-functional-verified",
+        "wp4aEvidence": "reports/site/wp4a-list/wp4a-list-20261215-final/autoOutcome/chain.json"
       },
       "gaps": "主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
