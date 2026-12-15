@@ -141,6 +141,7 @@ npm run site:matrix
 
 ## 九、提交与远程状态
 
-- WP4-B 代码、配置、单测、矩阵与本文档随同一提交进入 `feat/site-inventory`。
-- 远程：`origin/feat/site-inventory`；提交后 push。
+- WP4-B 实现提交：`79f6fe0`（`feat(site): WP4-B detail page functional verification`），包含代码、配置、单测、矩阵与本文档。
+- 远程：`origin/feat/site-inventory`；`79f6fe0` 已 push，远程分支已包含 WP4-A `53c2fdb`、WP4-A 文档 `a39ee0c` 与 WP4-B `79f6fe0`。
+- 本文档的提交状态修订如产生后续 docs 提交，以 `git log` 为准。
 - 未纳入提交：`playwright.config.ts`、`src/fixtures/api.ts` 的既有未提交改动（仅注释调整，与本阶段无关）。
