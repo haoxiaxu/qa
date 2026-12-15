@@ -3,10 +3,10 @@
 - 分支：`feat/site-inventory`
 - 执行时间：2026-12-15
 - 运行：`wp4a-list-20261215-final`
-- 范围：`config/site/pages.json` 中全部 31 条列表页
-- 结论：**31 条均有独立执行结论；29 PASS、1 FAIL、1 NOT_APPLICABLE、0 BLOCKED；业务写请求 0。**
-- 失败：`platform.MessageManage` 重置被后端“请勿重复提交”拦截（HTTP 200 / code 10013），查询条件已清空但列表仍停留在 5 条查询结果，分页因此 BLOCKED。
-- 非列表：`platform.ProjectInputs` 源码是“项目投入”详情页，必须带 row 参数，判 NOT_APPLICABLE，不伪造列表结论。
+- 范围：`config/site/pages.json` 中 30 条真实列表页
+- 结论：**30 条均有独立执行结论；29 PASS、1 FAIL、0 BLOCKED、0 NOT_APPLICABLE；业务写请求 0。**
+- 失败：`platform.MessageManage` 重置被后端“请勿重复提交”拦截（HTTP 200 / code 10013），查询条件已清空但列表仍停留在 5 条查询结果；保留 FAIL，不修改测试代码强制 PASS。
+- 非列表：`platform.ProjectInputs` 源码是“项目投入”详情页，必须带 row 参数，已移出列表页配置并转入 WP4-B。
 - 稳定性说明：`platform.InformationManage` 在最终全量首轮出现一次首屏空壳（URL 正确、body 为空、主查询未发出），执行器已增加“等待正文出现 + 无响应时重进一次”的兜底；同一 run 内重跑该页 PASS，最终结果采用重跑后的证据。
 
 ## 一、执行口径
@@ -32,7 +32,7 @@
 | BLOCKED | 没有真实数据、没有权限、策略拦截，无法证明通过 |
 | NOT_APPLICABLE | 页面本身没有该能力（无查询区、无第二页、非列表页） |
 
-## 二、31 条列表页结论
+## 二、30 条列表页结论
 
 | 页面 | routeId | 结论 | 主查询 | HTTP/业务码 | 查询值 | 结果数 | 分页 | 行操作 |
 | --- | --- | --- | --- | --- | --- | ---: | --- | --- |
@@ -47,7 +47,6 @@
 | 系统公告 | `platform.TabletManage` | PASS | POST /api/sys/systemnotice/page | 200/0 | 测试公告525 | 1 | PASS | N/A |
 | 资讯管理 | `platform.InformationManage` | PASS | POST /api/news/queryNewsPage | 200/0 | Jmeter自动化编辑资讯20261210143037 | 1 | PASS | N/A |
 | 我的成果 | `platform.MyOutcome` | PASS | POST /api/outcome/page | 200/0 | 【xin】创建成果248 | 1 | PASS | PASS |
-| 项目投入 | `platform.ProjectInputs` | N/A | - | - | - | - | N/A | N/A |
 | 我的应用 | `platform.MyApplication` | PASS | POST /api/sys/application/page | 200/0 | 【0731新成果】绿色转型新机遇：政企携手共促碳达峰 | 1 | PASS | N/A |
 | 我的管理 | `platform.MyManage` | PASS | POST /api/outcome/manage/page | 200/0 | 【xin】创建成果248 | 1 | PASS | PASS |
 | 专利管理 | `platform.PatentManage` | PASS | POST /api/sys/outcomemanage/patent/page | 200/0 | 新建专利18387 | 1 | PASS | PASS |
@@ -83,23 +82,23 @@
 
 - 复用 `dynamic-chain-kit`：菜单初始化、API 等待、表格等待、截图、写请求统计。
 - 纯判定层 `scripts/site/lib/wp4a-list.mjs`：`classifyListPage` 按 FAIL > BLOCKED > PASS 汇总；全部能力 N/A 才是整页 N/A；结构巡检不能直接产生 PASS。
-- 页面配置 `config/site/wp4a-list-pages.json`：31 条独立配置，包含 routeId、URL、主查询、查询字段、表格字段、分页、只读行操作、角色。
+- 页面配置 `config/site/wp4a-list-pages.json`：30 条独立配置，包含 routeId、URL、主查询、查询字段、表格字段、分页、只读行操作、角色。
 - 执行器 `site/lib/wp4a-list.ts`：每页独立 `BrowserContext`，单页异常不影响其他页。
 - 请求守卫：沿用 `config/site/request-policy.json`，未新增或扩大白名单；业务写请求统计复用 `isWp3BusinessWritePath`，埋点单独排除。
-- 安全结果：31 页业务写请求均为 0；行操作只点击“查看/详情”，只允许跳转或弹窗。
+- 安全结果：30 页业务写请求均为 0；行操作只点击“查看/详情”，只允许跳转或弹窗。
 - 未开发新 POM、未重写 basic-chain、未新建 Agent 或通用流程引擎。
 
 ## 五、产出
 
 | 文件 | 用途 |
 | --- | --- |
-| `config/site/wp4a-list-pages.json` | 31 条列表页测试配置 |
+| `config/site/wp4a-list-pages.json` | 30 条列表页测试配置 |
 | `scripts/site/lib/wp4a-list.mjs` | 纯判定、查询值提取、结果匹配、Markdown 渲染 |
 | `site/lib/wp4a-list.ts` | 浏览器执行器 |
-| `site/tests/wp4a-list.spec.ts` | 31 条独立用例与汇总 |
-| `scripts/tests/wp4a-list.test.mjs` | 17 条纯判定单测 |
+| `site/tests/wp4a-list.spec.ts` | 30 条独立用例与汇总 |
+| `scripts/tests/wp4a-list.test.mjs` | 24 条纯判定单测 |
 | `scripts/site/update-wp4a-coverage.mjs` | 将逐页结论回填覆盖矩阵 |
-| `docs/site/coverage/coverage-matrix.json/md/csv` | 增加 `coverage.wp4a*` 与 31 条汇总 |
+| `docs/site/coverage/coverage-matrix.json/md/csv` | 增加 `coverage.wp4a*` 与 30 条汇总 |
 
 运行证据：
 
@@ -130,9 +129,9 @@ npm run site:wp4a-coverage
 npm run site:matrix
 ```
 
-- 期望：29 passed / 1 failed（MessageManage 重置）/ 1 skipped（ProjectInputs）。
+- 期望：29 passed / 1 failed（MessageManage 重置）/ 0 skipped。
 - 汇总：`reports/site/wp4a-list/wp4a-list-20261215-final/summary.json`，aggregate 为 FAIL，`failedPages=["platform.MessageManage"]`。
-- 覆盖矩阵：`inputs.wp4a` 与 `totals.wp4a` 记录 31/29/1/0/1。
+- 覆盖矩阵：`inputs.wp4a` 与 `totals.wp4a` 记录 30/29/1/0/0。
 
 ## 七、已知限制
 
@@ -141,4 +140,12 @@ npm run site:matrix
 3. 行操作只验证“查看/详情”能跳转或打开弹窗，不验证详情页内容（WP4-B 再做）。
 4. 分页只验证第二页，不验证尾页、跳页和每页条数切换。
 5. 没有测试新增、编辑、删除、撤回、审批等写操作，符合本轮只读约束。
-6. `platform.ProjectInputs` 是详情页，本轮不伪造列表测试；待 WP4-B 用真实 row 参数覆盖。
+6. `platform.ProjectInputs` 已转 WP4-B 详情页范围；WP4-B 运行显示当前 3 个成果的研发项目信息均为空，记 BLOCKED/no-project-data。
+
+## 八、提交与远程状态
+
+- 代码提交：`53c2fdb`（`fix(site): harden WP4-A list verdicts and evidence`）。
+- 文档修订：本 HANDOFF 修正为 30 条口径，随本次 docs 提交进入同一分支。
+- 远程：`origin/feat/site-inventory`；已 push。WP4-A 代码提交 `53c2fdb` 与本次 HANDOFF 修正均在远程分支。
+- 推送方式：本机 Git 直连 GitHub 会超时，使用本地代理 `127.0.0.1:7897` 完成 push。
+- 说明：工作区中 `playwright.config.ts`、`src/fixtures/api.ts` 有来源不明的既有未提交改动，未纳入 WP4-A/WP4-B 提交。
