@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-15T04:38:51.327Z",
+  "generatedAt": "2026-12-15T05:19:00.181Z",
   "scope": "v1.8.2 全站 106 条业务页面（不含 2 条布局容器）",
   "inputs": {
     "registry": "config/site/pages.json",
@@ -109,6 +109,15 @@
       "fail": 1,
       "blocked": 0,
       "notApplicable": 0
+    },
+    "wp4b": {
+      "run": "wp4b-detail-20261215-final",
+      "total": 23,
+      "pass": 21,
+      "fail": 0,
+      "blocked": 2,
+      "notApplicable": 0,
+      "writeCount": 0
     }
   },
   "totals": {
@@ -146,6 +155,15 @@
       "fail": 1,
       "blocked": 0,
       "notApplicable": 0
+    },
+    "wp4b": {
+      "run": "wp4b-detail-20261215-final",
+      "total": 23,
+      "pass": 21,
+      "fail": 0,
+      "blocked": 2,
+      "notApplicable": 0,
+      "writeCount": 0
     }
   },
   "modules": [
@@ -616,7 +634,65 @@
         "reason": "",
         "text": "业务链已验证（WP3 真实入口详情）",
         "visited": true,
-        "evidence": "wp3-chain-wp31-20261215-r2/achievementFair/chain.json"
+        "evidence": "wp3-chain-wp31-20261215-r2/achievementFair/chain.json",
+        "wp4b": {
+          "run": "wp4b-detail-20261215-final",
+          "status": "PASS",
+          "reasonCode": "detail-verified",
+          "reasons": [],
+          "entryMode": "inherited",
+          "parentPath": "/achievementFair",
+          "finalUrl": "http://192.168.100.153:8861/achievementFair/detail/2058799281393848321",
+          "api": {
+            "method": "GET",
+            "url": "http://192.168.100.153:8861/api/outcome/detail/2058799281393848321",
+            "httpStatus": 200,
+            "code": 0
+          },
+          "id": {
+            "url": "2058799281393848321",
+            "request": "2058799281393848321",
+            "match": true
+          },
+          "fields": {
+            "compared": 2,
+            "mismatches": 0,
+            "missing": 0
+          },
+          "attachments": {
+            "applicable": true,
+            "expected": 4,
+            "actual": 4,
+            "matched": true,
+            "downloadStatus": "SKIPPED"
+          },
+          "tabs": {
+            "applicable": false,
+            "expected": [],
+            "clicked": [],
+            "failures": []
+          },
+          "tables": {
+            "applicable": false,
+            "results": [],
+            "failures": []
+          },
+          "safety": {
+            "nonGetRequestCount": 9,
+            "writeCount": 0,
+            "allowedWriteCount": 0,
+            "blockedWriteCount": 0,
+            "writeRequests": [],
+            "blockedDetailRequests": 0
+          },
+          "screenshots": [
+            "shots/achievementFairDetail.png"
+          ],
+          "report": "reports/site/wp4b-detail/wp4b-detail-20261215-final/achievementFairDetail/chain.json"
+        },
+        "wp4bStatus": "PASS",
+        "wp4bReasonCode": "detail-verified",
+        "wp4bEvidence": "reports/site/wp4b-detail/wp4b-detail-20261215-final/achievementFairDetail/chain.json"
       },
       "gaps": "—",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -759,7 +835,65 @@
         "reason": "",
         "text": "业务链已验证（WP3 真实入口详情）",
         "visited": true,
-        "evidence": "wp3-chain-wp31-20261215-r2/specialArea/chain.json"
+        "evidence": "wp3-chain-wp31-20261215-r2/specialArea/chain.json",
+        "wp4b": {
+          "run": "wp4b-detail-20261215-final",
+          "status": "PASS",
+          "reasonCode": "detail-verified",
+          "reasons": [],
+          "entryMode": "inherited",
+          "parentPath": "/SpecialArea",
+          "finalUrl": "http://192.168.100.153:8861/SpecialArea/detail/1983066512110284801?areaName=%E4%B8%AD%E5%9B%BD%E7%A7%BB%E5%8A%A8%E7%B4%AB%E9%87%91%EF%BC%88%E6%B1%9F%E8%8B%8F%EF%BC%89%E5%88%9B%E6%96%B0%E7%A0%94%E7%A9%B6%E9%99%A2%EF%BC%88%E5%85%A8%E7%A7%B0%EF%BC%89%E4%B8%93%E5%8C%BA&areaType=dept&areaIntroduction=%E9%83%A8%E9%97%A8%E6%88%90%E6%9E%9C%E4%B8%93%E5%8C%BA%E8%81%9A%E7%84%A6%E6%9C%AC%E9%83%A8%E9%97%A8%E7%A7%91%E5%88%9B%E6%88%90%E6%9E%9C%EF%BC%8C%E6%95%B4%E5%90%88%E6%8A%80%E6%9C%AF%E4%BA%AE%E7%82%B9%E4%B8%8E%E5%BA%94%E7%94%A8%E6%A1%88%E4%BE%8B%EF%BC%8C%E6%94%AF%E6%8C%81%E5%BF%AB%E9%80%9F%E6%A3%80%E7%B4%A2%E4%B8%8E%E8%AF%A6%E6%83%85%E6%9F%A5%E7%9C%8B%EF%BC%8C%E5%8A%A9%E5%8A%9B%E6%88%90%E6%9E%9C%E9%AB%98%E6%95%88%E6%8E%A8%E5%B9%BF%E3%80%81%E5%86%85%E9%83%A8%E5%A4%8D%E7%94%A8%EF%BC%8C%E5%8A%A0%E9%80%9F%E8%BD%AC%E5%8C%96%E8%90%BD%E5%9C%B0%E3%80%82",
+          "api": {
+            "method": "POST",
+            "url": "http://192.168.100.153:8861/api/sys/market/outcome/search",
+            "httpStatus": 200,
+            "code": 0
+          },
+          "id": {
+            "url": "1983066512110284801",
+            "request": "",
+            "match": true
+          },
+          "fields": {
+            "compared": 1,
+            "mismatches": 0,
+            "missing": 0
+          },
+          "attachments": {
+            "applicable": false,
+            "expected": 0,
+            "actual": 0,
+            "matched": true,
+            "downloadStatus": "NOT_APPLICABLE"
+          },
+          "tabs": {
+            "applicable": false,
+            "expected": [],
+            "clicked": [],
+            "failures": []
+          },
+          "tables": {
+            "applicable": false,
+            "results": [],
+            "failures": []
+          },
+          "safety": {
+            "nonGetRequestCount": 3,
+            "writeCount": 0,
+            "allowedWriteCount": 0,
+            "blockedWriteCount": 0,
+            "writeRequests": [],
+            "blockedDetailRequests": 0
+          },
+          "screenshots": [
+            "shots/specialAreaDetail.png"
+          ],
+          "report": "reports/site/wp4b-detail/wp4b-detail-20261215-final/specialAreaDetail/chain.json"
+        },
+        "wp4bStatus": "PASS",
+        "wp4bReasonCode": "detail-verified",
+        "wp4bEvidence": "reports/site/wp4b-detail/wp4b-detail-20261215-final/specialAreaDetail/chain.json"
       },
       "gaps": "—",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -1142,7 +1276,65 @@
         "reason": "未配置主查询，仅按页面结构判定",
         "text": "已访问/结构 WARN",
         "visited": true,
-        "evidence": "day2-p1-final-clean-20261214-163712/web.NoticeDetailWeb"
+        "evidence": "day2-p1-final-clean-20261214-163712/web.NoticeDetailWeb",
+        "wp4b": {
+          "run": "wp4b-detail-20261215-final",
+          "status": "PASS",
+          "reasonCode": "detail-verified",
+          "reasons": [],
+          "entryMode": "row",
+          "parentPath": "/infoManage?type=2",
+          "finalUrl": "http://192.168.100.153:8861/noticeDetailWeb?id=2130210474185994241&type=2",
+          "api": {
+            "method": "GET",
+            "url": "http://192.168.100.153:8861/api/sys/systemnotice/detail?id=2130210474185994241",
+            "httpStatus": 200,
+            "code": 0
+          },
+          "id": {
+            "url": "2130210474185994241",
+            "request": "2130210474185994241",
+            "match": true
+          },
+          "fields": {
+            "compared": 3,
+            "mismatches": 0,
+            "missing": 0
+          },
+          "attachments": {
+            "applicable": true,
+            "expected": 1,
+            "actual": 1,
+            "matched": true,
+            "downloadStatus": "SKIPPED"
+          },
+          "tabs": {
+            "applicable": false,
+            "expected": [],
+            "clicked": [],
+            "failures": []
+          },
+          "tables": {
+            "applicable": false,
+            "results": [],
+            "failures": []
+          },
+          "safety": {
+            "nonGetRequestCount": 2,
+            "writeCount": 0,
+            "allowedWriteCount": 0,
+            "blockedWriteCount": 0,
+            "writeRequests": [],
+            "blockedDetailRequests": 0
+          },
+          "screenshots": [
+            "shots/noticeDetailWeb.png"
+          ],
+          "report": "reports/site/wp4b-detail/wp4b-detail-20261215-final/noticeDetailWeb/chain.json"
+        },
+        "wp4bStatus": "PASS",
+        "wp4bReasonCode": "detail-verified",
+        "wp4bEvidence": "reports/site/wp4b-detail/wp4b-detail-20261215-final/noticeDetailWeb/chain.json"
       },
       "gaps": "依赖 query：type/id；需存在可访问的真实记录；主查询未配置，仅结构判定",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -1291,7 +1483,65 @@
         "reason": "详情页缺少详情区域；未配置主查询，仅按页面结构判定",
         "text": "已访问/结构 FAIL",
         "visited": true,
-        "evidence": "day2-p1-final-clean-20261214-163712/web.activityDetail"
+        "evidence": "day2-p1-final-clean-20261214-163712/web.activityDetail",
+        "wp4b": {
+          "run": "wp4b-detail-20261215-final",
+          "status": "PASS",
+          "reasonCode": "detail-verified",
+          "reasons": [],
+          "entryMode": "row",
+          "parentPath": "/activityList",
+          "finalUrl": "http://192.168.100.153:8861/promotionManage/detail?recordId=2130216675941294080",
+          "api": {
+            "method": "GET",
+            "url": "http://192.168.100.153:8861/api/activity/queryActivityDetail/2130216675941294080",
+            "httpStatus": 200,
+            "code": 0
+          },
+          "id": {
+            "url": "2130216675941294080",
+            "request": "2130216675941294080",
+            "match": true
+          },
+          "fields": {
+            "compared": 2,
+            "mismatches": 0,
+            "missing": 0
+          },
+          "attachments": {
+            "applicable": false,
+            "expected": 0,
+            "actual": 0,
+            "matched": true,
+            "downloadStatus": "NOT_APPLICABLE"
+          },
+          "tabs": {
+            "applicable": false,
+            "expected": [],
+            "clicked": [],
+            "failures": []
+          },
+          "tables": {
+            "applicable": false,
+            "results": [],
+            "failures": []
+          },
+          "safety": {
+            "nonGetRequestCount": 4,
+            "writeCount": 0,
+            "allowedWriteCount": 0,
+            "blockedWriteCount": 0,
+            "writeRequests": [],
+            "blockedDetailRequests": 0
+          },
+          "screenshots": [
+            "shots/activityDetail.png"
+          ],
+          "report": "reports/site/wp4b-detail/wp4b-detail-20261215-final/activityDetail/chain.json"
+        },
+        "wp4bStatus": "PASS",
+        "wp4bReasonCode": "detail-verified",
+        "wp4bEvidence": "reports/site/wp4b-detail/wp4b-detail-20261215-final/activityDetail/chain.json"
       },
       "gaps": "依赖 query：from/taskId/categoryType/instanceId；需存在可访问的真实记录；主查询未配置，仅结构判定",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -1452,7 +1702,65 @@
         "reason": "详情页缺少详情区域；未配置主查询，仅按页面结构判定",
         "text": "已访问/结构 FAIL",
         "visited": true,
-        "evidence": "day2-p1-final-clean-20261214-163712/web.NewsSectionDetail"
+        "evidence": "day2-p1-final-clean-20261214-163712/web.NewsSectionDetail",
+        "wp4b": {
+          "run": "wp4b-detail-20261215-final",
+          "status": "PASS",
+          "reasonCode": "detail-verified",
+          "reasons": [],
+          "entryMode": "card",
+          "parentPath": "/newsSection",
+          "finalUrl": "http://192.168.100.153:8861/newsSection/detail?newsId=2071492695677960192",
+          "api": {
+            "method": "GET",
+            "url": "http://192.168.100.153:8861/api/news/portalDetail/2071492695677960192",
+            "httpStatus": 200,
+            "code": 0
+          },
+          "id": {
+            "url": "2071492695677960192",
+            "request": "2071492695677960192",
+            "match": true
+          },
+          "fields": {
+            "compared": 3,
+            "mismatches": 0,
+            "missing": 0
+          },
+          "attachments": {
+            "applicable": true,
+            "expected": 1,
+            "actual": 1,
+            "matched": true,
+            "downloadStatus": "SKIPPED"
+          },
+          "tabs": {
+            "applicable": false,
+            "expected": [],
+            "clicked": [],
+            "failures": []
+          },
+          "tables": {
+            "applicable": false,
+            "results": [],
+            "failures": []
+          },
+          "safety": {
+            "nonGetRequestCount": 20,
+            "writeCount": 0,
+            "allowedWriteCount": 0,
+            "blockedWriteCount": 0,
+            "writeRequests": [],
+            "blockedDetailRequests": 0
+          },
+          "screenshots": [
+            "shots/newsSectionDetail.png"
+          ],
+          "report": "reports/site/wp4b-detail/wp4b-detail-20261215-final/newsSectionDetail/chain.json"
+        },
+        "wp4bStatus": "PASS",
+        "wp4bReasonCode": "detail-verified",
+        "wp4bEvidence": "reports/site/wp4b-detail/wp4b-detail-20261215-final/newsSectionDetail/chain.json"
       },
       "gaps": "依赖 query：newsId；需存在可访问的真实记录；主查询未配置，仅结构判定",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -3148,7 +3456,71 @@
         "reason": "页面未渲染出可读内容（文本过短且无表格/表单/图表）；详情页缺少详情区域；主查询未观察到响应（可能未发出、被导航取消或超出等待时间）",
         "text": "已访问/结构 FAIL",
         "visited": true,
-        "evidence": "day2-p1-final-clean-20261214-163712/platform.DetailInfoManage"
+        "evidence": "day2-p1-final-clean-20261214-163712/platform.DetailInfoManage",
+        "wp4b": {
+          "run": "wp4b-detail-20261215-final",
+          "status": "PASS",
+          "reasonCode": "detail-verified",
+          "reasons": [],
+          "entryMode": "row-title",
+          "parentPath": "/informationManage",
+          "finalUrl": "http://192.168.100.153:8861/detailInfoManage?newsId=2130604847921635328",
+          "api": {
+            "method": "POST",
+            "url": "http://192.168.100.153:8861/api/news/queryNewsDetail",
+            "httpStatus": 200,
+            "code": 0
+          },
+          "id": {
+            "url": "2130604847921635328",
+            "request": "2130604847921635328",
+            "match": true
+          },
+          "fields": {
+            "compared": 3,
+            "mismatches": 0,
+            "missing": 0
+          },
+          "attachments": {
+            "applicable": true,
+            "expected": 1,
+            "actual": 1,
+            "matched": true,
+            "downloadStatus": "SKIPPED"
+          },
+          "tabs": {
+            "applicable": true,
+            "expected": [
+              "基础信息",
+              "资讯推广"
+            ],
+            "clicked": [
+              "基础信息",
+              "资讯推广"
+            ],
+            "failures": []
+          },
+          "tables": {
+            "applicable": false,
+            "results": [],
+            "failures": []
+          },
+          "safety": {
+            "nonGetRequestCount": 4,
+            "writeCount": 0,
+            "allowedWriteCount": 0,
+            "blockedWriteCount": 0,
+            "writeRequests": [],
+            "blockedDetailRequests": 0
+          },
+          "screenshots": [
+            "shots/detailInfoManage.png"
+          ],
+          "report": "reports/site/wp4b-detail/wp4b-detail-20261215-final/detailInfoManage/chain.json"
+        },
+        "wp4bStatus": "PASS",
+        "wp4bReasonCode": "detail-verified",
+        "wp4bEvidence": "reports/site/wp4b-detail/wp4b-detail-20261215-final/detailInfoManage/chain.json"
       },
       "gaps": "依赖 query：newsId；需存在可访问的真实记录",
       "reviewHint": "需人工复核页面结构与数据",
@@ -3632,7 +4004,87 @@
         "reason": "",
         "text": "业务链已验证（WP3 真实入口详情）",
         "visited": true,
-        "evidence": "wp3-chain-wp31-20261215-r2/detailOutcome/chain.json"
+        "evidence": "wp3-chain-wp31-20261215-r2/detailOutcome/chain.json",
+        "wp4b": {
+          "run": "wp4b-detail-20261215-final",
+          "status": "PASS",
+          "reasonCode": "detail-verified",
+          "reasons": [],
+          "entryMode": "inherited",
+          "parentPath": "/myoutcome",
+          "finalUrl": "http://192.168.100.153:8861/detailOutcome/2130216676584337410",
+          "api": {
+            "method": "GET",
+            "url": "http://192.168.100.153:8861/api/outcome/detail/2130216676584337410",
+            "httpStatus": 200,
+            "code": 0
+          },
+          "id": {
+            "url": "2130216676584337410",
+            "request": "2130216676584337410",
+            "match": true
+          },
+          "fields": {
+            "compared": 3,
+            "mismatches": 0,
+            "missing": 0
+          },
+          "attachments": {
+            "applicable": true,
+            "expected": 5,
+            "actual": 5,
+            "matched": true,
+            "downloadStatus": "SKIPPED"
+          },
+          "tabs": {
+            "applicable": true,
+            "expected": [
+              "基本信息",
+              "成果标签",
+              "研发项目信息",
+              "产品信息",
+              "技术能力",
+              "应用场景",
+              "成果定价",
+              "知识产权",
+              "推广转化情况",
+              "合规审查"
+            ],
+            "clicked": [
+              "基本信息",
+              "成果标签",
+              "研发项目信息",
+              "产品信息",
+              "技术能力",
+              "应用场景",
+              "成果定价",
+              "知识产权",
+              "推广转化情况",
+              "合规审查"
+            ],
+            "failures": []
+          },
+          "tables": {
+            "applicable": false,
+            "results": [],
+            "failures": []
+          },
+          "safety": {
+            "nonGetRequestCount": 0,
+            "writeCount": 0,
+            "allowedWriteCount": 0,
+            "blockedWriteCount": 0,
+            "writeRequests": [],
+            "blockedDetailRequests": 0
+          },
+          "screenshots": [
+            "shots/detailOutcome.png"
+          ],
+          "report": "reports/site/wp4b-detail/wp4b-detail-20261215-final/detailOutcome/chain.json"
+        },
+        "wp4bStatus": "PASS",
+        "wp4bReasonCode": "detail-verified",
+        "wp4bEvidence": "reports/site/wp4b-detail/wp4b-detail-20261215-final/detailOutcome/chain.json"
       },
       "gaps": "接口未登记，需补扫描或人工确认",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -3704,7 +4156,60 @@
         "reason": "列表页没有查询区（可能是查询条件内联或页面结构不同，需人工确认）；未配置主查询，仅按页面结构判定；控制台报错 1 条",
         "text": "已访问/结构 WARN",
         "visited": true,
-        "evidence": "day2-p1-final-clean-20261214-163712/platform.ProjectInputs"
+        "evidence": "day2-p1-final-clean-20261214-163712/platform.ProjectInputs",
+        "wp4b": {
+          "run": "wp4b-detail-20261215-final",
+          "status": "BLOCKED",
+          "reasonCode": "no-project-data",
+          "reasons": [
+            "检查 3 个成果详情，研发项目信息均无真实项目行"
+          ],
+          "entryMode": "",
+          "parentPath": "",
+          "finalUrl": "",
+          "api": {
+            "method": "",
+            "url": "",
+            "httpStatus": null,
+            "code": null
+          },
+          "id": {
+            "url": "",
+            "request": "",
+            "match": true
+          },
+          "fields": {
+            "compared": 0,
+            "mismatches": 0,
+            "missing": 0
+          },
+          "attachments": {
+            "applicable": false,
+            "expected": 0,
+            "actual": 0,
+            "matched": false,
+            "downloadStatus": "NOT_APPLICABLE"
+          },
+          "tabs": {
+            "applicable": false,
+            "expected": [],
+            "clicked": [],
+            "failures": []
+          },
+          "tables": {
+            "applicable": false,
+            "results": [],
+            "failures": []
+          },
+          "safety": {},
+          "screenshots": [
+            "shots/projectInputs-error.png"
+          ],
+          "report": "reports/site/wp4b-detail/wp4b-detail-20261215-final/projectInputs/chain.json"
+        },
+        "wp4bStatus": "BLOCKED",
+        "wp4bReasonCode": "no-project-data",
+        "wp4bEvidence": "reports/site/wp4b-detail/wp4b-detail-20261215-final/projectInputs/chain.json"
       },
       "gaps": "依赖 query：row/instanceId；需存在可访问的真实记录；主查询未配置，仅结构判定",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -3964,7 +4469,101 @@
         "reason": "详情页缺少详情区域；未配置主查询，仅按页面结构判定；控制台报错 1 条",
         "text": "已访问/结构 FAIL",
         "visited": true,
-        "evidence": "day2-p1-final-clean-20261214-163712/platform.BenefitOverview"
+        "evidence": "day2-p1-final-clean-20261214-163712/platform.BenefitOverview",
+        "wp4b": {
+          "run": "wp4b-detail-20261215-final",
+          "status": "PASS",
+          "reasonCode": "detail-verified",
+          "reasons": [],
+          "entryMode": "row",
+          "parentPath": "/businessManage",
+          "finalUrl": "http://192.168.100.153:8861/benefitOverview?id=1983779096488710146&businessId=2130498892325466114&outcomeName=%E6%B5%8B%E8%AF%95%E4%B8%89%E9%A6%96%E5%B1%95%E7%A4%BA",
+          "api": {
+            "method": "GET",
+            "url": "http://192.168.100.153:8861/api/sys/application/benefit/list?applicationId=1983779096488710146&businessOppId=2130498892325466114",
+            "httpStatus": 200,
+            "code": 0
+          },
+          "id": {
+            "url": "1983779096488710146",
+            "request": "1983779096488710146",
+            "match": true
+          },
+          "fields": {
+            "compared": 0,
+            "mismatches": 0,
+            "missing": 0
+          },
+          "attachments": {
+            "applicable": false,
+            "expected": 0,
+            "actual": 0,
+            "matched": true,
+            "downloadStatus": "NOT_APPLICABLE"
+          },
+          "tabs": {
+            "applicable": true,
+            "expected": [
+              "经济效益",
+              "市场效益",
+              "其他效益"
+            ],
+            "clicked": [
+              "经济效益",
+              "市场效益",
+              "其他效益"
+            ],
+            "failures": []
+          },
+          "tables": {
+            "applicable": false,
+            "results": [
+              {
+                "tab": "经济效益",
+                "apiKey": "sysExternalRevenues",
+                "expectedCount": 0,
+                "rowCount": 0,
+                "expectedName": "",
+                "firstText": "",
+                "match": true
+              },
+              {
+                "tab": "市场效益",
+                "apiKey": "sysMarketBenefitList",
+                "expectedCount": 0,
+                "rowCount": 0,
+                "expectedName": "",
+                "firstText": "",
+                "match": true
+              },
+              {
+                "tab": "其他效益",
+                "apiKey": "sysOtherBenefits",
+                "expectedCount": 0,
+                "rowCount": 0,
+                "expectedName": "",
+                "firstText": "",
+                "match": true
+              }
+            ],
+            "failures": []
+          },
+          "safety": {
+            "nonGetRequestCount": 5,
+            "writeCount": 0,
+            "allowedWriteCount": 0,
+            "blockedWriteCount": 0,
+            "writeRequests": [],
+            "blockedDetailRequests": 0
+          },
+          "screenshots": [
+            "shots/benefitOverview.png"
+          ],
+          "report": "reports/site/wp4b-detail/wp4b-detail-20261215-final/benefitOverview/chain.json"
+        },
+        "wp4bStatus": "PASS",
+        "wp4bReasonCode": "detail-verified",
+        "wp4bEvidence": "reports/site/wp4b-detail/wp4b-detail-20261215-final/benefitOverview/chain.json"
       },
       "gaps": "依赖 query：outcomeName/id；需存在可访问的真实记录；主查询未配置，仅结构判定",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -4512,7 +5111,65 @@
         "reason": "",
         "text": "业务链已验证（专利详情/编辑链）",
         "visited": true,
-        "evidence": "patent-chain-20261215T035003@2026-12-15T03:50:03.794Z"
+        "evidence": "patent-chain-20261215T035003@2026-12-15T03:50:03.794Z",
+        "wp4b": {
+          "run": "wp4b-detail-20261215-final",
+          "status": "PASS",
+          "reasonCode": "detail-verified",
+          "reasons": [],
+          "entryMode": "inherited",
+          "parentPath": "/patentManage",
+          "finalUrl": "http://192.168.100.153:8861/patentManage/detail/2130216675523178498",
+          "api": {
+            "method": "POST",
+            "url": "http://192.168.100.153:8861/api/sys/outcomemanage/patent/detail",
+            "httpStatus": 200,
+            "code": 0
+          },
+          "id": {
+            "url": "2130216675523178498",
+            "request": "2130216675523178498",
+            "match": true
+          },
+          "fields": {
+            "compared": 6,
+            "mismatches": 0,
+            "missing": 0
+          },
+          "attachments": {
+            "applicable": true,
+            "expected": 1,
+            "actual": 1,
+            "matched": true,
+            "downloadStatus": "SKIPPED"
+          },
+          "tabs": {
+            "applicable": false,
+            "expected": [],
+            "clicked": [],
+            "failures": []
+          },
+          "tables": {
+            "applicable": false,
+            "results": [],
+            "failures": []
+          },
+          "safety": {
+            "nonGetRequestCount": 1,
+            "writeCount": 0,
+            "allowedWriteCount": 0,
+            "blockedWriteCount": 0,
+            "writeRequests": [],
+            "blockedDetailRequests": 0
+          },
+          "screenshots": [
+            "shots/patentDetail.png"
+          ],
+          "report": "reports/site/wp4b-detail/wp4b-detail-20261215-final/patentDetail/chain.json"
+        },
+        "wp4bStatus": "PASS",
+        "wp4bReasonCode": "detail-verified",
+        "wp4bEvidence": "reports/site/wp4b-detail/wp4b-detail-20261215-final/patentDetail/chain.json"
       },
       "gaps": "—",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -4893,7 +5550,65 @@
         "reason": "",
         "text": "业务链已验证（论文-详情链）",
         "visited": true,
-        "evidence": "basic-chain-20261215T035027/reports/site/basic-chain/basic-chain-20261215T035027/paper/chain.json"
+        "evidence": "basic-chain-20261215T035027/reports/site/basic-chain/basic-chain-20261215T035027/paper/chain.json",
+        "wp4b": {
+          "run": "wp4b-detail-20261215-final",
+          "status": "PASS",
+          "reasonCode": "detail-verified",
+          "reasons": [],
+          "entryMode": "inherited",
+          "parentPath": "/paperManage",
+          "finalUrl": "http://192.168.100.153:8861/paperManage/detail/2130216676005523458",
+          "api": {
+            "method": "POST",
+            "url": "http://192.168.100.153:8861/api/sys/outcomemanage/thesis/detail",
+            "httpStatus": 200,
+            "code": 0
+          },
+          "id": {
+            "url": "2130216676005523458",
+            "request": "2130216676005523458",
+            "match": true
+          },
+          "fields": {
+            "compared": 3,
+            "mismatches": 0,
+            "missing": 0
+          },
+          "attachments": {
+            "applicable": false,
+            "expected": 0,
+            "actual": 0,
+            "matched": true,
+            "downloadStatus": "NOT_APPLICABLE"
+          },
+          "tabs": {
+            "applicable": false,
+            "expected": [],
+            "clicked": [],
+            "failures": []
+          },
+          "tables": {
+            "applicable": false,
+            "results": [],
+            "failures": []
+          },
+          "safety": {
+            "nonGetRequestCount": 1,
+            "writeCount": 0,
+            "allowedWriteCount": 0,
+            "blockedWriteCount": 0,
+            "writeRequests": [],
+            "blockedDetailRequests": 0
+          },
+          "screenshots": [
+            "shots/paperDetail.png"
+          ],
+          "report": "reports/site/wp4b-detail/wp4b-detail-20261215-final/paperDetail/chain.json"
+        },
+        "wp4bStatus": "PASS",
+        "wp4bReasonCode": "detail-verified",
+        "wp4bEvidence": "reports/site/wp4b-detail/wp4b-detail-20261215-final/paperDetail/chain.json"
       },
       "gaps": "—",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -5271,7 +5986,65 @@
         "reason": "",
         "text": "业务链已验证（标准-详情链）",
         "visited": true,
-        "evidence": "basic-chain-20261215T035027/reports/site/basic-chain/basic-chain-20261215T035027/standard/chain.json"
+        "evidence": "basic-chain-20261215T035027/reports/site/basic-chain/basic-chain-20261215T035027/standard/chain.json",
+        "wp4b": {
+          "run": "wp4b-detail-20261215-final",
+          "status": "PASS",
+          "reasonCode": "detail-verified",
+          "reasons": [],
+          "entryMode": "inherited",
+          "parentPath": "/standardManage",
+          "finalUrl": "http://192.168.100.153:8861/standardManage/detail/2130216676328484866",
+          "api": {
+            "method": "POST",
+            "url": "http://192.168.100.153:8861/api/sys/outcomemanage/standard/detail",
+            "httpStatus": 200,
+            "code": 0
+          },
+          "id": {
+            "url": "2130216676328484866",
+            "request": "2130216676328484866",
+            "match": true
+          },
+          "fields": {
+            "compared": 1,
+            "mismatches": 0,
+            "missing": 0
+          },
+          "attachments": {
+            "applicable": false,
+            "expected": 0,
+            "actual": 0,
+            "matched": true,
+            "downloadStatus": "NOT_APPLICABLE"
+          },
+          "tabs": {
+            "applicable": false,
+            "expected": [],
+            "clicked": [],
+            "failures": []
+          },
+          "tables": {
+            "applicable": false,
+            "results": [],
+            "failures": []
+          },
+          "safety": {
+            "nonGetRequestCount": 1,
+            "writeCount": 0,
+            "allowedWriteCount": 0,
+            "blockedWriteCount": 0,
+            "writeRequests": [],
+            "blockedDetailRequests": 0
+          },
+          "screenshots": [
+            "shots/standardDetail.png"
+          ],
+          "report": "reports/site/wp4b-detail/wp4b-detail-20261215-final/standardDetail/chain.json"
+        },
+        "wp4bStatus": "PASS",
+        "wp4bReasonCode": "detail-verified",
+        "wp4bEvidence": "reports/site/wp4b-detail/wp4b-detail-20261215-final/standardDetail/chain.json"
       },
       "gaps": "—",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -5649,7 +6422,65 @@
         "reason": "",
         "text": "业务链已验证（软著-详情链）",
         "visited": true,
-        "evidence": "basic-chain-20261215T035027/reports/site/basic-chain/basic-chain-20261215T035027/copyright/chain.json"
+        "evidence": "basic-chain-20261215T035027/reports/site/basic-chain/basic-chain-20261215T035027/copyright/chain.json",
+        "wp4b": {
+          "run": "wp4b-detail-20261215-final",
+          "status": "PASS",
+          "reasonCode": "detail-verified",
+          "reasons": [],
+          "entryMode": "inherited",
+          "parentPath": "/copyrightManage",
+          "finalUrl": "http://192.168.100.153:8861/copyrightManage/detail/2130216676743720961",
+          "api": {
+            "method": "POST",
+            "url": "http://192.168.100.153:8861/api/sys/outcomemanage/softwareright/detail",
+            "httpStatus": 200,
+            "code": 0
+          },
+          "id": {
+            "url": "2130216676743720961",
+            "request": "2130216676743720961",
+            "match": true
+          },
+          "fields": {
+            "compared": 4,
+            "mismatches": 0,
+            "missing": 0
+          },
+          "attachments": {
+            "applicable": false,
+            "expected": 0,
+            "actual": 0,
+            "matched": true,
+            "downloadStatus": "NOT_APPLICABLE"
+          },
+          "tabs": {
+            "applicable": false,
+            "expected": [],
+            "clicked": [],
+            "failures": []
+          },
+          "tables": {
+            "applicable": false,
+            "results": [],
+            "failures": []
+          },
+          "safety": {
+            "nonGetRequestCount": 1,
+            "writeCount": 0,
+            "allowedWriteCount": 0,
+            "blockedWriteCount": 0,
+            "writeRequests": [],
+            "blockedDetailRequests": 0
+          },
+          "screenshots": [
+            "shots/copyrightDetail.png"
+          ],
+          "report": "reports/site/wp4b-detail/wp4b-detail-20261215-final/copyrightDetail/chain.json"
+        },
+        "wp4bStatus": "PASS",
+        "wp4bReasonCode": "detail-verified",
+        "wp4bEvidence": "reports/site/wp4b-detail/wp4b-detail-20261215-final/copyrightDetail/chain.json"
       },
       "gaps": "—",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -6024,7 +6855,65 @@
         "reason": "",
         "text": "业务链已验证（获奖-详情链）",
         "visited": true,
-        "evidence": "basic-chain-20261215T035027/reports/site/basic-chain/basic-chain-20261215T035027/award/chain.json"
+        "evidence": "basic-chain-20261215T035027/reports/site/basic-chain/basic-chain-20261215T035027/award/chain.json",
+        "wp4b": {
+          "run": "wp4b-detail-20261215-final",
+          "status": "PASS",
+          "reasonCode": "detail-verified",
+          "reasons": [],
+          "entryMode": "inherited",
+          "parentPath": "/awardManage",
+          "finalUrl": "http://192.168.100.153:8861/awardManage/detail/2103032045795909634",
+          "api": {
+            "method": "POST",
+            "url": "http://192.168.100.153:8861/api/sys/outcomemanage/award/detail",
+            "httpStatus": 200,
+            "code": 0
+          },
+          "id": {
+            "url": "2103032045795909634",
+            "request": "2103032045795909634",
+            "match": true
+          },
+          "fields": {
+            "compared": 3,
+            "mismatches": 0,
+            "missing": 0
+          },
+          "attachments": {
+            "applicable": false,
+            "expected": 0,
+            "actual": 0,
+            "matched": true,
+            "downloadStatus": "NOT_APPLICABLE"
+          },
+          "tabs": {
+            "applicable": false,
+            "expected": [],
+            "clicked": [],
+            "failures": []
+          },
+          "tables": {
+            "applicable": false,
+            "results": [],
+            "failures": []
+          },
+          "safety": {
+            "nonGetRequestCount": 1,
+            "writeCount": 0,
+            "allowedWriteCount": 0,
+            "blockedWriteCount": 0,
+            "writeRequests": [],
+            "blockedDetailRequests": 0
+          },
+          "screenshots": [
+            "shots/awardDetail.png"
+          ],
+          "report": "reports/site/wp4b-detail/wp4b-detail-20261215-final/awardDetail/chain.json"
+        },
+        "wp4bStatus": "PASS",
+        "wp4bReasonCode": "detail-verified",
+        "wp4bEvidence": "reports/site/wp4b-detail/wp4b-detail-20261215-final/awardDetail/chain.json"
       },
       "gaps": "—",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -6425,7 +7314,65 @@
         "reason": "",
         "text": "业务链已验证（三首-详情链）",
         "visited": true,
-        "evidence": "basic-chain-20261215T035027/reports/site/basic-chain/basic-chain-20261215T035027/threeTop/chain.json"
+        "evidence": "basic-chain-20261215T035027/reports/site/basic-chain/basic-chain-20261215T035027/threeTop/chain.json",
+        "wp4b": {
+          "run": "wp4b-detail-20261215-final",
+          "status": "PASS",
+          "reasonCode": "detail-verified",
+          "reasons": [],
+          "entryMode": "inherited",
+          "parentPath": "/threeTopManage",
+          "finalUrl": "http://192.168.100.153:8861/threeTopManage/detail/2018596785031704577",
+          "api": {
+            "method": "POST",
+            "url": "http://192.168.100.153:8861/api/sys/outcomemanage/threefirst/detail",
+            "httpStatus": 200,
+            "code": 0
+          },
+          "id": {
+            "url": "2018596785031704577",
+            "request": "2018596785031704577",
+            "match": true
+          },
+          "fields": {
+            "compared": 2,
+            "mismatches": 0,
+            "missing": 0
+          },
+          "attachments": {
+            "applicable": false,
+            "expected": 0,
+            "actual": 0,
+            "matched": true,
+            "downloadStatus": "NOT_APPLICABLE"
+          },
+          "tabs": {
+            "applicable": false,
+            "expected": [],
+            "clicked": [],
+            "failures": []
+          },
+          "tables": {
+            "applicable": false,
+            "results": [],
+            "failures": []
+          },
+          "safety": {
+            "nonGetRequestCount": 1,
+            "writeCount": 0,
+            "allowedWriteCount": 0,
+            "blockedWriteCount": 0,
+            "writeRequests": [],
+            "blockedDetailRequests": 0
+          },
+          "screenshots": [
+            "shots/threeTopDetail.png"
+          ],
+          "report": "reports/site/wp4b-detail/wp4b-detail-20261215-final/threeTopDetail/chain.json"
+        },
+        "wp4bStatus": "PASS",
+        "wp4bReasonCode": "detail-verified",
+        "wp4bEvidence": "reports/site/wp4b-detail/wp4b-detail-20261215-final/threeTopDetail/chain.json"
       },
       "gaps": "—",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -6801,7 +7748,65 @@
         "reason": "",
         "text": "业务链已验证（转化清单-详情链）",
         "visited": true,
-        "evidence": "basic-chain-20261215T035027/reports/site/basic-chain/basic-chain-20261215T035027/list/chain.json"
+        "evidence": "basic-chain-20261215T035027/reports/site/basic-chain/basic-chain-20261215T035027/list/chain.json",
+        "wp4b": {
+          "run": "wp4b-detail-20261215-final",
+          "status": "PASS",
+          "reasonCode": "detail-verified",
+          "reasons": [],
+          "entryMode": "inherited",
+          "parentPath": "/listManage",
+          "finalUrl": "http://192.168.100.153:8861/listManage/detail/1983489870362828801",
+          "api": {
+            "method": "POST",
+            "url": "http://192.168.100.153:8861/api/sys/outcomemanage/achivementconversion/detail",
+            "httpStatus": 200,
+            "code": 0
+          },
+          "id": {
+            "url": "1983489870362828801",
+            "request": "1983489870362828801",
+            "match": true
+          },
+          "fields": {
+            "compared": 7,
+            "mismatches": 0,
+            "missing": 0
+          },
+          "attachments": {
+            "applicable": true,
+            "expected": 4,
+            "actual": 4,
+            "matched": true,
+            "downloadStatus": "SKIPPED"
+          },
+          "tabs": {
+            "applicable": false,
+            "expected": [],
+            "clicked": [],
+            "failures": []
+          },
+          "tables": {
+            "applicable": false,
+            "results": [],
+            "failures": []
+          },
+          "safety": {
+            "nonGetRequestCount": 1,
+            "writeCount": 0,
+            "allowedWriteCount": 0,
+            "blockedWriteCount": 0,
+            "writeRequests": [],
+            "blockedDetailRequests": 0
+          },
+          "screenshots": [
+            "shots/listDetail.png"
+          ],
+          "report": "reports/site/wp4b-detail/wp4b-detail-20261215-final/listDetail/chain.json"
+        },
+        "wp4bStatus": "PASS",
+        "wp4bReasonCode": "detail-verified",
+        "wp4bEvidence": "reports/site/wp4b-detail/wp4b-detail-20261215-final/listDetail/chain.json"
       },
       "gaps": "—",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -7189,7 +8194,65 @@
         "reason": "",
         "text": "业务链已验证（研发项目-详情链）",
         "visited": true,
-        "evidence": "basic-chain-20261215T035027/reports/site/basic-chain/basic-chain-20261215T035027/research/chain.json"
+        "evidence": "basic-chain-20261215T035027/reports/site/basic-chain/basic-chain-20261215T035027/research/chain.json",
+        "wp4b": {
+          "run": "wp4b-detail-20261215-final",
+          "status": "PASS",
+          "reasonCode": "detail-verified",
+          "reasons": [],
+          "entryMode": "inherited",
+          "parentPath": "/researchManage",
+          "finalUrl": "http://192.168.100.153:8861/researchManage/detail/2057713110874017794",
+          "api": {
+            "method": "POST",
+            "url": "http://192.168.100.153:8861/api/sys/outcomemanage/project/detail",
+            "httpStatus": 200,
+            "code": 0
+          },
+          "id": {
+            "url": "2057713110874017794",
+            "request": "2057713110874017794",
+            "match": true
+          },
+          "fields": {
+            "compared": 4,
+            "mismatches": 0,
+            "missing": 0
+          },
+          "attachments": {
+            "applicable": false,
+            "expected": 0,
+            "actual": 0,
+            "matched": true,
+            "downloadStatus": "NOT_APPLICABLE"
+          },
+          "tabs": {
+            "applicable": false,
+            "expected": [],
+            "clicked": [],
+            "failures": []
+          },
+          "tables": {
+            "applicable": false,
+            "results": [],
+            "failures": []
+          },
+          "safety": {
+            "nonGetRequestCount": 1,
+            "writeCount": 0,
+            "allowedWriteCount": 0,
+            "blockedWriteCount": 0,
+            "writeRequests": [],
+            "blockedDetailRequests": 0
+          },
+          "screenshots": [
+            "shots/researchDetail.png"
+          ],
+          "report": "reports/site/wp4b-detail/wp4b-detail-20261215-final/researchDetail/chain.json"
+        },
+        "wp4bStatus": "PASS",
+        "wp4bReasonCode": "detail-verified",
+        "wp4bEvidence": "reports/site/wp4b-detail/wp4b-detail-20261215-final/researchDetail/chain.json"
       },
       "gaps": "—",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -7575,7 +8638,65 @@
         "reason": "",
         "text": "业务链已验证（WP3 真实入口详情）",
         "visited": true,
-        "evidence": "wp3-chain-wp31-20261215-r2/productDetail/chain.json"
+        "evidence": "wp3-chain-wp31-20261215-r2/productDetail/chain.json",
+        "wp4b": {
+          "run": "wp4b-detail-20261215-final",
+          "status": "PASS",
+          "reasonCode": "detail-verified",
+          "reasons": [],
+          "entryMode": "inherited",
+          "parentPath": "/productManage",
+          "finalUrl": "http://192.168.100.153:8861/productManage/detail/2112505534810472449?productId=51050001",
+          "api": {
+            "method": "GET",
+            "url": "http://192.168.100.153:8861/api/sys/product/productInfoImportDetail/2112505534810472449",
+            "httpStatus": 200,
+            "code": 0
+          },
+          "id": {
+            "url": "2112505534810472449",
+            "request": "2112505534810472449",
+            "match": true
+          },
+          "fields": {
+            "compared": 2,
+            "mismatches": 0,
+            "missing": 0
+          },
+          "attachments": {
+            "applicable": false,
+            "expected": 0,
+            "actual": 0,
+            "matched": true,
+            "downloadStatus": "NOT_APPLICABLE"
+          },
+          "tabs": {
+            "applicable": false,
+            "expected": [],
+            "clicked": [],
+            "failures": []
+          },
+          "tables": {
+            "applicable": false,
+            "results": [],
+            "failures": []
+          },
+          "safety": {
+            "nonGetRequestCount": 1,
+            "writeCount": 0,
+            "allowedWriteCount": 0,
+            "blockedWriteCount": 0,
+            "writeRequests": [],
+            "blockedDetailRequests": 0
+          },
+          "screenshots": [
+            "shots/productDetail.png"
+          ],
+          "report": "reports/site/wp4b-detail/wp4b-detail-20261215-final/productDetail/chain.json"
+        },
+        "wp4bStatus": "PASS",
+        "wp4bReasonCode": "detail-verified",
+        "wp4bEvidence": "reports/site/wp4b-detail/wp4b-detail-20261215-final/productDetail/chain.json"
       },
       "gaps": "—",
       "reviewHint": "需人工复核页面结构与数据",
@@ -7799,7 +8920,65 @@
         "reason": "",
         "text": "业务链已验证（WP3 真实入口详情）",
         "visited": true,
-        "evidence": "wp3-chain-wp31-20261215-r2/revolutionDetail/chain.json"
+        "evidence": "wp3-chain-wp31-20261215-r2/revolutionDetail/chain.json",
+        "wp4b": {
+          "run": "wp4b-detail-20261215-final",
+          "status": "PASS",
+          "reasonCode": "detail-verified",
+          "reasons": [],
+          "entryMode": "inherited",
+          "parentPath": "/revolutionManage",
+          "finalUrl": "http://192.168.100.153:8861/revolutionManage/detail/20260326102",
+          "api": {
+            "method": "GET",
+            "url": "http://192.168.100.153:8861/api/sys/innovation/onTheJobInnovationImportDetail/20260326102",
+            "httpStatus": 200,
+            "code": 0
+          },
+          "id": {
+            "url": "20260326102",
+            "request": "20260326102",
+            "match": true
+          },
+          "fields": {
+            "compared": 2,
+            "mismatches": 0,
+            "missing": 0
+          },
+          "attachments": {
+            "applicable": false,
+            "expected": 0,
+            "actual": 0,
+            "matched": true,
+            "downloadStatus": "NOT_APPLICABLE"
+          },
+          "tabs": {
+            "applicable": false,
+            "expected": [],
+            "clicked": [],
+            "failures": []
+          },
+          "tables": {
+            "applicable": false,
+            "results": [],
+            "failures": []
+          },
+          "safety": {
+            "nonGetRequestCount": 0,
+            "writeCount": 0,
+            "allowedWriteCount": 0,
+            "blockedWriteCount": 0,
+            "writeRequests": [],
+            "blockedDetailRequests": 0
+          },
+          "screenshots": [
+            "shots/revolutionDetail.png"
+          ],
+          "report": "reports/site/wp4b-detail/wp4b-detail-20261215-final/revolutionDetail/chain.json"
+        },
+        "wp4bStatus": "PASS",
+        "wp4bReasonCode": "detail-verified",
+        "wp4bEvidence": "reports/site/wp4b-detail/wp4b-detail-20261215-final/revolutionDetail/chain.json"
       },
       "gaps": "—",
       "reviewHint": "需人工复核页面结构与数据",
@@ -8006,7 +9185,65 @@
         "reason": "详情页缺少详情区域；未配置主查询，仅按页面结构判定",
         "text": "已访问/结构 FAIL",
         "visited": true,
-        "evidence": "day2-p1-final-clean-20261214-163712/platform.QuestionView"
+        "evidence": "day2-p1-final-clean-20261214-163712/platform.QuestionView",
+        "wp4b": {
+          "run": "wp4b-detail-20261215-final",
+          "status": "PASS",
+          "reasonCode": "detail-verified",
+          "reasons": [],
+          "entryMode": "row",
+          "parentPath": "/questionFeedback",
+          "finalUrl": "http://192.168.100.153:8861/questionView?id=1983904777742790658",
+          "api": {
+            "method": "GET",
+            "url": "http://192.168.100.153:8861/api/sys/personal/questionfeedback/detail?id=1983904777742790658",
+            "httpStatus": 200,
+            "code": 0
+          },
+          "id": {
+            "url": "1983904777742790658",
+            "request": "1983904777742790658",
+            "match": true
+          },
+          "fields": {
+            "compared": 2,
+            "mismatches": 0,
+            "missing": 0
+          },
+          "attachments": {
+            "applicable": false,
+            "expected": 0,
+            "actual": 0,
+            "matched": true,
+            "downloadStatus": "NOT_APPLICABLE"
+          },
+          "tabs": {
+            "applicable": false,
+            "expected": [],
+            "clicked": [],
+            "failures": []
+          },
+          "tables": {
+            "applicable": false,
+            "results": [],
+            "failures": []
+          },
+          "safety": {
+            "nonGetRequestCount": 2,
+            "writeCount": 0,
+            "allowedWriteCount": 0,
+            "blockedWriteCount": 0,
+            "writeRequests": [],
+            "blockedDetailRequests": 0
+          },
+          "screenshots": [
+            "shots/questionView.png"
+          ],
+          "report": "reports/site/wp4b-detail/wp4b-detail-20261215-final/questionView/chain.json"
+        },
+        "wp4bStatus": "PASS",
+        "wp4bReasonCode": "detail-verified",
+        "wp4bEvidence": "reports/site/wp4b-detail/wp4b-detail-20261215-final/questionView/chain.json"
       },
       "gaps": "依赖 query：id；需存在可访问的真实记录；主查询未配置，仅结构判定",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -8886,7 +10123,67 @@
         "reason": "页面未渲染出可读内容（文本过短且无表格/表单/图表）；详情页缺少详情区域；未配置主查询，仅按页面结构判定",
         "text": "已访问/结构 FAIL",
         "visited": true,
-        "evidence": "day2-p1-final-clean-20261214-163712/platform.NoticeDetail"
+        "evidence": "day2-p1-final-clean-20261214-163712/platform.NoticeDetail",
+        "wp4b": {
+          "run": "wp4b-detail-20261215-final",
+          "status": "BLOCKED",
+          "reasonCode": "no-parent-entry",
+          "reasons": [
+            "源码中 /noticeDetail 没有真实 push 入口，使用 messageManage 真实记录 id 直接打开以保留字段证据"
+          ],
+          "entryMode": "direct-no-entry",
+          "parentPath": "/messageManage",
+          "finalUrl": "http://192.168.100.153:8861/noticeDetail?id=2100874489451302913",
+          "api": {
+            "method": "GET",
+            "url": "http://192.168.100.153:8861/api/sys/infohelp/detail?id=2100874489451302913",
+            "httpStatus": 200,
+            "code": 0
+          },
+          "id": {
+            "url": "2100874489451302913",
+            "request": "2100874489451302913",
+            "match": true
+          },
+          "fields": {
+            "compared": 2,
+            "mismatches": 0,
+            "missing": 0
+          },
+          "attachments": {
+            "applicable": true,
+            "expected": 1,
+            "actual": 1,
+            "matched": true,
+            "downloadStatus": "SKIPPED"
+          },
+          "tabs": {
+            "applicable": false,
+            "expected": [],
+            "clicked": [],
+            "failures": []
+          },
+          "tables": {
+            "applicable": false,
+            "results": [],
+            "failures": []
+          },
+          "safety": {
+            "nonGetRequestCount": 1,
+            "writeCount": 0,
+            "allowedWriteCount": 0,
+            "blockedWriteCount": 0,
+            "writeRequests": [],
+            "blockedDetailRequests": 0
+          },
+          "screenshots": [
+            "shots/noticeDetail.png"
+          ],
+          "report": "reports/site/wp4b-detail/wp4b-detail-20261215-final/noticeDetail/chain.json"
+        },
+        "wp4bStatus": "BLOCKED",
+        "wp4bReasonCode": "no-parent-entry",
+        "wp4bEvidence": "reports/site/wp4b-detail/wp4b-detail-20261215-final/noticeDetail/chain.json"
       },
       "gaps": "依赖 query：id；需存在可访问的真实记录；主查询未配置，仅结构判定",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -8945,7 +10242,65 @@
         "reason": "页面未渲染出可读内容（文本过短且无表格/表单/图表）；详情页缺少详情区域；未配置主查询，仅按页面结构判定",
         "text": "已访问/结构 FAIL",
         "visited": true,
-        "evidence": "day2-p1-final-clean-20261214-163712/platform.HelpDetail"
+        "evidence": "day2-p1-final-clean-20261214-163712/platform.HelpDetail",
+        "wp4b": {
+          "run": "wp4b-detail-20261215-final",
+          "status": "PASS",
+          "reasonCode": "detail-verified",
+          "reasons": [],
+          "entryMode": "row-title",
+          "parentPath": "/messageManage",
+          "finalUrl": "http://192.168.100.153:8861/helpDetail?id=2100874489451302913",
+          "api": {
+            "method": "GET",
+            "url": "http://192.168.100.153:8861/api/sys/infohelp/detail?id=2100874489451302913",
+            "httpStatus": 200,
+            "code": 0
+          },
+          "id": {
+            "url": "2100874489451302913",
+            "request": "2100874489451302913",
+            "match": true
+          },
+          "fields": {
+            "compared": 3,
+            "mismatches": 0,
+            "missing": 0
+          },
+          "attachments": {
+            "applicable": true,
+            "expected": 1,
+            "actual": 1,
+            "matched": true,
+            "downloadStatus": "SKIPPED"
+          },
+          "tabs": {
+            "applicable": false,
+            "expected": [],
+            "clicked": [],
+            "failures": []
+          },
+          "tables": {
+            "applicable": false,
+            "results": [],
+            "failures": []
+          },
+          "safety": {
+            "nonGetRequestCount": 2,
+            "writeCount": 0,
+            "allowedWriteCount": 0,
+            "blockedWriteCount": 0,
+            "writeRequests": [],
+            "blockedDetailRequests": 0
+          },
+          "screenshots": [
+            "shots/helpDetail.png"
+          ],
+          "report": "reports/site/wp4b-detail/wp4b-detail-20261215-final/helpDetail/chain.json"
+        },
+        "wp4bStatus": "PASS",
+        "wp4bReasonCode": "detail-verified",
+        "wp4bEvidence": "reports/site/wp4b-detail/wp4b-detail-20261215-final/helpDetail/chain.json"
       },
       "gaps": "依赖 query：id；需存在可访问的真实记录；主查询未配置，仅结构判定",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -10410,7 +11765,65 @@
         "reason": "详情页缺少详情区域；未配置主查询，仅按页面结构判定",
         "text": "已访问/结构 FAIL",
         "visited": true,
-        "evidence": "day2-p1-final-clean-20261214-163712/platform.AutoOutcomeDetail"
+        "evidence": "day2-p1-final-clean-20261214-163712/platform.AutoOutcomeDetail",
+        "wp4b": {
+          "run": "wp4b-detail-20261215-final",
+          "status": "PASS",
+          "reasonCode": "detail-verified",
+          "reasons": [],
+          "entryMode": "row",
+          "parentPath": "/autoOutcome",
+          "finalUrl": "http://192.168.100.153:8861/autoOutcomeDetail?id=2122966115271143425",
+          "api": {
+            "method": "GET",
+            "url": "http://192.168.100.153:8861/api/branchOutcomeApply/detail/2122966115271143425",
+            "httpStatus": 200,
+            "code": 0
+          },
+          "id": {
+            "url": "2122966115271143425",
+            "request": "2122966115271143425",
+            "match": true
+          },
+          "fields": {
+            "compared": 6,
+            "mismatches": 0,
+            "missing": 0
+          },
+          "attachments": {
+            "applicable": true,
+            "expected": 1,
+            "actual": 1,
+            "matched": true,
+            "downloadStatus": "SKIPPED"
+          },
+          "tabs": {
+            "applicable": false,
+            "expected": [],
+            "clicked": [],
+            "failures": []
+          },
+          "tables": {
+            "applicable": false,
+            "results": [],
+            "failures": []
+          },
+          "safety": {
+            "nonGetRequestCount": 5,
+            "writeCount": 0,
+            "allowedWriteCount": 0,
+            "blockedWriteCount": 0,
+            "writeRequests": [],
+            "blockedDetailRequests": 0
+          },
+          "screenshots": [
+            "shots/autoOutcomeDetail.png"
+          ],
+          "report": "reports/site/wp4b-detail/wp4b-detail-20261215-final/autoOutcomeDetail/chain.json"
+        },
+        "wp4bStatus": "PASS",
+        "wp4bReasonCode": "detail-verified",
+        "wp4bEvidence": "reports/site/wp4b-detail/wp4b-detail-20261215-final/autoOutcomeDetail/chain.json"
       },
       "gaps": "依赖 query：from/recordId/definitionId/curNodeCode；需存在可访问的真实记录；主查询未配置，仅结构判定",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",

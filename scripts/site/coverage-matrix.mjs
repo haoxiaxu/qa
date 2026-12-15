@@ -743,7 +743,33 @@ function toMarkdown(report) {
     }
   }
   lines.push('')
-  lines.push('## 十、复现')
+  lines.push('## 十、WP4-B 详情页逐页功能结论')
+  lines.push('')
+  const wp4bRows = report.pages.filter((page) => page.coverage.wp4b)
+  if (!wp4bRows.length) {
+    lines.push('- 尚无 WP4-B 运行结果。')
+  } else {
+    const wp4bInput = report.inputs.wp4b || {}
+    lines.push(`- 运行：\`${wp4bInput.run || '未知'}\`；覆盖 ${wp4bRows.length} 个详情页；PASS ${wp4bInput.pass ?? 0} / FAIL ${wp4bInput.fail ?? 0} / BLOCKED ${wp4bInput.blocked ?? 0} / N/A ${wp4bInput.notApplicable ?? 0}；业务写请求 ${wp4bInput.writeCount ?? 0}。`)
+    lines.push('- 范围：10 个优先补齐页（真实父级入口）+ 13 个已有 WP2/WP3 业务链页（继承 finalUrl，深化字段/附件）；FlowTrack、Flowconfig、BusinessFinish、DetailsBusiness 归业务流程页，不在本阶段 23 页范围。')
+    lines.push('')
+    lines.push('| routeId | 页面 | 入口 | 父级 | 详情 URL | 详情接口 | HTTP/code | 字段一致 | 附件（页面/接口） | Tab | 结论 | 原因码 | 证据 |')
+    lines.push('| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |')
+    for (const row of wp4bRows) {
+      const item = row.coverage.wp4b
+      const fieldCell = item.fields?.compared
+        ? `${Math.max(0, item.fields.compared - item.fields.mismatches - item.fields.missing)}/${item.fields.compared}`
+        : '-'
+      const attachCell = item.attachments?.applicable
+        ? `${item.attachments.actual}/${item.attachments.expected}${item.attachments.matched ? '' : '（不一致）'}`
+        : '-'
+      const tabCell = item.tabs?.applicable ? `${(item.tabs.clicked || []).length}/${(item.tabs.expected || []).length}` : '-'
+      const apiCell = item.api?.url ? `${item.api.method || '-'} ${item.api.url}` : '-'
+      lines.push(`| \`${mdEscape(row.routeId)}\` | ${mdEscape(row.pageName)} | ${mdEscape(item.entryMode || '-')} | \`${mdEscape(item.parentPath || '-')}\` | \`${mdEscape(item.finalUrl || '-')}\` | \`${mdEscape(apiCell)}\` | ${item.api?.httpStatus ?? '-'} / ${item.api?.code ?? '-'} | ${fieldCell} | ${attachCell} | ${tabCell} | **${item.status}** | ${mdEscape(item.reasonCode)} | \`${mdEscape(item.report || '')}\` |`)
+    }
+  }
+  lines.push('')
+  lines.push('## 十一、复现')
   lines.push('')
   lines.push('```powershell')
   lines.push('cd <qa-automation 仓库根目录>')
@@ -760,12 +786,16 @@ function toCsv(report) {
     'wp4aQueryValue', 'wp4aQueryUiRows', 'wp4aQueryUiMatched', 'wp4aResetStatus', 'wp4aResetRequests',
     'wp4aResetDuplicates', 'wp4aResetRestored', 'wp4aPaginationStatus', 'wp4aSecondPageRequest',
     'wp4aSecondPageCount', 'wp4aSecondPageUiRows', 'wp4aFirstRowChanged', 'wp4aRowAction', 'wp4aEvidence',
+    'wp4bStatus', 'wp4bReasonCode', 'wp4bEntryMode', 'wp4bParentPath', 'wp4bFinalUrl', 'wp4bApi',
+    'wp4bHttpCode', 'wp4bFieldsCompared', 'wp4bFieldMismatches', 'wp4bAttachmentsExpected',
+    'wp4bAttachmentsActual', 'wp4bAttachmentMatched', 'wp4bTabs', 'wp4bWriteCount', 'wp4bEvidence',
     'gaps', 'evidence'
   ]
   const escape = (value) => `"${String(value ?? '').replace(/"/g, '""')}"`
   const lines = [header.join(',')]
   for (const row of report.pages) {
     const wp4a = row.coverage.wp4a || {}
+    const wp4b = row.coverage.wp4b || {}
     lines.push([
       row.routeId, row.pageName, TYPE_LABEL[row.pageType] || row.pageType, row.module, row.parentEntry,
       row.dynamic ? '是' : '否', row.params.join('/'), row.roles, row.apiSummary, row.coreOps,
@@ -783,6 +813,14 @@ function toCsv(report) {
       wp4a.pagination?.secondPageCount ?? '', wp4a.pagination?.secondPageRowCount ?? '',
       wp4a.pagination ? (wp4a.pagination.firstRowChanged ? '是' : '否') : '',
       wp4a.rowAction?.status || '', wp4a.report || '',
+      wp4b.status || '', wp4b.reasonCode || '', wp4b.entryMode || '', wp4b.parentPath || '',
+      wp4b.finalUrl || '', wp4b.api?.url ? `${wp4b.api.method || '-'} ${wp4b.api.url}` : '',
+      wp4b.api ? `${wp4b.api.httpStatus ?? ''}/${wp4b.api.code ?? ''}` : '',
+      wp4b.fields?.compared ?? 0, wp4b.fields?.mismatches ?? 0,
+      wp4b.attachments?.expected ?? 0, wp4b.attachments?.actual ?? 0,
+      wp4b.attachments?.applicable ? (wp4b.attachments.matched ? '是' : '否') : '',
+      wp4b.tabs?.applicable ? `${(wp4b.tabs.clicked || []).length}/${(wp4b.tabs.expected || []).length}` : '',
+      wp4b.safety?.writeCount ?? 0, wp4b.report || '',
       row.gaps, row.coverage.evidence
     ].map(escape).join(','))
   }
@@ -1023,9 +1061,17 @@ function main() {
         page.coverage.wp4aReasonCode = prev.coverage.wp4aReasonCode
         page.coverage.wp4aEvidence = prev.coverage.wp4aEvidence
       }
+      if (prev?.coverage?.wp4b) {
+        page.coverage.wp4b = prev.coverage.wp4b
+        page.coverage.wp4bStatus = prev.coverage.wp4bStatus
+        page.coverage.wp4bReasonCode = prev.coverage.wp4bReasonCode
+        page.coverage.wp4bEvidence = prev.coverage.wp4bEvidence
+      }
     }
     if (previous.inputs?.wp4a) report.inputs.wp4a = previous.inputs.wp4a
     if (previous.totals?.wp4a) report.totals.wp4a = previous.totals.wp4a
+    if (previous.inputs?.wp4b) report.inputs.wp4b = previous.inputs.wp4b
+    if (previous.totals?.wp4b) report.totals.wp4b = previous.totals.wp4b
   }
   writeJson(matrixFile, report)
   writeText(path.join(OUT_DIR, 'coverage-matrix.csv'), toCsv(report))

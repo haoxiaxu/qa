@@ -1,0 +1,1000 @@
+{
+  "version": 1,
+  "description": "WP4-B 23 个详情页只读验证配置。13 个已有业务链页面继承 WP2/WP3 已验证的真实父级入口，重点深化字段与附件；10 个优先页面从真实父级入口进入。所有页面只读，不保存、不提交、不删除。",
+  "pages": [
+    {
+      "key": "noticeDetailWeb",
+      "routeId": "web.NoticeDetailWeb",
+      "name": "通知公告详情（门户）",
+      "path": "/noticeDetailWeb",
+      "pathPattern": "/noticeDetailWeb",
+      "entry": {
+        "mode": "row",
+        "parentPath": "/infoManage?type=2",
+        "prior": {
+          "kind": "wp4a",
+          "key": "tabletManage",
+          "titleKey": "noticeTitle",
+          "idKey": "id"
+        },
+        "search": {
+          "label": "公告标题"
+        },
+        "actionLabel": "查看"
+      },
+      "detailApi": {
+        "method": "GET",
+        "path": "/api/sys/systemnotice/detail",
+        "match": "exact",
+        "idSource": "query",
+        "idKeys": [
+          "id"
+        ]
+      },
+      "queryKeys": [
+        "id",
+        "type"
+      ],
+      "fields": [
+        {
+          "key": "noticeTitle",
+          "label": "公告标题",
+          "detailKey": "noticeTitle",
+          "selector": ".docTitle"
+        },
+        {
+          "key": "createTime",
+          "label": "上传时间",
+          "detailKey": "createTime",
+          "selector": ".timecontainer"
+        },
+        {
+          "key": "noticeContent",
+          "label": "公告正文",
+          "detailKey": "noticeContent",
+          "selector": ".docInstruction",
+          "match": "contains"
+        }
+      ],
+      "attachments": {
+        "apiKeys": [
+          "fileInfoList"
+        ],
+        "container": ".filelist .listitem > div",
+        "downloadTest": true
+      },
+      "tabs": []
+    },
+    {
+      "key": "activityDetail",
+      "routeId": "web.activityDetail",
+      "name": "活动详情",
+      "path": "/promotionManage/detail",
+      "pathPattern": "/promotionManage/detail",
+      "entry": {
+        "mode": "row",
+        "parentPath": "/activityList",
+        "prior": {
+          "kind": "wp4a",
+          "key": "activityList",
+          "titleKey": "activityTitle",
+          "idKey": "id"
+        },
+        "search": {
+          "label": "活动标题"
+        },
+        "actionLabel": "查看"
+      },
+      "detailApi": {
+        "method": "GET",
+        "path": "/api/activity/queryActivityDetail",
+        "match": "prefix",
+        "idSource": "url"
+      },
+      "queryKeys": [
+        "recordId"
+      ],
+      "idQueryKeys": [
+        "recordId"
+      ],
+      "fields": [
+        {
+          "key": "activityTitle",
+          "label": "活动标题",
+          "detailKey": "activityTitle",
+          "selector": ".activity-title-text"
+        },
+        {
+          "key": "publishTime",
+          "label": "发布时间",
+          "detailKey": "publishTime",
+          "selector": ".content-info .leftcontainer1:first-child .title2"
+        }
+      ],
+      "attachments": null,
+      "tabs": []
+    },
+    {
+      "key": "newsSectionDetail",
+      "routeId": "web.NewsSectionDetail",
+      "name": "资讯专区详情",
+      "path": "/newsSection/detail",
+      "pathPattern": "/newsSection/detail",
+      "entry": {
+        "mode": "card",
+        "parentPath": "/newsSection",
+        "selector": ".featured-card"
+      },
+      "detailApi": {
+        "method": "GET",
+        "path": "/api/news/portalDetail",
+        "match": "prefix",
+        "idSource": "url"
+      },
+      "queryKeys": [
+        "newsId"
+      ],
+      "idQueryKeys": [
+        "newsId"
+      ],
+      "fields": [
+        {
+          "key": "newsTitle",
+          "label": "资讯标题",
+          "detailKey": "newsTitle",
+          "selector": ".news-title"
+        },
+        {
+          "key": "newsThemeName",
+          "label": "资讯主题",
+          "detailKey": "newsThemeName",
+          "selector": ".metadata-row .meta-item:nth-child(1) .meta-val"
+        },
+        {
+          "key": "publishTime",
+          "label": "发布时间",
+          "detailKey": "publishTime",
+          "selector": ".metadata-row .meta-item:nth-child(2) .meta-val"
+        }
+      ],
+      "attachments": {
+        "apiKeys": [
+          "attachmentFiles"
+        ],
+        "container": ".attachment-list .attachment-card .file-name",
+        "downloadTest": true
+      },
+      "tabs": []
+    },
+    {
+      "key": "detailInfoManage",
+      "routeId": "platform.DetailInfoManage",
+      "name": "资讯详情（后台）",
+      "path": "/detailInfoManage",
+      "pathPattern": "/detailInfoManage",
+      "entry": {
+        "mode": "row-title",
+        "parentPath": "/informationManage",
+        "prior": {
+          "kind": "wp4a",
+          "key": "informationManage",
+          "titleKey": "newsTitle",
+          "idKey": "newsId"
+        },
+        "search": {
+          "label": "资讯标题"
+        },
+        "titleSelector": ".docTitle"
+      },
+      "detailApi": {
+        "method": "POST",
+        "path": "/api/news/queryNewsDetail",
+        "match": "exact",
+        "idSource": "body",
+        "idField": "newsId"
+      },
+      "queryKeys": [
+        "newsId"
+      ],
+      "idQueryKeys": [
+        "newsId"
+      ],
+      "fields": [
+        {
+          "key": "newsTitle",
+          "label": "资讯标题",
+          "detailKey": "newsTitle",
+          "mode": "info"
+        },
+        {
+          "key": "newsIntro",
+          "label": "资讯简介",
+          "detailKey": "newsIntro",
+          "mode": "info"
+        },
+        {
+          "key": "newsContent",
+          "label": "资讯正文",
+          "detailKey": "newsContent",
+          "mode": "info",
+          "match": "contains"
+        }
+      ],
+      "attachments": {
+        "apiKeys": [
+          "attachmentFiles"
+        ],
+        "container": ".attachment-list a",
+        "downloadTest": false
+      },
+      "tabs": [
+        "基础信息",
+        "资讯推广"
+      ]
+    },
+    {
+      "key": "benefitOverview",
+      "routeId": "platform.BenefitOverview",
+      "name": "效益详情",
+      "path": "/benefitOverview",
+      "pathPattern": "/benefitOverview",
+      "entry": {
+        "mode": "row",
+        "parentPath": "/businessManage",
+        "actionLabel": "效益详情",
+        "scanPages": 6
+      },
+      "detailApi": {
+        "method": "GET",
+        "path": "/api/sys/application/benefit/list",
+        "match": "exact",
+        "idSource": "query",
+        "idKeys": [
+          "applicationId"
+        ]
+      },
+      "queryKeys": [
+        "id",
+        "outcomeName"
+      ],
+      "idQueryKeys": [
+        "id"
+      ],
+      "fields": [],
+      "tables": [
+        {
+          "tab": "经济效益",
+          "apiKey": "sysExternalRevenues",
+          "nameKey": "customerName"
+        },
+        {
+          "tab": "市场效益",
+          "apiKey": "sysMarketBenefitList",
+          "nameKey": "specificIndicator"
+        },
+        {
+          "tab": "其他效益",
+          "apiKey": "sysOtherBenefits",
+          "nameKey": "otherBenefitDesc"
+        }
+      ],
+      "attachments": null,
+      "tabs": [
+        "经济效益",
+        "市场效益",
+        "其他效益"
+      ]
+    },
+    {
+      "key": "questionView",
+      "routeId": "platform.QuestionView",
+      "name": "问题反馈详情",
+      "path": "/questionView",
+      "pathPattern": "/questionView",
+      "entry": {
+        "mode": "row",
+        "parentPath": "/questionFeedback",
+        "prior": {
+          "kind": "wp4a",
+          "key": "questionFeedback",
+          "titleKey": "questionName",
+          "idKey": "id"
+        },
+        "search": {
+          "label": "问题标题"
+        },
+        "actionLabel": "查看"
+      },
+      "detailApi": {
+        "method": "GET",
+        "path": "/api/sys/personal/questionfeedback/detail",
+        "match": "exact",
+        "idSource": "query",
+        "idKeys": [
+          "id"
+        ]
+      },
+      "queryKeys": [
+        "id"
+      ],
+      "fields": [
+        {
+          "key": "questionName",
+          "label": "问题标题",
+          "detailKey": "questionName",
+          "selector": ".question-title"
+        },
+        {
+          "key": "questionDescription",
+          "label": "问题描述",
+          "detailKey": "questionDescription",
+          "selector": ".question-content",
+          "match": "contains"
+        }
+      ],
+      "attachments": null,
+      "tabs": []
+    },
+    {
+      "key": "noticeDetail",
+      "routeId": "platform.NoticeDetail",
+      "name": "公告详情（平台）",
+      "path": "/noticeDetail",
+      "pathPattern": "/noticeDetail",
+      "entry": {
+        "mode": "direct-no-entry",
+        "prior": {
+          "kind": "wp4a",
+          "key": "tabletManage",
+          "idKey": "id"
+        }
+      },
+      "detailApi": {
+        "method": "GET",
+        "path": "/api/sys/infohelp/detail",
+        "match": "exact",
+        "idSource": "query",
+        "idKeys": [
+          "id"
+        ]
+      },
+      "queryKeys": [
+        "id"
+      ],
+      "fields": [
+        {
+          "key": "docTitle",
+          "label": "标题",
+          "detailKey": "docTitle",
+          "selector": ".docTitle"
+        },
+        {
+          "key": "createTime",
+          "label": "上传时间",
+          "detailKey": "createTime",
+          "selector": ".timecontainer"
+        }
+      ],
+      "attachments": {
+        "apiKeys": [
+          "fileInfoList"
+        ],
+        "container": ".filelist .listitem > div",
+        "downloadTest": false
+      },
+      "tabs": []
+    },
+    {
+      "key": "helpDetail",
+      "routeId": "platform.HelpDetail",
+      "name": "信息帮助详情",
+      "path": "/helpDetail",
+      "pathPattern": "/helpDetail",
+      "entry": {
+        "mode": "row-title",
+        "parentPath": "/messageManage",
+        "prior": {
+          "kind": "wp4a",
+          "key": "messageManage",
+          "titleKey": "docTitle",
+          "idKey": "id"
+        },
+        "search": {
+          "label": "文档标题"
+        },
+        "titleSelector": ".docTitle"
+      },
+      "detailApi": {
+        "method": "GET",
+        "path": "/api/sys/infohelp/detail",
+        "match": "exact",
+        "idSource": "query",
+        "idKeys": [
+          "id"
+        ]
+      },
+      "queryKeys": [
+        "id"
+      ],
+      "fields": [
+        {
+          "key": "docTitle",
+          "label": "文档标题",
+          "detailKey": "docTitle",
+          "selector": ".docTitle"
+        },
+        {
+          "key": "createTime",
+          "label": "上传时间",
+          "detailKey": "createTime",
+          "selector": ".timecontainer"
+        },
+        {
+          "key": "docInstruction",
+          "label": "文档内容",
+          "detailKey": "docInstruction",
+          "selector": ".docInstruction",
+          "match": "contains"
+        }
+      ],
+      "attachments": {
+        "apiKeys": [
+          "fileInfoList"
+        ],
+        "container": ".filelist .listitem > div",
+        "downloadTest": true
+      },
+      "tabs": []
+    },
+    {
+      "key": "autoOutcomeDetail",
+      "routeId": "platform.AutoOutcomeDetail",
+      "name": "分公司自主成果申报详情",
+      "path": "/autoOutcomeDetail",
+      "pathPattern": "/autoOutcomeDetail",
+      "entry": {
+        "mode": "row",
+        "parentPath": "/autoOutcome",
+        "prior": {
+          "kind": "wp4a",
+          "key": "autoOutcome",
+          "titleKey": "applyNo",
+          "idKey": "id"
+        },
+        "search": {
+          "label": "申报单编号"
+        },
+        "actionLabel": "详情"
+      },
+      "detailApi": {
+        "method": "GET",
+        "path": "/api/branchOutcomeApply/detail",
+        "match": "prefix",
+        "idSource": "url"
+      },
+      "queryKeys": [
+        "id"
+      ],
+      "idQueryKeys": [
+        "id"
+      ],
+      "fields": [
+        {
+          "key": "applyNo",
+          "label": "申报编号",
+          "detailKey": "applyNo",
+          "mode": "label"
+        },
+        {
+          "key": "outcomeName",
+          "label": "成果名称",
+          "detailKey": "outcomeName",
+          "mode": "label"
+        },
+        {
+          "key": "deptName",
+          "label": "所属分公司",
+          "detailKey": "deptName",
+          "mode": "label"
+        },
+        {
+          "key": "applicantName",
+          "label": "申报人",
+          "detailKey": "applicantName",
+          "mode": "label"
+        },
+        {
+          "key": "phone",
+          "label": "联系电话",
+          "detailKey": "phone",
+          "mode": "label"
+        },
+        {
+          "key": "outcomeDesc",
+          "label": "成果简介",
+          "detailKey": "outcomeDesc",
+          "mode": "label",
+          "match": "contains"
+        }
+      ],
+      "attachments": {
+        "apiKeys": [
+          "attachments"
+        ],
+        "container": ".attachment-common-table .el-table__body-wrapper tbody tr",
+        "downloadTest": true
+      },
+      "tabs": []
+    },
+    {
+      "key": "projectInputs",
+      "routeId": "platform.ProjectInputs",
+      "name": "项目投入详情",
+      "path": "/projectInputs",
+      "pathPattern": "/projectInputs",
+      "entry": {
+        "mode": "nested-project",
+        "parentPath": "/myoutcome",
+        "tryRows": 5
+      },
+      "detailApi": null,
+      "queryKeys": [
+        "row"
+      ],
+      "fields": [],
+      "attachments": null,
+      "tabs": [],
+      "projectTable": true
+    },
+    {
+      "key": "achievementFairDetail",
+      "routeId": "web.achievementFairDetail",
+      "name": "成果集市详情",
+      "path": "/achievementFair/detail/:id",
+      "pathPattern": "/achievementFair/detail/",
+      "entry": {
+        "mode": "inherited",
+        "prior": {
+          "kind": "wp3",
+          "key": "achievementFair"
+        },
+        "parentPath": "/achievementFair"
+      },
+      "detailApi": {
+        "method": "GET",
+        "path": "/api/outcome/detail",
+        "match": "prefix",
+        "idSource": "url"
+      },
+      "fields": [
+        {
+          "key": "outcomeName",
+          "label": "成果名称",
+          "detailKey": "baseInfo.outcomeName",
+          "mode": "body"
+        },
+        {
+          "key": "outcomeCode",
+          "label": "成果编号",
+          "detailKey": "baseInfo.outcomeCode",
+          "mode": "body"
+        }
+      ],
+      "attachments": {
+        "apiKeys": [
+          "baseInfo.outcomeIntroDocFiles"
+        ],
+        "openText": "成果手册",
+        "container": ".manual-content-item .name",
+        "downloadTest": false
+      },
+      "tabs": []
+    },
+    {
+      "key": "specialAreaDetail",
+      "routeId": "web.SpecialAreaDetail",
+      "name": "专区详情",
+      "path": "/SpecialArea/detail/:id",
+      "pathPattern": "/SpecialArea/detail/",
+      "entry": {
+        "mode": "inherited",
+        "prior": {
+          "kind": "wp3",
+          "key": "specialArea"
+        },
+        "parentPath": "/SpecialArea"
+      },
+      "detailApi": {
+        "method": "POST",
+        "path": "/api/sys/market/outcome/search",
+        "match": "exact",
+        "idSource": "none"
+      },
+      "fields": [
+        {
+          "key": "outcomeName",
+          "label": "首个成果名称",
+          "detailKey": "[0].outcomeName",
+          "mode": "body"
+        }
+      ],
+      "attachments": null,
+      "tabs": []
+    },
+    {
+      "key": "detailOutcome",
+      "routeId": "platform.DetailOutcome",
+      "name": "我的成果详情",
+      "path": "/detailOutcome/:id",
+      "pathPattern": "/detailOutcome/",
+      "entry": {
+        "mode": "inherited",
+        "prior": {
+          "kind": "wp3",
+          "key": "detailOutcome"
+        },
+        "parentPath": "/myoutcome"
+      },
+      "detailApi": {
+        "method": "GET",
+        "path": "/api/outcome/detail",
+        "match": "prefix",
+        "idSource": "url"
+      },
+      "fields": [
+        {
+          "key": "outcomeName",
+          "label": "成果名称",
+          "detailKey": "baseInfo.outcomeName",
+          "mode": "body"
+        },
+        {
+          "key": "outcomeCode",
+          "label": "成果编号",
+          "detailKey": "baseInfo.outcomeCode",
+          "mode": "body"
+        },
+        {
+          "key": "outcomeCategory",
+          "label": "成果类别",
+          "detailKey": "baseInfo.outcomeCategory",
+          "mode": "body"
+        }
+      ],
+      "attachments": {
+        "apiKeys": [
+          "baseInfo.outcomeIntroDocFiles"
+        ],
+        "container": "body",
+        "downloadTest": false,
+        "optional": true
+      },
+      "tabs": [
+        "基本信息",
+        "成果标签",
+        "研发项目信息",
+        "产品信息",
+        "技术能力",
+        "应用场景",
+        "成果定价",
+        "知识产权",
+        "推广转化情况",
+        "合规审查"
+      ]
+    },
+    {
+      "key": "productDetail",
+      "routeId": "platform.ProductDetail",
+      "name": "产品详情",
+      "path": "/productManage/detail/:id",
+      "pathPattern": "/productManage/detail/",
+      "entry": {
+        "mode": "inherited",
+        "prior": {
+          "kind": "wp3",
+          "key": "productDetail"
+        },
+        "parentPath": "/productManage"
+      },
+      "detailApi": {
+        "method": "GET",
+        "path": "/api/sys/product/productInfoImportDetail",
+        "match": "prefix",
+        "idSource": "url"
+      },
+      "fields": [
+        {
+          "key": "productName",
+          "label": "产品名称",
+          "detailKey": "productName",
+          "mode": "body"
+        },
+        {
+          "key": "productCategory",
+          "label": "产品类别",
+          "detailKey": "productCategory",
+          "mode": "body"
+        }
+      ],
+      "attachments": null,
+      "tabs": []
+    },
+    {
+      "key": "revolutionDetail",
+      "routeId": "platform.revolutionDetail",
+      "name": "在岗革新成果详情",
+      "path": "/revolutionManage/detail/:id",
+      "pathPattern": "/revolutionManage/detail/",
+      "entry": {
+        "mode": "inherited",
+        "prior": {
+          "kind": "wp3",
+          "key": "revolutionDetail"
+        },
+        "parentPath": "/revolutionManage"
+      },
+      "detailApi": {
+        "method": "GET",
+        "path": "/api/sys/innovation/onTheJobInnovationImportDetail",
+        "match": "prefix",
+        "idSource": "url"
+      },
+      "fields": [
+        {
+          "key": "resultName",
+          "label": "成果名称",
+          "detailKey": "resultName",
+          "mode": "body"
+        },
+        {
+          "key": "projectLeader",
+          "label": "项目负责人",
+          "detailKey": "projectLeader",
+          "mode": "body"
+        }
+      ],
+      "attachments": null,
+      "tabs": []
+    },
+    {
+      "key": "patentDetail",
+      "routeId": "platform.PatentDetail",
+      "name": "专利详情",
+      "path": "/patentManage/detail/:id",
+      "pathPattern": "/patentManage/detail/",
+      "entry": {
+        "mode": "inherited",
+        "prior": {
+          "kind": "patent",
+          "key": "patent"
+        },
+        "parentPath": "/patentManage"
+      },
+      "detailApi": {
+        "method": "POST",
+        "path": "/api/sys/outcomemanage/patent/detail",
+        "match": "exact",
+        "idSource": "body",
+        "idField": "id"
+      },
+      "fieldProfile": "basic:patent",
+      "attachments": {
+        "fileIdsKey": "fileIds",
+        "container": ".el-descriptions a",
+        "downloadTest": false,
+        "optional": true
+      },
+      "tabs": []
+    },
+    {
+      "key": "paperDetail",
+      "routeId": "platform.PaperDetail",
+      "name": "论文详情",
+      "path": "/paperManage/detail/:id",
+      "pathPattern": "/paperManage/detail/",
+      "entry": {
+        "mode": "inherited",
+        "prior": {
+          "kind": "basic",
+          "key": "paper"
+        },
+        "parentPath": "/paperManage"
+      },
+      "detailApi": {
+        "method": "POST",
+        "path": "/api/sys/outcomemanage/thesis/detail",
+        "match": "exact",
+        "idSource": "body",
+        "idField": "id"
+      },
+      "fieldProfile": "basic:paper",
+      "attachments": {
+        "fileIdsKey": "fileIds",
+        "container": ".el-descriptions a",
+        "downloadTest": false,
+        "optional": true
+      },
+      "tabs": []
+    },
+    {
+      "key": "standardDetail",
+      "routeId": "platform.StandardDetail",
+      "name": "标准详情",
+      "path": "/standardManage/detail/:id",
+      "pathPattern": "/standardManage/detail/",
+      "entry": {
+        "mode": "inherited",
+        "prior": {
+          "kind": "basic",
+          "key": "standard"
+        },
+        "parentPath": "/standardManage"
+      },
+      "detailApi": {
+        "method": "POST",
+        "path": "/api/sys/outcomemanage/standard/detail",
+        "match": "exact",
+        "idSource": "body",
+        "idField": "id"
+      },
+      "fieldProfile": "basic:standard",
+      "attachments": {
+        "fileIdsKey": "fileIds",
+        "container": ".el-descriptions a",
+        "downloadTest": false,
+        "optional": true
+      },
+      "tabs": []
+    },
+    {
+      "key": "copyrightDetail",
+      "routeId": "platform.CopyrightDetail",
+      "name": "软著详情",
+      "path": "/copyrightManage/detail/:id",
+      "pathPattern": "/copyrightManage/detail/",
+      "entry": {
+        "mode": "inherited",
+        "prior": {
+          "kind": "basic",
+          "key": "copyright"
+        },
+        "parentPath": "/copyrightManage"
+      },
+      "detailApi": {
+        "method": "POST",
+        "path": "/api/sys/outcomemanage/softwareright/detail",
+        "match": "exact",
+        "idSource": "body",
+        "idField": "id"
+      },
+      "fieldProfile": "basic:copyright",
+      "attachments": {
+        "fileIdsKey": "fileIds",
+        "container": ".el-descriptions a",
+        "downloadTest": false,
+        "optional": true
+      },
+      "tabs": []
+    },
+    {
+      "key": "awardDetail",
+      "routeId": "platform.AwardDetail",
+      "name": "奖项详情",
+      "path": "/awardManage/detail/:id",
+      "pathPattern": "/awardManage/detail/",
+      "entry": {
+        "mode": "inherited",
+        "prior": {
+          "kind": "basic",
+          "key": "award"
+        },
+        "parentPath": "/awardManage"
+      },
+      "detailApi": {
+        "method": "POST",
+        "path": "/api/sys/outcomemanage/award/detail",
+        "match": "exact",
+        "idSource": "body",
+        "idField": "id"
+      },
+      "fieldProfile": "basic:award",
+      "attachments": {
+        "fileIdsKey": "fileIds",
+        "container": ".el-descriptions a",
+        "downloadTest": false,
+        "optional": true
+      },
+      "tabs": []
+    },
+    {
+      "key": "threeTopDetail",
+      "routeId": "platform.ThreeTopDetail",
+      "name": "三首详情",
+      "path": "/threeTopManage/detail/:id",
+      "pathPattern": "/threeTopManage/detail/",
+      "entry": {
+        "mode": "inherited",
+        "prior": {
+          "kind": "basic",
+          "key": "threeTop"
+        },
+        "parentPath": "/threeTopManage"
+      },
+      "detailApi": {
+        "method": "POST",
+        "path": "/api/sys/outcomemanage/threefirst/detail",
+        "match": "exact",
+        "idSource": "body",
+        "idField": "id"
+      },
+      "fieldProfile": "basic:threeTop",
+      "attachments": {
+        "fileIdsKey": "fileIds",
+        "container": ".el-descriptions a",
+        "downloadTest": false,
+        "optional": true
+      },
+      "tabs": []
+    },
+    {
+      "key": "listDetail",
+      "routeId": "platform.ListDetail",
+      "name": "成果转化清单详情",
+      "path": "/listManage/detail/:id",
+      "pathPattern": "/listManage/detail/",
+      "entry": {
+        "mode": "inherited",
+        "prior": {
+          "kind": "basic",
+          "key": "list"
+        },
+        "parentPath": "/listManage"
+      },
+      "detailApi": {
+        "method": "POST",
+        "path": "/api/sys/outcomemanage/achivementconversion/detail",
+        "match": "exact",
+        "idSource": "body",
+        "idField": "id"
+      },
+      "fieldProfile": "basic:list",
+      "attachments": {
+        "fileIdsKey": "fileIds",
+        "container": ".el-descriptions a",
+        "downloadTest": false,
+        "optional": true
+      },
+      "tabs": []
+    },
+    {
+      "key": "researchDetail",
+      "routeId": "platform.ResearchDetail",
+      "name": "研发项目详情",
+      "path": "/researchManage/detail/:id",
+      "pathPattern": "/researchManage/detail/",
+      "entry": {
+        "mode": "inherited",
+        "prior": {
+          "kind": "basic",
+          "key": "research"
+        },
+        "parentPath": "/researchManage"
+      },
+      "detailApi": {
+        "method": "POST",
+        "path": "/api/sys/outcomemanage/project/detail",
+        "match": "exact",
+        "idSource": "body",
+        "idField": "id"
+      },
+      "fieldProfile": "basic:research",
+      "attachments": {
+        "fileIdsKey": "fileIds",
+        "container": ".el-descriptions a",
+        "downloadTest": false,
+        "optional": true
+      },
+      "tabs": []
+    }
+  ]
+}
