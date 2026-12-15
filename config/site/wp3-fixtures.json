@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "description": "WP3 动态路由测试数据。禁止在代码中硬编码业务编号。",
+  "businessFinish": {
+    "opportunityCodes": ["KCSJ20260831001"],
+    "requireCanProjectCompletion": true
+  },
+  "flowTrack": {
+    "applicationScanPages": 10,
+    "maxApplications": 60,
+    "benefitTabs": ["经济效益", "市场效益", "其他效益"]
+  }
+}

@@ -3,8 +3,58 @@
 - 分支：`feat/site-inventory`
 - 基线提交：`86da0f3 feat(site): 批量接入基础资料模块业务链（Day5 WP2）`
 - 执行时间：2026-12-15
-- 当前状态：WP3 代码、用例、单测、真实运行证据、覆盖矩阵回填与报告已完成，待提交并推送远程。
-- 结论：**9 条剩余动态路由均从真实父级入口进入；8 条 PASS，`platform.FlowTrack` 因无效益记录 BLOCKED，0 条 FAIL。覆盖矩阵更新为实际访问 104/106、只读业务链 33/106、仍 BLOCKED 2 条。**
+- 当前状态：WP3.1 五项边界修复、17 条单测、TypeScript 检查与真实回归已完成；WP4-A 全站列表页功能测试见 `HANDOFF-day5-wp4a.md`。待提交。
+- 最新结论（WP3.1）：**8 条 PASS，`platform.FlowTrack` BLOCKED（39 条应用的三类效益记录均为 0），0 条 FAIL；业务写请求 0。**
+- 历史基线（WP3）：**9 条剩余动态路由均从真实父级入口进入；8 条 PASS，FlowTrack 因无效益记录 BLOCKED，0 条 FAIL。覆盖矩阵更新为实际访问 104/106、只读业务链 33/106、仍 BLOCKED 2 条。**
+
+## 〇、WP3.1 必要修复（2026-12-15）
+
+运行：`wp3-chain-wp31-20261215-r2`
+
+```
+8 passed / 1 skipped(BLOCKED) / 0 failed，约 7 min
+业务写请求：0
+单测：17/17 通过
+TypeScript：site:typecheck 通过
+
+web.achievementFairDetail  PASS
+web.SpecialAreaDetail      PASS
+platform.DetailOutcome     PASS
+platform.ProductDetail     PASS
+platform.revolutionDetail  PASS
+platform.Flowconfig        PASS
+platform.DetailsBusiness   PASS
+platform.BusinessFinish    PASS
+platform.FlowTrack         BLOCKED no-benefit-record
+  scanned apps=39 pages=1
+  screened=39 records=0 candidates=0 errors=0
+```
+
+五项修复：
+
+1. **FlowTrack 全量扫描**：不再只看第一条应用。通过真实接口分页读取全部 39 条应用，逐条调用 `benefit/list`，同时统计经济效益、市场效益、其他效益；只有全部应用、全部页签都没有非 draft 记录才 BLOCKED。找到记录后从真实 UI“效益维护 → 流程跟踪”进入，`responseId` 只从 URL 末段捕获组获取，并用请求体 `recordId` 双向校验；禁止把 `detail` 当 ID。
+2. **菜单初始化纳入裁决**：`menuBootstrap.outcome !== success` 直接 BLOCKED；`chain.json`、Playwright 断言与 `summary.json` 使用同一结论，菜单失败不可能 PASS。
+3. **ID 三态**：`true` 继续，`false` FAIL，`null/undefined` BLOCKED；Playwright 硬断言改为 `toBe(true)`，不再用真值判断吞掉 `null`。
+4. **BusinessFinish**：固定测试编号移入 `config/site/wp3-fixtures.json` 的 `businessFinish.opportunityCodes`；查询响应必须确认 `canProjectCompletion === true` 才作为候选；找不到合格记录 BLOCKED。
+5. **行操作与安全审计**：`openActionRow` 遍历前 10 行，跳过禁用行并支持“更多”下拉，不再永远点第一行；只读 POST 白名单按完整路径匹配，新增成果详情与评论列表只读接口；未分类非 GET 仍一律视为业务写，埋点单独归类。
+
+新增/修改文件：
+
+| 文件 | 变更 |
+| --- | --- |
+| `scripts/site/lib/wp3-chain.mjs` | 路由表增加 `requestIdSource`、捕获组、`apiMethod`；新增 `extractResponseId`、`validateIdEvidence`、`validateFlowTrackRecord`、`pickActionRow`、`benefitCounts`、`selectBenefitCandidates`、`summarizeApplicationScan` 等纯函数 |
+| `site/lib/wp3-chain.ts` | 全量 fixtures、API 预筛、真实 UI 进入、三态 ID、配置化商机编号、行操作遍历 |
+| `site/tests/wp3-chain.spec.ts` | 菜单/ID 硬断言、`RUN_ID` 按小时桶、FlowTrack 超时 600s |
+| `scripts/tests/wp3-chain.test.mjs` | 17 条确定性单测 |
+| `config/site/wp3-fixtures.json` | BusinessFinish 商机编号、FlowTrack 扫描参数 |
+
+运行证据：`reports/site/wp3-chain/wp3-chain-wp31-20261215-r2/`（`summary.json`、`summary.md`、9 个路由目录、截图、`request-decisions.json`）。
+
+回归（2026-12-15，均在 WP3.1 最终代码上）：
+
+- Activity 编辑链：PASS，`activity-edit-20261215T034941`，业务写 0。
+- Patent 详情/编辑链：PASS，`patent-chain-20261215T035003`，业务写 0。
+- Basic Chain：7/7 PASS；award 编辑仍 BLOCKED（eligible-without-title），其余 detail+edit 均 PASS，业务写 0，`basic-chain-20261215T035027`。
 
 ## 一、WP3 基线数字
 
@@ -34,7 +84,7 @@ platform.FlowTrack         BLOCKED no-benefit-record
 | `site/lib/wp3-chain.ts` | 9 条动态路由执行器：真实入口、行/卡片/搜索/效益维护四种入口编排、URL 与接口 ID 校验、关键值回显、写保护、截图 |
 | `scripts/site/lib/wp3-chain.mjs` | 路由配置、统一裁决、汇总、Markdown 渲染 |
 | `site/tests/wp3-chain.spec.ts` | 每条路由独立 Playwright 用例；BLOCKED 只跳过该路由；afterAll 汇总 |
-| `scripts/tests/wp3-chain.test.mjs` | 7 条单测：路由唯一性、PASS/FAIL/BLOCKED、ID/接口/关键值、产品子表、汇总 |
+| `scripts/tests/wp3-chain.test.mjs` | 17 条单测：路由唯一性、PASS/FAIL/BLOCKED、菜单、ID 三态、FlowTrack 全量扫描、行操作、只读路径、产品子表、汇总 |
 | `docs/site/coverage/wp3-dynamic-chain-summary.md` | WP3 总表、参数与前置条件、阻塞、安全、复现 |
 | `docs/site/coverage/coverage-matrix.md|json|csv` | 回填 WP3 证据：8 条 chain-verified，FlowTrack BLOCKED |
 | `config/site/request-policy.json` | 新增只读白名单 `GET /api/businessOpportunity/queryBusinessOpportunity/${id}` |
@@ -79,14 +129,14 @@ reports/site/wp3-chain/wp3-chain-20261215-final4/<route>/
 cd D:\KEC1.8.2\qa-automation
 npm run site:wp3-chain:test
 npm run site:typecheck
-$env:WP3_CHAIN_RUN_ID="wp3-chain-20261215-final4"
+$env:WP3_CHAIN_RUN_ID="wp3-chain-wp31-20261215"
 npm run site:wp3-chain
 npm run site:matrix
 ```
 
 - 期望：WP3 8 passed / 1 skipped(BLOCKED) / 0 failed。
 - 矩阵期望：`pages 106 / dynamic 26 / visited 104 / chainVerified 33 / blocked 2 / unclassified 0`，exit 0。
-- 单测 7 条全过。
+- 单测 17 条全过。
 
 ## 七、下一步（WP4）
 

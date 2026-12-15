@@ -20,8 +20,8 @@ import { primeSiteSession, tokenFor } from '../lib/session'
  */
 
 const QA_ROOT = process.cwd()
-const RUN_ID = process.env.WP3_CHAIN_RUN_ID?.trim()
-  || `wp3-chain-${new Date().toISOString().replace(/[-:]/g, '').replace(/\..+/, '')}`
+const RUN_BUCKET = new Date().toISOString().slice(0, 13).replace(/[-T:]/g, '')
+const RUN_ID = process.env.WP3_CHAIN_RUN_ID?.trim() || `wp3-chain-${RUN_BUCKET}`
 const REPORT_DIR = path.join(QA_ROOT, 'reports/site/wp3-chain', RUN_ID)
 
 function writeJson(file: string, value: unknown) {
@@ -31,7 +31,7 @@ function writeJson(file: string, value: unknown) {
 
 for (const profile of WP3_ROUTES) {
   test(`@site @wp3-chain ${profile.name} 真实入口与只读详情`, async ({ context }) => {
-    test.setTimeout(180_000)
+    test.setTimeout(profile.mode === 'profit-track' ? 600_000 : 240_000)
 
     const role = 'admin' as const
     const baseUrl = String(process.env.BASE_URL || '')
@@ -76,7 +76,7 @@ for (const profile of WP3_ROUTES) {
     expect(result.menuBootstrap?.outcome, '真实菜单接口必须成功，按钮权限才可信').toBe('success')
     expect(result.entry.observed, '父级页面必须有可操作内容').toBe(true)
     expect(result.navigation.patternMatched, '必须通过真实父级操作进入目标路由').toBe(true)
-    expect(result.navigation.idMatch, 'URL ID 必须与详情接口 ID 一致').not.toBe(false)
+    expect(result.navigation.idMatch, 'URL/记录 ID 必须与详情接口 ID 一致；无法确认应为 BLOCKED').toBe(true)
     expect(result.response.httpStatus, '详情接口 HTTP 应为 200').toBe(200)
     expect(result.response.code, '详情接口业务码应为 0').toBe(0)
     for (const item of result.page.requiredTexts) {
