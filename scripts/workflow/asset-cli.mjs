@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url'
 import { read } from './model.mjs'
 import { actionCatalog } from './model.mjs'
 import { assetsRoot, baselineCompleteness } from './requirement-versions.mjs'
-import { loadChange, loadTaskAssets, snapshotOf, PROJECT_ROOT } from './governance-load.mjs'
+import { loadChange, loadTaskAssets, casesSourceNote, snapshotOf, PROJECT_ROOT } from './governance-load.mjs'
 import { buildImpactGraph } from './impact-graph.mjs'
 import { evaluateAssets, reuseSuggestions, assetMetrics, dataChecksFromRuns } from './asset-governance.mjs'
 import { buildAssetReport, writeAssetArtifacts, signAssetReview } from './asset-report.mjs'
@@ -105,6 +105,7 @@ function baselineReport(options, baseline) {
   const suggestions = priorSuggestions.filter((item) => item.approval !== 'pending')
   const payload = buildAssetReport({ store, graph, suggestions })
   const written = writeAssetArtifacts({ store, report: payload, suggestions, graph })
+  const casesNote = casesSourceNote(assets)
   print({
     mode: 'baseline',
     versionId: store.versionId,
@@ -115,10 +116,15 @@ function baselineReport(options, baseline) {
     graphDegraded: graph.degraded?.reasons || [],
     counts: store.counts,
     summary: payload.summary,
+    // 结论建立在哪一份用例清单上必须可查：设计稿全集与可执行清单差出来的部分
+    // 会直接改变 staleAssertions 等指标，不写出来就等于让人误读。
+    casesSource: assets.casesSource,
+    casesNote,
     dir: written.dir,
     workbook: written.workbook,
     suggestions: suggestions.length
   })
+  if (casesNote) console.error(`\n[cases] ${casesNote}`)
   if (!completeness.baselineComplete) {
     console.error(`\n[baseline] 需求版本 ${baseline} 尚不是完整的正式基线，缺口 ${completeness.gaps.length} 项：`)
     for (const gap of completeness.gaps) console.error(`  - ${gap.code}：${gap.message}`)

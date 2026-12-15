@@ -19,6 +19,7 @@ import { detectChanges } from '../workflow/change-detection.mjs'
 import { buildBaselinePlan, baselinePlanIdOf, buildPlanReport, SELECTION_RULES,
   writeRegressionArtifacts, reviewRegressionPlan, loadRegressionPlan } from '../workflow/regression-planner.mjs'
 import { resolvePython } from '../lib/python.mjs'
+import { loadTaskAssets, casesSourceNote } from '../workflow/governance-load.mjs'
 import { spawnSync } from 'node:child_process'
 import { buildFixture } from './governance-fixtures.mjs'
 
@@ -356,6 +357,57 @@ test('B10 计划编号：版本标签里的 + 必须落盘成 -', () => {
   assert.ok(!baselinePlanIdOf('1.8.1+rev2').includes('+'))
   // 同一版本号必须得到同一编号：基线计划可重复生成、可覆盖更新，不能每次都换新号。
   assert.equal(baselinePlanIdOf('1.8.1+rev2'), baselinePlanIdOf('1.8.1+rev2'))
+})
+
+test('B12 用例集加载：可执行清单优先，设计稿差集必须显式暴露', () => {
+  // P4：治理与回归计划原先优先读 models.json（设计稿全集），而引擎执行的是
+  // task.approval.models。reset181 任务里 165 条设计稿对 37 条可执行，
+  // 计划会选中一批根本跑不了的用例，执行前直接抛错；资产指标也被设计稿污染
+  // （实测 nearDuplicates 2713 → 360，staleAssertions 128 → 0）。
+  const dir = fs.mkdtempSync(path.join(ROOT, '.tmp-verify', 'wp5load-'))
+  const writeJson = (name, value) => fs.writeFileSync(path.join(dir, name), JSON.stringify(value, null, 2))
+  const executable = { id: 'AI-EXEC-1', title: '可执行用例', reqs: ['REQ-1'], tier: 'ui', prio: 'P1',
+    steps: [{ id: 'S1', action: 'open.detail' }],
+    expected: [{ id: 'E1', check: { ref: 'dialog.root', pred: 'visible' } }], assert: { type: 'ui.expect' } }
+  const drafts = [executable,
+    { id: 'AI-DRAFT-1', title: '设计稿用例一', reqs: ['REQ-2'], tier: 'ui', prio: 'P2', steps: [], expected: [] },
+    { id: 'AI-DRAFT-2', title: '设计稿用例二', reqs: ['REQ-3'], tier: 'ui', prio: 'P2', steps: [], expected: [] }]
+
+  writeJson('task.json', { id: 'task-loader', version: '1.9.0' })
+  writeJson('models.json', { models: drafts })
+  writeJson('models-executable.json', { models: [executable] })
+
+  const assets = loadTaskAssets(dir)
+  assert.equal(assets.casesSource, 'models-executable.json')
+  assert.deepEqual(assets.cases.map((item) => item.id), ['AI-EXEC-1'], '治理必须以可执行清单为依据')
+  // 设计稿不能被丢掉：差集要能查，报告要能如实说明少算了多少条。
+  assert.deepEqual(assets.nonExecutableCaseIds, ['AI-DRAFT-1', 'AI-DRAFT-2'])
+  assert.equal(assets.designCases.length, 3)
+  assert.equal(assets.casesDiverged, true)
+  assert.match(casesSourceNote(assets), /models-executable\.json/)
+  assert.match(casesSourceNote(assets), /2 条不可执行用例未纳入/)
+
+  // 没有可执行清单时退回设计稿，但必须显式告警：
+  // 这种结论不能当作可执行回归范围，否则会重演 P4。
+  fs.rmSync(path.join(dir, 'models-executable.json'))
+  const fallback = loadTaskAssets(dir)
+  assert.equal(fallback.casesSource, 'models.json')
+  assert.equal(fallback.cases.length, 3)
+  assert.equal(fallback.casesDiverged, false)
+  assert.match(casesSourceNote(fallback), /警告/)
+  assert.match(casesSourceNote(fallback), /不能当作可执行回归范围/)
+
+  // 两份都没有：不能抛，也不能编出用例来。
+  fs.rmSync(path.join(dir, 'models.json'))
+  const none = loadTaskAssets(dir)
+  assert.deepEqual(none.cases, [])
+  assert.equal(none.casesSource, '')
+  assert.equal(casesSourceNote(none), '')
+
+  // 数组形状的 models.json（没有 {models:[...]} 外层）也要能读。
+  writeJson('models.json', drafts)
+  assert.equal(loadTaskAssets(dir).cases.length, 3)
+  fs.rmSync(dir, { recursive: true, force: true })
 })
 
 test('B11 影响图诚实性：场景编号归一，追溯空心必须显式记断裂', () => {

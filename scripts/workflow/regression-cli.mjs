@@ -12,7 +12,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { read, digest, actionCatalog } from './model.mjs'
-import { loadChange, loadTaskAssets, PROJECT_ROOT } from './governance-load.mjs'
+import { loadChange, loadTaskAssets, casesSourceNote, PROJECT_ROOT } from './governance-load.mjs'
 import { snapshotOf } from './governance-load.mjs'
 import { buildImpactGraph } from './impact-graph.mjs'
 import { assetsRoot, regressionsRoot, baselineCompleteness } from './requirement-versions.mjs'
@@ -85,7 +85,10 @@ function plan(options) {
   print({ mode: 'change', planId: result.planId, scope: result.scope, risk: result.risk.level,
     selected: result.selectedCaseIds.length, excluded: result.excludedCaseIds.length,
     pendingReview: result.pendingReviewCaseIds.length, coverageGaps: (result.coverageGaps || []).length,
-    incomplete: result.incomplete, workbook: written.workbook, dir: written.dir })
+    incomplete: result.incomplete, casesSource: taskAssets.casesSource, workbook: written.workbook, dir: written.dir })
+  // 计划选中多少条，取决于用的是哪一份用例清单，必须一起说清楚。
+  const changeCasesNote = casesSourceNote(taskAssets)
+  if (changeCasesNote) console.error(`\n[cases] ${changeCasesNote}`)
   return result
 }
 
@@ -123,8 +126,12 @@ function baselinePlan(options, baseline, taskAssets, store, task) {
     baselineComplete: completeness.baselineComplete,
     graphBroken: graph.counts.broken,
     incomplete: result.incomplete,
+    casesSource: taskAssets.casesSource,
     workbook: written.workbook, dir: written.dir
   })
+  // 基线计划「选中 N 条」这个数，含义完全取决于用的是可执行清单还是设计稿全集。
+  const casesNote = casesSourceNote(taskAssets)
+  if (casesNote) console.error(`\n[cases] ${casesNote}`)
   if ((result.uncoveredRequirements || []).length) {
     console.error(`\n[baseline] ${result.uncoveredRequirements.length} 条需求没有测试覆盖（详见 regression-plan.md / 明细表）：`)
     for (const req of result.uncoveredRequirements.slice(0, 10)) {

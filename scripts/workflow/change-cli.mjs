@@ -22,9 +22,9 @@ import {
 import { detectChanges, changeMetrics, REPORTABLE_TYPES } from './change-detection.mjs'
 import { buildImpactGraph, impactOfChanges } from './impact-graph.mjs'
 import { buildChangeReport, writeChangeArtifacts, signChangeReview, changeDirOf } from './change-report.mjs'
+import { taskDirOf, loadTaskAssets as loadTaskAssetsShared } from './governance-load.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
-const TASKS = process.env.QA_TASK_ROOT || path.join(ROOT, 'reports', 'workflows')
 
 function parse(argv) {
   const [command = 'help', ...rest] = argv
@@ -41,28 +41,15 @@ function parse(argv) {
   return out
 }
 
-function taskDirOf(value) {
-  if (!value) throw new Error('请传 --task <任务号|任务目录>')
-  if (fs.existsSync(path.join(value, 'task.json'))) return path.resolve(value)
-  const dir = path.join(TASKS, value)
-  if (!fs.existsSync(path.join(dir, 'task.json'))) throw new Error(`找不到任务 ${value}`)
-  return dir
-}
-
+/**
+ * 任务资产加载复用 governance-load 的共享实现，这里只补一个 catalog。
+ *
+ * 原本这个文件抄了一份同样的逻辑，连「models.json 优先于 models-executable.json」
+ * 这个坑也一起抄了过来。两份副本各自演进，迟早对同一个任务给出不同的治理结论；
+ * 合并之后「用例依据哪一份清单」只有一个答案。
+ */
 function loadTaskAssets(task) {
-  const dir = taskDirOf(task)
-  const readIf = (name, fallback) => {
-    const file = path.join(dir, name)
-    return fs.existsSync(file) ? read(file) : fallback
-  }
-  const plan = readIf('plan.json', null)
-  let models = readIf('models.json', null)
-  if (!models) models = readIf('models-executable.json', null)
-  const cases = Array.isArray(models) ? models : models?.models || []
-  const coverageMap = readIf('coverage-map.json', null)
-  const gapsFile = readIf('capability-gaps.json', { gaps: [] })
-  const gaps = Array.isArray(gapsFile) ? gapsFile : gapsFile.gaps || []
-  return { dir, plan, cases, coverageMap, gaps, catalog: actionCatalog(ROOT) }
+  return { ...loadTaskAssetsShared(task), catalog: actionCatalog(ROOT) }
 }
 
 function print(value) {
