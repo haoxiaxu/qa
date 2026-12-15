@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-15T07:34:25.127Z",
+  "generatedAt": "2026-12-15T07:35:35.995Z",
   "scope": "v1.8.2 全站 106 条业务页面（不含 2 条布局容器）",
   "inputs": {
     "registry": "config/site/pages.json",
@@ -6053,7 +6053,7 @@
             "shots/profitMaintenance.png"
           ],
           "report": "reports/site/wp4d-special/wp4d-special-20261215-final/profitMaintenance/chain.json",
-          "depth": "核心内容 + 查询接口验证"
+          "depth": "结构与核心组件验证（无查询接口）"
         },
         "wp4dStatus": "PASS",
         "wp4dReasonCode": "custom-verified",

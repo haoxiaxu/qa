@@ -94,7 +94,7 @@ for (const result of results) {
         ? (result.apis?.results?.length ? '统计接口 + 图表渲染验证' : '结构与入口验证（无统计接口）')
         : result.specialType === 'business'
           ? '真实业务流程只读验证'
-          : '核心内容 + 查询接口验证'
+          : (result.apis?.results?.length ? '核心内容 + 查询接口验证' : '结构与核心组件验证（无查询接口）')
     }
   }
   if (result.status === 'PASS') {
