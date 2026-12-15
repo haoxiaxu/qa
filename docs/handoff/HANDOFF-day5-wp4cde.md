@@ -4,7 +4,7 @@
 - 分支：`feat/site-inventory-wp4cde-from-wp4b`
 - 基线：WP4-A（30 列表页）+ WP4-B（23 详情页）+ WP1 覆盖矩阵
 - 被测环境：`BASE_URL=http://192.168.100.153:8861`（内网）
-- 账号角色：admin（真实管理员账号，`whetherAdmin=true`）、viewer（真实普通账号，账号已脱敏为 `xh***2`）
+- 账号角色：admin（真实管理员账号，`whetherAdmin=true`）、viewer（真实普通账号，账号已脱敏为 `11***1`）
 - 原则：只读验证；不点击保存/提交/审批/发布/结项/分润/收藏；不构造业务 ID；不伪造 PASS。
 
 ## 一、实际完成的功能
@@ -27,12 +27,13 @@
 
 ### WP4-E：12 条代表路由 × admin/viewer 权限观测
 
-- 24 组观测全部有结论：PASS 11、FAIL 0、BLOCKED 13、N/A 0。
+- 24 组观测全部有结论：PASS 19、FAIL 0、BLOCKED 5、N/A 0。
 - admin：11 PASS、0 FAIL、1 BLOCKED。
-- viewer：0 PASS、0 FAIL、12 BLOCKED。
+- viewer：8 PASS、0 FAIL、4 BLOCKED。
 - 每组实时读取 `/api/auth/getUserInfo` 与 `/api/auth/menu`，记录菜单数量、菜单与路由映射、直接访问、登录重定向、受保护接口请求/响应。
-- 未使用 admin Token 代替 viewer，未伪造 userInfo/menuList。
-- 最终运行：`wp4e-role-20261215-final`；业务写请求 0；consistency `ok=true`、mismatch 0。
+- 未使用 admin Token 代替 viewer，未伪造 userInfo/menuList；viewer 身份已于本轮刷新并实时校验有效（菜单 8 个顶层节点）。
+- 发现 4 组“菜单无对应节点但直接访问成功、受保护接口 200/code 0”的疑似守卫缺口：viewer 的 `MenuManage`、`MyManage`，以及 admin/viewer 的 `DataGovernance`；因缺少角色预期矩阵，仅标记疑似并保留 BLOCKED，未冒充权限缺陷。
+- 最终运行：`wp4e-role-20261215-viewer-final`；业务写请求 0；consistency `ok=true`、mismatch 0。
 
 ## 二、修改文件清单
 
@@ -88,8 +89,8 @@
 | WP4-C 表单页 | 32 | 32 | 28 | 2 | 2 | 0 | 0 |
 | WP4-D 特殊页 | 21 | 21 | 17 | 0 | 4 | 0 | 0 |
 | WP4-E admin | 12 | 12 | 11 | 0 | 1 | 0 | 0 |
-| WP4-E viewer | 12 | 12 | 0 | 0 | 12 | 0 | 0 |
-| 合计 | 77 | 77 | 56 | 2 | 19 | 0 | 0 |
+| WP4-E viewer | 12 | 12 | 8 | 0 | 4 | 0 | 0 |
+| 合计 | 77 | 77 | 64 | 2 | 11 | 0 | 0 |
 
 WP4-D 分类：自定义 12/12 PASS；看板 3/3 PASS；业务流程 2 PASS + 4 BLOCKED。
 
@@ -127,13 +128,19 @@ WP4-D、WP4-E 无 FAIL。
 
 ### WP4-E
 
-1. viewer 12 组全部 `identity-unavailable`
-   - `GET /api/auth/getUserInfo` 返回 HTTP 200 / code 401（“登录过期，请重新登录”）；`/api/auth/menu` 同样 code 401。
-   - `config/site/identity.viewer.json` 采集于 2026-12-14，Token 已过期；未复制 admin Token，未伪造 viewer 身份。
-   - 12 组仍记录了直接访问结果：11 条路由重定向 `/login`；`/flowTrack` 无业务接口，仅渲染 69 字空壳，未作为可访问结论。
+1. viewer 4 组 `menu-unmapped`
+   - `platform.RoleManage`：菜单无 `RoleManage` 节点，直接访问重定向 `/login`，受保护接口 HTTP 200/code 403；表现为拒绝访问，但因菜单不可映射记 BLOCKED。
+   - `platform.MenuManage`：菜单无 `MenuManage` 节点，直接访问成功（正文 514 字），`/api/sys/menu/tree` 返回 HTTP 200/code 0；疑似菜单-路由守卫不一致。
+   - `platform.MyManage`：菜单无 `MyManage` 节点，直接访问成功（正文 191 字），`/api/outcome/manage/page` 返回 HTTP 200/code 0；疑似菜单-路由守卫不一致。
+   - `web.DataGovernance` viewer：菜单无 `DataGovernance` 节点，直接访问成功且核心统计接口 200/code 0。
 2. `web.DataGovernance` admin — `menu-unmapped`
    - 真实菜单树 9 个顶层节点，没有 `DataGovernance` / “数据治理”节点（只有 `DataBoard` / “数据看板”）。
    - 直接访问 `/dataGovernance` 成功，核心统计接口 `POST /api/sys/data-governance/dashboard/core` 200/code 0；因缺少角色权限预期矩阵，保留观测并记 BLOCKED，未认定为权限缺陷。
+3. 疑似菜单-路由守卫缺口汇总（保留观测，未冒充权限缺陷）
+   - `platform.MenuManage` / viewer
+   - `platform.MyManage` / viewer
+   - `web.DataGovernance` / admin
+   - `web.DataGovernance` / viewer
 
 ## 六、实际业务写请求统计
 
@@ -141,7 +148,7 @@ WP4-D、WP4-E 无 FAIL。
 | --- | ---: |
 | `wp4c-form-20261215-final` | 0 |
 | `wp4d-special-20261215-final` | 0 |
-| `wp4e-role-20261215-final` | 0 |
+| `wp4e-role-20261215-viewer-final` | 0 |
 
 - 请求守卫继续启用：Service Worker 禁用、WebSocket 拦截、HTTP 白名单、未登记写接口默认拦截。
 - POST 查询接口按路径语义区分，统计/分页/查询类 POST 不计为业务写。
@@ -151,7 +158,7 @@ WP4-D、WP4-E 无 FAIL。
 
 - `BASE_URL`：`http://192.168.100.153:8861`
 - admin：真实管理员账号（账号脱敏，`whetherAdmin=true`，菜单 9 个顶层节点）
-- viewer：真实普通账号 `xh***2`；本次实时校验 Token 已过期（code 401），故 viewer 权限观测记 BLOCKED
+- viewer：真实普通账号 `11***1`（`whetherAdmin=false`，菜单 8 个顶层节点）；本轮已刷新 Token 并实时校验有效
 - 身份文件：`config/site/identity.admin.json`、`config/site/identity.viewer.json`
 - Token 来源：`.env` 的 `TOKEN`、`VIEWER_TOKEN`；报告中未写入 Token、Authorization、手机号、邮箱
 
@@ -162,9 +169,9 @@ WP4-D、WP4-E 无 FAIL。
   - Playwright JSON：`reports/site/wp4c-form-20261215-final/playwright.json`
 - WP4-D：`reports/site/wp4d-special/wp4d-special-20261215-final/`
   - 同上结构；Playwright JSON：`reports/site/wp4d-special-20261215-final/playwright.json`
-- WP4-E：`reports/site/wp4e-role/wp4e-role-20261215-final/`
+- WP4-E：`reports/site/wp4e-role/wp4e-role-20261215-viewer-final/`
   - `<routeKey>.<role>/{chain.json,chain.md,request-decisions.json,shots/*.png}`
-  - Playwright JSON：`reports/site/wp4e-role-20261215-final/playwright.json`
+  - Playwright JSON：`reports/site/wp4e-role-20261215-viewer-final/playwright.json`
 
 ## 九、覆盖矩阵更新
 
@@ -182,13 +189,13 @@ WP4-D、WP4-E 无 FAIL。
 - 一致性校验：
   - WP4-C：PASS 28 / FAIL 2 / BLOCKED 2 ↔ passed 28 / failed 2 / skipped 2，mismatch 0。
   - WP4-D：PASS 17 / BLOCKED 4 ↔ passed 17 / skipped 4，mismatch 0。
-  - WP4-E：PASS 11 / BLOCKED 13 ↔ passed 11 / skipped 13，mismatch 0。
+  - WP4-E：PASS 19 / BLOCKED 5 ↔ passed 19 / skipped 5，mismatch 0。
 - FAIL 用例在 Playwright 中同步失败，未通过修改判定规则“洗绿”。
 
 ## 十一、未解决的问题
 
-1. **viewer Token 过期**：需更新 `.env` 的 `VIEWER_TOKEN`（并刷新 `config/site/identity.viewer.json`）后重跑 `site:wp4e-role`、`site:wp4e-verify`、`site:wp4e-coverage`。当前不能声称 viewer 权限已验收。
-2. **DataGovernance 菜单映射缺失**：菜单树无 `DataGovernance` 节点，但直接访问与核心统计接口均成功；需产品或权限定义确认它应由哪个菜单承载，当前保留 BLOCKED 与“疑似路由守卫缺口”的观测。
+1. **缺少角色权限预期矩阵**：本轮只能观测“菜单 vs 直接访问”是否一致，不能判定 viewer 是否“应该”拥有某权限。`MenuManage`、`MyManage`、`DataGovernance` 的疑似守卫缺口需产品或权限定义确认后再定性。
+2. **viewer 菜单不可映射的 4 组**：`RoleManage`（登录重定向 + 403）、`MenuManage`、`MyManage`、`DataGovernance` 均记 BLOCKED；其中后三者直访成功且受保护接口 200/code 0，建议优先核查路由守卫是否按菜单/权限拦截。
 3. **WP4-C 两个真实缺陷**：`EditInfoManage` Slate JS 异常、`OutcomeSetting` 占位页 `ddddd`，建议转产品/前端修复。
 4. **真实数据缺口**：专利无可编辑记录；分润计划/分润审核无调度任务；商机结项入口全部禁用；效益维护无数据导致流程跟踪不可达。均为环境数据问题，不是产品缺陷。
 5. **`platform.UserInfo` 为别名页**：实际重定向到 `/basicSetting`，按别名页记录 PASS，未声称存在独立个人中心页面。
@@ -204,7 +211,9 @@ WP4-D、WP4-E 无 FAIL。
   - `e020cd3` `test(site): WP4-D 21 个特殊页面只读验证`
   - `352b632` `test(site): WP4-E 12 路由 × admin/viewer 权限观测`
   - `f99e267` `test(site): 修正 WP4-D 无接口页验证深度标注`
-  - 本交接文档提交（见 `git log` 最新一条）
+  - `a30778d` `docs(site): WP4-C/D/E 交接文档`
+  - `91b0edb` `test(site): WP4-E 刷新 viewer 身份并重跑权限观测`
+  - 本次交接文档更新提交（见 `git log` 最新一条）
 - 远程：已推送 `origin/feat/site-inventory-wp4cde-from-wp4b`，并设置 upstream；未合并主分支。
 - 仓库：`https://github.com/haoxiaxu/qa.git`
 
@@ -230,8 +239,8 @@ npm run site:wp4d-coverage
 npm run site:matrix
 
 # WP4-E
-$env:SITE_RUN_ID="wp4e-role-20261215-final"
-$env:WP4E_ROLE_RUN_ID="wp4e-role-20261215-final"
+$env:SITE_RUN_ID="wp4e-role-20261215-viewer-final"
+$env:WP4E_ROLE_RUN_ID="wp4e-role-20261215-viewer-final"
 npm run site:wp4e-role:test
 npm run site:wp4e-role
 npm run site:wp4e-verify
