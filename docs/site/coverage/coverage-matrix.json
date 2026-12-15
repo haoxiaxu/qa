@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-15T07:03:25.694Z",
+  "generatedAt": "2026-12-15T07:25:29.508Z",
   "scope": "v1.8.2 全站 106 条业务页面（不含 2 条布局容器）",
   "inputs": {
     "registry": "config/site/pages.json",
@@ -129,6 +129,35 @@
       "writeCount": 0,
       "structureOnly": 13,
       "editWithRealRecord": 13
+    },
+    "wp4d": {
+      "run": "wp4d-special-20261215-final",
+      "total": 21,
+      "pass": 17,
+      "fail": 0,
+      "blocked": 4,
+      "notApplicable": 0,
+      "writeCount": 0,
+      "byType": {
+        "custom": {
+          "total": 12,
+          "pass": 12,
+          "fail": 0,
+          "blocked": 0
+        },
+        "dashboard": {
+          "total": 3,
+          "pass": 3,
+          "fail": 0,
+          "blocked": 0
+        },
+        "business": {
+          "total": 6,
+          "pass": 2,
+          "fail": 0,
+          "blocked": 4
+        }
+      }
     }
   },
   "totals": {
@@ -186,6 +215,35 @@
       "writeCount": 0,
       "structureOnly": 13,
       "editWithRealRecord": 13
+    },
+    "wp4d": {
+      "run": "wp4d-special-20261215-final",
+      "total": 21,
+      "pass": 17,
+      "fail": 0,
+      "blocked": 4,
+      "notApplicable": 0,
+      "writeCount": 0,
+      "byType": {
+        "custom": {
+          "total": 12,
+          "pass": 12,
+          "fail": 0,
+          "blocked": 0
+        },
+        "dashboard": {
+          "total": 3,
+          "pass": 3,
+          "fail": 0,
+          "blocked": 0
+        },
+        "business": {
+          "total": 6,
+          "pass": 2,
+          "fail": 0,
+          "blocked": 4
+        }
+      }
     }
   },
   "modules": [
@@ -371,7 +429,86 @@
         "reason": "未配置主查询，仅按页面结构判定",
         "text": "已访问/结构 WARN",
         "visited": true,
-        "evidence": "day2-p1-final-clean-20261214-163712/web.AIAssitant"
+        "evidence": "day2-p1-final-clean-20261214-163712/web.AIAssitant",
+        "wp4d": {
+          "run": "wp4d-special-20261215-final",
+          "status": "PASS",
+          "reasonCode": "custom-verified",
+          "reasons": [],
+          "specialType": "custom",
+          "entryMode": "direct",
+          "parentPath": "",
+          "finalUrl": "http://192.168.100.153:8861/aiassitant",
+          "textLength": 56742,
+          "apis": [
+            {
+              "method": "GET",
+              "path": "/api/sys/aichat/capabilities",
+              "observed": true,
+              "httpStatus": 200,
+              "code": 0,
+              "dataEmpty": false
+            },
+            {
+              "method": "GET",
+              "path": "/api/sys/aichat/conversations",
+              "observed": true,
+              "httpStatus": 200,
+              "code": 0,
+              "dataEmpty": false
+            },
+            {
+              "method": "GET",
+              "path": "/api/newsportal/aiAssistantLatestNews",
+              "observed": true,
+              "httpStatus": 200,
+              "code": 0,
+              "dataEmpty": false
+            }
+          ],
+          "api": {
+            "method": "GET",
+            "url": "/api/sys/aichat/capabilities",
+            "httpStatus": 200,
+            "code": 0
+          },
+          "charts": null,
+          "visual": {
+            "applicable": false
+          },
+          "components": {
+            "checked": [
+              {
+                "name": "对话输入区",
+                "selector": "textarea",
+                "min": 1,
+                "count": 2,
+                "ok": true
+              },
+              {
+                "name": "快捷提问",
+                "selector": "button",
+                "min": 3,
+                "count": 11,
+                "ok": true
+              }
+            ]
+          },
+          "metric": null,
+          "flow": {
+            "applicable": false
+          },
+          "jsErrors": [],
+          "writeCount": 0,
+          "screenshots": [
+            "shots/aiassitant.png"
+          ],
+          "report": "reports/site/wp4d-special/wp4d-special-20261215-final/aiassitant/chain.json",
+          "depth": "核心内容 + 查询接口验证"
+        },
+        "wp4dStatus": "PASS",
+        "wp4dReasonCode": "custom-verified",
+        "wp4dEvidence": "reports/site/wp4d-special/wp4d-special-20261215-final/aiassitant/chain.json"
       },
       "gaps": "主查询未配置，仅结构判定",
       "reviewHint": "自定义页结构判定偏保守，需人工确认页面是否确有可测结构",
@@ -437,7 +574,94 @@
         "reason": "未配置主查询，仅按页面结构判定",
         "text": "已访问/结构 WARN",
         "visited": true,
-        "evidence": "day2-p1-final-clean-20261214-163712/web.Main"
+        "evidence": "day2-p1-final-clean-20261214-163712/web.Main",
+        "wp4d": {
+          "run": "wp4d-special-20261215-final",
+          "status": "PASS",
+          "reasonCode": "custom-verified",
+          "reasons": [],
+          "specialType": "custom",
+          "entryMode": "direct",
+          "parentPath": "",
+          "finalUrl": "http://192.168.100.153:8861/main",
+          "textLength": 766,
+          "apis": [
+            {
+              "method": "GET",
+              "path": "/api/sys/homepage/queryNumber",
+              "observed": true,
+              "httpStatus": 200,
+              "code": 0,
+              "dataEmpty": false
+            },
+            {
+              "method": "POST",
+              "path": "/api/approval/todo",
+              "observed": true,
+              "httpStatus": 200,
+              "code": 0,
+              "dataEmpty": false
+            },
+            {
+              "method": "POST",
+              "path": "/api/approval/done",
+              "observed": true,
+              "httpStatus": 200,
+              "code": 0,
+              "dataEmpty": false
+            },
+            {
+              "method": "POST",
+              "path": "/api/draft/page",
+              "observed": true,
+              "httpStatus": 200,
+              "code": 0,
+              "dataEmpty": false
+            }
+          ],
+          "api": {
+            "method": "GET",
+            "url": "/api/sys/homepage/queryNumber",
+            "httpStatus": 200,
+            "code": 0
+          },
+          "charts": null,
+          "visual": {
+            "applicable": false
+          },
+          "components": {
+            "checked": [
+              {
+                "name": "首页 Tab",
+                "selector": ".el-tabs__item",
+                "min": 3,
+                "count": 11,
+                "ok": true
+              },
+              {
+                "name": "工单表格",
+                "selector": ".el-table",
+                "min": 1,
+                "count": 3,
+                "ok": true
+              }
+            ]
+          },
+          "metric": null,
+          "flow": {
+            "applicable": false
+          },
+          "jsErrors": [],
+          "writeCount": 0,
+          "screenshots": [
+            "shots/main.png"
+          ],
+          "report": "reports/site/wp4d-special/wp4d-special-20261215-final/main/chain.json",
+          "depth": "核心内容 + 查询接口验证"
+        },
+        "wp4dStatus": "PASS",
+        "wp4dReasonCode": "custom-verified",
+        "wp4dEvidence": "reports/site/wp4d-special/wp4d-special-20261215-final/main/chain.json"
       },
       "gaps": "主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认",
       "reviewHint": "自定义页结构判定偏保守，需人工确认页面是否确有可测结构",
@@ -499,7 +723,79 @@
         "reason": "未配置主查询，仅按页面结构判定",
         "text": "已访问/结构 WARN",
         "visited": true,
-        "evidence": "day2-p1-final-clean-20261214-163712/web.achievementfair"
+        "evidence": "day2-p1-final-clean-20261214-163712/web.achievementfair",
+        "wp4d": {
+          "run": "wp4d-special-20261215-final",
+          "status": "PASS",
+          "reasonCode": "custom-verified",
+          "reasons": [],
+          "specialType": "custom",
+          "entryMode": "direct",
+          "parentPath": "",
+          "finalUrl": "http://192.168.100.153:8861/achievementfair",
+          "textLength": 3383,
+          "apis": [
+            {
+              "method": "POST",
+              "path": "/api/sys/market/recommend",
+              "observed": true,
+              "httpStatus": 200,
+              "code": 0,
+              "dataEmpty": false
+            },
+            {
+              "method": "GET",
+              "path": "/api/sys/market/top",
+              "observed": true,
+              "httpStatus": 200,
+              "code": 0,
+              "dataEmpty": false
+            },
+            {
+              "method": "GET",
+              "path": "/api/sys/market/six-domains-tags",
+              "observed": true,
+              "httpStatus": 200,
+              "code": 0,
+              "dataEmpty": false
+            }
+          ],
+          "api": {
+            "method": "POST",
+            "url": "/api/sys/market/recommend",
+            "httpStatus": 200,
+            "code": 0
+          },
+          "charts": null,
+          "visual": {
+            "applicable": false
+          },
+          "components": {
+            "checked": [
+              {
+                "name": "成果卡片",
+                "selector": "[class*=\"card\"]",
+                "min": 3,
+                "count": 13,
+                "ok": true
+              }
+            ]
+          },
+          "metric": null,
+          "flow": {
+            "applicable": false
+          },
+          "jsErrors": [],
+          "writeCount": 0,
+          "screenshots": [
+            "shots/achievementfair.png"
+          ],
+          "report": "reports/site/wp4d-special/wp4d-special-20261215-final/achievementfair/chain.json",
+          "depth": "核心内容 + 查询接口验证"
+        },
+        "wp4dStatus": "PASS",
+        "wp4dReasonCode": "custom-verified",
+        "wp4dEvidence": "reports/site/wp4d-special/wp4d-special-20261215-final/achievementfair/chain.json"
       },
       "gaps": "主查询未配置，仅结构判定",
       "reviewHint": "自定义页结构判定偏保守，需人工确认页面是否确有可测结构",
@@ -554,7 +850,71 @@
         "reason": "未配置主查询，仅按页面结构判定",
         "text": "已访问/结构 WARN",
         "visited": true,
-        "evidence": "day2-p1-final-clean-20261214-163712/web.achievementFairFirstlevel"
+        "evidence": "day2-p1-final-clean-20261214-163712/web.achievementFairFirstlevel",
+        "wp4d": {
+          "run": "wp4d-special-20261215-final",
+          "status": "PASS",
+          "reasonCode": "custom-verified",
+          "reasons": [],
+          "specialType": "custom",
+          "entryMode": "direct",
+          "parentPath": "",
+          "finalUrl": "http://192.168.100.153:8861/achievementfair/firstlevel",
+          "textLength": 2322,
+          "apis": [
+            {
+              "method": "POST",
+              "path": "/api/sys/market/outcome/search",
+              "observed": true,
+              "httpStatus": 200,
+              "code": 0,
+              "dataEmpty": false
+            },
+            {
+              "method": "GET",
+              "path": "/api/sys/tag/tree",
+              "observed": true,
+              "httpStatus": 200,
+              "code": 0,
+              "dataEmpty": false
+            }
+          ],
+          "api": {
+            "method": "POST",
+            "url": "/api/sys/market/outcome/search",
+            "httpStatus": 200,
+            "code": 0
+          },
+          "charts": null,
+          "visual": {
+            "applicable": false
+          },
+          "components": {
+            "checked": [
+              {
+                "name": "成果卡片",
+                "selector": "[class*=\"card\"]",
+                "min": 1,
+                "count": 17,
+                "ok": true
+              }
+            ]
+          },
+          "metric": null,
+          "flow": {
+            "applicable": false
+          },
+          "jsErrors": [],
+          "writeCount": 0,
+          "screenshots": [
+            "shots/achievementfairFirstlevel.png"
+          ],
+          "report": "reports/site/wp4d-special/wp4d-special-20261215-final/achievementfairFirstlevel/chain.json",
+          "depth": "核心内容 + 查询接口验证"
+        },
+        "wp4dStatus": "PASS",
+        "wp4dReasonCode": "custom-verified",
+        "wp4dEvidence": "reports/site/wp4d-special/wp4d-special-20261215-final/achievementfairFirstlevel/chain.json"
       },
       "gaps": "主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认",
       "reviewHint": "自定义页结构判定偏保守，需人工确认页面是否确有可测结构",
@@ -800,7 +1160,63 @@
         "reason": "",
         "text": "已访问/结构 PASS",
         "visited": true,
-        "evidence": "day2-p1-final-clean-20261214-163712/web.SpecialArea"
+        "evidence": "day2-p1-final-clean-20261214-163712/web.SpecialArea",
+        "wp4d": {
+          "run": "wp4d-special-20261215-final",
+          "status": "PASS",
+          "reasonCode": "custom-verified",
+          "reasons": [],
+          "specialType": "custom",
+          "entryMode": "direct",
+          "parentPath": "",
+          "finalUrl": "http://192.168.100.153:8861/SpecialArea",
+          "textLength": 1334,
+          "apis": [
+            {
+              "method": "POST",
+              "path": "/api/sys/specialarea/page",
+              "observed": true,
+              "httpStatus": 200,
+              "code": 0,
+              "dataEmpty": false
+            }
+          ],
+          "api": {
+            "method": "POST",
+            "url": "/api/sys/specialarea/page",
+            "httpStatus": 200,
+            "code": 0
+          },
+          "charts": null,
+          "visual": {
+            "applicable": false
+          },
+          "components": {
+            "checked": [
+              {
+                "name": "专区卡片",
+                "selector": "[class*=\"card\"]",
+                "min": 1,
+                "count": 106,
+                "ok": true
+              }
+            ]
+          },
+          "metric": null,
+          "flow": {
+            "applicable": false
+          },
+          "jsErrors": [],
+          "writeCount": 0,
+          "screenshots": [
+            "shots/specialArea.png"
+          ],
+          "report": "reports/site/wp4d-special/wp4d-special-20261215-final/specialArea/chain.json",
+          "depth": "核心内容 + 查询接口验证"
+        },
+        "wp4dStatus": "PASS",
+        "wp4dReasonCode": "custom-verified",
+        "wp4dEvidence": "reports/site/wp4d-special/wp4d-special-20261215-final/specialArea/chain.json"
       },
       "gaps": "—",
       "reviewHint": "需人工复核页面结构与数据",
@@ -1418,7 +1834,63 @@
         "reason": "未配置主查询，仅按页面结构判定",
         "text": "已访问/结构 WARN",
         "visited": true,
-        "evidence": "day2-p1-final-clean-20261214-163712/web.PromotionManage"
+        "evidence": "day2-p1-final-clean-20261214-163712/web.PromotionManage",
+        "wp4d": {
+          "run": "wp4d-special-20261215-final",
+          "status": "PASS",
+          "reasonCode": "custom-verified",
+          "reasons": [],
+          "specialType": "custom",
+          "entryMode": "direct",
+          "parentPath": "",
+          "finalUrl": "http://192.168.100.153:8861/promotionManage",
+          "textLength": 565,
+          "apis": [
+            {
+              "method": "GET",
+              "path": "/api/sys/achievementpromotion/queryActivityNavigationTree",
+              "observed": true,
+              "httpStatus": 200,
+              "code": 0,
+              "dataEmpty": false
+            },
+            {
+              "method": "POST",
+              "path": "/api/sys/achievementpromotion/queryActivitiesByTheme",
+              "observed": true,
+              "httpStatus": 200,
+              "code": 0,
+              "dataEmpty": false
+            }
+          ],
+          "api": {
+            "method": "GET",
+            "url": "/api/sys/achievementpromotion/queryActivityNavigationTree",
+            "httpStatus": 200,
+            "code": 0
+          },
+          "charts": null,
+          "visual": {
+            "applicable": false
+          },
+          "components": {
+            "checked": []
+          },
+          "metric": null,
+          "flow": {
+            "applicable": false
+          },
+          "jsErrors": [],
+          "writeCount": 0,
+          "screenshots": [
+            "shots/promotionManage.png"
+          ],
+          "report": "reports/site/wp4d-special/wp4d-special-20261215-final/promotionManage/chain.json",
+          "depth": "核心内容 + 查询接口验证"
+        },
+        "wp4dStatus": "PASS",
+        "wp4dReasonCode": "custom-verified",
+        "wp4dEvidence": "reports/site/wp4d-special/wp4d-special-20261215-final/promotionManage/chain.json"
       },
       "gaps": "主查询未配置，仅结构判定",
       "reviewHint": "自定义页结构判定偏保守，需人工确认页面是否确有可测结构",
@@ -1641,7 +2113,71 @@
         "reason": "",
         "text": "已访问/结构 PASS",
         "visited": true,
-        "evidence": "day2-p1-final-clean-20261214-163712/web.NewsSection"
+        "evidence": "day2-p1-final-clean-20261214-163712/web.NewsSection",
+        "wp4d": {
+          "run": "wp4d-special-20261215-final",
+          "status": "PASS",
+          "reasonCode": "custom-verified",
+          "reasons": [],
+          "specialType": "custom",
+          "entryMode": "direct",
+          "parentPath": "",
+          "finalUrl": "http://192.168.100.153:8861/newsSection",
+          "textLength": 1276,
+          "apis": [
+            {
+              "method": "POST",
+              "path": "/api/news/portalPage",
+              "observed": true,
+              "httpStatus": 200,
+              "code": 0,
+              "dataEmpty": false
+            },
+            {
+              "method": "GET",
+              "path": "/api/news/queryNewsThemeList",
+              "observed": true,
+              "httpStatus": 200,
+              "code": 0,
+              "dataEmpty": false
+            }
+          ],
+          "api": {
+            "method": "POST",
+            "url": "/api/news/portalPage",
+            "httpStatus": 200,
+            "code": 0
+          },
+          "charts": null,
+          "visual": {
+            "applicable": false
+          },
+          "components": {
+            "checked": [
+              {
+                "name": "资讯列表项",
+                "selector": ".news-item, .news-card",
+                "min": 3,
+                "count": 9,
+                "ok": true
+              }
+            ]
+          },
+          "metric": null,
+          "flow": {
+            "applicable": false
+          },
+          "jsErrors": [],
+          "writeCount": 0,
+          "screenshots": [
+            "shots/newsSection.png"
+          ],
+          "report": "reports/site/wp4d-special/wp4d-special-20261215-final/newsSection/chain.json",
+          "depth": "核心内容 + 查询接口验证"
+        },
+        "wp4dStatus": "PASS",
+        "wp4dReasonCode": "custom-verified",
+        "wp4dEvidence": "reports/site/wp4d-special/wp4d-special-20261215-final/newsSection/chain.json"
       },
       "gaps": "—",
       "reviewHint": "需人工复核页面结构与数据",
@@ -1837,7 +2373,113 @@
         "reason": "",
         "text": "已访问/结构 PASS",
         "visited": true,
-        "evidence": "day2-p1-final-clean-20261214-163712/web.DataGovernance"
+        "evidence": "day2-p1-final-clean-20261214-163712/web.DataGovernance",
+        "wp4d": {
+          "run": "wp4d-special-20261215-final",
+          "status": "PASS",
+          "reasonCode": "dashboard-verified",
+          "reasons": [],
+          "specialType": "dashboard",
+          "entryMode": "direct",
+          "parentPath": "",
+          "finalUrl": "http://192.168.100.153:8861/dataGovernance",
+          "textLength": 947,
+          "apis": [
+            {
+              "method": "POST",
+              "path": "/api/sys/data-governance/dashboard/core",
+              "observed": true,
+              "httpStatus": 200,
+              "code": 0,
+              "dataEmpty": false
+            },
+            {
+              "method": "POST",
+              "path": "/api/sys/data-governance/dashboard/outcomes",
+              "observed": true,
+              "httpStatus": 200,
+              "code": 0,
+              "dataEmpty": false
+            },
+            {
+              "method": "POST",
+              "path": "/api/sys/data-governance/dashboard/outputs",
+              "observed": true,
+              "httpStatus": 200,
+              "code": 0,
+              "dataEmpty": false
+            },
+            {
+              "method": "POST",
+              "path": "/api/sys/data-governance/dashboard/conversion",
+              "observed": true,
+              "httpStatus": 200,
+              "code": 0,
+              "dataEmpty": false
+            },
+            {
+              "method": "POST",
+              "path": "/api/sys/data-governance/dashboard/sources/distribution",
+              "observed": true,
+              "httpStatus": 200,
+              "code": 0,
+              "dataEmpty": false
+            },
+            {
+              "method": "POST",
+              "path": "/api/sys/data-governance/dashboard/sources/associations",
+              "observed": true,
+              "httpStatus": 200,
+              "code": 0,
+              "dataEmpty": false
+            },
+            {
+              "method": "POST",
+              "path": "/api/sys/data-governance/dashboard/sources/trend",
+              "observed": true,
+              "httpStatus": 200,
+              "code": 0,
+              "dataEmpty": false
+            }
+          ],
+          "api": {
+            "method": "POST",
+            "url": "/api/sys/data-governance/dashboard/core",
+            "httpStatus": 200,
+            "code": 0
+          },
+          "charts": {
+            "rendered": 10,
+            "chartCount": 10,
+            "expected": 8,
+            "ok": true
+          },
+          "visual": {
+            "applicable": true,
+            "chartCount": 10,
+            "rendered": 10
+          },
+          "components": {
+            "checked": []
+          },
+          "metric": {
+            "checked": 5,
+            "matched": 5
+          },
+          "flow": {
+            "applicable": false
+          },
+          "jsErrors": [],
+          "writeCount": 0,
+          "screenshots": [
+            "shots/dataGovernance.png"
+          ],
+          "report": "reports/site/wp4d-special/wp4d-special-20261215-final/dataGovernance/chain.json",
+          "depth": "统计接口 + 图表渲染验证"
+        },
+        "wp4dStatus": "PASS",
+        "wp4dReasonCode": "dashboard-verified",
+        "wp4dEvidence": "reports/site/wp4d-special/wp4d-special-20261215-final/dataGovernance/chain.json"
       },
       "gaps": "需指标基线数据；主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -1887,7 +2529,63 @@
         "reason": "未配置主查询，仅按页面结构判定",
         "text": "已访问/结构 WARN",
         "visited": true,
-        "evidence": "day2-p1-final-clean-20261214-163712/web.DataSolute"
+        "evidence": "day2-p1-final-clean-20261214-163712/web.DataSolute",
+        "wp4d": {
+          "run": "wp4d-special-20261215-final",
+          "status": "PASS",
+          "reasonCode": "dashboard-verified",
+          "reasons": [],
+          "specialType": "dashboard",
+          "entryMode": "direct",
+          "parentPath": "",
+          "finalUrl": "http://192.168.100.153:8861/dataSolute",
+          "textLength": 301,
+          "apis": [],
+          "api": null,
+          "charts": null,
+          "visual": {
+            "applicable": false
+          },
+          "components": {
+            "checked": [
+              {
+                "name": "左侧面板",
+                "selector": ".left-panel",
+                "min": 1,
+                "count": 1,
+                "ok": true
+              },
+              {
+                "name": "右侧面板",
+                "selector": ".right-panel",
+                "min": 1,
+                "count": 1,
+                "ok": true
+              },
+              {
+                "name": "中部流程",
+                "selector": ".flow-center-container",
+                "min": 1,
+                "count": 1,
+                "ok": true
+              }
+            ]
+          },
+          "metric": null,
+          "flow": {
+            "applicable": false
+          },
+          "jsErrors": [],
+          "writeCount": 0,
+          "screenshots": [
+            "shots/dataSolute.png"
+          ],
+          "report": "reports/site/wp4d-special/wp4d-special-20261215-final/dataSolute/chain.json",
+          "depth": "结构与入口验证（无统计接口）"
+        },
+        "wp4dStatus": "PASS",
+        "wp4dReasonCode": "dashboard-verified",
+        "wp4dEvidence": "reports/site/wp4d-special/wp4d-special-20261215-final/dataSolute/chain.json"
       },
       "gaps": "需指标基线数据；主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -1936,7 +2634,63 @@
         "reason": "未配置主查询，仅按页面结构判定；自定义页只有文本，缺少表格/表单/画布/详情块等结构证据",
         "text": "已访问/结构 WARN",
         "visited": true,
-        "evidence": "day2-p1-final-clean-20261214-163712/platform.UserInfo"
+        "evidence": "day2-p1-final-clean-20261214-163712/platform.UserInfo",
+        "wp4d": {
+          "run": "wp4d-special-20261215-final",
+          "status": "PASS",
+          "reasonCode": "custom-verified",
+          "reasons": [],
+          "specialType": "custom",
+          "entryMode": "direct",
+          "parentPath": "",
+          "finalUrl": "http://192.168.100.153:8861/basicSetting",
+          "textLength": 1249,
+          "apis": [
+            {
+              "method": "GET",
+              "path": "/api/sys/user/queryUserPortrait",
+              "observed": true,
+              "httpStatus": 200,
+              "code": 0,
+              "dataEmpty": false
+            },
+            {
+              "method": "GET",
+              "path": "/api/sys/user/detail/",
+              "observed": true,
+              "httpStatus": 200,
+              "code": 0,
+              "dataEmpty": false
+            }
+          ],
+          "api": {
+            "method": "GET",
+            "url": "/api/sys/user/queryUserPortrait",
+            "httpStatus": 200,
+            "code": 0
+          },
+          "charts": null,
+          "visual": {
+            "applicable": false
+          },
+          "components": {
+            "checked": []
+          },
+          "metric": null,
+          "flow": {
+            "applicable": false
+          },
+          "jsErrors": [],
+          "writeCount": 0,
+          "screenshots": [
+            "shots/userInfo.png"
+          ],
+          "report": "reports/site/wp4d-special/wp4d-special-20261215-final/userInfo/chain.json",
+          "depth": "核心内容 + 查询接口验证"
+        },
+        "wp4dStatus": "PASS",
+        "wp4dReasonCode": "custom-verified",
+        "wp4dEvidence": "reports/site/wp4d-special/wp4d-special-20261215-final/userInfo/chain.json"
       },
       "gaps": "主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认",
       "reviewHint": "自定义页结构判定偏保守，需人工确认页面是否确有可测结构",
@@ -4941,7 +5695,41 @@
         "reason": "未配置主查询，仅按页面结构判定；控制台报错 1 条",
         "text": "已访问/结构 WARN",
         "visited": true,
-        "evidence": "day2-p1-final-clean-20261214-163712/platform.ProfitMaintenance"
+        "evidence": "day2-p1-final-clean-20261214-163712/platform.ProfitMaintenance",
+        "wp4d": {
+          "run": "wp4d-special-20261215-final",
+          "status": "PASS",
+          "reasonCode": "custom-verified",
+          "reasons": [],
+          "specialType": "custom",
+          "entryMode": "row",
+          "parentPath": "/myApplication",
+          "finalUrl": "http://192.168.100.153:8861/profitMaintenance?id=2087850007618994177&outcomeName=%E3%80%900731%E6%96%B0%E6%88%90%E6%9E%9C%E3%80%91%E7%BB%BF%E8%89%B2%E8%BD%AC%E5%9E%8B%E6%96%B0%E6%9C%BA%E9%81%87%EF%BC%9A%E6%94%BF%E4%BC%81%E6%90%BA%E6%89%8B%E5%85%B1%E4%BF%83%E7%A2%B3%E8%BE%BE%E5%B3%B0",
+          "textLength": 250,
+          "apis": [],
+          "api": null,
+          "charts": null,
+          "visual": {
+            "applicable": false
+          },
+          "components": {
+            "checked": []
+          },
+          "metric": null,
+          "flow": {
+            "applicable": false
+          },
+          "jsErrors": [],
+          "writeCount": 0,
+          "screenshots": [
+            "shots/profitMaintenance.png"
+          ],
+          "report": "reports/site/wp4d-special/wp4d-special-20261215-final/profitMaintenance/chain.json",
+          "depth": "核心内容 + 查询接口验证"
+        },
+        "wp4dStatus": "PASS",
+        "wp4dReasonCode": "custom-verified",
+        "wp4dEvidence": "reports/site/wp4d-special/wp4d-special-20261215-final/profitMaintenance/chain.json"
       },
       "gaps": "主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认",
       "reviewHint": "自定义页结构判定偏保守，需人工确认页面是否确有可测结构",
@@ -5152,7 +5940,44 @@
         "reason": "已扫描 39 条应用、1 页、39 条效益接口，0 条效益记录（经济效益/市场效益/其他效益）",
         "text": "BLOCKED：已扫描 39 条应用、1 页、39 条效益接口，0 条效益记录（经济效益/市场效益/其他效益）",
         "visited": false,
-        "evidence": "wp3-chain-wp31-20261215-r2/flowTrack/chain.json"
+        "evidence": "wp3-chain-wp31-20261215-r2/flowTrack/chain.json",
+        "wp4d": {
+          "run": "wp4d-special-20261215-final",
+          "status": "BLOCKED",
+          "reasonCode": "no-flow-record",
+          "reasons": [
+            "已从我的应用进入效益维护（第 1 条成果），页面数据行 0 行，没有可用的“流程跟踪”入口",
+            "该成果暂无效益记录/流程实例，无法读取流程节点；不伪造记录"
+          ],
+          "specialType": "business",
+          "entryMode": "chain",
+          "parentPath": "/myApplication",
+          "finalUrl": "",
+          "textLength": 0,
+          "apis": [],
+          "api": null,
+          "charts": null,
+          "visual": {
+            "applicable": false
+          },
+          "components": {
+            "checked": []
+          },
+          "metric": null,
+          "flow": {
+            "applicable": false
+          },
+          "jsErrors": [],
+          "writeCount": 0,
+          "screenshots": [
+            "shots/flowTrack-error.png"
+          ],
+          "report": "reports/site/wp4d-special/wp4d-special-20261215-final/flowTrack/chain.json",
+          "depth": "真实业务流程只读验证"
+        },
+        "wp4dStatus": "BLOCKED",
+        "wp4dReasonCode": "no-flow-record",
+        "wp4dEvidence": "reports/site/wp4d-special/wp4d-special-20261215-final/flowTrack/chain.json"
       },
       "gaps": "已扫描 39 条应用、1 页、39 条效益接口，0 条效益记录（经济效益/市场效益/其他效益）",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -11293,7 +12118,68 @@
         "reason": "",
         "text": "业务链已验证（WP3 真实入口详情）",
         "visited": true,
-        "evidence": "wp3-chain-wp31-20261215-r2/flowconfig/chain.json"
+        "evidence": "wp3-chain-wp31-20261215-r2/flowconfig/chain.json",
+        "wp4d": {
+          "run": "wp4d-special-20261215-final",
+          "status": "PASS",
+          "reasonCode": "business-verified",
+          "reasons": [],
+          "specialType": "business",
+          "entryMode": "row",
+          "parentPath": "/lineManage",
+          "finalUrl": "http://192.168.100.153:8861/flowconfig/2122156559259521026?categoryId=22",
+          "textLength": 263,
+          "apis": [
+            {
+              "method": "POST",
+              "path": "/api/flow/design/page",
+              "observed": true,
+              "httpStatus": 200,
+              "code": 0,
+              "dataEmpty": false
+            },
+            {
+              "method": "GET",
+              "path": "/api/flow/design/detail/",
+              "observed": true,
+              "httpStatus": 200,
+              "code": 0,
+              "dataEmpty": false
+            }
+          ],
+          "api": {
+            "method": "POST",
+            "url": "/api/flow/design/page",
+            "httpStatus": 200,
+            "code": 0
+          },
+          "charts": null,
+          "visual": {
+            "applicable": false
+          },
+          "components": {
+            "checked": []
+          },
+          "metric": null,
+          "flow": {
+            "applicable": true,
+            "nodes": 8,
+            "nodeCount": 8,
+            "actions": [],
+            "actionCount": 0,
+            "ok": true
+          },
+          "jsErrors": [],
+          "writeCount": 0,
+          "screenshots": [
+            "shots/flowconfig.png"
+          ],
+          "report": "reports/site/wp4d-special/wp4d-special-20261215-final/flowconfig/chain.json",
+          "depth": "真实业务流程只读验证"
+        },
+        "wp4dStatus": "PASS",
+        "wp4dReasonCode": "business-verified",
+        "wp4dEvidence": "reports/site/wp4d-special/wp4d-special-20261215-final/flowconfig/chain.json"
       },
       "gaps": "业务状态前置条件需构造",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -11457,7 +12343,105 @@
         "reason": "",
         "text": "已访问/结构 PASS",
         "visited": true,
-        "evidence": "day2-p1-final-clean-20261214-163712/platform.DataBoard"
+        "evidence": "day2-p1-final-clean-20261214-163712/platform.DataBoard",
+        "wp4d": {
+          "run": "wp4d-special-20261215-final",
+          "status": "PASS",
+          "reasonCode": "dashboard-verified",
+          "reasons": [],
+          "specialType": "dashboard",
+          "entryMode": "direct",
+          "parentPath": "",
+          "finalUrl": "http://192.168.100.153:8861/dataBoard",
+          "textLength": 869,
+          "apis": [
+            {
+              "method": "POST",
+              "path": "/api/datadashboard/outcome/relation-rate",
+              "observed": true,
+              "httpStatus": 200,
+              "code": 0,
+              "dataEmpty": false
+            },
+            {
+              "method": "POST",
+              "path": "/api/datadashboard/outcome/quality-analysis",
+              "observed": true,
+              "httpStatus": 200,
+              "code": 0,
+              "dataEmpty": false
+            },
+            {
+              "method": "POST",
+              "path": "/api/datadashboard/outcome/category-proportion",
+              "observed": true,
+              "httpStatus": 200,
+              "code": 0,
+              "dataEmpty": false
+            },
+            {
+              "method": "POST",
+              "path": "/api/datadashboard/outcome/statistics",
+              "observed": true,
+              "httpStatus": 200,
+              "code": 0,
+              "dataEmpty": false
+            },
+            {
+              "method": "POST",
+              "path": "/api/datadashboard/outcome/trend/bar",
+              "observed": true,
+              "httpStatus": 200,
+              "code": 0,
+              "dataEmpty": false
+            },
+            {
+              "method": "POST",
+              "path": "/api/datadashboard/outcome/ranking",
+              "observed": true,
+              "httpStatus": 200,
+              "code": 0,
+              "dataEmpty": false
+            }
+          ],
+          "api": {
+            "method": "POST",
+            "url": "/api/datadashboard/outcome/relation-rate",
+            "httpStatus": 200,
+            "code": 0
+          },
+          "charts": {
+            "rendered": 6,
+            "chartCount": 6,
+            "expected": 5,
+            "ok": true
+          },
+          "visual": {
+            "applicable": true,
+            "chartCount": 6,
+            "rendered": 6
+          },
+          "components": {
+            "checked": []
+          },
+          "metric": {
+            "checked": 9,
+            "matched": 9
+          },
+          "flow": {
+            "applicable": false
+          },
+          "jsErrors": [],
+          "writeCount": 0,
+          "screenshots": [
+            "shots/dataBoard.png"
+          ],
+          "report": "reports/site/wp4d-special/wp4d-special-20261215-final/dataBoard/chain.json",
+          "depth": "统计接口 + 图表渲染验证"
+        },
+        "wp4dStatus": "PASS",
+        "wp4dReasonCode": "dashboard-verified",
+        "wp4dEvidence": "reports/site/wp4d-special/wp4d-special-20261215-final/dataBoard/chain.json"
       },
       "gaps": "需指标基线数据；主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -11657,7 +12641,63 @@
         "reason": "",
         "text": "已访问/结构 PASS",
         "visited": true,
-        "evidence": "day2-p1-final-clean-20261214-163712/platform.MyFavorite"
+        "evidence": "day2-p1-final-clean-20261214-163712/platform.MyFavorite",
+        "wp4d": {
+          "run": "wp4d-special-20261215-final",
+          "status": "PASS",
+          "reasonCode": "custom-verified",
+          "reasons": [],
+          "specialType": "custom",
+          "entryMode": "direct",
+          "parentPath": "",
+          "finalUrl": "http://192.168.100.153:8861/myFavorite",
+          "textLength": 2081,
+          "apis": [
+            {
+              "method": "POST",
+              "path": "/api/sys/personal/collection/page",
+              "observed": true,
+              "httpStatus": 200,
+              "code": 0,
+              "dataEmpty": false
+            }
+          ],
+          "api": {
+            "method": "POST",
+            "url": "/api/sys/personal/collection/page",
+            "httpStatus": 200,
+            "code": 0
+          },
+          "charts": null,
+          "visual": {
+            "applicable": false
+          },
+          "components": {
+            "checked": [
+              {
+                "name": "收藏成果卡片",
+                "selector": ".outcome-card",
+                "min": 1,
+                "count": 8,
+                "ok": true
+              }
+            ]
+          },
+          "metric": null,
+          "flow": {
+            "applicable": false
+          },
+          "jsErrors": [],
+          "writeCount": 0,
+          "screenshots": [
+            "shots/myFavorite.png"
+          ],
+          "report": "reports/site/wp4d-special/wp4d-special-20261215-final/myFavorite/chain.json",
+          "depth": "核心内容 + 查询接口验证"
+        },
+        "wp4dStatus": "PASS",
+        "wp4dReasonCode": "custom-verified",
+        "wp4dEvidence": "reports/site/wp4d-special/wp4d-special-20261215-final/myFavorite/chain.json"
       },
       "gaps": "—",
       "reviewHint": "需人工复核页面结构与数据",
@@ -12869,7 +13909,55 @@
         "reason": "未配置主查询，仅按页面结构判定",
         "text": "已访问/结构 WARN",
         "visited": true,
-        "evidence": "day2-p1-final-clean-20261214-163712/platform.BusinessManage"
+        "evidence": "day2-p1-final-clean-20261214-163712/platform.BusinessManage",
+        "wp4d": {
+          "run": "wp4d-special-20261215-final",
+          "status": "PASS",
+          "reasonCode": "custom-verified",
+          "reasons": [],
+          "specialType": "custom",
+          "entryMode": "direct",
+          "parentPath": "",
+          "finalUrl": "http://192.168.100.153:8861/businessManage",
+          "textLength": 981,
+          "apis": [
+            {
+              "method": "POST",
+              "path": "/api/businessOpportunity/queryBusinessOpportunityPage",
+              "observed": true,
+              "httpStatus": 200,
+              "code": 0,
+              "dataEmpty": false
+            }
+          ],
+          "api": {
+            "method": "POST",
+            "url": "/api/businessOpportunity/queryBusinessOpportunityPage",
+            "httpStatus": 200,
+            "code": 0
+          },
+          "charts": null,
+          "visual": {
+            "applicable": false
+          },
+          "components": {
+            "checked": []
+          },
+          "metric": null,
+          "flow": {
+            "applicable": false
+          },
+          "jsErrors": [],
+          "writeCount": 0,
+          "screenshots": [
+            "shots/businessManage.png"
+          ],
+          "report": "reports/site/wp4d-special/wp4d-special-20261215-final/businessManage/chain.json",
+          "depth": "核心内容 + 查询接口验证"
+        },
+        "wp4dStatus": "PASS",
+        "wp4dReasonCode": "custom-verified",
+        "wp4dEvidence": "reports/site/wp4d-special/wp4d-special-20261215-final/businessManage/chain.json"
       },
       "gaps": "主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认",
       "reviewHint": "自定义页结构判定偏保守，需人工确认页面是否确有可测结构",
@@ -12937,7 +14025,55 @@
         "reason": "未配置主查询，仅按页面结构判定",
         "text": "已访问/结构 WARN",
         "visited": true,
-        "evidence": "day2-p1-final-clean-20261214-163712/platform.AutoOutcomeProcess"
+        "evidence": "day2-p1-final-clean-20261214-163712/platform.AutoOutcomeProcess",
+        "wp4d": {
+          "run": "wp4d-special-20261215-final",
+          "status": "PASS",
+          "reasonCode": "custom-verified",
+          "reasons": [],
+          "specialType": "custom",
+          "entryMode": "direct",
+          "parentPath": "",
+          "finalUrl": "http://192.168.100.153:8861/AutoOutcomeProcess",
+          "textLength": 1058,
+          "apis": [
+            {
+              "method": "POST",
+              "path": "/api/businessOpportunity/queryBusinessOpportunityPage",
+              "observed": true,
+              "httpStatus": 200,
+              "code": 0,
+              "dataEmpty": false
+            }
+          ],
+          "api": {
+            "method": "POST",
+            "url": "/api/businessOpportunity/queryBusinessOpportunityPage",
+            "httpStatus": 200,
+            "code": 0
+          },
+          "charts": null,
+          "visual": {
+            "applicable": false
+          },
+          "components": {
+            "checked": []
+          },
+          "metric": null,
+          "flow": {
+            "applicable": false
+          },
+          "jsErrors": [],
+          "writeCount": 0,
+          "screenshots": [
+            "shots/autoOutcomeProcess.png"
+          ],
+          "report": "reports/site/wp4d-special/wp4d-special-20261215-final/autoOutcomeProcess/chain.json",
+          "depth": "核心内容 + 查询接口验证"
+        },
+        "wp4dStatus": "PASS",
+        "wp4dReasonCode": "custom-verified",
+        "wp4dEvidence": "reports/site/wp4d-special/wp4d-special-20261215-final/autoOutcomeProcess/chain.json"
       },
       "gaps": "主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认",
       "reviewHint": "自定义页结构判定偏保守，需人工确认页面是否确有可测结构",
@@ -13302,7 +14438,44 @@
         "reason": "未配置主查询，仅按页面结构判定",
         "text": "已访问/结构 WARN",
         "visited": true,
-        "evidence": "day2-p1-final-clean-20261214-163712/platform.PlanConfrimBusiness"
+        "evidence": "day2-p1-final-clean-20261214-163712/platform.PlanConfrimBusiness",
+        "wp4d": {
+          "run": "wp4d-special-20261215-final",
+          "status": "BLOCKED",
+          "reasonCode": "no-flow-record",
+          "reasons": [
+            "调度中心待办/已办前两页未找到类型包含“分润计划”的工单",
+            "缺少该业务流程的真实记录，无法读取流程节点与审批动作；不构造参数、不伪造流程"
+          ],
+          "specialType": "business",
+          "entryMode": "task-scan",
+          "parentPath": "/dispatchingCenter",
+          "finalUrl": "",
+          "textLength": 0,
+          "apis": [],
+          "api": null,
+          "charts": null,
+          "visual": {
+            "applicable": false
+          },
+          "components": {
+            "checked": []
+          },
+          "metric": null,
+          "flow": {
+            "applicable": false
+          },
+          "jsErrors": [],
+          "writeCount": 0,
+          "screenshots": [
+            "shots/planConfrimBusiness-error.png"
+          ],
+          "report": "reports/site/wp4d-special/wp4d-special-20261215-final/planConfrimBusiness/chain.json",
+          "depth": "真实业务流程只读验证"
+        },
+        "wp4dStatus": "BLOCKED",
+        "wp4dReasonCode": "no-flow-record",
+        "wp4dEvidence": "reports/site/wp4d-special/wp4d-special-20261215-final/planConfrimBusiness/chain.json"
       },
       "gaps": "依赖 query：id/recordId/categoryType/definitionId/opportunityType，需真实任务或记录；主查询未配置，仅结构判定；业务状态前置条件需构造",
       "reviewHint": "依赖 query 参数（id/recordId/categoryType），Day2 无参访问结果不代表页面缺陷，需带真实参数复核",
@@ -13397,7 +14570,44 @@
         "reason": "未配置主查询，仅按页面结构判定",
         "text": "已访问/结构 WARN",
         "visited": true,
-        "evidence": "day2-p1-final-clean-20261214-163712/platform.ProfitShareAudit"
+        "evidence": "day2-p1-final-clean-20261214-163712/platform.ProfitShareAudit",
+        "wp4d": {
+          "run": "wp4d-special-20261215-final",
+          "status": "BLOCKED",
+          "reasonCode": "no-flow-record",
+          "reasons": [
+            "调度中心待办/已办前两页未找到类型包含“分润审核”的工单",
+            "缺少该业务流程的真实记录，无法读取流程节点与审批动作；不构造参数、不伪造流程"
+          ],
+          "specialType": "business",
+          "entryMode": "task-scan",
+          "parentPath": "/dispatchingCenter",
+          "finalUrl": "",
+          "textLength": 0,
+          "apis": [],
+          "api": null,
+          "charts": null,
+          "visual": {
+            "applicable": false
+          },
+          "components": {
+            "checked": []
+          },
+          "metric": null,
+          "flow": {
+            "applicable": false
+          },
+          "jsErrors": [],
+          "writeCount": 0,
+          "screenshots": [
+            "shots/profitShareAudit-error.png"
+          ],
+          "report": "reports/site/wp4d-special/wp4d-special-20261215-final/profitShareAudit/chain.json",
+          "depth": "真实业务流程只读验证"
+        },
+        "wp4dStatus": "BLOCKED",
+        "wp4dReasonCode": "no-flow-record",
+        "wp4dEvidence": "reports/site/wp4d-special/wp4d-special-20261215-final/profitShareAudit/chain.json"
       },
       "gaps": "依赖 query：id/recordId/categoryType/definitionId/opportunityType，需真实任务或记录；主查询未配置，仅结构判定；业务状态前置条件需构造",
       "reviewHint": "依赖 query 参数（id/recordId/categoryType），Day2 无参访问结果不代表页面缺陷，需带真实参数复核",
@@ -13493,7 +14703,44 @@
         "reason": "",
         "text": "业务链已验证（WP3 真实入口详情）",
         "visited": true,
-        "evidence": "wp3-chain-wp31-20261215-r2/businessFinish/chain.json"
+        "evidence": "wp3-chain-wp31-20261215-r2/businessFinish/chain.json",
+        "wp4d": {
+          "run": "wp4d-special-20261215-final",
+          "status": "BLOCKED",
+          "reasonCode": "no-eligible-record",
+          "reasons": [
+            "检查 10 行，“结项”入口均被禁用",
+            "当前商机状态不满足“结项”条件，缺少可执行的真实记录"
+          ],
+          "specialType": "business",
+          "entryMode": "more",
+          "parentPath": "/businessManage",
+          "finalUrl": "",
+          "textLength": 0,
+          "apis": [],
+          "api": null,
+          "charts": null,
+          "visual": {
+            "applicable": false
+          },
+          "components": {
+            "checked": []
+          },
+          "metric": null,
+          "flow": {
+            "applicable": false
+          },
+          "jsErrors": [],
+          "writeCount": 0,
+          "screenshots": [
+            "shots/businessFinish-error.png"
+          ],
+          "report": "reports/site/wp4d-special/wp4d-special-20261215-final/businessFinish/chain.json",
+          "depth": "真实业务流程只读验证"
+        },
+        "wp4dStatus": "BLOCKED",
+        "wp4dReasonCode": "no-eligible-record",
+        "wp4dEvidence": "reports/site/wp4d-special/wp4d-special-20261215-final/businessFinish/chain.json"
       },
       "gaps": "业务状态前置条件需构造",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -13591,7 +14838,69 @@
         "reason": "",
         "text": "业务链已验证（WP3 真实入口详情）",
         "visited": true,
-        "evidence": "wp3-chain-wp31-20261215-r2/detailsBusiness/chain.json"
+        "evidence": "wp3-chain-wp31-20261215-r2/detailsBusiness/chain.json",
+        "wp4d": {
+          "run": "wp4d-special-20261215-final",
+          "status": "PASS",
+          "reasonCode": "business-verified",
+          "reasons": [],
+          "specialType": "business",
+          "entryMode": "row",
+          "parentPath": "/businessManage",
+          "finalUrl": "http://192.168.100.153:8861/DetailsBusiness/2130864448052408321?id=2130864448052408321&opportunityType=1",
+          "textLength": 270,
+          "apis": [
+            {
+              "method": "GET",
+              "path": "/api/businessOpportunity/queryBusinessOpportunity/",
+              "observed": true,
+              "httpStatus": 200,
+              "code": 0,
+              "dataEmpty": false
+            }
+          ],
+          "api": {
+            "method": "GET",
+            "url": "/api/businessOpportunity/queryBusinessOpportunity/",
+            "httpStatus": 200,
+            "code": 0
+          },
+          "charts": null,
+          "visual": {
+            "applicable": false
+          },
+          "components": {
+            "checked": []
+          },
+          "metric": null,
+          "flow": {
+            "applicable": true,
+            "nodes": 0,
+            "nodeCount": 0,
+            "actions": [
+              {
+                "text": "转化中止",
+                "disabled": false
+              },
+              {
+                "text": "进展填报",
+                "disabled": false
+              }
+            ],
+            "actionCount": 2,
+            "ok": true
+          },
+          "jsErrors": [],
+          "writeCount": 0,
+          "screenshots": [
+            "shots/detailsBusiness.png"
+          ],
+          "report": "reports/site/wp4d-special/wp4d-special-20261215-final/detailsBusiness/chain.json",
+          "depth": "真实业务流程只读验证"
+        },
+        "wp4dStatus": "PASS",
+        "wp4dReasonCode": "business-verified",
+        "wp4dEvidence": "reports/site/wp4d-special/wp4d-special-20261215-final/detailsBusiness/chain.json"
       },
       "gaps": "业务状态前置条件需构造",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",

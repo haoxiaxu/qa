@@ -8,6 +8,7 @@
       "/api/approval/todo",
       "/api/datadashboard/outcome/relation-rate",
       "/api/datadashboard/outcome/quality-analysis",
+      "/api/datadashboard/outcome/category-proportion",
       "/api/sys/data-governance/dashboard/core",
       "/api/sys/data-governance/dashboard/sources/distribution",
       "/api/sys/data-governance/dashboard/sources/associations",

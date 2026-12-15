@@ -1,6 +1,6 @@
 # 科创平台 v1.8.2 全站页面覆盖矩阵（WP1）
 
-- 生成时间：2026-12-15T07:03:25.694Z
+- 生成时间：2026-12-15T07:25:29.508Z
 - 页面基线：106 条业务页面（另有 2 条布局容器，不计入矩阵）
 - 输入：`config/site/pages.json`、页面源码、Day2 巡检 `day2-p1-final-clean-20261214-163712`、Day3/4 业务链
 - 口径：矩阵只记录已由源码、路由或运行结果确认的事实；缺样本记缺口，不猜 ID、不伪造 PASS。
@@ -458,7 +458,38 @@
 
 ## 十三、WP4-D 特殊页面逐页功能结论
 
-- 尚无 WP4-D 运行结果。
+- 运行：`wp4d-special-20261215-final`；覆盖 21 个特殊页面；PASS 17 / FAIL 0 / BLOCKED 4 / N/A 0；业务写请求 0。
+
+| routeId | 页面 | 类型 | 核心接口 | HTTP/code | 可视化/组件 | 流程状态 | 结论 | 原因码 | 证据 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `web.AIAssitant` | AI助手 | custom | `GET /api/sys/aichat/capabilities` | 200 / 0 | 2 项 | - | **PASS** | custom-verified | `reports/site/wp4d-special/wp4d-special-20261215-final/aiassitant/chain.json` |
+| `web.Main` | 首页 | custom | `GET /api/sys/homepage/queryNumber` | 200 / 0 | 2 项 | - | **PASS** | custom-verified | `reports/site/wp4d-special/wp4d-special-20261215-final/main/chain.json` |
+| `web.achievementfair` | 成果集市 | custom | `POST /api/sys/market/recommend` | 200 / 0 | 1 项 | - | **PASS** | custom-verified | `reports/site/wp4d-special/wp4d-special-20261215-final/achievementfair/chain.json` |
+| `web.achievementFairFirstlevel` | 成果集市一级筛选 | custom | `POST /api/sys/market/outcome/search` | 200 / 0 | 1 项 | - | **PASS** | custom-verified | `reports/site/wp4d-special/wp4d-special-20261215-final/achievementfairFirstlevel/chain.json` |
+| `web.SpecialArea` | 专区 | custom | `POST /api/sys/specialarea/page` | 200 / 0 | 1 项 | - | **PASS** | custom-verified | `reports/site/wp4d-special/wp4d-special-20261215-final/specialArea/chain.json` |
+| `web.PromotionManage` | 成果推广 | custom | `GET /api/sys/achievementpromotion/queryActivityNavigationTree` | 200 / 0 | - | - | **PASS** | custom-verified | `reports/site/wp4d-special/wp4d-special-20261215-final/promotionManage/chain.json` |
+| `web.NewsSection` | 资讯专区 | custom | `POST /api/news/portalPage` | 200 / 0 | 1 项 | - | **PASS** | custom-verified | `reports/site/wp4d-special/wp4d-special-20261215-final/newsSection/chain.json` |
+| `web.DataGovernance` | 数据治理 | dashboard | `POST /api/sys/data-governance/dashboard/core` | 200 / 0 | 10 图 / 10 渲染 | - | **PASS** | dashboard-verified | `reports/site/wp4d-special/wp4d-special-20261215-final/dataGovernance/chain.json` |
+| `web.DataSolute` | 成果溯源 | dashboard | `-` | - / - | 3 项 | - | **PASS** | dashboard-verified | `reports/site/wp4d-special/wp4d-special-20261215-final/dataSolute/chain.json` |
+| `platform.UserInfo` | 个人中心 | custom | `GET /api/sys/user/queryUserPortrait` | 200 / 0 | - | - | **PASS** | custom-verified | `reports/site/wp4d-special/wp4d-special-20261215-final/userInfo/chain.json` |
+| `platform.ProfitMaintenance` | 效益维护 | custom | `-` | - / - | - | - | **PASS** | custom-verified | `reports/site/wp4d-special/wp4d-special-20261215-final/profitMaintenance/chain.json` |
+| `platform.FlowTrack` | 流程跟踪 | business | `-` | - / - | - | - | **BLOCKED** | no-flow-record | `reports/site/wp4d-special/wp4d-special-20261215-final/flowTrack/chain.json` |
+| `platform.Flowconfig` | 流程配置 | business | `POST /api/flow/design/page` | 200 / 0 | - | 8 节点 / 0 动作 | **PASS** | business-verified | `reports/site/wp4d-special/wp4d-special-20261215-final/flowconfig/chain.json` |
+| `platform.DataBoard` | 数据看板 | dashboard | `POST /api/datadashboard/outcome/relation-rate` | 200 / 0 | 6 图 / 6 渲染 | - | **PASS** | dashboard-verified | `reports/site/wp4d-special/wp4d-special-20261215-final/dataBoard/chain.json` |
+| `platform.MyFavorite` | 我的收藏 | custom | `POST /api/sys/personal/collection/page` | 200 / 0 | 1 项 | - | **PASS** | custom-verified | `reports/site/wp4d-special/wp4d-special-20261215-final/myFavorite/chain.json` |
+| `platform.BusinessManage` | 商机管理 | custom | `POST /api/businessOpportunity/queryBusinessOpportunityPage` | 200 / 0 | - | - | **PASS** | custom-verified | `reports/site/wp4d-special/wp4d-special-20261215-final/businessManage/chain.json` |
+| `platform.AutoOutcomeProcess` | 分公司自主成果转化进展 | custom | `POST /api/businessOpportunity/queryBusinessOpportunityPage` | 200 / 0 | - | - | **PASS** | custom-verified | `reports/site/wp4d-special/wp4d-special-20261215-final/autoOutcomeProcess/chain.json` |
+| `platform.PlanConfrimBusiness` | 分润计划制定 | business | `-` | - / - | - | - | **BLOCKED** | no-flow-record | `reports/site/wp4d-special/wp4d-special-20261215-final/planConfrimBusiness/chain.json` |
+| `platform.ProfitShareAudit` | 分润审核 | business | `-` | - / - | - | - | **BLOCKED** | no-flow-record | `reports/site/wp4d-special/wp4d-special-20261215-final/profitShareAudit/chain.json` |
+| `platform.BusinessFinish` | 结项收入确认 | business | `-` | - / - | - | - | **BLOCKED** | no-eligible-record | `reports/site/wp4d-special/wp4d-special-20261215-final/businessFinish/chain.json` |
+| `platform.DetailsBusiness` | 商机详情 | business | `GET /api/businessOpportunity/queryBusinessOpportunity/` | 200 / 0 | - | 0 节点 / 2 动作 | **PASS** | business-verified | `reports/site/wp4d-special/wp4d-special-20261215-final/detailsBusiness/chain.json` |
+
+非 PASS 明细：
+
+- `platform.FlowTrack` BLOCKED / no-flow-record：已从我的应用进入效益维护（第 1 条成果），页面数据行 0 行，没有可用的“流程跟踪”入口；该成果暂无效益记录/流程实例，无法读取流程节点；不伪造记录
+- `platform.PlanConfrimBusiness` BLOCKED / no-flow-record：调度中心待办/已办前两页未找到类型包含“分润计划”的工单；缺少该业务流程的真实记录，无法读取流程节点与审批动作；不构造参数、不伪造流程
+- `platform.ProfitShareAudit` BLOCKED / no-flow-record：调度中心待办/已办前两页未找到类型包含“分润审核”的工单；缺少该业务流程的真实记录，无法读取流程节点与审批动作；不构造参数、不伪造流程
+- `platform.BusinessFinish` BLOCKED / no-eligible-record：检查 10 行，“结项”入口均被禁用；当前商机状态不满足“结项”条件，缺少可执行的真实记录
 
 ## 十四、WP4-E 角色权限观测
 

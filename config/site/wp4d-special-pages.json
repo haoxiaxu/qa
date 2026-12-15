@@ -1,0 +1,746 @@
+{
+  "version": 1,
+  "description": "WP4-D 21 个特殊页面只读验证配置：12 个自定义页、3 个看板页、6 个业务流程页。不同页面使用各自的核对重点，不强行统一 DOM 断言；业务流程页只读，不执行审批/发布/结项/分润/激活。",
+  "pages": [
+    {
+      "key": "aiassitant",
+      "routeId": "web.AIAssitant",
+      "name": "AI 助手",
+      "specialType": "custom",
+      "path": "/aiassitant",
+      "entry": {
+        "mode": "direct",
+        "reason": "AI 助手为顶层导航页，直接打开验证能力区与会话区"
+      },
+      "expectedTexts": [
+        "成果查重",
+        "智能数据分析",
+        "图像生成"
+      ],
+      "minTextLength": 800,
+      "buttons": [
+        "成果查重",
+        "智能数据分析",
+        "图像生成"
+      ],
+      "components": [
+        {
+          "name": "对话输入区",
+          "selector": "textarea",
+          "min": 1
+        },
+        {
+          "name": "快捷提问",
+          "selector": "button",
+          "min": 3
+        }
+      ],
+      "apis": [
+        {
+          "method": "GET",
+          "path": "/api/sys/aichat/capabilities",
+          "match": "exact"
+        },
+        {
+          "method": "GET",
+          "path": "/api/sys/aichat/conversations",
+          "match": "exact"
+        },
+        {
+          "method": "GET",
+          "path": "/api/newsportal/aiAssistantLatestNews",
+          "match": "exact"
+        }
+      ]
+    },
+    {
+      "key": "main",
+      "routeId": "web.Main",
+      "name": "门户首页",
+      "specialType": "custom",
+      "path": "/main",
+      "entry": {
+        "mode": "direct",
+        "reason": "门户首页直接打开验证统计卡、待办/已办/草稿 Tab 与列表"
+      },
+      "expectedTexts": [
+        "我的待办",
+        "我的已办",
+        "我的草稿"
+      ],
+      "minTextLength": 400,
+      "tables": 1,
+      "minRows": 1,
+      "components": [
+        {
+          "name": "首页 Tab",
+          "selector": ".el-tabs__item",
+          "min": 3
+        },
+        {
+          "name": "工单表格",
+          "selector": ".el-table",
+          "min": 1
+        }
+      ],
+      "apis": [
+        {
+          "method": "GET",
+          "path": "/api/sys/homepage/queryNumber",
+          "match": "exact"
+        },
+        {
+          "method": "POST",
+          "path": "/api/approval/todo",
+          "match": "exact"
+        },
+        {
+          "method": "POST",
+          "path": "/api/approval/done",
+          "match": "exact"
+        },
+        {
+          "method": "POST",
+          "path": "/api/draft/page",
+          "match": "exact"
+        }
+      ]
+    },
+    {
+      "key": "achievementfair",
+      "routeId": "web.achievementfair",
+      "name": "成果集市",
+      "specialType": "custom",
+      "path": "/achievementfair",
+      "entry": {
+        "mode": "direct",
+        "reason": "成果集市直接打开验证成果卡片、推荐与组织排行"
+      },
+      "expectedTexts": [
+        "所属组织",
+        "联系人"
+      ],
+      "minTextLength": 600,
+      "components": [
+        {
+          "name": "成果卡片",
+          "selector": "[class*=\"card\"]",
+          "min": 3
+        }
+      ],
+      "apis": [
+        {
+          "method": "POST",
+          "path": "/api/sys/market/recommend",
+          "match": "exact"
+        },
+        {
+          "method": "GET",
+          "path": "/api/sys/market/top",
+          "match": "exact"
+        },
+        {
+          "method": "GET",
+          "path": "/api/sys/market/six-domains-tags",
+          "match": "exact"
+        }
+      ]
+    },
+    {
+      "key": "achievementfairFirstlevel",
+      "routeId": "web.achievementFairFirstlevel",
+      "name": "成果集市一级筛选",
+      "specialType": "custom",
+      "path": "/achievementfair/firstlevel",
+      "entry": {
+        "mode": "direct",
+        "reason": "一级筛选页直接打开验证标签树、结果统计与成果卡片"
+      },
+      "expectedTexts": [
+        "共找到"
+      ],
+      "minTextLength": 500,
+      "components": [
+        {
+          "name": "成果卡片",
+          "selector": "[class*=\"card\"]",
+          "min": 1
+        }
+      ],
+      "apis": [
+        {
+          "method": "POST",
+          "path": "/api/sys/market/outcome/search",
+          "match": "exact"
+        },
+        {
+          "method": "GET",
+          "path": "/api/sys/tag/tree",
+          "match": "prefix"
+        }
+      ]
+    },
+    {
+      "key": "specialArea",
+      "routeId": "web.SpecialArea",
+      "name": "专区",
+      "specialType": "custom",
+      "path": "/SpecialArea",
+      "entry": {
+        "mode": "direct",
+        "reason": "专区列表直接打开验证专区卡片与说明"
+      },
+      "expectedTexts": [
+        "专区"
+      ],
+      "minTextLength": 400,
+      "components": [
+        {
+          "name": "专区卡片",
+          "selector": "[class*=\"card\"]",
+          "min": 1
+        }
+      ],
+      "apis": [
+        {
+          "method": "POST",
+          "path": "/api/sys/specialarea/page",
+          "match": "exact",
+          "required": true
+        }
+      ]
+    },
+    {
+      "key": "promotionManage",
+      "routeId": "web.PromotionManage",
+      "name": "成果推广",
+      "specialType": "custom",
+      "path": "/promotionManage",
+      "entry": {
+        "mode": "direct",
+        "reason": "成果推广直接打开验证活动导航、统计与活动列表"
+      },
+      "expectedTexts": [
+        "进入活动"
+      ],
+      "minTextLength": 300,
+      "tables": 1,
+      "minRows": 1,
+      "buttons": [
+        "进入活动"
+      ],
+      "apis": [
+        {
+          "method": "GET",
+          "path": "/api/sys/achievementpromotion/queryActivityNavigationTree",
+          "match": "exact"
+        },
+        {
+          "method": "POST",
+          "path": "/api/sys/achievementpromotion/queryActivitiesByTheme",
+          "match": "exact"
+        }
+      ]
+    },
+    {
+      "key": "newsSection",
+      "routeId": "web.NewsSection",
+      "name": "资讯专区",
+      "specialType": "custom",
+      "path": "/newsSection",
+      "entry": {
+        "mode": "direct",
+        "reason": "资讯专区直接打开验证主题分组与资讯列表"
+      },
+      "expectedTexts": [
+        "资讯"
+      ],
+      "minTextLength": 400,
+      "components": [
+        {
+          "name": "资讯列表项",
+          "selector": ".news-item, .news-card",
+          "min": 3
+        }
+      ],
+      "apis": [
+        {
+          "method": "POST",
+          "path": "/api/news/portalPage",
+          "match": "exact"
+        },
+        {
+          "method": "GET",
+          "path": "/api/news/queryNewsThemeList",
+          "match": "exact"
+        }
+      ]
+    },
+    {
+      "key": "userInfo",
+      "routeId": "platform.UserInfo",
+      "name": "个人中心",
+      "specialType": "custom",
+      "path": "/userInfo",
+      "allowedFinalPaths": [
+        "/userInfo",
+        "/basicSetting"
+      ],
+      "entry": {
+        "mode": "direct",
+        "reason": "个人中心路由指向 /basicSetting 画像页，验证真实跳转后的基本信息区块"
+      },
+      "expectedTexts": [
+        "基本信息",
+        "用户名"
+      ],
+      "minTextLength": 400,
+      "apis": [
+        {
+          "method": "GET",
+          "path": "/api/sys/user/queryUserPortrait",
+          "match": "exact"
+        },
+        {
+          "method": "GET",
+          "path": "/api/sys/user/detail/",
+          "match": "prefix"
+        }
+      ]
+    },
+    {
+      "key": "profitMaintenance",
+      "routeId": "platform.ProfitMaintenance",
+      "name": "效益维护",
+      "specialType": "custom",
+      "path": "/profitMaintenance",
+      "entry": {
+        "mode": "row",
+        "parentPath": "/myApplication",
+        "actionLabel": "效益维护"
+      },
+      "expectedTexts": [
+        "效益维护",
+        "经济效益",
+        "市场效益",
+        "其他效益"
+      ],
+      "minTextLength": 200,
+      "tables": 3,
+      "tabs": [
+        "经济效益",
+        "市场效益",
+        "其他效益"
+      ],
+      "buttons": [
+        "添加"
+      ]
+    },
+    {
+      "key": "myFavorite",
+      "routeId": "platform.MyFavorite",
+      "name": "我的收藏",
+      "specialType": "custom",
+      "path": "/myFavorite",
+      "entry": {
+        "mode": "direct",
+        "reason": "个人中心收藏 Tab 独立路由，验证收藏列表与成果卡片"
+      },
+      "expectedTexts": [
+        "基本信息",
+        "共",
+        "条"
+      ],
+      "minTextLength": 500,
+      "components": [
+        {
+          "name": "收藏成果卡片",
+          "selector": ".outcome-card",
+          "min": 1
+        }
+      ],
+      "apis": [
+        {
+          "method": "POST",
+          "path": "/api/sys/personal/collection/page",
+          "match": "exact"
+        }
+      ]
+    },
+    {
+      "key": "businessManage",
+      "routeId": "platform.BusinessManage",
+      "name": "商机管理",
+      "specialType": "custom",
+      "path": "/businessManage",
+      "entry": {
+        "mode": "direct",
+        "reason": "商机管理直接打开验证查询区、商机列表与行操作"
+      },
+      "expectedTexts": [
+        "商机管理",
+        "项目名称"
+      ],
+      "minTextLength": 300,
+      "tables": 1,
+      "minRows": 1,
+      "buttons": [
+        "新增",
+        "详情"
+      ],
+      "apis": [
+        {
+          "method": "POST",
+          "path": "/api/businessOpportunity/queryBusinessOpportunityPage",
+          "match": "exact"
+        }
+      ]
+    },
+    {
+      "key": "autoOutcomeProcess",
+      "routeId": "platform.AutoOutcomeProcess",
+      "name": "分公司自主成果转化",
+      "specialType": "custom",
+      "path": "/AutoOutcomeProcess",
+      "entry": {
+        "mode": "direct",
+        "reason": "分公司自主成果转化直接打开验证查询区与商机列表"
+      },
+      "expectedTexts": [
+        "分公司自主成果转化",
+        "项目名称"
+      ],
+      "minTextLength": 300,
+      "tables": 1,
+      "minRows": 1,
+      "apis": [
+        {
+          "method": "POST",
+          "path": "/api/businessOpportunity/queryBusinessOpportunityPage",
+          "match": "exact"
+        }
+      ]
+    },
+    {
+      "key": "dataGovernance",
+      "routeId": "web.DataGovernance",
+      "name": "数据治理看板",
+      "specialType": "dashboard",
+      "path": "/dataGovernance",
+      "entry": {
+        "mode": "direct",
+        "reason": "数据治理看板直接打开，核对 7 个统计接口与图表渲染"
+      },
+      "expectedTexts": [
+        "成果总数",
+        "推广成果数",
+        "拉通商机数",
+        "对外创收"
+      ],
+      "minTextLength": 300,
+      "charts": {
+        "min": 8
+      },
+      "metricCorrespondence": true,
+      "apis": [
+        {
+          "method": "POST",
+          "path": "/api/sys/data-governance/dashboard/core",
+          "match": "exact"
+        },
+        {
+          "method": "POST",
+          "path": "/api/sys/data-governance/dashboard/outcomes",
+          "match": "exact"
+        },
+        {
+          "method": "POST",
+          "path": "/api/sys/data-governance/dashboard/outputs",
+          "match": "exact"
+        },
+        {
+          "method": "POST",
+          "path": "/api/sys/data-governance/dashboard/conversion",
+          "match": "exact"
+        },
+        {
+          "method": "POST",
+          "path": "/api/sys/data-governance/dashboard/sources/distribution",
+          "match": "exact"
+        },
+        {
+          "method": "POST",
+          "path": "/api/sys/data-governance/dashboard/sources/associations",
+          "match": "exact"
+        },
+        {
+          "method": "POST",
+          "path": "/api/sys/data-governance/dashboard/sources/trend",
+          "match": "exact"
+        }
+      ]
+    },
+    {
+      "key": "dataSolute",
+      "routeId": "web.DataSolute",
+      "name": "成果流程溯源",
+      "specialType": "dashboard",
+      "path": "/dataSolute",
+      "entry": {
+        "mode": "direct",
+        "reason": "溯源页为可视化流程页，直接打开验证左/中/右面板与溯源入口按钮；无指标接口"
+      },
+      "expectedTexts": [
+        "开始流程数据溯源"
+      ],
+      "minTextLength": 200,
+      "buttons": [
+        "开始流程数据溯源"
+      ],
+      "components": [
+        {
+          "name": "左侧面板",
+          "selector": ".left-panel",
+          "min": 1
+        },
+        {
+          "name": "右侧面板",
+          "selector": ".right-panel",
+          "min": 1
+        },
+        {
+          "name": "中部流程",
+          "selector": ".flow-center-container",
+          "min": 1
+        }
+      ]
+    },
+    {
+      "key": "dataBoard",
+      "routeId": "platform.DataBoard",
+      "name": "数据看板",
+      "specialType": "dashboard",
+      "path": "/dataBoard",
+      "entry": {
+        "mode": "direct",
+        "reason": "数据看板直接打开，核对统计接口与 6 个图表"
+      },
+      "expectedTexts": [
+        "上架成果数",
+        "转化成果数"
+      ],
+      "minTextLength": 300,
+      "charts": {
+        "min": 5
+      },
+      "metricCorrespondence": true,
+      "apis": [
+        {
+          "method": "POST",
+          "path": "/api/datadashboard/outcome/relation-rate",
+          "match": "exact"
+        },
+        {
+          "method": "POST",
+          "path": "/api/datadashboard/outcome/quality-analysis",
+          "match": "exact"
+        },
+        {
+          "method": "POST",
+          "path": "/api/datadashboard/outcome/category-proportion",
+          "match": "exact"
+        },
+        {
+          "method": "POST",
+          "path": "/api/datadashboard/outcome/statistics",
+          "match": "exact"
+        },
+        {
+          "method": "POST",
+          "path": "/api/datadashboard/outcome/trend/bar",
+          "match": "exact"
+        },
+        {
+          "method": "POST",
+          "path": "/api/datadashboard/outcome/ranking",
+          "match": "exact"
+        }
+      ]
+    },
+    {
+      "key": "flowTrack",
+      "routeId": "platform.FlowTrack",
+      "name": "流程跟踪",
+      "specialType": "business",
+      "path": "/flowTrack",
+      "entry": {
+        "mode": "chain",
+        "chain": "profitMaintenance-flow",
+        "reason": "我的应用 → 效益维护 → 流程跟踪"
+      },
+      "expectedTexts": [
+        "流程跟踪",
+        "处理环节",
+        "审批操作"
+      ],
+      "minTextLength": 120,
+      "tables": 1,
+      "flow": {
+        "minNodes": 1,
+        "statusTexts": [],
+        "requireActions": false
+      }
+    },
+    {
+      "key": "flowconfig",
+      "routeId": "platform.Flowconfig",
+      "name": "流程配置",
+      "specialType": "business",
+      "path": "/flowconfig",
+      "entry": {
+        "mode": "row",
+        "parentPath": "/lineManage",
+        "actionLabel": "配置"
+      },
+      "expectedTexts": [
+        "流程配置"
+      ],
+      "minTextLength": 150,
+      "buttons": [
+        "保存"
+      ],
+      "flow": {
+        "minNodes": 3,
+        "statusTexts": [],
+        "requireActions": false,
+        "nodeSelector": ".flow-node-panel, .flw-node-single"
+      },
+      "apis": [
+        {
+          "method": "POST",
+          "path": "/api/flow/design/page",
+          "match": "exact"
+        },
+        {
+          "method": "GET",
+          "path": "/api/flow/design/detail/",
+          "match": "prefix"
+        }
+      ]
+    },
+    {
+      "key": "planConfrimBusiness",
+      "routeId": "platform.PlanConfrimBusiness",
+      "name": "分润计划制定",
+      "specialType": "business",
+      "path": "/planConfrimBusiness",
+      "entry": {
+        "mode": "task-scan",
+        "taskKeyword": "分润计划",
+        "reason": "调度中心待办/已办中查找分润计划工单"
+      },
+      "expectedTexts": [
+        "分润计划制定",
+        "基础信息",
+        "分润信息"
+      ],
+      "minTextLength": 200,
+      "tabs": [
+        "分润信息"
+      ],
+      "flow": {
+        "minNodes": 0,
+        "statusTexts": [],
+        "requireActions": true
+      }
+    },
+    {
+      "key": "profitShareAudit",
+      "routeId": "platform.ProfitShareAudit",
+      "name": "分润审核",
+      "specialType": "business",
+      "path": "/profitShareAudit",
+      "entry": {
+        "mode": "task-scan",
+        "taskKeyword": "分润审核",
+        "reason": "调度中心待办/已办中查找分润审核工单"
+      },
+      "expectedTexts": [
+        "分润审核",
+        "基础信息",
+        "分润信息"
+      ],
+      "minTextLength": 200,
+      "tabs": [
+        "分润信息"
+      ],
+      "flow": {
+        "minNodes": 0,
+        "statusTexts": [],
+        "requireActions": true
+      }
+    },
+    {
+      "key": "businessFinish",
+      "routeId": "platform.BusinessFinish",
+      "name": "商机结项",
+      "specialType": "business",
+      "path": "/businessFinish",
+      "entry": {
+        "mode": "more",
+        "parentPath": "/businessManage",
+        "actionLabel": "结项",
+        "reason": "商机管理 → 更多 → 结项"
+      },
+      "expectedTexts": [
+        "结项",
+        "基础信息",
+        "结项信息"
+      ],
+      "minTextLength": 200,
+      "tabs": [
+        "结项信息"
+      ],
+      "flow": {
+        "minNodes": 0,
+        "statusTexts": [],
+        "requireActions": true
+      }
+    },
+    {
+      "key": "detailsBusiness",
+      "routeId": "platform.DetailsBusiness",
+      "name": "商机详情",
+      "specialType": "business",
+      "path": "/detailsBusiness",
+      "entry": {
+        "mode": "row",
+        "parentPath": "/businessManage",
+        "actionLabel": "详情"
+      },
+      "expectedTexts": [
+        "基础信息",
+        "转化进展",
+        "结项信息"
+      ],
+      "minTextLength": 200,
+      "tabs": [
+        "基础信息",
+        "转化进展",
+        "结项信息"
+      ],
+      "flow": {
+        "minNodes": 0,
+        "statusTexts": [],
+        "requireActions": true
+      },
+      "apis": [
+        {
+          "method": "GET",
+          "path": "/api/businessOpportunity/queryBusinessOpportunity/",
+          "match": "prefix"
+        }
+      ]
+    }
+  ]
+}
