@@ -61,6 +61,7 @@
       "/api/sys/achievement-health-diagnosis/push-records/${encodeURIComponent(taskId)}",
       "/api/sys/achievement-health-diagnosis/outcome-compliance/${outcomeId}",
       "/api/businessOpportunity/queryProgressList/${businessOppId}",
+      "/api/businessOpportunity/queryBusinessOpportunity/${id}",
       "/api/sys/product/productInfoImportDetail/${id}",
       "/api/sys/achievementpromotion/queryTopAchievementBannerList",
       "/api/sys/personal/questionfeedback/detail",

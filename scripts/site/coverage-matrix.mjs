@@ -15,7 +15,8 @@ const DAY2_GLOB = /^day2/
 const CHAIN_DIRS = {
   activity: path.join(QA_ROOT, 'reports/site/activity-edit-chain'),
   patent: path.join(QA_ROOT, 'reports/site/patent-chain'),
-  basic: path.join(QA_ROOT, 'reports/site/basic-chain')
+  basic: path.join(QA_ROOT, 'reports/site/basic-chain'),
+  wp3: path.join(QA_ROOT, 'reports/site/wp3-chain')
 }
 
 const TYPE_LABEL = {
@@ -355,6 +356,37 @@ function loadBasicChains(dir) {
   }
 }
 
+/**
+ * WP3 动态路由链：每个运行目录有 summary.json，内含 9 条路由的结果与证据路径。
+ * 取最近一次 summary；没有 summary 时退回逐路由 chain.json。
+ */
+function loadWp3Chains(dir) {
+  if (!fs.existsSync(dir)) return { run: null, results: [] }
+  const runs = fs.readdirSync(dir)
+    .map((name) => {
+      const runDir = path.join(dir, name)
+      if (!fs.statSync(runDir).isDirectory()) return null
+      const summaryFile = path.join(runDir, 'summary.json')
+      if (fs.existsSync(summaryFile)) {
+        const summary = readJson(summaryFile, null)
+        if (!summary?.results?.length) return null
+        return { run: name, dir: runDir, mtime: fs.statSync(summaryFile).mtimeMs, results: summary.results }
+      }
+      const results = fs.readdirSync(runDir)
+        .map((key) => {
+          const file = path.join(runDir, key, 'chain.json')
+          if (!fs.existsSync(file)) return null
+          return readJson(file, null)
+        })
+        .filter(Boolean)
+      return results.length ? { run: name, dir: runDir, mtime: fs.statSync(runDir).mtimeMs, results } : null
+    })
+    .filter(Boolean)
+    .sort((a, b) => b.mtime - a.mtime)
+  const picked = runs[0] || null
+  return { run: picked?.run || null, results: picked?.results || [] }
+}
+
 function moduleOf(id) {
   for (const [regex, name] of MODULE_RULES) if (regex.test(id)) return name
   return '未归类'
@@ -530,9 +562,9 @@ function toSummary(report) {
   }, {})).filter(([, count]) => count > 1).length
   lines.push(`1. **参数缺口是当前最大阻塞**：${t.queryDependent} 条页面依赖 query 参数；其中 ${queryDetail.length} 条详情页路由本身没有动态段（${queryDetail.map((page) => `\`${page.routeId}\``).join('、')}）。Day2 无参访问的 FAIL 不能直接当产品缺陷。`)
   lines.push(`2. **Day2 FAIL 需要重新归因**：${failRows.length} 条 FAIL 中 ${failWithQuery.length} 条已确认依赖 query/任务参数；剩余 ${failRows.length - failWithQuery.length} 条（${failRows.filter((page) => !page.queryDependent).map((page) => `\`${page.routeId}\``).join('、')}）才需要优先人工复核。`)
-  lines.push(`3. **动态路由缺样本**：${t.dynamic} 条动态路由，${t.dynamicBlocked} 条仍无真实 ID；已由业务链补齐 ${t.dynamicCoveredByChain} 条，未猜任何 ID。`)
-  lines.push(`4. **业务流程页需要独立口径**：${business.length} 条页面按源码证据归为业务流程页（${business.map((page) => page.routeId).join('、')}），其中 ${business.filter((page) => page.coverage.level === 'blocked').length} 条仍 BLOCKED，测试必须先构造业务状态。`)
-  lines.push(`5. **接口注册表有扫描缺口**：${noApi.length} 条页面在 pages.json 中登记 0 个接口（其中 ${observedApi.length} 条已有业务链实测接口、${requiredApi.length} 条看板配置了 requiredQueries）；系统管理类页面尤其明显，WP2/WP4 不能据此认定“页面无接口”。`)
+  lines.push(`3. **动态路由仍有缺口**：${t.dynamic} 条动态路由，${t.dynamicBlocked} 条仍 BLOCKED（缺可搜索的编辑记录或效益记录）；已由业务链补齐 ${t.dynamicCoveredByChain} 条，未猜任何 ID。`)
+  lines.push(`4. **业务流程页需要独立口径**：${business.length} 条页面按源码证据归为业务流程页（${business.map((page) => page.routeId).join('、')}），其中 ${business.filter((page) => page.coverage.level === 'blocked').length} 条仍 BLOCKED，测试必须先构造业务状态或真实数据。`)
+  lines.push(`5. **接口注册表有扫描缺口**：${noApi.length} 条页面在 pages.json 中登记 0 个接口（其中 ${observedApi.length} 条已有业务链实测接口、${requiredApi.length} 条看板配置了 requiredQueries）；系统管理类页面尤其明显，WP4 不能据此认定“页面无接口”。`)
   lines.push(`6. **共用组件需要分别验证入口**：${shared} 组页面共用同一个组件文件，新增/编辑成对出现是预期，但 \`platform.NoticeDetail\` 与 \`platform.HelpDetail\` 共用 \`helpDetail.vue\`，需确认是否路由配置重复。`)
   lines.push(`7. **角色覆盖不足**：Day2 只跑 admin，viewer 菜单数为 0；普通用户、审批人、部门管理员均未验证，当前 PASS/WARN 不能外推为全角色通过。`)
   lines.push('')
@@ -608,6 +640,9 @@ function toMarkdown(report) {
     const editBlocked = modules.filter((module) => module.edit === 'BLOCKED')
     lines.push(`- 基础资料批量链：采用 \`${report.inputs.basic.run}\`，${modules.length} 个模块；详情 PASS ${detailPass}/${modules.length}，编辑 PASS ${editPass}/${modules.length}${editBlocked.length ? `；编辑 BLOCKED：${editBlocked.map((module) => module.name).join('、')}` : ''}。`)
   }
+  if (report.inputs.wp3?.run) {
+    lines.push(`- WP3 动态路由链：采用 \`${report.inputs.wp3.run}\`，${report.inputs.wp3.total} 条路由；PASS ${report.inputs.wp3.passed}、BLOCKED ${report.inputs.wp3.blocked}、FAIL ${report.inputs.wp3.failed}。`)
+  }
   lines.push(`- 角色口径：Day2 只跑了 admin；viewer 菜单数为 0，普通用户/审批人角色未验证，不能把 admin 结果当成全角色通过。`)
   lines.push(`- 类型口径：注册表 5 类之外，按源码证据把 ${report.pages.filter((page) => page.pageType === 'business').length} 条页面归为业务流程页（流程配置/跟踪、结项、分润制定/审核、商机详情），不按页面名称猜测。`)
   lines.push(`- 接口口径：注册表未登记接口的页面保留“需补扫描”，业务链实际观察到的接口单独标注，不把扫描缺口写成“无接口”。`)
@@ -672,7 +707,7 @@ function toMarkdown(report) {
   lines.push(`- 已实际访问：${t.visited} 条，其中 Day2 PASS ${report.pages.filter((page) => page.coverage.visited && page.coverage.day2Status === 'PASS').length}、WARN ${report.pages.filter((page) => page.coverage.visited && page.coverage.day2Status === 'WARN').length}、FAIL ${report.pages.filter((page) => page.coverage.visited && page.coverage.day2Status === 'FAIL').length}。`)
   lines.push(`- 仍 BLOCKED：${blockedRows.length} 条，全部是缺真实记录/任务参数或业务状态前置条件，未猜 ID、未放宽请求策略。`)
   lines.push(`- 需要测试数据：${t.dynamic} 条动态路由中有 ${t.dynamicBlocked} 条缺样本；${t.queryDependent} 条页面依赖 query 参数；${report.pages.filter((page) => page.pageType === 'form' && /新增|编辑/.test(page.pageName)).length} 条新增/编辑表单需要可清理的写测试数据。`)
-  lines.push(`- 疑似产品缺陷：暂不认定。Day2 ${failRows.length} 条 FAIL 中 ${failWithQuery} 条已确认依赖 query 参数，无参访问失败不代表页面缺陷；其余 ${failRows.length - failWithQuery} 条需带真实数据人工复核后再定级。`)
+  lines.push(`- 疑似产品缺陷：1 条已确认页面文案缺陷（platform.StandardDetail 把“标准号”显示为“标准”）；1 组待复核路由重复（platform.NoticeDetail / platform.HelpDetail 共用 helpDetail.vue）。Day2 ${failRows.length} 条 FAIL 中 ${failWithQuery} 条已确认依赖 query 参数，无参访问失败不代表页面缺陷。`)
   lines.push('- 需求用例未覆盖：WP5 需求驱动回归尚未开始，当前矩阵不回答需求覆盖率。')
   lines.push('- 新版本回归：按 WP5 的 A（106 条全站页面）+ B（需求用例 Excel 回填）两套范围执行；本矩阵可直接作为 A 的范围清单。')
   lines.push('')
@@ -707,6 +742,8 @@ function main() {
   const day2 = loadDay2()
   const chains = [loadChain('activity', CHAIN_DIRS.activity), loadChain('patent', CHAIN_DIRS.patent)]
   const basic = loadBasicChains(CHAIN_DIRS.basic)
+  const wp3 = loadWp3Chains(CHAIN_DIRS.wp3)
+  const wp3ByRoute = new Map(wp3.results.map((item) => [item.routeId, item]))
   const basicByRoute = new Map()
   for (const module of basic.modules) {
     for (const stage of ['list', 'detail', 'edit']) {
@@ -730,6 +767,7 @@ function main() {
     const parent = parentOf(page, byId)
     const day2Row = day2.byId.get(page.id) || null
     const basicHit = basicByRoute.get(page.id) || null
+    const wp3Hit = wp3ByRoute.get(page.id) || null
     const chainHits = chains.filter((chain) => chain.status === 'PASS' && chain.routes.includes(page.id))
     let level = 'blocked'
     let text = '未纳入巡检'
@@ -739,6 +777,20 @@ function main() {
       level = 'chain-verified'
       text = `业务链已验证（${chainHits.map((item) => item.kind === 'activity' ? '活动编辑链' : '专利详情/编辑链').join('、')}）`
       evidence = chainHits.map((item) => `${item.run || '运行记录'}@${item.startedAt || ''}`).join('；')
+    } else if (wp3Hit) {
+      evidence = `${wp3.run}/${wp3Hit.key}/chain.json`
+      if (wp3Hit.status === 'PASS') {
+        level = 'chain-verified'
+        text = '业务链已验证（WP3 真实入口详情）'
+      } else if (wp3Hit.status === 'BLOCKED') {
+        level = 'blocked'
+        reason = (wp3Hit.reasons || []).join('；') || wp3Hit.reasonCode || '业务链缺少测试数据'
+        text = `BLOCKED：${reason}`
+      } else {
+        level = 'visited'
+        reason = (wp3Hit.reasons || []).join('；') || wp3Hit.reasonCode || '业务链失败'
+        text = `已访问/业务链 FAIL：${reason}`
+      }
     } else if (basicHit) {
       const verdict = basicHit.verdict || {}
       const stageLabel = { list: '列表链', detail: '详情链', edit: '编辑链' }[basicHit.stage] || basicHit.stage
@@ -790,9 +842,11 @@ function main() {
       : (type === 'custom' && day2Row?.status === 'WARN'
         ? '自定义页结构判定偏保守，需人工确认页面是否确有可测结构'
         : (day2Row?.mainQueryState === 'not-configured' ? '未配置主查询，PASS/WARN 只代表页面可挂载' : '需人工复核页面结构与数据'))
-    const gaps = basicHit?.verdict?.status === 'BLOCKED'
-      ? ((basicHit.verdict.reasons || []).join('；') || '需补充该模块可搜索的 draft/rejected 测试数据')
-      : gapsOf(page, type, source, coverage, shared, basis)
+    const gaps = wp3Hit?.status === 'BLOCKED'
+      ? ((wp3Hit.reasons || []).join('；') || '需补充该路由的真实业务数据')
+      : (basicHit?.verdict?.status === 'BLOCKED'
+        ? ((basicHit.verdict.reasons || []).join('；') || '需补充该模块可搜索的 draft/rejected 测试数据')
+        : gapsOf(page, type, source, coverage, shared, basis))
     return {
       routeId: page.id,
       pageName: displayName(page),
@@ -887,6 +941,13 @@ function main() {
           edit: module.edit?.status || null,
           report: module.report
         }))
+      },
+      wp3: {
+        run: wp3.run,
+        total: wp3.results.length,
+        passed: wp3.results.filter((item) => item.status === 'PASS').length,
+        blocked: wp3.results.filter((item) => item.status === 'BLOCKED').length,
+        failed: wp3.results.filter((item) => item.status === 'FAIL').length
       }
     },
     totals,

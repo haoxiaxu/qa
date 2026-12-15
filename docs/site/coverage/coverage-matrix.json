@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-15T01:44:01.137Z",
+  "generatedAt": "2026-12-15T02:19:55.507Z",
   "scope": "v1.8.2 全站 106 条业务页面（不含 2 条布局容器）",
   "inputs": {
     "registry": "config/site/pages.json",
@@ -94,6 +94,13 @@
           "report": "reports/site/basic-chain/wp2-basic-20261215-final/threeTop/chain.json"
         }
       ]
+    },
+    "wp3": {
+      "run": "wp3-chain-20261215-final4",
+      "total": 9,
+      "passed": 8,
+      "blocked": 1,
+      "failed": 0
     }
   },
   "totals": {
@@ -101,14 +108,14 @@
     "layouts": 2,
     "dynamic": 26,
     "dynamicWithSample": 0,
-    "dynamicCoveredByChain": 16,
-    "dynamicBlocked": 10,
-    "visited": 96,
-    "chainVerified": 25,
-    "blocked": 10,
+    "dynamicCoveredByChain": 24,
+    "dynamicBlocked": 2,
+    "visited": 104,
+    "chainVerified": 33,
+    "blocked": 2,
     "queryDependent": 23,
-    "visitedPct": 90.6,
-    "chainVerifiedPct": 23.6,
+    "visitedPct": 98.1,
+    "chainVerifiedPct": 31.1,
     "byStatus": {
       "WARN": 57,
       "BLOCKED": 26,
@@ -130,17 +137,17 @@
       "name": "基础资料",
       "total": 36,
       "dynamic": 18,
-      "visited": 33,
-      "chainVerified": 23,
-      "blocked": 3
+      "visited": 35,
+      "chainVerified": 25,
+      "blocked": 1
     },
     {
       "name": "成果管理",
       "total": 14,
       "dynamic": 2,
-      "visited": 12,
-      "chainVerified": 0,
-      "blocked": 2
+      "visited": 13,
+      "chainVerified": 1,
+      "blocked": 1
     },
     {
       "name": "系统管理",
@@ -154,9 +161,9 @@
       "name": "成果转化",
       "total": 8,
       "dynamic": 2,
-      "visited": 6,
-      "chainVerified": 0,
-      "blocked": 2
+      "visited": 8,
+      "chainVerified": 2,
+      "blocked": 0
     },
     {
       "name": "个人中心",
@@ -186,9 +193,9 @@
       "name": "成果集市",
       "total": 3,
       "dynamic": 1,
-      "visited": 2,
-      "chainVerified": 0,
-      "blocked": 1
+      "visited": 3,
+      "chainVerified": 1,
+      "blocked": 0
     },
     {
       "name": "数据看板",
@@ -202,9 +209,9 @@
       "name": "专区",
       "total": 2,
       "dynamic": 1,
-      "visited": 1,
-      "chainVerified": 0,
-      "blocked": 1
+      "visited": 2,
+      "chainVerified": 1,
+      "blocked": 0
     },
     {
       "name": "公告管理",
@@ -234,9 +241,9 @@
       "name": "流程管理",
       "total": 2,
       "dynamic": 1,
-      "visited": 1,
-      "chainVerified": 0,
-      "blocked": 1
+      "visited": 2,
+      "chainVerified": 1,
+      "blocked": 0
     },
     {
       "name": "问题反馈",
@@ -587,15 +594,15 @@
       ],
       "coreOps": "页面加载与详情数据展示；详情字段按页面分组展示（未使用 el-descriptions）；区块：头部、Tab 导航、成果详情",
       "coverage": {
-        "level": "blocked",
+        "level": "chain-verified",
         "day2Status": "BLOCKED",
         "day2MainQueryState": "not-configured",
-        "reason": "导航失败：动态路由缺少有效样本，未发起访问",
-        "text": "BLOCKED：导航失败：动态路由缺少有效样本，未发起访问",
-        "visited": false,
-        "evidence": "day2-p1-final-clean-20261214-163712/web.achievementFairDetail"
+        "reason": "",
+        "text": "业务链已验证（WP3 真实入口详情）",
+        "visited": true,
+        "evidence": "wp3-chain-20261215-final4/achievementFair/chain.json"
       },
-      "gaps": "缺真实记录 id，禁止猜 ID",
+      "gaps": "—",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
       "evidenceFiles": [
         "../v1.8.2/web/src/views/achievementFair/detail/index.vue"
@@ -730,15 +737,15 @@
       ],
       "coreOps": "页面加载与详情数据展示；详情字段按页面分组展示（未使用 el-descriptions）；区块：头部区域、内容区域、AI 搜索框",
       "coverage": {
-        "level": "blocked",
+        "level": "chain-verified",
         "day2Status": "BLOCKED",
         "day2MainQueryState": "not-configured",
-        "reason": "导航失败：动态路由缺少有效样本，未发起访问",
-        "text": "BLOCKED：导航失败：动态路由缺少有效样本，未发起访问",
-        "visited": false,
-        "evidence": "day2-p1-final-clean-20261214-163712/web.SpecialAreaDetail"
+        "reason": "",
+        "text": "业务链已验证（WP3 真实入口详情）",
+        "visited": true,
+        "evidence": "wp3-chain-20261215-final4/specialArea/chain.json"
       },
-      "gaps": "缺真实记录 id，禁止猜 ID",
+      "gaps": "—",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
       "evidenceFiles": [
         "../v1.8.2/web/src/views/specialArea/detail.vue"
@@ -2607,15 +2614,15 @@
       "apis": [],
       "coreOps": "页面加载与详情数据展示；详情字段按页面分组展示（未使用 el-descriptions）；区块：任务进度 流程跟踪、tab流程、审批处理弹窗；流程跟踪",
       "coverage": {
-        "level": "blocked",
+        "level": "chain-verified",
         "day2Status": "BLOCKED",
         "day2MainQueryState": "not-configured",
-        "reason": "导航失败：动态路由缺少有效样本，未发起访问",
-        "text": "BLOCKED：导航失败：动态路由缺少有效样本，未发起访问",
-        "visited": false,
-        "evidence": "day2-p1-final-clean-20261214-163712/platform.DetailOutcome"
+        "reason": "",
+        "text": "业务链已验证（WP3 真实入口详情）",
+        "visited": true,
+        "evidence": "wp3-chain-20261215-final4/detailOutcome/chain.json"
       },
-      "gaps": "缺真实记录 id，禁止猜 ID；接口未登记，需补扫描或人工确认",
+      "gaps": "接口未登记，需补扫描或人工确认",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
       "evidenceFiles": [
         "../v1.8.2/web/src/views/outcomeManage/myoutcome/outcomeDetail.vue",
@@ -2913,12 +2920,12 @@
         "level": "blocked",
         "day2Status": "BLOCKED",
         "day2MainQueryState": "not-configured",
-        "reason": "导航失败：动态路由缺少有效样本，未发起访问",
-        "text": "BLOCKED：导航失败：动态路由缺少有效样本，未发起访问",
+        "reason": "当前账号首个应用的“经济效益/市场效益/其他效益”三个页签均无效益记录，无法从真实入口进入流程跟踪",
+        "text": "BLOCKED：当前账号首个应用的“经济效益/市场效益/其他效益”三个页签均无效益记录，无法从真实入口进入流程跟踪",
         "visited": false,
-        "evidence": "day2-p1-final-clean-20261214-163712/platform.FlowTrack"
+        "evidence": "wp3-chain-20261215-final4/flowTrack/chain.json"
       },
-      "gaps": "缺真实记录 id，禁止猜 ID；业务状态前置条件需构造",
+      "gaps": "当前账号首个应用的“经济效益/市场效益/其他效益”三个页签均无效益记录，无法从真实入口进入流程跟踪",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
       "evidenceFiles": [
         "../v1.8.2/web/src/views/outcomeManage/myapplication/benefitDetail.vue",
@@ -5490,15 +5497,15 @@
       ],
       "coreOps": "页面加载与详情数据展示；详情字段按页面分组展示（未使用 el-descriptions）；按钮：返回",
       "coverage": {
-        "level": "blocked",
+        "level": "chain-verified",
         "day2Status": "BLOCKED",
         "day2MainQueryState": "not-observed",
-        "reason": "导航失败：动态路由缺少有效样本，未发起访问",
-        "text": "BLOCKED：导航失败：动态路由缺少有效样本，未发起访问",
-        "visited": false,
-        "evidence": "day2-p1-final-clean-20261214-163712/platform.ProductDetail"
+        "reason": "",
+        "text": "业务链已验证（WP3 真实入口详情）",
+        "visited": true,
+        "evidence": "wp3-chain-20261215-final4/productDetail/chain.json"
       },
-      "gaps": "缺真实记录 id，禁止猜 ID",
+      "gaps": "—",
       "reviewHint": "需人工复核页面结构与数据",
       "evidenceFiles": [
         "../v1.8.2/web/src/views/basicManage/productManage/detail.vue",
@@ -5616,15 +5623,15 @@
       ],
       "coreOps": "页面加载与详情数据展示；详情字段按页面分组展示（未使用 el-descriptions）；按钮：返回",
       "coverage": {
-        "level": "blocked",
+        "level": "chain-verified",
         "day2Status": "BLOCKED",
         "day2MainQueryState": "not-observed",
-        "reason": "导航失败：动态路由缺少有效样本，未发起访问",
-        "text": "BLOCKED：导航失败：动态路由缺少有效样本，未发起访问",
-        "visited": false,
-        "evidence": "day2-p1-final-clean-20261214-163712/platform.revolutionDetail"
+        "reason": "",
+        "text": "业务链已验证（WP3 真实入口详情）",
+        "visited": true,
+        "evidence": "wp3-chain-20261215-final4/revolutionDetail/chain.json"
       },
-      "gaps": "缺真实记录 id，禁止猜 ID",
+      "gaps": "—",
       "reviewHint": "需人工复核页面结构与数据",
       "evidenceFiles": [
         "../v1.8.2/web/src/views/basicManage/revolutionManage/detail.vue",
@@ -5854,15 +5861,15 @@
       ],
       "coreOps": "审批状态/审批流；按钮：返回；query：iscopy、flow",
       "coverage": {
-        "level": "blocked",
+        "level": "chain-verified",
         "day2Status": "BLOCKED",
         "day2MainQueryState": "not-configured",
-        "reason": "导航失败：动态路由缺少有效样本，未发起访问",
-        "text": "BLOCKED：导航失败：动态路由缺少有效样本，未发起访问",
-        "visited": false,
-        "evidence": "day2-p1-final-clean-20261214-163712/platform.Flowconfig"
+        "reason": "",
+        "text": "业务链已验证（WP3 真实入口详情）",
+        "visited": true,
+        "evidence": "wp3-chain-20261215-final4/flowconfig/chain.json"
       },
-      "gaps": "缺真实记录 id，禁止猜 ID；业务状态前置条件需构造",
+      "gaps": "业务状态前置条件需构造",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
       "evidenceFiles": [
         "../v1.8.2/web/src/views/systemManage/LineManage/flowconfig/index.vue"
@@ -7219,15 +7226,15 @@
       ],
       "coreOps": "Tab：基础信息、转化进展、分润信息、结项信息；审批状态/审批流；按钮：取消；query：opportunityType、categoryType、id、recordId",
       "coverage": {
-        "level": "blocked",
+        "level": "chain-verified",
         "day2Status": "BLOCKED",
         "day2MainQueryState": "not-configured",
-        "reason": "导航失败：动态路由缺少有效样本，未发起访问",
-        "text": "BLOCKED：导航失败：动态路由缺少有效样本，未发起访问",
-        "visited": false,
-        "evidence": "day2-p1-final-clean-20261214-163712/platform.BusinessFinish"
+        "reason": "",
+        "text": "业务链已验证（WP3 真实入口详情）",
+        "visited": true,
+        "evidence": "wp3-chain-20261215-final4/businessFinish/chain.json"
       },
-      "gaps": "缺真实记录 id，禁止猜 ID；业务状态前置条件需构造",
+      "gaps": "业务状态前置条件需构造",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
       "evidenceFiles": [
         "../v1.8.2/web/src/views/outcomeTransfer/businessManage/businessFinish.vue",
@@ -7317,15 +7324,15 @@
       ],
       "coreOps": "Tab：基础信息、转化进展、分润信息、结项信息；审批状态/审批流；按钮：取消；query：from、curNodeCode、definitionId、opportunityType",
       "coverage": {
-        "level": "blocked",
+        "level": "chain-verified",
         "day2Status": "BLOCKED",
         "day2MainQueryState": "not-configured",
-        "reason": "导航失败：动态路由缺少有效样本，未发起访问",
-        "text": "BLOCKED：导航失败：动态路由缺少有效样本，未发起访问",
-        "visited": false,
-        "evidence": "day2-p1-final-clean-20261214-163712/platform.DetailsBusiness"
+        "reason": "",
+        "text": "业务链已验证（WP3 真实入口详情）",
+        "visited": true,
+        "evidence": "wp3-chain-20261215-final4/detailsBusiness/chain.json"
       },
-      "gaps": "缺真实记录 id，禁止猜 ID；业务状态前置条件需构造",
+      "gaps": "业务状态前置条件需构造",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
       "evidenceFiles": [
         "../v1.8.2/web/src/views/outcomeTransfer/businessManage/detailsBusiness.vue",

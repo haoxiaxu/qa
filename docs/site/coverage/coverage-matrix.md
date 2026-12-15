@@ -1,6 +1,6 @@
 # 科创平台 v1.8.2 全站页面覆盖矩阵（WP1）
 
-- 生成时间：2026-12-15T01:44:01.137Z
+- 生成时间：2026-12-15T02:19:55.507Z
 - 页面基线：106 条业务页面（另有 2 条布局容器，不计入矩阵）
 - 输入：`config/site/pages.json`、页面源码、Day2 巡检 `day2-p1-final-clean-20261214-163712`、Day3/4 业务链
 - 口径：矩阵只记录已由源码、路由或运行结果确认的事实；缺样本记缺口，不猜 ID、不伪造 PASS。
@@ -10,15 +10,15 @@
 | 页面类型 | 条数 | 已实际访问 | 已完成核心功能验证 | 仍 BLOCKED |
 | --- | ---: | ---: | ---: | ---: |
 | 列表页 | 31 | 31 | 9 | 0 |
-| 详情页 | 22 | 17 | 8 | 5 |
+| 详情页 | 22 | 22 | 13 | 0 |
 | 表单页 | 32 | 31 | 8 | 1 |
 | 看板页 | 3 | 3 | 0 | 0 |
 | 自定义页 | 12 | 12 | 0 | 0 |
-| 业务流程页 | 6 | 2 | 0 | 4 |
-| **合计** | **106** | **96** | **25** | **10** |
+| 业务流程页 | 6 | 5 | 3 | 1 |
+| **合计** | **106** | **104** | **33** | **2** |
 
-- 动态路由：26 条；有真实样本 0 条；业务链补齐 16 条；仍缺样本 10 条。
-- 当前覆盖率：实际访问 96/106（90.6%）；核心功能验证 25/106（23.6%）。
+- 动态路由：26 条；有真实样本 0 条；业务链补齐 24 条；仍缺样本 2 条。
+- 当前覆盖率：实际访问 104/106（98.1%）；核心功能验证 33/106（31.1%）。
 - Day2 判定分布：PASS 10 / WARN 57 / FAIL 13 / BLOCKED 26。
 
 ## 二、证据与口径
@@ -27,6 +27,7 @@
 - 活动编辑链：采用 `day3-activity-edit-final-20261214`（status=PASS）。
 - 专利详情/编辑链：采用 `wp2-patent-20261215-01`（status=PASS）。
 - 基础资料批量链：采用 `wp2-basic-20261215-final`，7 个模块；详情 PASS 7/7，编辑 PASS 6/7；编辑 BLOCKED：获奖。
+- WP3 动态路由链：采用 `wp3-chain-20261215-final4`，9 条路由；PASS 8、BLOCKED 1、FAIL 0。
 - 角色口径：Day2 只跑了 admin；viewer 菜单数为 0，普通用户/审批人角色未验证，不能把 admin 结果当成全角色通过。
 - 类型口径：注册表 5 类之外，按源码证据把 6 条页面归为业务流程页（流程配置/跟踪、结项、分润制定/审核、商机详情），不按页面名称猜测。
 - 接口口径：注册表未登记接口的页面保留“需补扫描”，业务链实际观察到的接口单独标注，不把扫描缺口写成“无接口”。
@@ -35,20 +36,20 @@
 
 | 业务模块 | 页面数 | 动态路由 | 已访问 | 核心验证 |
 | --- | ---: | ---: | ---: | ---: |
-| 基础资料 | 36 | 18 | 33 | 23 |
-| 成果管理 | 14 | 2 | 12 | 0 |
+| 基础资料 | 36 | 18 | 35 | 25 |
+| 成果管理 | 14 | 2 | 13 | 1 |
 | 系统管理 | 13 | 0 | 13 | 0 |
-| 成果转化 | 8 | 2 | 6 | 0 |
+| 成果转化 | 8 | 2 | 8 | 2 |
 | 个人中心 | 6 | 0 | 6 | 0 |
 | 资讯管理 | 4 | 0 | 4 | 0 |
 | 活动管理 | 4 | 1 | 4 | 2 |
-| 成果集市 | 3 | 1 | 2 | 0 |
+| 成果集市 | 3 | 1 | 3 | 1 |
 | 数据看板 | 3 | 0 | 3 | 0 |
-| 专区 | 2 | 1 | 1 | 0 |
+| 专区 | 2 | 1 | 2 | 1 |
 | 公告管理 | 2 | 0 | 2 | 0 |
 | 成果推广 | 2 | 0 | 2 | 0 |
 | 资讯专区 | 2 | 0 | 2 | 0 |
-| 流程管理 | 2 | 1 | 1 | 0 |
+| 流程管理 | 2 | 1 | 2 | 1 |
 | 问题反馈 | 2 | 0 | 2 | 0 |
 | AI 助手 | 1 | 0 | 1 | 0 |
 | 门户首页 | 1 | 0 | 1 | 0 |
@@ -96,13 +97,13 @@
 
 | routeId | 页面 | 页面类型 | 业务模块 | 父级入口 | 动态 | 所需角色 | 主要接口 | 核心页面操作 | 当前自动化覆盖 | 尚缺测试数据/条件 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `web.achievementFairDetail` | 成果集市详情 | 详情页 | 成果集市 | 成果集市（web.achievementfair） | 是（id） | admin（实测）/ 其他待验证 | GET /api/outcome/detail/${id} 等 10 个 | 页面加载与详情数据展示；详情字段按页面分组展示（未使用 el-descriptions）；区块：头部、Tab 导航、成果详情 | BLOCKED：导航失败：动态路由缺少有效样本，未发起访问 | 缺真实记录 id，禁止猜 ID |
-| `web.SpecialAreaDetail` | 专区详情 | 详情页 | 专区 | 专区（web.SpecialArea） | 是（id） | admin（实测）/ 其他待验证 | GET /api/sys/presetData/${module} | 页面加载与详情数据展示；详情字段按页面分组展示（未使用 el-descriptions）；区块：头部区域、内容区域、AI 搜索框 | BLOCKED：导航失败：动态路由缺少有效样本，未发起访问 | 缺真实记录 id，禁止猜 ID |
+| `web.achievementFairDetail` | 成果集市详情 | 详情页 | 成果集市 | 成果集市（web.achievementfair） | 是（id） | admin（实测）/ 其他待验证 | GET /api/outcome/detail/${id} 等 10 个 | 页面加载与详情数据展示；详情字段按页面分组展示（未使用 el-descriptions）；区块：头部、Tab 导航、成果详情 | 业务链已验证（WP3 真实入口详情） | — |
+| `web.SpecialAreaDetail` | 专区详情 | 详情页 | 专区 | 专区（web.SpecialArea） | 是（id） | admin（实测）/ 其他待验证 | GET /api/sys/presetData/${module} | 页面加载与详情数据展示；详情字段按页面分组展示（未使用 el-descriptions）；区块：头部区域、内容区域、AI 搜索框 | 业务链已验证（WP3 真实入口详情） | — |
 | `web.NoticeDetailWeb` | 详情（NoticeDetailWeb） | 详情页 | 公告管理 | 公告管理 → 公告详情（query.type/id） | 否 | admin（实测）/ 其他待验证 | GET /api/sys/infohelp/detail 等 2 个 | 页面加载与详情数据展示；详情字段按页面分组展示（未使用 el-descriptions） | 已访问/结构 WARN | 依赖 query：type/id；需存在可访问的真实记录；主查询未配置，仅结构判定 |
 | `web.activityDetail` | 成果推广详情 | 详情页 | 成果推广 | 成果推广 / 调度中心 → 成果推广详情（query.from/taskId） | 否 | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/achivementconversion/add 等 6 个 | 页面加载与详情数据展示；详情字段按页面分组展示（未使用 el-descriptions）；区块：顶部操作、提交处理、已阅；流程跟踪 | 已访问/结构 FAIL | 依赖 query：from/taskId/categoryType/instanceId；需存在可访问的真实记录；主查询未配置，仅结构判定 |
 | `web.NewsSectionDetail` | 资讯专区详情 | 详情页 | 资讯专区 | 资讯专区 → 资讯详情（query.newsId） | 否 | admin（实测）/ 其他待验证 | POST /api/sys/market/recommend 等 6 个 | 页面加载与详情数据展示；详情字段按页面分组展示（未使用 el-descriptions）；区块：顶部操作、已阅、附件下载；按钮：全量下载 | 已访问/结构 FAIL | 依赖 query：newsId；需存在可访问的真实记录；主查询未配置，仅结构判定 |
 | `platform.DetailInfoManage` | 资讯详情 | 详情页 | 资讯管理 | 资讯管理 → 资讯详情（query.newsId） | 否 | admin（实测）/ 其他待验证 | POST /api/news/queryNewsDetail 等 5 个 | 页面加载与详情数据展示；详情字段按页面分组展示（未使用 el-descriptions）；区块：头部、Tab 标签页、基础信息；按钮：导入详情、下载 | 已访问/结构 FAIL | 依赖 query：newsId；需存在可访问的真实记录 |
-| `platform.DetailOutcome` | 成果详情 | 详情页 | 成果管理 | 我的成果 → 成果详情（:id） | 是（id） | admin（实测）/ 其他待验证 | 注册表未登记接口 | 页面加载与详情数据展示；详情字段按页面分组展示（未使用 el-descriptions）；区块：任务进度 流程跟踪、tab流程、审批处理弹窗；流程跟踪 | BLOCKED：导航失败：动态路由缺少有效样本，未发起访问 | 缺真实记录 id，禁止猜 ID；接口未登记，需补扫描或人工确认 |
+| `platform.DetailOutcome` | 成果详情 | 详情页 | 成果管理 | 我的成果 → 成果详情（:id） | 是（id） | admin（实测）/ 其他待验证 | 注册表未登记接口 | 页面加载与详情数据展示；详情字段按页面分组展示（未使用 el-descriptions）；区块：任务进度 流程跟踪、tab流程、审批处理弹窗；流程跟踪 | 业务链已验证（WP3 真实入口详情） | 接口未登记，需补扫描或人工确认 |
 | `platform.BenefitOverview` | 效益详情 | 详情页 | 成果管理 | 我的应用 → 效益详情（query.outcomeName） | 否 | admin（实测）/ 其他待验证 | 注册表未登记接口 | 页面加载与详情数据展示；详情字段按页面分组展示（未使用 el-descriptions） | 已访问/结构 FAIL | 依赖 query：outcomeName/id；需存在可访问的真实记录；主查询未配置，仅结构判定 |
 | `platform.PatentDetail` | 专利详情 | 详情页 | 基础资料 | 专利管理（platform.PatentManage） | 是（id） | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/patent/detail 等 3 个 | 页面加载与详情数据展示；详情字段：附件；区块：附件单独一行；按钮：返回 | 业务链已验证（专利详情/编辑链） | — |
 | `platform.PaperDetail` | 论文详情 | 详情页 | 基础资料 | 论文管理（platform.PaperManage） | 是（id） | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/thesis/detail 等 3 个 | 页面加载与详情数据展示；详情字段：附件；区块：附件单独一行；按钮：返回 | 业务链已验证（论文-详情链） | — |
@@ -112,8 +113,8 @@
 | `platform.ThreeTopDetail` | 三首详情 | 详情页 | 基础资料 | 三首管理（platform.ThreeTopManage） | 是（id） | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/threefirst/detail 等 3 个 | 页面加载与详情数据展示；详情字段：附件；按钮：返回 | 业务链已验证（三首-详情链） | — |
 | `platform.ListDetail` | 成果转化清单详情 | 详情页 | 基础资料 | 成果转化清单管理（platform.ListManage） | 是（id） | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/achivementconversion/detail 等 3 个 | 页面加载与详情数据展示；详情字段：附件；区块：附件单独一行；按钮：返回 | 业务链已验证（转化清单-详情链） | — |
 | `platform.ResearchDetail` | 研发项目详情 | 详情页 | 基础资料 | 研发项目管理（platform.ResearchManage） | 是（id） | admin（实测）/ 其他待验证 | POST /api/sys/outcomemanage/project/detail 等 3 个 | 页面加载与详情数据展示；详情字段：附件；区块：附件单独一行；按钮：返回 | 业务链已验证（研发项目-详情链） | — |
-| `platform.ProductDetail` | 产品详情 | 详情页 | 基础资料 | 产品管理（platform.ProductManage） | 是（id） | admin（实测）/ 其他待验证 | POST /api/sys/product/productInfoPage 等 2 个 | 页面加载与详情数据展示；详情字段按页面分组展示（未使用 el-descriptions）；按钮：返回 | BLOCKED：导航失败：动态路由缺少有效样本，未发起访问 | 缺真实记录 id，禁止猜 ID |
-| `platform.revolutionDetail` | 在岗革新详情 | 详情页 | 基础资料 | 在岗革新管理（platform.RevolutionManage） | 是（id） | admin（实测）/ 其他待验证 | POST /api/sys/innovation/onTheJobInnovationPage 等 3 个 | 页面加载与详情数据展示；详情字段按页面分组展示（未使用 el-descriptions）；按钮：返回 | BLOCKED：导航失败：动态路由缺少有效样本，未发起访问 | 缺真实记录 id，禁止猜 ID |
+| `platform.ProductDetail` | 产品详情 | 详情页 | 基础资料 | 产品管理（platform.ProductManage） | 是（id） | admin（实测）/ 其他待验证 | POST /api/sys/product/productInfoPage 等 2 个 | 页面加载与详情数据展示；详情字段按页面分组展示（未使用 el-descriptions）；按钮：返回 | 业务链已验证（WP3 真实入口详情） | — |
+| `platform.revolutionDetail` | 在岗革新详情 | 详情页 | 基础资料 | 在岗革新管理（platform.RevolutionManage） | 是（id） | admin（实测）/ 其他待验证 | POST /api/sys/innovation/onTheJobInnovationPage 等 3 个 | 页面加载与详情数据展示；详情字段按页面分组展示（未使用 el-descriptions）；按钮：返回 | 业务链已验证（WP3 真实入口详情） | — |
 | `platform.QuestionView` | 问题详情 | 详情页 | 问题反馈 | 问题反馈 → 问题详情（query.id） | 否 | admin（实测）/ 其他待验证 | GET /api/sys/personal/questionfeedback/detail | 页面加载与详情数据展示；详情字段按页面分组展示（未使用 el-descriptions）；区块：统一的Header组件、问题详情内容 | 已访问/结构 FAIL | 依赖 query：id；需存在可访问的真实记录；主查询未配置，仅结构判定 |
 | `platform.NoticeDetail` | 详情（NoticeDetail） | 详情页 | 系统管理 | 信息帮助 → 公告详情（query.id，与 HelpDetail 共用组件） | 否 | admin（实测）/ 其他待验证 | GET /api/sys/infohelp/detail | 页面加载与详情数据展示；详情字段按页面分组展示（未使用 el-descriptions） | 已访问/结构 FAIL | 依赖 query：id；需存在可访问的真实记录；主查询未配置，仅结构判定 |
 | `platform.HelpDetail` | 详情（HelpDetail） | 详情页 | 系统管理 | 信息帮助 → 帮助详情（query.id） | 否 | admin（实测）/ 其他待验证 | GET /api/sys/infohelp/detail | 页面加载与详情数据展示；详情字段按页面分组展示（未使用 el-descriptions） | 已访问/结构 FAIL | 依赖 query：id；需存在可访问的真实记录；主查询未配置，仅结构判定 |
@@ -185,19 +186,19 @@
 
 | routeId | 页面 | 页面类型 | 业务模块 | 父级入口 | 动态 | 所需角色 | 主要接口 | 核心页面操作 | 当前自动化覆盖 | 尚缺测试数据/条件 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `platform.FlowTrack` | 流程跟踪 | 业务流程页 | 成果管理 | 我的应用 / 调度中心 → 流程跟踪（:id + query） | 是（id） | admin（实测）/ 其他待验证 | POST /api/sys/application/${type}/detail 等 2 个 | 审批状态/审批流；按钮：返回；query：dealType、taskId、recordId、categoryType | BLOCKED：导航失败：动态路由缺少有效样本，未发起访问 | 缺真实记录 id，禁止猜 ID；业务状态前置条件需构造 |
-| `platform.Flowconfig` | 流程配置 | 业务流程页 | 流程管理 | 流程管理 → 流程配置（:id） | 是（id） | admin（实测）/ 其他待验证 | POST /api/flow/design/saveConfig 等 3 个 | 审批状态/审批流；按钮：返回；query：iscopy、flow | BLOCKED：导航失败：动态路由缺少有效样本，未发起访问 | 缺真实记录 id，禁止猜 ID；业务状态前置条件需构造 |
+| `platform.FlowTrack` | 流程跟踪 | 业务流程页 | 成果管理 | 我的应用 / 调度中心 → 流程跟踪（:id + query） | 是（id） | admin（实测）/ 其他待验证 | POST /api/sys/application/${type}/detail 等 2 个 | 审批状态/审批流；按钮：返回；query：dealType、taskId、recordId、categoryType | BLOCKED：当前账号首个应用的“经济效益/市场效益/其他效益”三个页签均无效益记录，无法从真实入口进入流程跟踪 | 当前账号首个应用的“经济效益/市场效益/其他效益”三个页签均无效益记录，无法从真实入口进入流程跟踪 |
+| `platform.Flowconfig` | 流程配置 | 业务流程页 | 流程管理 | 流程管理 → 流程配置（:id） | 是（id） | admin（实测）/ 其他待验证 | POST /api/flow/design/saveConfig 等 3 个 | 审批状态/审批流；按钮：返回；query：iscopy、flow | 业务链已验证（WP3 真实入口详情） | 业务状态前置条件需构造 |
 | `platform.PlanConfrimBusiness` | 分润计划制定 | 业务流程页 | 成果转化 | 商机管理 / 调度中心 → 分润计划制定（query.id） | 否 | admin（实测）/ 其他待验证 | POST /api/businessOpportunity/updateBusinessOpportunity 等 2 个 | Tab：基础信息、转化进展、分润信息、结项信息；审批状态/审批流；按钮：取消；query：instanceId、opportunityType、id、categoryType | 已访问/结构 WARN | 依赖 query：id/recordId/categoryType/definitionId/opportunityType，需真实任务或记录；主查询未配置，仅结构判定；业务状态前置条件需构造 |
 | `platform.ProfitShareAudit` | 分润审核 | 业务流程页 | 成果转化 | 商机管理 / 调度中心 → 分润审核（query.id） | 否 | admin（实测）/ 其他待验证 | POST /api/businessOpportunity/confirmProfitShareConfig 等 2 个 | Tab：基础信息、转化进展、分润信息、结项信息；审批状态/审批流；按钮：取消；query：instanceId、opportunityType、id、categoryType | 已访问/结构 WARN | 依赖 query：id/recordId/categoryType/definitionId/opportunityType，需真实任务或记录；主查询未配置，仅结构判定；业务状态前置条件需构造 |
-| `platform.BusinessFinish` | 结项收入确认 | 业务流程页 | 成果转化 | 商机管理 / 调度中心 → 结项（:id） | 是（id） | admin（实测）/ 其他待验证 | POST /api/businessOpportunity/updateBusinessOpportunity 等 2 个 | Tab：基础信息、转化进展、分润信息、结项信息；审批状态/审批流；按钮：取消；query：opportunityType、categoryType、id、recordId | BLOCKED：导航失败：动态路由缺少有效样本，未发起访问 | 缺真实记录 id，禁止猜 ID；业务状态前置条件需构造 |
-| `platform.DetailsBusiness` | 商机详情 | 业务流程页 | 成果转化 | 商机管理 / 调度中心 → 商机详情（:id） | 是（id） | admin（实测）/ 其他待验证 | POST /api/businessOpportunity/activateBusinessOpportunity/${id} 等 3 个 | Tab：基础信息、转化进展、分润信息、结项信息；审批状态/审批流；按钮：取消；query：from、curNodeCode、definitionId、opportunityType | BLOCKED：导航失败：动态路由缺少有效样本，未发起访问 | 缺真实记录 id，禁止猜 ID；业务状态前置条件需构造 |
+| `platform.BusinessFinish` | 结项收入确认 | 业务流程页 | 成果转化 | 商机管理 / 调度中心 → 结项（:id） | 是（id） | admin（实测）/ 其他待验证 | POST /api/businessOpportunity/updateBusinessOpportunity 等 2 个 | Tab：基础信息、转化进展、分润信息、结项信息；审批状态/审批流；按钮：取消；query：opportunityType、categoryType、id、recordId | 业务链已验证（WP3 真实入口详情） | 业务状态前置条件需构造 |
+| `platform.DetailsBusiness` | 商机详情 | 业务流程页 | 成果转化 | 商机管理 / 调度中心 → 商机详情（:id） | 是（id） | admin（实测）/ 其他待验证 | POST /api/businessOpportunity/activateBusinessOpportunity/${id} 等 3 个 | Tab：基础信息、转化进展、分润信息、结项信息；审批状态/审批流；按钮：取消；query：from、curNodeCode、definitionId、opportunityType | 业务链已验证（WP3 真实入口详情） | 业务状态前置条件需构造 |
 
 ## 五、动态路由与参数缺口
 
 | routeId | 页面 | 类型 | 参数 | 真实入口 | 样本 | 当前结论 |
 | --- | --- | --- | --- | --- | --- | --- |
-| `web.achievementFairDetail` | 成果集市详情 | 详情页 | id | 成果集市（web.achievementfair） | 缺 | BLOCKED：导航失败：动态路由缺少有效样本，未发起访问 |
-| `web.SpecialAreaDetail` | 专区详情 | 详情页 | id | 专区（web.SpecialArea） | 缺 | BLOCKED：导航失败：动态路由缺少有效样本，未发起访问 |
+| `web.achievementFairDetail` | 成果集市详情 | 详情页 | id | 成果集市（web.achievementfair） | 缺 | 业务链已验证（WP3 真实入口详情） |
+| `web.SpecialAreaDetail` | 专区详情 | 详情页 | id | 专区（web.SpecialArea） | 缺 | 业务链已验证（WP3 真实入口详情） |
 | `web.NoticeDetailWeb` | 详情（NoticeDetailWeb） | 详情页 | query:type/id | 公告管理 → 公告详情（query.type/id） | 缺 | 已访问/结构 WARN |
 | `web.activityDetail` | 成果推广详情 | 详情页 | query:from/taskId/categoryType/instanceId | 成果推广 / 调度中心 → 成果推广详情（query.from/taskId） | 缺 | 已访问/结构 FAIL |
 | `web.NewsSectionDetail` | 资讯专区详情 | 详情页 | query:newsId | 资讯专区 → 资讯详情（query.newsId） | 缺 | 已访问/结构 FAIL |
@@ -208,9 +209,9 @@
 | `platform.DetailInfoManage` | 资讯详情 | 详情页 | query:newsId | 资讯管理 → 资讯详情（query.newsId） | 缺 | 已访问/结构 FAIL |
 | `platform.AddOutcome` | 新建成果 | 表单页 | query:instanceId | 我的成果 → 新建成果 | 缺 | 已访问/结构 WARN |
 | `platform.EditOutcome` | 编辑成果 | 表单页 | query:id/from/taskId | 我的成果 → 编辑成果（query.id） | 缺 | 已访问/结构 FAIL |
-| `platform.DetailOutcome` | 成果详情 | 详情页 | id | 我的成果 → 成果详情（:id） | 缺 | BLOCKED：导航失败：动态路由缺少有效样本，未发起访问 |
+| `platform.DetailOutcome` | 成果详情 | 详情页 | id | 我的成果 → 成果详情（:id） | 缺 | 业务链已验证（WP3 真实入口详情） |
 | `platform.BenefitOverview` | 效益详情 | 详情页 | query:outcomeName/id | 我的应用 → 效益详情（query.outcomeName） | 缺 | 已访问/结构 FAIL |
-| `platform.FlowTrack` | 流程跟踪 | 业务流程页 | id | 我的应用 / 调度中心 → 流程跟踪（:id + query） | 缺 | BLOCKED：导航失败：动态路由缺少有效样本，未发起访问 |
+| `platform.FlowTrack` | 流程跟踪 | 业务流程页 | id | 我的应用 / 调度中心 → 流程跟踪（:id + query） | 缺 | BLOCKED：当前账号首个应用的“经济效益/市场效益/其他效益”三个页签均无效益记录，无法从真实入口进入流程跟踪 |
 | `platform.PatentDetail` | 专利详情 | 详情页 | id | 专利管理（platform.PatentManage） | 缺 | 业务链已验证（专利详情/编辑链） |
 | `platform.PatentEdit` | 编辑专利 | 表单页 | id | 专利管理（platform.PatentManage） | 缺 | 业务链已验证（专利详情/编辑链） |
 | `platform.PaperDetail` | 论文详情 | 详情页 | id | 论文管理（platform.PaperManage） | 缺 | 业务链已验证（论文-详情链） |
@@ -227,10 +228,10 @@
 | `platform.ListEdit` | 编辑成果转化清单 | 表单页 | id | 成果转化清单管理（platform.ListManage） | 缺 | 业务链已验证（转化清单-编辑链） |
 | `platform.ResearchDetail` | 研发项目详情 | 详情页 | id | 研发项目管理（platform.ResearchManage） | 缺 | 业务链已验证（研发项目-详情链） |
 | `platform.ResearchEdit` | 编辑研发项目 | 表单页 | id | 研发项目管理（platform.ResearchManage） | 缺 | 业务链已验证（研发项目-编辑链） |
-| `platform.ProductDetail` | 产品详情 | 详情页 | id | 产品管理（platform.ProductManage） | 缺 | BLOCKED：导航失败：动态路由缺少有效样本，未发起访问 |
-| `platform.revolutionDetail` | 在岗革新详情 | 详情页 | id | 在岗革新管理（platform.RevolutionManage） | 缺 | BLOCKED：导航失败：动态路由缺少有效样本，未发起访问 |
+| `platform.ProductDetail` | 产品详情 | 详情页 | id | 产品管理（platform.ProductManage） | 缺 | 业务链已验证（WP3 真实入口详情） |
+| `platform.revolutionDetail` | 在岗革新详情 | 详情页 | id | 在岗革新管理（platform.RevolutionManage） | 缺 | 业务链已验证（WP3 真实入口详情） |
 | `platform.QuestionView` | 问题详情 | 详情页 | query:id | 问题反馈 → 问题详情（query.id） | 缺 | 已访问/结构 FAIL |
-| `platform.Flowconfig` | 流程配置 | 业务流程页 | id | 流程管理 → 流程配置（:id） | 缺 | BLOCKED：导航失败：动态路由缺少有效样本，未发起访问 |
+| `platform.Flowconfig` | 流程配置 | 业务流程页 | id | 流程管理 → 流程配置（:id） | 缺 | 业务链已验证（WP3 真实入口详情） |
 | `platform.BasicSetting` | 用户画像 | 表单页 | query:fromLogin | 平台布局（一级菜单） | 缺 | 已访问/结构 FAIL |
 | `platform.NoticeDetail` | 详情（NoticeDetail） | 详情页 | query:id | 信息帮助 → 公告详情（query.id，与 HelpDetail 共用组件） | 缺 | 已访问/结构 FAIL |
 | `platform.HelpDetail` | 详情（HelpDetail） | 详情页 | query:id | 信息帮助 → 帮助详情（query.id） | 缺 | 已访问/结构 FAIL |
@@ -239,8 +240,8 @@
 | `platform.EditBusiness` | 编辑商机 | 表单页 | query:opportunityType/categoryType/id/recordId | 商机管理 → 编辑商机 | 缺 | 已访问/结构 WARN |
 | `platform.PlanConfrimBusiness` | 分润计划制定 | 业务流程页 | query:id/recordId/categoryType/definitionId | 商机管理 / 调度中心 → 分润计划制定（query.id） | 缺 | 已访问/结构 WARN |
 | `platform.ProfitShareAudit` | 分润审核 | 业务流程页 | query:id/recordId/categoryType/definitionId | 商机管理 / 调度中心 → 分润审核（query.id） | 缺 | 已访问/结构 WARN |
-| `platform.BusinessFinish` | 结项收入确认 | 业务流程页 | id | 商机管理 / 调度中心 → 结项（:id） | 缺 | BLOCKED：导航失败：动态路由缺少有效样本，未发起访问 |
-| `platform.DetailsBusiness` | 商机详情 | 业务流程页 | id | 商机管理 / 调度中心 → 商机详情（:id） | 缺 | BLOCKED：导航失败：动态路由缺少有效样本，未发起访问 |
+| `platform.BusinessFinish` | 结项收入确认 | 业务流程页 | id | 商机管理 / 调度中心 → 结项（:id） | 缺 | 业务链已验证（WP3 真实入口详情） |
+| `platform.DetailsBusiness` | 商机详情 | 业务流程页 | id | 商机管理 / 调度中心 → 商机详情（:id） | 缺 | 业务链已验证（WP3 真实入口详情） |
 | `platform.AddAutoOutcome` | 新增申报 | 表单页 | query:id/recordId | 分公司自主成果 → 新增申报 | 缺 | 已访问/结构 WARN |
 | `platform.EditAutoOutcome` | 编辑申报 | 表单页 | query:id/from/taskId | 分公司自主成果 → 编辑申报（query.id） | 缺 | 已访问/结构 FAIL |
 | `platform.AutoOutcomeDetail` | 详情（AutoOutcomeDetail） | 详情页 | query:from/recordId/definitionId/curNodeCode | 分公司自主成果 → 详情（query.recordId） | 缺 | 已访问/结构 FAIL |
@@ -249,16 +250,8 @@
 
 | routeId | 页面 | 原因 | 补齐条件 |
 | --- | --- | --- | --- |
-| `web.achievementFairDetail` | 成果集市详情 | 导航失败：动态路由缺少有效样本，未发起访问 | 缺真实记录 id，禁止猜 ID |
-| `web.SpecialAreaDetail` | 专区详情 | 导航失败：动态路由缺少有效样本，未发起访问 | 缺真实记录 id，禁止猜 ID |
-| `platform.DetailOutcome` | 成果详情 | 导航失败：动态路由缺少有效样本，未发起访问 | 缺真实记录 id，禁止猜 ID；接口未登记，需补扫描或人工确认 |
-| `platform.FlowTrack` | 流程跟踪 | 导航失败：动态路由缺少有效样本，未发起访问 | 缺真实记录 id，禁止猜 ID；业务状态前置条件需构造 |
+| `platform.FlowTrack` | 流程跟踪 | 当前账号首个应用的“经济效益/市场效益/其他效益”三个页签均无效益记录，无法从真实入口进入流程跟踪 | 当前账号首个应用的“经济效益/市场效益/其他效益”三个页签均无效益记录，无法从真实入口进入流程跟踪 |
 | `platform.AwardEdit` | 编辑奖项 | 存在 1 条 draft/rejected 记录，但都缺少可用于真实搜索的名称，无法从 UI 定位 | 存在 1 条 draft/rejected 记录，但都缺少可用于真实搜索的名称，无法从 UI 定位 |
-| `platform.ProductDetail` | 产品详情 | 导航失败：动态路由缺少有效样本，未发起访问 | 缺真实记录 id，禁止猜 ID |
-| `platform.revolutionDetail` | 在岗革新详情 | 导航失败：动态路由缺少有效样本，未发起访问 | 缺真实记录 id，禁止猜 ID |
-| `platform.Flowconfig` | 流程配置 | 导航失败：动态路由缺少有效样本，未发起访问 | 缺真实记录 id，禁止猜 ID；业务状态前置条件需构造 |
-| `platform.BusinessFinish` | 结项收入确认 | 导航失败：动态路由缺少有效样本，未发起访问 | 缺真实记录 id，禁止猜 ID；业务状态前置条件需构造 |
-| `platform.DetailsBusiness` | 商机详情 | 导航失败：动态路由缺少有效样本，未发起访问 | 缺真实记录 id，禁止猜 ID；业务状态前置条件需构造 |
 
 ## 七、Day2 FAIL / WARN 需人工复核
 
@@ -337,11 +330,11 @@
 
 ## 八、阶段验收回答（WP1 口径）
 
-- 106 条页面分别覆盖了什么：106 条完成静态分类；96 条完成实际访问（结构巡检）；25 条完成只读业务链（platform.PatentManage、platform.PatentDetail、platform.PatentEdit、platform.PaperManage、platform.PaperDetail、platform.PaperEdit、platform.StandardManage、platform.StandardDetail、platform.StandardEdit、platform.CopyrightManage、platform.CopyrightDetail、platform.CopyrightEdit、platform.AwardManage、platform.AwardDetail、platform.ThreeTopManage、platform.ThreeTopDetail、platform.ThreeTopEdit、platform.ListManage、platform.ListDetail、platform.ListEdit、platform.ResearchManage、platform.ResearchDetail、platform.ResearchEdit、platform.ActivityList、platform.ActivityListEdit）；写操作 0 条。
-- 已实际访问：96 条，其中 Day2 PASS 10、WARN 57、FAIL 13。
-- 仍 BLOCKED：10 条，全部是缺真实记录/任务参数或业务状态前置条件，未猜 ID、未放宽请求策略。
-- 需要测试数据：26 条动态路由中有 10 条缺样本；23 条页面依赖 query 参数；26 条新增/编辑表单需要可清理的写测试数据。
-- 疑似产品缺陷：暂不认定。Day2 13 条 FAIL 中 11 条已确认依赖 query 参数，无参访问失败不代表页面缺陷；其余 2 条需带真实数据人工复核后再定级。
+- 106 条页面分别覆盖了什么：106 条完成静态分类；104 条完成实际访问（结构巡检）；33 条完成只读业务链（web.achievementFairDetail、web.SpecialAreaDetail、platform.DetailOutcome、platform.PatentManage、platform.PatentDetail、platform.PatentEdit、platform.PaperManage、platform.PaperDetail、platform.PaperEdit、platform.StandardManage、platform.StandardDetail、platform.StandardEdit、platform.CopyrightManage、platform.CopyrightDetail、platform.CopyrightEdit、platform.AwardManage、platform.AwardDetail、platform.ThreeTopManage、platform.ThreeTopDetail、platform.ThreeTopEdit、platform.ListManage、platform.ListDetail、platform.ListEdit、platform.ResearchManage、platform.ResearchDetail、platform.ResearchEdit、platform.ProductDetail、platform.revolutionDetail、platform.Flowconfig、platform.ActivityList、platform.ActivityListEdit、platform.BusinessFinish、platform.DetailsBusiness）；写操作 0 条。
+- 已实际访问：104 条，其中 Day2 PASS 10、WARN 57、FAIL 13。
+- 仍 BLOCKED：2 条，全部是缺真实记录/任务参数或业务状态前置条件，未猜 ID、未放宽请求策略。
+- 需要测试数据：26 条动态路由中有 2 条缺样本；23 条页面依赖 query 参数；26 条新增/编辑表单需要可清理的写测试数据。
+- 疑似产品缺陷：1 条已确认页面文案缺陷（platform.StandardDetail 把“标准号”显示为“标准”）；1 组待复核路由重复（platform.NoticeDetail / platform.HelpDetail 共用 helpDetail.vue）。Day2 13 条 FAIL 中 11 条已确认依赖 query 参数，无参访问失败不代表页面缺陷。
 - 需求用例未覆盖：WP5 需求驱动回归尚未开始，当前矩阵不回答需求覆盖率。
 - 新版本回归：按 WP5 的 A（106 条全站页面）+ B（需求用例 Excel 回填）两套范围执行；本矩阵可直接作为 A 的范围清单。
 
