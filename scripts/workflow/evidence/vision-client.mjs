@@ -16,16 +16,32 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { createHash, randomUUID } from 'node:crypto'
 import { detectImageCapability, imageHash } from './image-extractor.mjs'
+import { ELEMENT_KINDS } from './evidence-validator.mjs'
 
 const text = (value) => String(value ?? '').trim()
-export const VISION_PROMPT_VERSION = 'vision@1'
+// 提示词改了就要升版本：evidence.json 里每条解析结果都记 promptVersion，
+// 录制态结果与当前提示词对不上时必须能看出来，不能混着用。
+export const VISION_PROMPT_VERSION = 'vision@2'
+
+/**
+ * 元素类型清单直接取自校验器，不在提示词里另写一份。
+ *
+ * 之前提示词写的是 `button|text|field|table|image`，而 evidence-validator 的 ELEMENT_KINDS
+ * 是 `field/button/text/option/column/row/node/branch/anchor`：模型照提示词输出 table、image，
+ * 校验器一律判「元素类型不合法」。1.8.1 全量跑一次就攒出上百条这种伪问题，
+ * 真实缺口反而被淹没。单一来源之后两边不可能再漂。
+ */
+const KIND_ENUM = ELEMENT_KINDS.join('|')
 
 const VISION_PROMPT = `你是需求文档图片解析器。只输出一个 JSON 对象，不要解释、不要 Markdown 代码块。
-输出 {"ocrText":["图中逐行出现的文字"],"visualDescription":"图中控件与布局的客观描述","elements":[{"id":"EL-01","kind":"button|text|field|table|image","text":"控件上的文字"}],"relationships":[{"from":"EL-01","to":"EL-02","kind":"触发|包含|顺序"}]}
+输出 {"ocrText":["图中逐行出现的文字"],"visualDescription":"图中控件与布局的客观描述","elements":[{"id":"EL-01","kind":"${KIND_ENUM}","text":"控件上的文字"}],"relationships":[{"from":"EL-01","to":"EL-02","kind":"触发|包含|顺序"}]}
 硬约束：
 1. 只描述图片中确实可见的内容；看不清就不要写，禁止补全、猜测或根据文件名推断。
 2. 图中没有任何文字与控件时输出 {"ocrText":[],"visualDescription":"","elements":[],"relationships":[]}。
-3. 文字必须逐字抄录，不要改写、纠错或翻译。`
+3. 文字必须逐字抄录，不要改写、纠错或翻译。
+4. kind 只能取以下值之一：${KIND_ENUM}。图里的表格请按 column / row 拆，不要输出 table；图片本身不是元素，不要输出 image。
+5. relationships 的 from 和 to 必须是 elements 里已经出现过的 id；没有把握就不要写这条关系，禁止引用不存在的元素。
+6. elements 里每个 id 只能出现一次；每个元素必须有非空 text。`
 
 /** 实时视觉配置：与纯文本阶段的模型目录解耦，视觉模型不一定登记在 deepseek-models.json 里。 */
 export function visionSettings(env = process.env) {

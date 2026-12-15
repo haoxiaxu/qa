@@ -43,6 +43,11 @@ export async function buildEvidence({ document = {}, analyses = {}, analyze = nu
 
   const refs = orderedRefs(blocks)
   const byBlock = new Map()
+  // 同一张图常被多个原文块引用（1.8.1 文档 8 张图对应 61 条证据，最多的 rId11 被引用 10 次）。
+  // 逐条调用等于把同一张图重复解析 7 倍以上：既烧网关额度，又让「额度耗尽」这类失败
+  // 在日志里刷屏。按 relationId 缓存一次真实调用结果，再按块覆写 blockId / sourceFile。
+  // 失败结果同样缓存——同一张图重试两次仍失败，换个块也不会突然成功。
+  const liveCache = new Map()
   for (const { block, ref, relationId } of refs) {
     if (!byBlock.has(text(block.id))) byBlock.set(text(block.id), [])
     byBlock.get(text(block.id)).push(relationId)
@@ -62,11 +67,17 @@ export async function buildEvidence({ document = {}, analyses = {}, analyze = nu
         ...((typeof recorded.confidence === 'number' && recorded.confidence < 0.6) ? { lowConfidence: true } : {})
       }
     } else {
-      parsed = await analyzeImage({
-        image: { relationId, name: ref.name, binding: ref.target, path: file?.path, data: file?.buffer, blockId: block.id },
-        analyze: analyze ? async ({ image, attempt }) => analyze({ image, attempt, blockId: block.id }) : async () => null,
-        capability, provider, model, promptVersion
-      })
+      const cached = liveCache.get(relationId)
+      if (cached) {
+        parsed = { ...cached, blockId: text(block.id), sourceFile: text(ref.name) }
+      } else {
+        parsed = await analyzeImage({
+          image: { relationId, name: ref.name, binding: ref.target, path: file?.path, data: file?.buffer, blockId: block.id },
+          analyze: analyze ? async ({ image, attempt }) => analyze({ image, attempt, blockId: block.id }) : async () => null,
+          capability, provider, model, promptVersion
+        })
+        liveCache.set(relationId, parsed)
+      }
     }
     const sourceHash = file?.buffer ? imageHash(file.buffer) : ''
     items.push({
