@@ -161,6 +161,7 @@ export async function runWp4eRole(context: BrowserContext, route: Wp4eRoute, opt
     protectedApi: {},
     authFailures: [],
     jsErrors,
+    suspectedGuardGap: false,
     safety: { writeCount: 0 },
     screenshots: shots
   }
@@ -250,6 +251,7 @@ export async function runWp4eRole(context: BrowserContext, route: Wp4eRoute, opt
     result.status = verdict.status
     result.reasonCode = verdict.reasonCode
     result.reasons = verdict.reasons || []
+    result.suspectedGuardGap = Boolean(verdict.suspectedGuardGap)
   } catch (error) {
     result.status = 'FAIL'
     result.reasonCode = 'execution-error'

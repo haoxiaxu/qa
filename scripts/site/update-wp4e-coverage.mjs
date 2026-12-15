@@ -69,6 +69,7 @@ for (const route of config.routes) {
     menuMatches: row.menu?.matches || [],
     accessible: Boolean(row.access?.rendered),
     loginRedirect: Boolean(row.access?.loginRedirect),
+    suspectedGuardGap: Boolean(row.suspectedGuardGap),
     finalUrl: row.access?.finalUrl || '',
     protectedApi: row.protectedApi || null
   } : null
@@ -84,6 +85,7 @@ for (const route of config.routes) {
       status,
       reasonCode,
       consistency,
+      suspectedGuardGap: rows.some((row) => row.suspectedGuardGap),
       admin: cell(admin),
       viewer: cell(viewer),
       report: evidence
@@ -105,7 +107,8 @@ before.inputs.wp4e = {
   notApplicable: counts.NOT_APPLICABLE,
   writeCount: observations.reduce((sum, item) => sum + Number(item.safety?.writeCount || 0), 0),
   admin: { pass: adminRows.filter((item) => item.status === 'PASS').length, fail: adminRows.filter((item) => item.status === 'FAIL').length, blocked: adminRows.filter((item) => item.status === 'BLOCKED').length },
-  viewer: { pass: viewerRows.filter((item) => item.status === 'PASS').length, fail: viewerRows.filter((item) => item.status === 'FAIL').length, blocked: viewerRows.filter((item) => item.status === 'BLOCKED').length }
+  viewer: { pass: viewerRows.filter((item) => item.status === 'PASS').length, fail: viewerRows.filter((item) => item.status === 'FAIL').length, blocked: viewerRows.filter((item) => item.status === 'BLOCKED').length },
+  suspectedGuardGaps: observations.filter((item) => item.suspectedGuardGap).map((item) => ({ routeId: item.routeId, role: item.role, key: item.key }))
 }
 before.totals = before.totals || {}
 before.totals.wp4e = { ...before.inputs.wp4e }

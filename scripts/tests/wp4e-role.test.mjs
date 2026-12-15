@@ -91,6 +91,14 @@ test('classifyRoleObservation：菜单无映射但直访成功 → BLOCKED，保
   assert.equal(verdict.reasonCode, 'menu-unmapped')
   assert.ok(verdict.reasons.some((item) => item.includes('直接访问成功')))
   assert.ok(verdict.reasons.some((item) => item.includes('HTTP 200/code 0')))
+  assert.equal(verdict.suspectedGuardGap, true)
+  const denied = classifyRoleObservation({ ...route, routeId: 'platform.RoleManage', path: '/roleManage', menuPath: 'RoleManage' }, obs({
+    menu: { ok: true, count: 8, mapped: false, matches: [] },
+    access: { loginRedirect: true, rendered: false, finalUrl: 'http://x/login' },
+    protectedApi: { configured: true, observed: true, method: 'GET', path: '/api/sys/role/page', httpStatus: 200, code: 403 }
+  }))
+  assert.equal(denied.status, 'BLOCKED')
+  assert.equal(denied.suspectedGuardGap, false)
 })
 
 test('classifyRoleObservation：菜单有权限但登录重定向/页面异常 → FAIL', () => {

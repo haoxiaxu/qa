@@ -118,6 +118,14 @@ test.afterAll(async () => {
       }
     }),
     routes: routeRows,
+    suspectedGuardGaps: collected
+      .filter((item) => item.suspectedGuardGap)
+      .map((item) => ({
+        key: item.key,
+        routeId: item.routeId,
+        role: item.role,
+        reason: '菜单无对应节点，但直接访问成功且受保护接口 HTTP 200/code 0；疑似菜单-路由守卫不一致，需权限定义确认'
+      })),
     observations: collected.map((item) => ({
       key: item.key,
       routeId: item.routeId,
@@ -130,6 +138,7 @@ test.afterAll(async () => {
       menuMapped: item.menu?.mapped,
       finalUrl: item.access?.finalUrl,
       loginRedirect: item.access?.loginRedirect,
+      suspectedGuardGap: Boolean(item.suspectedGuardGap),
       protectedApi: item.protectedApi,
       durationMs: item.durationMs
     }))
@@ -158,6 +167,12 @@ test.afterAll(async () => {
   lines.push('', '## 结论说明', '')
   for (const item of summary.observations.filter((row) => row.status !== 'PASS')) {
     lines.push(`- \`${item.routeId}\` / ${item.role} ${item.status} / ${item.reasonCode}：${(item.reasons || []).join('；')}`)
+  }
+  if (summary.suspectedGuardGaps.length) {
+    lines.push('', '## 疑似菜单-路由守卫缺口（保留观测，未冒充权限缺陷）', '')
+    for (const item of summary.suspectedGuardGaps) {
+      lines.push(`- \`${item.routeId}\` / ${item.role}：${item.reason}`)
+    }
   }
   if (summary.identities.some((item) => !item.identityOk)) {
     lines.push('', '> 身份不可用的角色未继续做权限断言；其 12 组均记 BLOCKED，详见各路由 chain.json。')

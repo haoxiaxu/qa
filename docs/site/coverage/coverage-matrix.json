@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-15T07:35:35.995Z",
+  "generatedAt": "2026-12-15T08:20:21.118Z",
   "scope": "v1.8.2 全站 106 条业务页面（不含 2 条布局容器）",
   "inputs": {
     "registry": "config/site/pages.json",
@@ -160,12 +160,12 @@
       }
     },
     "wp4e": {
-      "run": "wp4e-role-20261215-final",
+      "run": "wp4e-role-20261215-viewer-final",
       "total": 24,
       "routes": 12,
-      "pass": 11,
+      "pass": 19,
       "fail": 0,
-      "blocked": 13,
+      "blocked": 5,
       "notApplicable": 0,
       "writeCount": 0,
       "admin": {
@@ -174,10 +174,32 @@
         "blocked": 1
       },
       "viewer": {
-        "pass": 0,
+        "pass": 8,
         "fail": 0,
-        "blocked": 12
-      }
+        "blocked": 4
+      },
+      "suspectedGuardGaps": [
+        {
+          "routeId": "platform.MenuManage",
+          "role": "viewer",
+          "key": "menuManage"
+        },
+        {
+          "routeId": "platform.MyManage",
+          "role": "viewer",
+          "key": "myManage"
+        },
+        {
+          "routeId": "web.DataGovernance",
+          "role": "admin",
+          "key": "dataGovernance"
+        },
+        {
+          "routeId": "web.DataGovernance",
+          "role": "viewer",
+          "key": "dataGovernance"
+        }
+      ]
     }
   },
   "totals": {
@@ -266,12 +288,12 @@
       }
     },
     "wp4e": {
-      "run": "wp4e-role-20261215-final",
+      "run": "wp4e-role-20261215-viewer-final",
       "total": 24,
       "routes": 12,
-      "pass": 11,
+      "pass": 19,
       "fail": 0,
-      "blocked": 13,
+      "blocked": 5,
       "notApplicable": 0,
       "writeCount": 0,
       "admin": {
@@ -280,10 +302,32 @@
         "blocked": 1
       },
       "viewer": {
-        "pass": 0,
+        "pass": 8,
         "fail": 0,
-        "blocked": 12
-      }
+        "blocked": 4
+      },
+      "suspectedGuardGaps": [
+        {
+          "routeId": "platform.MenuManage",
+          "role": "viewer",
+          "key": "menuManage"
+        },
+        {
+          "routeId": "platform.MyManage",
+          "role": "viewer",
+          "key": "myManage"
+        },
+        {
+          "routeId": "web.DataGovernance",
+          "role": "admin",
+          "key": "dataGovernance"
+        },
+        {
+          "routeId": "web.DataGovernance",
+          "role": "viewer",
+          "key": "dataGovernance"
+        }
+      ]
     }
   },
   "modules": [
@@ -2521,10 +2565,11 @@
         "wp4dReasonCode": "dashboard-verified",
         "wp4dEvidence": "reports/site/wp4d-special/wp4d-special-20261215-final/dataGovernance/chain.json",
         "wp4e": {
-          "run": "wp4e-role-20261215-final",
+          "run": "wp4e-role-20261215-viewer-final",
           "status": "BLOCKED",
-          "reasonCode": "admin:menu-unmapped；viewer:identity-unavailable",
-          "consistency": "admin:menu-unmapped；viewer:identity-unavailable",
+          "reasonCode": "admin:menu-unmapped；viewer:menu-unmapped",
+          "consistency": "admin:menu-unmapped；viewer:menu-unmapped",
+          "suspectedGuardGap": true,
           "admin": {
             "status": "BLOCKED",
             "reasonCode": "menu-unmapped",
@@ -2536,6 +2581,7 @@
             "menuMatches": [],
             "accessible": true,
             "loginRedirect": false,
+            "suspectedGuardGap": true,
             "finalUrl": "http://192.168.100.153:8861/dataGovernance",
             "protectedApi": {
               "configured": true,
@@ -2548,30 +2594,31 @@
           },
           "viewer": {
             "status": "BLOCKED",
-            "reasonCode": "identity-unavailable",
-            "identityOk": false,
+            "reasonCode": "menu-unmapped",
+            "identityOk": true,
             "identityHttpStatus": 200,
-            "identityCode": 401,
-            "menuCount": null,
+            "identityCode": 0,
+            "menuCount": 8,
             "menuMapped": false,
             "menuMatches": [],
-            "accessible": false,
-            "loginRedirect": true,
-            "finalUrl": "http://192.168.100.153:8861/login",
+            "accessible": true,
+            "loginRedirect": false,
+            "suspectedGuardGap": true,
+            "finalUrl": "http://192.168.100.153:8861/dataGovernance",
             "protectedApi": {
               "configured": true,
               "observed": true,
               "method": "POST",
               "path": "/api/sys/data-governance/dashboard/core",
               "httpStatus": 200,
-              "code": 401
+              "code": 0
             }
           },
-          "report": "reports/site/wp4e-role/wp4e-role-20261215-final/dataGovernance.admin/chain.json"
+          "report": "reports/site/wp4e-role/wp4e-role-20261215-viewer-final/dataGovernance.admin/chain.json"
         },
         "wp4eStatus": "BLOCKED",
-        "wp4eReasonCode": "admin:menu-unmapped；viewer:identity-unavailable",
-        "wp4eEvidence": "reports/site/wp4e-role/wp4e-role-20261215-final/dataGovernance.admin/chain.json"
+        "wp4eReasonCode": "admin:menu-unmapped；viewer:menu-unmapped",
+        "wp4eEvidence": "reports/site/wp4e-role/wp4e-role-20261215-viewer-final/dataGovernance.admin/chain.json"
       },
       "gaps": "需指标基线数据；主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -2904,10 +2951,11 @@
         "wp4aReasonCode": "list-functional-verified",
         "wp4aEvidence": "reports/site/wp4a-list/wp4a-list-20261215-final/roleManage/chain.json",
         "wp4e": {
-          "run": "wp4e-role-20261215-final",
+          "run": "wp4e-role-20261215-viewer-final",
           "status": "BLOCKED",
-          "reasonCode": "viewer:identity-unavailable",
-          "consistency": "admin:menu-route-consistent；viewer:identity-unavailable",
+          "reasonCode": "viewer:menu-unmapped",
+          "consistency": "admin:menu-route-consistent；viewer:menu-unmapped",
+          "suspectedGuardGap": false,
           "admin": {
             "status": "PASS",
             "reasonCode": "menu-route-consistent",
@@ -2926,6 +2974,7 @@
             ],
             "accessible": true,
             "loginRedirect": false,
+            "suspectedGuardGap": false,
             "finalUrl": "http://192.168.100.153:8861/roleManage",
             "protectedApi": {
               "configured": true,
@@ -2938,15 +2987,16 @@
           },
           "viewer": {
             "status": "BLOCKED",
-            "reasonCode": "identity-unavailable",
-            "identityOk": false,
+            "reasonCode": "menu-unmapped",
+            "identityOk": true,
             "identityHttpStatus": 200,
-            "identityCode": 401,
-            "menuCount": null,
+            "identityCode": 0,
+            "menuCount": 8,
             "menuMapped": false,
             "menuMatches": [],
             "accessible": false,
             "loginRedirect": true,
+            "suspectedGuardGap": false,
             "finalUrl": "http://192.168.100.153:8861/login",
             "protectedApi": {
               "configured": true,
@@ -2954,14 +3004,14 @@
               "method": "GET",
               "path": "/api/sys/role/page",
               "httpStatus": 200,
-              "code": 401
+              "code": 403
             }
           },
-          "report": "reports/site/wp4e-role/wp4e-role-20261215-final/roleManage.admin/chain.json"
+          "report": "reports/site/wp4e-role/wp4e-role-20261215-viewer-final/roleManage.admin/chain.json"
         },
         "wp4eStatus": "BLOCKED",
-        "wp4eReasonCode": "viewer:identity-unavailable",
-        "wp4eEvidence": "reports/site/wp4e-role/wp4e-role-20261215-final/roleManage.admin/chain.json"
+        "wp4eReasonCode": "viewer:menu-unmapped",
+        "wp4eEvidence": "reports/site/wp4e-role/wp4e-role-20261215-viewer-final/roleManage.admin/chain.json"
       },
       "gaps": "主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -3117,10 +3167,11 @@
         "wp4aReasonCode": "list-functional-verified",
         "wp4aEvidence": "reports/site/wp4a-list/wp4a-list-20261215-final/userManage/chain.json",
         "wp4e": {
-          "run": "wp4e-role-20261215-final",
-          "status": "BLOCKED",
-          "reasonCode": "viewer:identity-unavailable",
-          "consistency": "admin:menu-route-consistent；viewer:identity-unavailable",
+          "run": "wp4e-role-20261215-viewer-final",
+          "status": "PASS",
+          "reasonCode": "role-observations-consistent",
+          "consistency": "admin:menu-route-consistent；viewer:menu-route-consistent",
+          "suspectedGuardGap": false,
           "admin": {
             "status": "PASS",
             "reasonCode": "menu-route-consistent",
@@ -3139,6 +3190,7 @@
             ],
             "accessible": true,
             "loginRedirect": false,
+            "suspectedGuardGap": false,
             "finalUrl": "http://192.168.100.153:8861/userManage",
             "protectedApi": {
               "configured": true,
@@ -3150,31 +3202,39 @@
             }
           },
           "viewer": {
-            "status": "BLOCKED",
-            "reasonCode": "identity-unavailable",
-            "identityOk": false,
+            "status": "PASS",
+            "reasonCode": "menu-route-consistent",
+            "identityOk": true,
             "identityHttpStatus": 200,
-            "identityCode": 401,
-            "menuCount": null,
-            "menuMapped": false,
-            "menuMatches": [],
-            "accessible": false,
-            "loginRedirect": true,
-            "finalUrl": "http://192.168.100.153:8861/login",
+            "identityCode": 0,
+            "menuCount": 8,
+            "menuMapped": true,
+            "menuMatches": [
+              {
+                "name": "用户管理",
+                "path": "UserManage",
+                "type": 1,
+                "depth": 1
+              }
+            ],
+            "accessible": true,
+            "loginRedirect": false,
+            "suspectedGuardGap": false,
+            "finalUrl": "http://192.168.100.153:8861/userManage",
             "protectedApi": {
               "configured": true,
               "observed": true,
               "method": "POST",
               "path": "/api/sys/user/page",
               "httpStatus": 200,
-              "code": 401
+              "code": 0
             }
           },
-          "report": "reports/site/wp4e-role/wp4e-role-20261215-final/userManage.admin/chain.json"
+          "report": "reports/site/wp4e-role/wp4e-role-20261215-viewer-final/userManage.admin/chain.json"
         },
-        "wp4eStatus": "BLOCKED",
-        "wp4eReasonCode": "viewer:identity-unavailable",
-        "wp4eEvidence": "reports/site/wp4e-role/wp4e-role-20261215-final/userManage.admin/chain.json"
+        "wp4eStatus": "PASS",
+        "wp4eReasonCode": "role-observations-consistent",
+        "wp4eEvidence": "reports/site/wp4e-role/wp4e-role-20261215-viewer-final/userManage.admin/chain.json"
       },
       "gaps": "主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -3580,10 +3640,11 @@
         "wp4aReasonCode": "list-functional-verified",
         "wp4aEvidence": "reports/site/wp4a-list/wp4a-list-20261215-final/orgManage/chain.json",
         "wp4e": {
-          "run": "wp4e-role-20261215-final",
-          "status": "BLOCKED",
-          "reasonCode": "viewer:identity-unavailable",
-          "consistency": "admin:menu-route-consistent；viewer:identity-unavailable",
+          "run": "wp4e-role-20261215-viewer-final",
+          "status": "PASS",
+          "reasonCode": "role-observations-consistent",
+          "consistency": "admin:menu-route-consistent；viewer:menu-route-consistent",
+          "suspectedGuardGap": false,
           "admin": {
             "status": "PASS",
             "reasonCode": "menu-route-consistent",
@@ -3602,6 +3663,7 @@
             ],
             "accessible": true,
             "loginRedirect": false,
+            "suspectedGuardGap": false,
             "finalUrl": "http://192.168.100.153:8861/orgManage",
             "protectedApi": {
               "configured": true,
@@ -3613,31 +3675,39 @@
             }
           },
           "viewer": {
-            "status": "BLOCKED",
-            "reasonCode": "identity-unavailable",
-            "identityOk": false,
+            "status": "PASS",
+            "reasonCode": "menu-route-consistent",
+            "identityOk": true,
             "identityHttpStatus": 200,
-            "identityCode": 401,
-            "menuCount": null,
-            "menuMapped": false,
-            "menuMatches": [],
-            "accessible": false,
-            "loginRedirect": true,
-            "finalUrl": "http://192.168.100.153:8861/login",
+            "identityCode": 0,
+            "menuCount": 8,
+            "menuMapped": true,
+            "menuMatches": [
+              {
+                "name": "组织管理",
+                "path": "OrgManage",
+                "type": 1,
+                "depth": 1
+              }
+            ],
+            "accessible": true,
+            "loginRedirect": false,
+            "suspectedGuardGap": false,
+            "finalUrl": "http://192.168.100.153:8861/orgManage",
             "protectedApi": {
               "configured": true,
               "observed": true,
               "method": "GET",
               "path": "/api/sys/dept/tree",
               "httpStatus": 200,
-              "code": 401
+              "code": 0
             }
           },
-          "report": "reports/site/wp4e-role/wp4e-role-20261215-final/orgManage.admin/chain.json"
+          "report": "reports/site/wp4e-role/wp4e-role-20261215-viewer-final/orgManage.admin/chain.json"
         },
-        "wp4eStatus": "BLOCKED",
-        "wp4eReasonCode": "viewer:identity-unavailable",
-        "wp4eEvidence": "reports/site/wp4e-role/wp4e-role-20261215-final/orgManage.admin/chain.json"
+        "wp4eStatus": "PASS",
+        "wp4eReasonCode": "role-observations-consistent",
+        "wp4eEvidence": "reports/site/wp4e-role/wp4e-role-20261215-viewer-final/orgManage.admin/chain.json"
       },
       "gaps": "主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -5150,10 +5220,11 @@
         "wp4aReasonCode": "list-functional-verified",
         "wp4aEvidence": "reports/site/wp4a-list/wp4a-list-20261215-final/myOutcome/chain.json",
         "wp4e": {
-          "run": "wp4e-role-20261215-final",
-          "status": "BLOCKED",
-          "reasonCode": "viewer:identity-unavailable",
-          "consistency": "admin:menu-route-consistent；viewer:identity-unavailable",
+          "run": "wp4e-role-20261215-viewer-final",
+          "status": "PASS",
+          "reasonCode": "role-observations-consistent",
+          "consistency": "admin:menu-route-consistent；viewer:menu-route-consistent",
+          "suspectedGuardGap": false,
           "admin": {
             "status": "PASS",
             "reasonCode": "menu-route-consistent",
@@ -5172,6 +5243,7 @@
             ],
             "accessible": true,
             "loginRedirect": false,
+            "suspectedGuardGap": false,
             "finalUrl": "http://192.168.100.153:8861/myoutcome",
             "protectedApi": {
               "configured": true,
@@ -5183,31 +5255,39 @@
             }
           },
           "viewer": {
-            "status": "BLOCKED",
-            "reasonCode": "identity-unavailable",
-            "identityOk": false,
+            "status": "PASS",
+            "reasonCode": "menu-route-consistent",
+            "identityOk": true,
             "identityHttpStatus": 200,
-            "identityCode": 401,
-            "menuCount": null,
-            "menuMapped": false,
-            "menuMatches": [],
-            "accessible": false,
-            "loginRedirect": true,
-            "finalUrl": "http://192.168.100.153:8861/login",
+            "identityCode": 0,
+            "menuCount": 8,
+            "menuMapped": true,
+            "menuMatches": [
+              {
+                "name": "我的成果",
+                "path": "MyOutcome",
+                "type": 1,
+                "depth": 1
+              }
+            ],
+            "accessible": true,
+            "loginRedirect": false,
+            "suspectedGuardGap": false,
+            "finalUrl": "http://192.168.100.153:8861/myoutcome",
             "protectedApi": {
               "configured": true,
               "observed": true,
               "method": "POST",
               "path": "/api/outcome/page",
               "httpStatus": 200,
-              "code": 401
+              "code": 0
             }
           },
-          "report": "reports/site/wp4e-role/wp4e-role-20261215-final/myOutcome.admin/chain.json"
+          "report": "reports/site/wp4e-role/wp4e-role-20261215-viewer-final/myOutcome.admin/chain.json"
         },
-        "wp4eStatus": "BLOCKED",
-        "wp4eReasonCode": "viewer:identity-unavailable",
-        "wp4eEvidence": "reports/site/wp4e-role/wp4e-role-20261215-final/myOutcome.admin/chain.json"
+        "wp4eStatus": "PASS",
+        "wp4eReasonCode": "role-observations-consistent",
+        "wp4eEvidence": "reports/site/wp4e-role/wp4e-role-20261215-viewer-final/myOutcome.admin/chain.json"
       },
       "gaps": "主查询未配置，仅结构判定",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -6307,10 +6387,11 @@
         "wp4dReasonCode": "no-flow-record",
         "wp4dEvidence": "reports/site/wp4d-special/wp4d-special-20261215-final/flowTrack/chain.json",
         "wp4e": {
-          "run": "wp4e-role-20261215-final",
-          "status": "BLOCKED",
-          "reasonCode": "viewer:identity-unavailable",
-          "consistency": "admin:menu-route-consistent；viewer:identity-unavailable",
+          "run": "wp4e-role-20261215-viewer-final",
+          "status": "PASS",
+          "reasonCode": "role-observations-consistent",
+          "consistency": "admin:menu-route-consistent；viewer:menu-route-consistent",
+          "suspectedGuardGap": false,
           "admin": {
             "status": "PASS",
             "reasonCode": "menu-route-consistent",
@@ -6329,6 +6410,7 @@
             ],
             "accessible": true,
             "loginRedirect": false,
+            "suspectedGuardGap": false,
             "finalUrl": "http://192.168.100.153:8861/flowTrack",
             "protectedApi": {
               "configured": false,
@@ -6340,16 +6422,24 @@
             }
           },
           "viewer": {
-            "status": "BLOCKED",
-            "reasonCode": "identity-unavailable",
-            "identityOk": false,
+            "status": "PASS",
+            "reasonCode": "menu-route-consistent",
+            "identityOk": true,
             "identityHttpStatus": 200,
-            "identityCode": 401,
-            "menuCount": null,
-            "menuMapped": false,
-            "menuMatches": [],
+            "identityCode": 0,
+            "menuCount": 8,
+            "menuMapped": true,
+            "menuMatches": [
+              {
+                "name": "流程跟踪",
+                "path": "FlowTrack",
+                "type": 1,
+                "depth": 2
+              }
+            ],
             "accessible": true,
             "loginRedirect": false,
+            "suspectedGuardGap": false,
             "finalUrl": "http://192.168.100.153:8861/flowTrack",
             "protectedApi": {
               "configured": false,
@@ -6360,11 +6450,11 @@
               "code": null
             }
           },
-          "report": "reports/site/wp4e-role/wp4e-role-20261215-final/flowTrack.admin/chain.json"
+          "report": "reports/site/wp4e-role/wp4e-role-20261215-viewer-final/flowTrack.admin/chain.json"
         },
-        "wp4eStatus": "BLOCKED",
-        "wp4eReasonCode": "viewer:identity-unavailable",
-        "wp4eEvidence": "reports/site/wp4e-role/wp4e-role-20261215-final/flowTrack.admin/chain.json"
+        "wp4eStatus": "PASS",
+        "wp4eReasonCode": "role-observations-consistent",
+        "wp4eEvidence": "reports/site/wp4e-role/wp4e-role-20261215-viewer-final/flowTrack.admin/chain.json"
       },
       "gaps": "已扫描 39 条应用、1 页、39 条效益接口，0 条效益记录（经济效益/市场效益/其他效益）",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -6566,10 +6656,11 @@
         "wp4aReasonCode": "list-functional-verified",
         "wp4aEvidence": "reports/site/wp4a-list/wp4a-list-20261215-final/myManage/chain.json",
         "wp4e": {
-          "run": "wp4e-role-20261215-final",
+          "run": "wp4e-role-20261215-viewer-final",
           "status": "BLOCKED",
-          "reasonCode": "viewer:identity-unavailable",
-          "consistency": "admin:menu-route-consistent；viewer:identity-unavailable",
+          "reasonCode": "viewer:menu-unmapped",
+          "consistency": "admin:menu-route-consistent；viewer:menu-unmapped",
+          "suspectedGuardGap": true,
           "admin": {
             "status": "PASS",
             "reasonCode": "menu-route-consistent",
@@ -6588,6 +6679,7 @@
             ],
             "accessible": true,
             "loginRedirect": false,
+            "suspectedGuardGap": false,
             "finalUrl": "http://192.168.100.153:8861/mymanage",
             "protectedApi": {
               "configured": true,
@@ -6600,30 +6692,31 @@
           },
           "viewer": {
             "status": "BLOCKED",
-            "reasonCode": "identity-unavailable",
-            "identityOk": false,
+            "reasonCode": "menu-unmapped",
+            "identityOk": true,
             "identityHttpStatus": 200,
-            "identityCode": 401,
-            "menuCount": null,
+            "identityCode": 0,
+            "menuCount": 8,
             "menuMapped": false,
             "menuMatches": [],
-            "accessible": false,
-            "loginRedirect": true,
-            "finalUrl": "http://192.168.100.153:8861/login",
+            "accessible": true,
+            "loginRedirect": false,
+            "suspectedGuardGap": true,
+            "finalUrl": "http://192.168.100.153:8861/mymanage",
             "protectedApi": {
               "configured": true,
               "observed": true,
               "method": "POST",
               "path": "/api/outcome/manage/page",
               "httpStatus": 200,
-              "code": 401
+              "code": 0
             }
           },
-          "report": "reports/site/wp4e-role/wp4e-role-20261215-final/myManage.admin/chain.json"
+          "report": "reports/site/wp4e-role/wp4e-role-20261215-viewer-final/myManage.admin/chain.json"
         },
         "wp4eStatus": "BLOCKED",
-        "wp4eReasonCode": "viewer:identity-unavailable",
-        "wp4eEvidence": "reports/site/wp4e-role/wp4e-role-20261215-final/myManage.admin/chain.json"
+        "wp4eReasonCode": "viewer:menu-unmapped",
+        "wp4eEvidence": "reports/site/wp4e-role/wp4e-role-20261215-viewer-final/myManage.admin/chain.json"
       },
       "gaps": "—",
       "reviewHint": "需人工复核页面结构与数据",
@@ -6888,10 +6981,11 @@
         "wp4aReasonCode": "list-functional-verified",
         "wp4aEvidence": "reports/site/wp4a-list/wp4a-list-20261215-final/patentManage/chain.json",
         "wp4e": {
-          "run": "wp4e-role-20261215-final",
-          "status": "BLOCKED",
-          "reasonCode": "viewer:identity-unavailable",
-          "consistency": "admin:menu-route-consistent；viewer:identity-unavailable",
+          "run": "wp4e-role-20261215-viewer-final",
+          "status": "PASS",
+          "reasonCode": "role-observations-consistent",
+          "consistency": "admin:menu-route-consistent；viewer:menu-route-consistent",
+          "suspectedGuardGap": false,
           "admin": {
             "status": "PASS",
             "reasonCode": "menu-route-consistent",
@@ -6910,6 +7004,7 @@
             ],
             "accessible": true,
             "loginRedirect": false,
+            "suspectedGuardGap": false,
             "finalUrl": "http://192.168.100.153:8861/patentManage",
             "protectedApi": {
               "configured": true,
@@ -6921,31 +7016,39 @@
             }
           },
           "viewer": {
-            "status": "BLOCKED",
-            "reasonCode": "identity-unavailable",
-            "identityOk": false,
+            "status": "PASS",
+            "reasonCode": "menu-route-consistent",
+            "identityOk": true,
             "identityHttpStatus": 200,
-            "identityCode": 401,
-            "menuCount": null,
-            "menuMapped": false,
-            "menuMatches": [],
-            "accessible": false,
-            "loginRedirect": true,
-            "finalUrl": "http://192.168.100.153:8861/login",
+            "identityCode": 0,
+            "menuCount": 8,
+            "menuMapped": true,
+            "menuMatches": [
+              {
+                "name": "专利管理",
+                "path": "PatentManage",
+                "type": 1,
+                "depth": 1
+              }
+            ],
+            "accessible": true,
+            "loginRedirect": false,
+            "suspectedGuardGap": false,
+            "finalUrl": "http://192.168.100.153:8861/patentManage",
             "protectedApi": {
               "configured": true,
               "observed": true,
               "method": "POST",
               "path": "/api/sys/outcomemanage/patent/page",
               "httpStatus": 200,
-              "code": 401
+              "code": 0
             }
           },
-          "report": "reports/site/wp4e-role/wp4e-role-20261215-final/patentManage.admin/chain.json"
+          "report": "reports/site/wp4e-role/wp4e-role-20261215-viewer-final/patentManage.admin/chain.json"
         },
-        "wp4eStatus": "BLOCKED",
-        "wp4eReasonCode": "viewer:identity-unavailable",
-        "wp4eEvidence": "reports/site/wp4e-role/wp4e-role-20261215-final/patentManage.admin/chain.json"
+        "wp4eStatus": "PASS",
+        "wp4eReasonCode": "role-observations-consistent",
+        "wp4eEvidence": "reports/site/wp4e-role/wp4e-role-20261215-viewer-final/patentManage.admin/chain.json"
       },
       "gaps": "注册表接口未登记，以业务链实测为准",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -12796,10 +12899,11 @@
         "wp4aReasonCode": "list-functional-verified",
         "wp4aEvidence": "reports/site/wp4a-list/wp4a-list-20261215-final/menuManage/chain.json",
         "wp4e": {
-          "run": "wp4e-role-20261215-final",
+          "run": "wp4e-role-20261215-viewer-final",
           "status": "BLOCKED",
-          "reasonCode": "viewer:identity-unavailable",
-          "consistency": "admin:menu-route-consistent；viewer:identity-unavailable",
+          "reasonCode": "viewer:menu-unmapped",
+          "consistency": "admin:menu-route-consistent；viewer:menu-unmapped",
+          "suspectedGuardGap": true,
           "admin": {
             "status": "PASS",
             "reasonCode": "menu-route-consistent",
@@ -12818,6 +12922,7 @@
             ],
             "accessible": true,
             "loginRedirect": false,
+            "suspectedGuardGap": false,
             "finalUrl": "http://192.168.100.153:8861/menuManage",
             "protectedApi": {
               "configured": true,
@@ -12830,30 +12935,31 @@
           },
           "viewer": {
             "status": "BLOCKED",
-            "reasonCode": "identity-unavailable",
-            "identityOk": false,
+            "reasonCode": "menu-unmapped",
+            "identityOk": true,
             "identityHttpStatus": 200,
-            "identityCode": 401,
-            "menuCount": null,
+            "identityCode": 0,
+            "menuCount": 8,
             "menuMapped": false,
             "menuMatches": [],
-            "accessible": false,
-            "loginRedirect": true,
-            "finalUrl": "http://192.168.100.153:8861/login",
+            "accessible": true,
+            "loginRedirect": false,
+            "suspectedGuardGap": true,
+            "finalUrl": "http://192.168.100.153:8861/menuManage",
             "protectedApi": {
               "configured": true,
               "observed": true,
               "method": "GET",
               "path": "/api/sys/menu/tree",
               "httpStatus": 200,
-              "code": 401
+              "code": 0
             }
           },
-          "report": "reports/site/wp4e-role/wp4e-role-20261215-final/menuManage.admin/chain.json"
+          "report": "reports/site/wp4e-role/wp4e-role-20261215-viewer-final/menuManage.admin/chain.json"
         },
         "wp4eStatus": "BLOCKED",
-        "wp4eReasonCode": "viewer:identity-unavailable",
-        "wp4eEvidence": "reports/site/wp4e-role/wp4e-role-20261215-final/menuManage.admin/chain.json"
+        "wp4eReasonCode": "viewer:menu-unmapped",
+        "wp4eEvidence": "reports/site/wp4e-role/wp4e-role-20261215-viewer-final/menuManage.admin/chain.json"
       },
       "gaps": "主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -13981,10 +14087,11 @@
         "wp4aReasonCode": "list-functional-verified",
         "wp4aEvidence": "reports/site/wp4a-list/wp4a-list-20261215-final/activityList/chain.json",
         "wp4e": {
-          "run": "wp4e-role-20261215-final",
-          "status": "BLOCKED",
-          "reasonCode": "viewer:identity-unavailable",
-          "consistency": "admin:menu-route-consistent；viewer:identity-unavailable",
+          "run": "wp4e-role-20261215-viewer-final",
+          "status": "PASS",
+          "reasonCode": "role-observations-consistent",
+          "consistency": "admin:menu-route-consistent；viewer:menu-route-consistent",
+          "suspectedGuardGap": false,
           "admin": {
             "status": "PASS",
             "reasonCode": "menu-route-consistent",
@@ -14009,6 +14116,7 @@
             ],
             "accessible": true,
             "loginRedirect": false,
+            "suspectedGuardGap": false,
             "finalUrl": "http://192.168.100.153:8861/activityList",
             "protectedApi": {
               "configured": true,
@@ -14020,31 +14128,45 @@
             }
           },
           "viewer": {
-            "status": "BLOCKED",
-            "reasonCode": "identity-unavailable",
-            "identityOk": false,
+            "status": "PASS",
+            "reasonCode": "menu-route-consistent",
+            "identityOk": true,
             "identityHttpStatus": 200,
-            "identityCode": 401,
-            "menuCount": null,
-            "menuMapped": false,
-            "menuMatches": [],
-            "accessible": false,
-            "loginRedirect": true,
-            "finalUrl": "http://192.168.100.153:8861/login",
+            "identityCode": 0,
+            "menuCount": 8,
+            "menuMapped": true,
+            "menuMatches": [
+              {
+                "name": "活动管理",
+                "path": "ActivityList",
+                "type": 1,
+                "depth": 0
+              },
+              {
+                "name": "活动列表",
+                "path": "ActivityList",
+                "type": 1,
+                "depth": 1
+              }
+            ],
+            "accessible": true,
+            "loginRedirect": false,
+            "suspectedGuardGap": false,
+            "finalUrl": "http://192.168.100.153:8861/activityList",
             "protectedApi": {
               "configured": true,
               "observed": true,
               "method": "POST",
               "path": "/api/activity/queryActivityPage",
               "httpStatus": 200,
-              "code": 401
+              "code": 0
             }
           },
-          "report": "reports/site/wp4e-role/wp4e-role-20261215-final/activityList.admin/chain.json"
+          "report": "reports/site/wp4e-role/wp4e-role-20261215-viewer-final/activityList.admin/chain.json"
         },
-        "wp4eStatus": "BLOCKED",
-        "wp4eReasonCode": "viewer:identity-unavailable",
-        "wp4eEvidence": "reports/site/wp4e-role/wp4e-role-20261215-final/activityList.admin/chain.json"
+        "wp4eStatus": "PASS",
+        "wp4eReasonCode": "role-observations-consistent",
+        "wp4eEvidence": "reports/site/wp4e-role/wp4e-role-20261215-viewer-final/activityList.admin/chain.json"
       },
       "gaps": "—",
       "reviewHint": "需人工复核页面结构与数据",
@@ -14588,10 +14710,11 @@
         "wp4dReasonCode": "custom-verified",
         "wp4dEvidence": "reports/site/wp4d-special/wp4d-special-20261215-final/businessManage/chain.json",
         "wp4e": {
-          "run": "wp4e-role-20261215-final",
-          "status": "BLOCKED",
-          "reasonCode": "viewer:identity-unavailable",
-          "consistency": "admin:menu-route-consistent；viewer:identity-unavailable",
+          "run": "wp4e-role-20261215-viewer-final",
+          "status": "PASS",
+          "reasonCode": "role-observations-consistent",
+          "consistency": "admin:menu-route-consistent；viewer:menu-route-consistent",
+          "suspectedGuardGap": false,
           "admin": {
             "status": "PASS",
             "reasonCode": "menu-route-consistent",
@@ -14610,6 +14733,7 @@
             ],
             "accessible": true,
             "loginRedirect": false,
+            "suspectedGuardGap": false,
             "finalUrl": "http://192.168.100.153:8861/businessManage",
             "protectedApi": {
               "configured": true,
@@ -14621,31 +14745,39 @@
             }
           },
           "viewer": {
-            "status": "BLOCKED",
-            "reasonCode": "identity-unavailable",
-            "identityOk": false,
+            "status": "PASS",
+            "reasonCode": "menu-route-consistent",
+            "identityOk": true,
             "identityHttpStatus": 200,
-            "identityCode": 401,
-            "menuCount": null,
-            "menuMapped": false,
-            "menuMatches": [],
-            "accessible": false,
-            "loginRedirect": true,
-            "finalUrl": "http://192.168.100.153:8861/login",
+            "identityCode": 0,
+            "menuCount": 8,
+            "menuMapped": true,
+            "menuMatches": [
+              {
+                "name": "商机管理",
+                "path": "BusinessManage",
+                "type": 1,
+                "depth": 1
+              }
+            ],
+            "accessible": true,
+            "loginRedirect": false,
+            "suspectedGuardGap": false,
+            "finalUrl": "http://192.168.100.153:8861/businessManage",
             "protectedApi": {
               "configured": true,
               "observed": true,
               "method": "POST",
               "path": "/api/businessOpportunity/queryBusinessOpportunityPage",
               "httpStatus": 200,
-              "code": 401
+              "code": 0
             }
           },
-          "report": "reports/site/wp4e-role/wp4e-role-20261215-final/businessManage.admin/chain.json"
+          "report": "reports/site/wp4e-role/wp4e-role-20261215-viewer-final/businessManage.admin/chain.json"
         },
-        "wp4eStatus": "BLOCKED",
-        "wp4eReasonCode": "viewer:identity-unavailable",
-        "wp4eEvidence": "reports/site/wp4e-role/wp4e-role-20261215-final/businessManage.admin/chain.json"
+        "wp4eStatus": "PASS",
+        "wp4eReasonCode": "role-observations-consistent",
+        "wp4eEvidence": "reports/site/wp4e-role/wp4e-role-20261215-viewer-final/businessManage.admin/chain.json"
       },
       "gaps": "主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认",
       "reviewHint": "自定义页结构判定偏保守，需人工确认页面是否确有可测结构",
@@ -15297,10 +15429,11 @@
         "wp4dReasonCode": "no-flow-record",
         "wp4dEvidence": "reports/site/wp4d-special/wp4d-special-20261215-final/profitShareAudit/chain.json",
         "wp4e": {
-          "run": "wp4e-role-20261215-final",
-          "status": "BLOCKED",
-          "reasonCode": "viewer:identity-unavailable",
-          "consistency": "admin:menu-route-consistent；viewer:identity-unavailable",
+          "run": "wp4e-role-20261215-viewer-final",
+          "status": "PASS",
+          "reasonCode": "role-observations-consistent",
+          "consistency": "admin:menu-route-consistent；viewer:menu-route-consistent",
+          "suspectedGuardGap": false,
           "admin": {
             "status": "PASS",
             "reasonCode": "menu-route-consistent",
@@ -15319,6 +15452,7 @@
             ],
             "accessible": true,
             "loginRedirect": false,
+            "suspectedGuardGap": false,
             "finalUrl": "http://192.168.100.153:8861/profitShareAudit",
             "protectedApi": {
               "configured": true,
@@ -15330,31 +15464,39 @@
             }
           },
           "viewer": {
-            "status": "BLOCKED",
-            "reasonCode": "identity-unavailable",
-            "identityOk": false,
+            "status": "PASS",
+            "reasonCode": "menu-route-consistent",
+            "identityOk": true,
             "identityHttpStatus": 200,
-            "identityCode": 401,
-            "menuCount": null,
-            "menuMapped": false,
-            "menuMatches": [],
-            "accessible": false,
-            "loginRedirect": true,
-            "finalUrl": "http://192.168.100.153:8861/login",
+            "identityCode": 0,
+            "menuCount": 8,
+            "menuMapped": true,
+            "menuMatches": [
+              {
+                "name": "分润审核",
+                "path": "ProfitShareAudit",
+                "type": 2,
+                "depth": 2
+              }
+            ],
+            "accessible": true,
+            "loginRedirect": false,
+            "suspectedGuardGap": false,
+            "finalUrl": "http://192.168.100.153:8861/profitShareAudit",
             "protectedApi": {
               "configured": true,
               "observed": true,
               "method": "POST",
               "path": "/api/sys/user/userList",
               "httpStatus": 200,
-              "code": 401
+              "code": 0
             }
           },
-          "report": "reports/site/wp4e-role/wp4e-role-20261215-final/profitShareAudit.admin/chain.json"
+          "report": "reports/site/wp4e-role/wp4e-role-20261215-viewer-final/profitShareAudit.admin/chain.json"
         },
-        "wp4eStatus": "BLOCKED",
-        "wp4eReasonCode": "viewer:identity-unavailable",
-        "wp4eEvidence": "reports/site/wp4e-role/wp4e-role-20261215-final/profitShareAudit.admin/chain.json"
+        "wp4eStatus": "PASS",
+        "wp4eReasonCode": "role-observations-consistent",
+        "wp4eEvidence": "reports/site/wp4e-role/wp4e-role-20261215-viewer-final/profitShareAudit.admin/chain.json"
       },
       "gaps": "依赖 query：id/recordId/categoryType/definitionId/opportunityType，需真实任务或记录；主查询未配置，仅结构判定；业务状态前置条件需构造",
       "reviewHint": "依赖 query 参数（id/recordId/categoryType），Day2 无参访问结果不代表页面缺陷，需带真实参数复核",

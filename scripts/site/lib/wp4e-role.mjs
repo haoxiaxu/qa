@@ -83,11 +83,20 @@ export function classifyRoleObservation(route, obs = {}) {
     ], expected)
   }
   if (!menu.mapped) {
-    return blocked('menu-unmapped', [
+    const suspectedGuardGap = Boolean(
+      obs.access?.rendered
+      && !obs.access?.loginRedirect
+      && obs.protectedApi?.configured
+      && obs.protectedApi?.observed
+      && obs.protectedApi?.httpStatus === 200
+      && obs.protectedApi?.code === 0
+    )
+    const verdict = blocked('menu-unmapped', [
       `菜单树没有与路由 ${route.routeId}（${route.path}）对应的 path=${route.menuPath} 节点`,
       `直接访问${obs.access?.loginRedirect ? '被重定向到登录页' : (obs.access?.rendered ? '成功' : '未正常渲染')}${obs.protectedApi?.configured ? `，受保护接口 ${obs.protectedApi.observed ? `HTTP ${obs.protectedApi.httpStatus}/code ${obs.protectedApi.code}` : '未观测到'}` : ''}`,
       '缺少角色权限预期矩阵，保留真实观测并记 BLOCKED，不把观测当作权限正确性验收'
     ], expected)
+    return { ...verdict, suspectedGuardGap }
   }
   if (obs.access?.loginRedirect) {
     return failed('menu-allowed-login-redirect', ['菜单中存在该路由，但直接访问被重定向到登录页'], expected)
