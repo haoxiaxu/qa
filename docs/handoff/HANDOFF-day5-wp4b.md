@@ -135,14 +135,14 @@ npm run site:matrix
 
 ## 八、下一阶段
 
-- WP4-B 完成后单独提交并推送。
+- WP4-B 已完成并单独提交、推送。
 - 下一阶段为 WP4-C，本轮未启动；不提前开发 WP4-C/D/E。
 - 建议 WP4-C 优先补：viewer 角色权限、详情页附件真实下载内容、列表返回筛选保持、动态链剩余页面。
 
 ## 九、提交与远程状态
 
 - WP4-B 实现提交：`79f6fe0`（`feat(site): WP4-B detail page functional verification`），包含代码、配置、单测、矩阵与本文档。
-- 证据补充提交：本文件所在提交（`fix(site): keep ProjectInputs blocked entry evidence`），补齐 ProjectInputs 的父级入口与 3 个扫描详情 URL。
+- 证据补充提交：`f44d752`（`fix(site): keep ProjectInputs blocked entry evidence`），补齐 ProjectInputs 的父级入口与 3 个扫描详情 URL。
 - 远程：`origin/feat/site-inventory`；上述提交均已 push，远程分支已包含 WP4-A `53c2fdb`、WP4-A 文档 `a39ee0c`、WP4-B `79f6fe0` 与本次证据补充提交。
 - 本文档的提交状态修订如产生后续 docs 提交，以 `git log` 为准。
 - 未纳入提交：`playwright.config.ts`、`src/fixtures/api.ts` 的既有未提交改动（仅注释调整，与本阶段无关）。
