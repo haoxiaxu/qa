@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-15T05:37:32.179Z",
+  "generatedAt": "2026-12-15T07:03:25.694Z",
   "scope": "v1.8.2 全站 106 条业务页面（不含 2 条布局容器）",
   "inputs": {
     "registry": "config/site/pages.json",
@@ -118,6 +118,17 @@
       "blocked": 2,
       "notApplicable": 0,
       "writeCount": 0
+    },
+    "wp4c": {
+      "run": "wp4c-form-20261215-final",
+      "total": 32,
+      "pass": 28,
+      "fail": 2,
+      "blocked": 2,
+      "notApplicable": 0,
+      "writeCount": 0,
+      "structureOnly": 13,
+      "editWithRealRecord": 13
     }
   },
   "totals": {
@@ -164,6 +175,17 @@
       "blocked": 2,
       "notApplicable": 0,
       "writeCount": 0
+    },
+    "wp4c": {
+      "run": "wp4c-form-20261215-final",
+      "total": 32,
+      "pass": 28,
+      "fail": 2,
+      "blocked": 2,
+      "notApplicable": 0,
+      "writeCount": 0,
+      "structureOnly": 13,
+      "editWithRealRecord": 13
     }
   },
   "modules": [
@@ -2251,7 +2273,75 @@
         "reason": "未配置主查询，仅按页面结构判定",
         "text": "已访问/结构 WARN",
         "visited": true,
-        "evidence": "day2-p1-final-clean-20261214-163712/platform.AddUser"
+        "evidence": "day2-p1-final-clean-20261214-163712/platform.AddUser",
+        "wp4c": {
+          "run": "wp4c-form-20261215-final",
+          "status": "PASS",
+          "reasonCode": "form-verified",
+          "reasons": [],
+          "formMode": "el-form",
+          "entryMode": "button",
+          "parentPath": "/userManage",
+          "finalUrl": "http://192.168.100.153:8861/addUser",
+          "fields": {
+            "configured": 12,
+            "required": 10,
+            "missing": 0,
+            "requiredMissing": 0,
+            "extra": 0
+          },
+          "controls": {
+            "expected": {
+              "inputs": 11,
+              "selects": 4,
+              "dates": 0,
+              "uploads": 0,
+              "textareas": 0
+            },
+            "actual": {
+              "inputs": 12,
+              "selects": 4,
+              "dates": 0,
+              "uploads": 0,
+              "textareas": 0
+            },
+            "failures": []
+          },
+          "selectOptions": {
+            "applicable": true,
+            "checked": 1,
+            "loaded": true,
+            "optionCount": 14
+          },
+          "api": {
+            "method": "",
+            "url": "",
+            "httpStatus": null,
+            "code": null
+          },
+          "backfill": {
+            "compared": 0,
+            "mismatches": 0,
+            "fields": []
+          },
+          "jsErrors": [],
+          "writeCount": 0,
+          "safety": {
+            "nonGetRequestCount": 1,
+            "writeCount": 0,
+            "allowedWriteCount": 0,
+            "blockedWriteCount": 0,
+            "writeRequests": []
+          },
+          "screenshots": [
+            "shots/addUser.png"
+          ],
+          "report": "reports/site/wp4c-form/wp4c-form-20261215-final/addUser/chain.json",
+          "depth": "结构验证（不提交）"
+        },
+        "wp4cStatus": "PASS",
+        "wp4cReasonCode": "form-verified",
+        "wp4cEvidence": "reports/site/wp4c-form/wp4c-form-20261215-final/addUser/chain.json"
       },
       "gaps": "依赖 query：isEdit/id；写操作需专用测试数据并可清理；主查询未配置，仅结构判定",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -2307,7 +2397,108 @@
         "reason": "未配置主查询，仅按页面结构判定",
         "text": "已访问/结构 WARN",
         "visited": true,
-        "evidence": "day2-p1-final-clean-20261214-163712/platform.UpdateUser"
+        "evidence": "day2-p1-final-clean-20261214-163712/platform.UpdateUser",
+        "wp4c": {
+          "run": "wp4c-form-20261215-final",
+          "status": "PASS",
+          "reasonCode": "form-verified",
+          "reasons": [],
+          "formMode": "el-form",
+          "entryMode": "row",
+          "parentPath": "/userManage",
+          "finalUrl": "http://192.168.100.153:8861/updateUser?id=2130941532594515969&isEdit=1",
+          "fields": {
+            "configured": 10,
+            "required": 8,
+            "missing": 0,
+            "requiredMissing": 0,
+            "extra": 0
+          },
+          "controls": {
+            "expected": {
+              "inputs": 9,
+              "selects": 3,
+              "dates": 0,
+              "uploads": 0,
+              "textareas": 0
+            },
+            "actual": {
+              "inputs": 10,
+              "selects": 3,
+              "dates": 0,
+              "uploads": 0,
+              "textareas": 0
+            },
+            "failures": []
+          },
+          "selectOptions": {
+            "applicable": true,
+            "checked": 1,
+            "loaded": true,
+            "optionCount": 14
+          },
+          "api": {
+            "method": "GET",
+            "url": "http://192.168.100.153:8861/api/sys/user/detail/2130941532594515969",
+            "httpStatus": 200,
+            "code": 0
+          },
+          "backfill": {
+            "compared": 4,
+            "mismatches": 0,
+            "fields": [
+              {
+                "label": "用户名",
+                "detailKey": "nickName",
+                "expected": "Jmeter编辑用户202612101623",
+                "actual": "Jmeter编辑用户202612101623",
+                "mode": "equals",
+                "match": true
+              },
+              {
+                "label": "OA账号",
+                "detailKey": "account",
+                "expected": "Jmeter202612101623",
+                "actual": "Jmeter202612101623",
+                "mode": "equals",
+                "match": true
+              },
+              {
+                "label": "邮箱",
+                "detailKey": "email",
+                "expected": "123@qq.com",
+                "actual": "123@qq.com",
+                "mode": "equals",
+                "match": true
+              },
+              {
+                "label": "联系电话",
+                "detailKey": "phone",
+                "expected": "13905181826",
+                "actual": "13905181826",
+                "mode": "equals",
+                "match": true
+              }
+            ]
+          },
+          "jsErrors": [],
+          "writeCount": 0,
+          "safety": {
+            "nonGetRequestCount": 1,
+            "writeCount": 0,
+            "allowedWriteCount": 0,
+            "blockedWriteCount": 0,
+            "writeRequests": []
+          },
+          "screenshots": [
+            "shots/updateUser.png"
+          ],
+          "report": "reports/site/wp4c-form/wp4c-form-20261215-final/updateUser/chain.json",
+          "depth": "结构与回填验证"
+        },
+        "wp4cStatus": "PASS",
+        "wp4cReasonCode": "form-verified",
+        "wp4cEvidence": "reports/site/wp4c-form/wp4c-form-20261215-final/updateUser/chain.json"
       },
       "gaps": "依赖 query：id，需真实任务或记录；写操作需专用测试数据并可清理；主查询未配置，仅结构判定",
       "reviewHint": "依赖 query 参数（id），Day2 无参访问结果不代表页面缺陷，需带真实参数复核",
@@ -3055,7 +3246,59 @@
         "reason": "表单页没有表单容器；未配置主查询，仅按页面结构判定",
         "text": "已访问/结构 FAIL",
         "visited": true,
-        "evidence": "day2-p1-final-clean-20261214-163712/platform.Configuration"
+        "evidence": "day2-p1-final-clean-20261214-163712/platform.Configuration",
+        "wp4c": {
+          "run": "wp4c-form-20261215-final",
+          "status": "PASS",
+          "reasonCode": "form-verified",
+          "reasons": [],
+          "formMode": "custom",
+          "entryMode": "direct",
+          "parentPath": "",
+          "finalUrl": "http://192.168.100.153:8861/configuration",
+          "fields": {
+            "configured": 0,
+            "required": 0,
+            "missing": 0,
+            "requiredMissing": 0,
+            "extra": 0
+          },
+          "controls": {},
+          "selectOptions": {
+            "applicable": false,
+            "checked": 0,
+            "loaded": false,
+            "optionCount": 0
+          },
+          "api": {
+            "method": "",
+            "url": "",
+            "httpStatus": null,
+            "code": null
+          },
+          "backfill": {
+            "compared": 0,
+            "mismatches": 0,
+            "fields": []
+          },
+          "jsErrors": [],
+          "writeCount": 0,
+          "safety": {
+            "nonGetRequestCount": 0,
+            "writeCount": 0,
+            "allowedWriteCount": 0,
+            "blockedWriteCount": 0,
+            "writeRequests": []
+          },
+          "screenshots": [
+            "shots/configuration.png"
+          ],
+          "report": "reports/site/wp4c-form/wp4c-form-20261215-final/configuration/chain.json",
+          "depth": "核心内容与只读操作验证"
+        },
+        "wp4cStatus": "PASS",
+        "wp4cReasonCode": "form-verified",
+        "wp4cEvidence": "reports/site/wp4c-form/wp4c-form-20261215-final/configuration/chain.json"
       },
       "gaps": "主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -3294,7 +3537,75 @@
         "reason": "未配置主查询，仅按页面结构判定",
         "text": "已访问/结构 WARN",
         "visited": true,
-        "evidence": "day2-p1-final-clean-20261214-163712/platform.AddInfoManage"
+        "evidence": "day2-p1-final-clean-20261214-163712/platform.AddInfoManage",
+        "wp4c": {
+          "run": "wp4c-form-20261215-final",
+          "status": "PASS",
+          "reasonCode": "form-verified",
+          "reasons": [],
+          "formMode": "el-form",
+          "entryMode": "button",
+          "parentPath": "/informationManage",
+          "finalUrl": "http://192.168.100.153:8861/addInfoManage",
+          "fields": {
+            "configured": 12,
+            "required": 9,
+            "missing": 0,
+            "requiredMissing": 0,
+            "extra": 0
+          },
+          "controls": {
+            "expected": {
+              "inputs": 7,
+              "selects": 1,
+              "dates": 0,
+              "uploads": 3,
+              "textareas": 1
+            },
+            "actual": {
+              "inputs": 8,
+              "selects": 1,
+              "dates": 0,
+              "uploads": 3,
+              "textareas": 1
+            },
+            "failures": []
+          },
+          "selectOptions": {
+            "applicable": true,
+            "checked": 1,
+            "loaded": true,
+            "optionCount": 28
+          },
+          "api": {
+            "method": "",
+            "url": "",
+            "httpStatus": null,
+            "code": null
+          },
+          "backfill": {
+            "compared": 0,
+            "mismatches": 0,
+            "fields": []
+          },
+          "jsErrors": [],
+          "writeCount": 0,
+          "safety": {
+            "nonGetRequestCount": 2,
+            "writeCount": 0,
+            "allowedWriteCount": 0,
+            "blockedWriteCount": 0,
+            "writeRequests": []
+          },
+          "screenshots": [
+            "shots/addInfoManage.png"
+          ],
+          "report": "reports/site/wp4c-form/wp4c-form-20261215-final/addInfoManage/chain.json",
+          "depth": "结构验证（不提交）"
+        },
+        "wp4cStatus": "PASS",
+        "wp4cReasonCode": "form-verified",
+        "wp4cEvidence": "reports/site/wp4c-form/wp4c-form-20261215-final/addInfoManage/chain.json"
       },
       "gaps": "依赖 query：fromType/newsId；写操作需专用测试数据并可清理；主查询未配置，仅结构判定",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -3375,7 +3686,88 @@
         "reason": "未配置主查询，仅按页面结构判定",
         "text": "已访问/结构 WARN",
         "visited": true,
-        "evidence": "day2-p1-final-clean-20261214-163712/platform.EditInfoManage"
+        "evidence": "day2-p1-final-clean-20261214-163712/platform.EditInfoManage",
+        "wp4c": {
+          "run": "wp4c-form-20261215-final",
+          "status": "FAIL",
+          "reasonCode": "page-js-error",
+          "reasons": [
+            "Cannot resolve a DOM node from Slate node: {\"text\":\"21\"}"
+          ],
+          "formMode": "el-form",
+          "entryMode": "row",
+          "parentPath": "/informationManage",
+          "finalUrl": "http://192.168.100.153:8861/editInfoManage?newsId=2071905927446016000",
+          "fields": {
+            "configured": 12,
+            "required": 9,
+            "missing": 0,
+            "requiredMissing": 0,
+            "extra": 0
+          },
+          "controls": {
+            "expected": {
+              "inputs": 7,
+              "selects": 1,
+              "dates": 0,
+              "uploads": 3,
+              "textareas": 1
+            },
+            "actual": {
+              "inputs": 8,
+              "selects": 1,
+              "dates": 0,
+              "uploads": 3,
+              "textareas": 1
+            },
+            "failures": []
+          },
+          "selectOptions": {
+            "applicable": true,
+            "checked": 1,
+            "loaded": true,
+            "optionCount": 28
+          },
+          "api": {
+            "method": "POST",
+            "url": "http://192.168.100.153:8861/api/news/queryNewsDetail",
+            "httpStatus": 200,
+            "code": 0
+          },
+          "backfill": {
+            "compared": 1,
+            "mismatches": 0,
+            "fields": [
+              {
+                "label": "资讯标题",
+                "detailKey": "newsTitle",
+                "expected": "验证bug",
+                "actual": "验证bug",
+                "mode": "equals",
+                "match": true
+              }
+            ]
+          },
+          "jsErrors": [
+            "Cannot resolve a DOM node from Slate node: {\"text\":\"21\"}"
+          ],
+          "writeCount": 0,
+          "safety": {
+            "nonGetRequestCount": 5,
+            "writeCount": 0,
+            "allowedWriteCount": 0,
+            "blockedWriteCount": 0,
+            "writeRequests": []
+          },
+          "screenshots": [
+            "shots/editInfoManage.png"
+          ],
+          "report": "reports/site/wp4c-form/wp4c-form-20261215-final/editInfoManage/chain.json",
+          "depth": "结构与回填验证"
+        },
+        "wp4cStatus": "FAIL",
+        "wp4cReasonCode": "page-js-error",
+        "wp4cEvidence": "reports/site/wp4c-form/wp4c-form-20261215-final/editInfoManage/chain.json"
       },
       "gaps": "依赖 query：fromType/newsId；写操作需专用测试数据并可清理；主查询未配置，仅结构判定",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -3833,7 +4225,62 @@
         "reason": "未配置主查询，仅按页面结构判定",
         "text": "已访问/结构 WARN",
         "visited": true,
-        "evidence": "day2-p1-final-clean-20261214-163712/platform.AddOutcome"
+        "evidence": "day2-p1-final-clean-20261214-163712/platform.AddOutcome",
+        "wp4c": {
+          "run": "wp4c-form-20261215-final",
+          "status": "BLOCKED",
+          "reasonCode": "role-restricted",
+          "reasons": [
+            "admin 打开 /addOutcome 后被重定向到 /main，页面提示“当前角色不支持此功能”",
+            "源码 canAddOutcome() 要求 hasPermission(addOutcome) 且 !whetherAdmin，按设计不对管理员开放；非产品缺陷"
+          ],
+          "formMode": "el-form",
+          "entryMode": "role-check",
+          "parentPath": "",
+          "finalUrl": "",
+          "fields": {
+            "configured": 0,
+            "required": 0,
+            "missing": 0,
+            "requiredMissing": 0,
+            "extra": 0
+          },
+          "controls": {},
+          "selectOptions": {
+            "applicable": false,
+            "checked": 0,
+            "loaded": false,
+            "optionCount": 0
+          },
+          "api": {
+            "method": "",
+            "url": "",
+            "httpStatus": null,
+            "code": null
+          },
+          "backfill": {
+            "compared": 0,
+            "mismatches": 0,
+            "fields": []
+          },
+          "jsErrors": [],
+          "writeCount": 0,
+          "safety": {
+            "nonGetRequestCount": 4,
+            "writeCount": 0,
+            "allowedWriteCount": 0,
+            "blockedWriteCount": 0,
+            "writeRequests": []
+          },
+          "screenshots": [
+            "shots/addOutcome-error.png"
+          ],
+          "report": "reports/site/wp4c-form/wp4c-form-20261215-final/addOutcome/chain.json",
+          "depth": "结构验证（不提交）"
+        },
+        "wp4cStatus": "BLOCKED",
+        "wp4cReasonCode": "role-restricted",
+        "wp4cEvidence": "reports/site/wp4c-form/wp4c-form-20261215-final/addOutcome/chain.json"
       },
       "gaps": "依赖 query：instanceId；主查询未配置，仅结构判定",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -3926,7 +4373,84 @@
         "reason": "页面未渲染出可读内容（文本过短且无表格/表单/图表）；表单页没有表单容器；未配置主查询，仅按页面结构判定",
         "text": "已访问/结构 FAIL",
         "visited": true,
-        "evidence": "day2-p1-final-clean-20261214-163712/platform.EditOutcome"
+        "evidence": "day2-p1-final-clean-20261214-163712/platform.EditOutcome",
+        "wp4c": {
+          "run": "wp4c-form-20261215-final",
+          "status": "PASS",
+          "reasonCode": "form-verified",
+          "reasons": [],
+          "formMode": "dynamic-form",
+          "entryMode": "row",
+          "parentPath": "/myoutcome",
+          "finalUrl": "http://192.168.100.153:8861/editOutcome?id=2130216676584337410",
+          "fields": {
+            "configured": 0,
+            "required": 0,
+            "missing": 0,
+            "requiredMissing": 0,
+            "extra": 81
+          },
+          "controls": {
+            "expected": {
+              "inputs": 0,
+              "selects": 0,
+              "dates": 0,
+              "uploads": 0,
+              "textareas": 0
+            },
+            "actual": {
+              "inputs": 109,
+              "selects": 6,
+              "dates": 0,
+              "uploads": 7,
+              "textareas": 6
+            },
+            "failures": []
+          },
+          "selectOptions": {
+            "applicable": false,
+            "checked": 0,
+            "loaded": false,
+            "optionCount": 0
+          },
+          "api": {
+            "method": "GET",
+            "url": "http://192.168.100.153:8861/api/outcome/detail/2130216676584337410",
+            "httpStatus": 200,
+            "code": 0
+          },
+          "backfill": {
+            "compared": 1,
+            "mismatches": 0,
+            "fields": [
+              {
+                "label": "成果名称",
+                "detailKey": "baseInfo.outcomeName",
+                "expected": "【xin】创建成果248",
+                "actual": "【xin】创建成果248",
+                "mode": "body",
+                "match": true
+              }
+            ]
+          },
+          "jsErrors": [],
+          "writeCount": 0,
+          "safety": {
+            "nonGetRequestCount": 1,
+            "writeCount": 0,
+            "allowedWriteCount": 0,
+            "blockedWriteCount": 0,
+            "writeRequests": []
+          },
+          "screenshots": [
+            "shots/editOutcome.png"
+          ],
+          "report": "reports/site/wp4c-form/wp4c-form-20261215-final/editOutcome/chain.json",
+          "depth": "结构与回填验证"
+        },
+        "wp4cStatus": "PASS",
+        "wp4cReasonCode": "form-verified",
+        "wp4cEvidence": "reports/site/wp4c-form/wp4c-form-20261215-final/editOutcome/chain.json"
       },
       "gaps": "依赖 query：id/from/taskId，需真实任务或记录；写操作需专用测试数据并可清理；主查询未配置，仅结构判定",
       "reviewHint": "依赖 query 参数（id/from/taskId），Day2 无参访问结果不代表页面缺陷，需带真实参数复核",
@@ -4893,7 +5417,62 @@
         "reason": "页面未渲染出可读内容（文本过短且无表格/表单/图表）；表单页没有表单容器；未配置主查询，仅按页面结构判定",
         "text": "已访问/结构 FAIL",
         "visited": true,
-        "evidence": "day2-p1-final-clean-20261214-163712/platform.OutcomeSetting"
+        "evidence": "day2-p1-final-clean-20261214-163712/platform.OutcomeSetting",
+        "wp4c": {
+          "run": "wp4c-form-20261215-final",
+          "status": "FAIL",
+          "reasonCode": "page-content-missing",
+          "reasons": [
+            "页面缺少核心内容：成果属性",
+            "页面正文仅 94 字，低于 300 字"
+          ],
+          "formMode": "custom",
+          "entryMode": "direct",
+          "parentPath": "",
+          "finalUrl": "http://192.168.100.153:8861/outcomeSetting",
+          "fields": {
+            "configured": 0,
+            "required": 0,
+            "missing": 0,
+            "requiredMissing": 0,
+            "extra": 0
+          },
+          "controls": {},
+          "selectOptions": {
+            "applicable": false,
+            "checked": 0,
+            "loaded": false,
+            "optionCount": 0
+          },
+          "api": {
+            "method": "",
+            "url": "",
+            "httpStatus": null,
+            "code": null
+          },
+          "backfill": {
+            "compared": 0,
+            "mismatches": 0,
+            "fields": []
+          },
+          "jsErrors": [],
+          "writeCount": 0,
+          "safety": {
+            "nonGetRequestCount": 0,
+            "writeCount": 0,
+            "allowedWriteCount": 0,
+            "blockedWriteCount": 0,
+            "writeRequests": []
+          },
+          "screenshots": [
+            "shots/outcomeSetting.png"
+          ],
+          "report": "reports/site/wp4c-form/wp4c-form-20261215-final/outcomeSetting/chain.json",
+          "depth": "核心内容与只读操作验证"
+        },
+        "wp4cStatus": "FAIL",
+        "wp4cReasonCode": "page-content-missing",
+        "wp4cEvidence": "reports/site/wp4c-form/wp4c-form-20261215-final/outcomeSetting/chain.json"
       },
       "gaps": "主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -5249,7 +5828,75 @@
         "reason": "未配置主查询，仅按页面结构判定",
         "text": "已访问/结构 WARN",
         "visited": true,
-        "evidence": "day2-p1-final-clean-20261214-163712/platform.PatentAdd"
+        "evidence": "day2-p1-final-clean-20261214-163712/platform.PatentAdd",
+        "wp4c": {
+          "run": "wp4c-form-20261215-final",
+          "status": "PASS",
+          "reasonCode": "form-verified",
+          "reasons": [],
+          "formMode": "el-form",
+          "entryMode": "direct",
+          "parentPath": "",
+          "finalUrl": "http://192.168.100.153:8861/patentManage/add",
+          "fields": {
+            "configured": 12,
+            "required": 4,
+            "missing": 0,
+            "requiredMissing": 0,
+            "extra": 0
+          },
+          "controls": {
+            "expected": {
+              "inputs": 11,
+              "selects": 1,
+              "dates": 1,
+              "uploads": 1,
+              "textareas": 0
+            },
+            "actual": {
+              "inputs": 12,
+              "selects": 1,
+              "dates": 1,
+              "uploads": 1,
+              "textareas": 0
+            },
+            "failures": []
+          },
+          "selectOptions": {
+            "applicable": true,
+            "checked": 1,
+            "loaded": true,
+            "optionCount": 39
+          },
+          "api": {
+            "method": "",
+            "url": "",
+            "httpStatus": null,
+            "code": null
+          },
+          "backfill": {
+            "compared": 0,
+            "mismatches": 0,
+            "fields": []
+          },
+          "jsErrors": [],
+          "writeCount": 0,
+          "safety": {
+            "nonGetRequestCount": 0,
+            "writeCount": 0,
+            "allowedWriteCount": 0,
+            "blockedWriteCount": 0,
+            "writeRequests": []
+          },
+          "screenshots": [
+            "shots/patentAdd.png"
+          ],
+          "report": "reports/site/wp4c-form/wp4c-form-20261215-final/patentAdd/chain.json",
+          "depth": "结构验证（不提交）"
+        },
+        "wp4cStatus": "PASS",
+        "wp4cReasonCode": "form-verified",
+        "wp4cEvidence": "reports/site/wp4c-form/wp4c-form-20261215-final/patentAdd/chain.json"
       },
       "gaps": "写操作需专用测试数据并可清理；主查询未配置，仅结构判定；与 platform.PatentEdit 共用组件，需分别验证入口参数",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -5326,7 +5973,61 @@
         "reason": "",
         "text": "业务链已验证（专利详情/编辑链）",
         "visited": true,
-        "evidence": "patent-chain-20261215T035003@2026-12-15T03:50:03.794Z"
+        "evidence": "patent-chain-20261215T035003@2026-12-15T03:50:03.794Z",
+        "wp4c": {
+          "run": "wp4c-form-20261215-final",
+          "status": "BLOCKED",
+          "reasonCode": "no-editable-record",
+          "reasons": [
+            "检查 60 行（10 行/页），“编辑”入口全部不可用或不存在"
+          ],
+          "formMode": "el-form",
+          "entryMode": "row",
+          "parentPath": "/patentManage",
+          "finalUrl": "",
+          "fields": {
+            "configured": 0,
+            "required": 0,
+            "missing": 0,
+            "requiredMissing": 0,
+            "extra": 0
+          },
+          "controls": {},
+          "selectOptions": {
+            "applicable": false,
+            "checked": 0,
+            "loaded": false,
+            "optionCount": 0
+          },
+          "api": {
+            "method": "",
+            "url": "",
+            "httpStatus": null,
+            "code": null
+          },
+          "backfill": {
+            "compared": 0,
+            "mismatches": 0,
+            "fields": []
+          },
+          "jsErrors": [],
+          "writeCount": 0,
+          "safety": {
+            "nonGetRequestCount": 6,
+            "writeCount": 0,
+            "allowedWriteCount": 0,
+            "blockedWriteCount": 0,
+            "writeRequests": []
+          },
+          "screenshots": [
+            "shots/patentEdit-error.png"
+          ],
+          "report": "reports/site/wp4c-form/wp4c-form-20261215-final/patentEdit/chain.json",
+          "depth": "结构验证（不提交）"
+        },
+        "wp4cStatus": "BLOCKED",
+        "wp4cReasonCode": "no-editable-record",
+        "wp4cEvidence": "reports/site/wp4c-form/wp4c-form-20261215-final/patentEdit/chain.json"
       },
       "gaps": "写操作需专用测试数据并可清理；与 platform.PatentAdd 共用组件，需分别验证入口参数",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -5687,7 +6388,75 @@
         "reason": "未配置主查询，仅按页面结构判定",
         "text": "已访问/结构 WARN",
         "visited": true,
-        "evidence": "day2-p1-final-clean-20261214-163712/platform.PaperAdd"
+        "evidence": "day2-p1-final-clean-20261214-163712/platform.PaperAdd",
+        "wp4c": {
+          "run": "wp4c-form-20261215-final",
+          "status": "PASS",
+          "reasonCode": "form-verified",
+          "reasons": [],
+          "formMode": "el-form",
+          "entryMode": "direct",
+          "parentPath": "",
+          "finalUrl": "http://192.168.100.153:8861/paperManage/add",
+          "fields": {
+            "configured": 7,
+            "required": 6,
+            "missing": 0,
+            "requiredMissing": 0,
+            "extra": 0
+          },
+          "controls": {
+            "expected": {
+              "inputs": 6,
+              "selects": 2,
+              "dates": 1,
+              "uploads": 1,
+              "textareas": 0
+            },
+            "actual": {
+              "inputs": 7,
+              "selects": 2,
+              "dates": 1,
+              "uploads": 1,
+              "textareas": 0
+            },
+            "failures": []
+          },
+          "selectOptions": {
+            "applicable": true,
+            "checked": 1,
+            "loaded": true,
+            "optionCount": 2
+          },
+          "api": {
+            "method": "",
+            "url": "",
+            "httpStatus": null,
+            "code": null
+          },
+          "backfill": {
+            "compared": 0,
+            "mismatches": 0,
+            "fields": []
+          },
+          "jsErrors": [],
+          "writeCount": 0,
+          "safety": {
+            "nonGetRequestCount": 0,
+            "writeCount": 0,
+            "allowedWriteCount": 0,
+            "blockedWriteCount": 0,
+            "writeRequests": []
+          },
+          "screenshots": [
+            "shots/paperAdd.png"
+          ],
+          "report": "reports/site/wp4c-form/wp4c-form-20261215-final/paperAdd/chain.json",
+          "depth": "结构验证（不提交）"
+        },
+        "wp4cStatus": "PASS",
+        "wp4cReasonCode": "form-verified",
+        "wp4cEvidence": "reports/site/wp4c-form/wp4c-form-20261215-final/paperAdd/chain.json"
       },
       "gaps": "写操作需专用测试数据并可清理；主查询未配置，仅结构判定；与 platform.PaperEdit 共用组件，需分别验证入口参数",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -5763,7 +6532,100 @@
         "reason": "",
         "text": "业务链已验证（论文-编辑链）",
         "visited": true,
-        "evidence": "basic-chain-20261215T035027/reports/site/basic-chain/basic-chain-20261215T035027/paper/chain.json"
+        "evidence": "basic-chain-20261215T035027/reports/site/basic-chain/basic-chain-20261215T035027/paper/chain.json",
+        "wp4c": {
+          "run": "wp4c-form-20261215-final",
+          "status": "PASS",
+          "reasonCode": "form-verified",
+          "reasons": [],
+          "formMode": "el-form",
+          "entryMode": "row",
+          "parentPath": "/paperManage",
+          "finalUrl": "http://192.168.100.153:8861/paperManage/edit/2061997123964923906",
+          "fields": {
+            "configured": 7,
+            "required": 6,
+            "missing": 0,
+            "requiredMissing": 0,
+            "extra": 0
+          },
+          "controls": {
+            "expected": {
+              "inputs": 6,
+              "selects": 2,
+              "dates": 1,
+              "uploads": 1,
+              "textareas": 0
+            },
+            "actual": {
+              "inputs": 7,
+              "selects": 2,
+              "dates": 1,
+              "uploads": 1,
+              "textareas": 0
+            },
+            "failures": []
+          },
+          "selectOptions": {
+            "applicable": true,
+            "checked": 1,
+            "loaded": true,
+            "optionCount": 2
+          },
+          "api": {
+            "method": "POST",
+            "url": "http://192.168.100.153:8861/api/sys/outcomemanage/thesis/detail",
+            "httpStatus": 200,
+            "code": 0
+          },
+          "backfill": {
+            "compared": 3,
+            "mismatches": 0,
+            "fields": [
+              {
+                "label": "论文编号",
+                "detailKey": "thesisNumber",
+                "expected": "Gzc23",
+                "actual": "Gzc23",
+                "mode": "equals",
+                "match": true
+              },
+              {
+                "label": "论文名称",
+                "detailKey": "thesisName",
+                "expected": "sfsfsf",
+                "actual": "sfsfsf",
+                "mode": "equals",
+                "match": true
+              },
+              {
+                "label": "主要完成人",
+                "detailKey": "mainCompleter",
+                "expected": "sgsf",
+                "actual": "sgsf",
+                "mode": "equals",
+                "match": true
+              }
+            ]
+          },
+          "jsErrors": [],
+          "writeCount": 0,
+          "safety": {
+            "nonGetRequestCount": 5,
+            "writeCount": 0,
+            "allowedWriteCount": 0,
+            "blockedWriteCount": 0,
+            "writeRequests": []
+          },
+          "screenshots": [
+            "shots/paperEdit.png"
+          ],
+          "report": "reports/site/wp4c-form/wp4c-form-20261215-final/paperEdit/chain.json",
+          "depth": "结构与回填验证"
+        },
+        "wp4cStatus": "PASS",
+        "wp4cReasonCode": "form-verified",
+        "wp4cEvidence": "reports/site/wp4c-form/wp4c-form-20261215-final/paperEdit/chain.json"
       },
       "gaps": "写操作需专用测试数据并可清理；与 platform.PaperAdd 共用组件，需分别验证入口参数",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -6123,7 +6985,75 @@
         "reason": "未配置主查询，仅按页面结构判定",
         "text": "已访问/结构 WARN",
         "visited": true,
-        "evidence": "day2-p1-final-clean-20261214-163712/platform.StandardAdd"
+        "evidence": "day2-p1-final-clean-20261214-163712/platform.StandardAdd",
+        "wp4c": {
+          "run": "wp4c-form-20261215-final",
+          "status": "PASS",
+          "reasonCode": "form-verified",
+          "reasons": [],
+          "formMode": "el-form",
+          "entryMode": "direct",
+          "parentPath": "",
+          "finalUrl": "http://192.168.100.153:8861/standardManage/add",
+          "fields": {
+            "configured": 7,
+            "required": 2,
+            "missing": 0,
+            "requiredMissing": 0,
+            "extra": 0
+          },
+          "controls": {
+            "expected": {
+              "inputs": 7,
+              "selects": 1,
+              "dates": 0,
+              "uploads": 1,
+              "textareas": 0
+            },
+            "actual": {
+              "inputs": 8,
+              "selects": 1,
+              "dates": 0,
+              "uploads": 1,
+              "textareas": 0
+            },
+            "failures": []
+          },
+          "selectOptions": {
+            "applicable": true,
+            "checked": 1,
+            "loaded": true,
+            "optionCount": 6
+          },
+          "api": {
+            "method": "",
+            "url": "",
+            "httpStatus": null,
+            "code": null
+          },
+          "backfill": {
+            "compared": 0,
+            "mismatches": 0,
+            "fields": []
+          },
+          "jsErrors": [],
+          "writeCount": 0,
+          "safety": {
+            "nonGetRequestCount": 0,
+            "writeCount": 0,
+            "allowedWriteCount": 0,
+            "blockedWriteCount": 0,
+            "writeRequests": []
+          },
+          "screenshots": [
+            "shots/standardAdd.png"
+          ],
+          "report": "reports/site/wp4c-form/wp4c-form-20261215-final/standardAdd/chain.json",
+          "depth": "结构验证（不提交）"
+        },
+        "wp4cStatus": "PASS",
+        "wp4cReasonCode": "form-verified",
+        "wp4cEvidence": "reports/site/wp4c-form/wp4c-form-20261215-final/standardAdd/chain.json"
       },
       "gaps": "写操作需专用测试数据并可清理；主查询未配置，仅结构判定；与 platform.StandardEdit 共用组件，需分别验证入口参数",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -6199,7 +7129,100 @@
         "reason": "",
         "text": "业务链已验证（标准-编辑链）",
         "visited": true,
-        "evidence": "basic-chain-20261215T035027/reports/site/basic-chain/basic-chain-20261215T035027/standard/chain.json"
+        "evidence": "basic-chain-20261215T035027/reports/site/basic-chain/basic-chain-20261215T035027/standard/chain.json",
+        "wp4c": {
+          "run": "wp4c-form-20261215-final",
+          "status": "PASS",
+          "reasonCode": "form-verified",
+          "reasons": [],
+          "formMode": "el-form",
+          "entryMode": "row",
+          "parentPath": "/standardManage",
+          "finalUrl": "http://192.168.100.153:8861/standardManage/edit/2061684392749678594",
+          "fields": {
+            "configured": 7,
+            "required": 2,
+            "missing": 0,
+            "requiredMissing": 0,
+            "extra": 0
+          },
+          "controls": {
+            "expected": {
+              "inputs": 7,
+              "selects": 1,
+              "dates": 0,
+              "uploads": 1,
+              "textareas": 0
+            },
+            "actual": {
+              "inputs": 8,
+              "selects": 1,
+              "dates": 0,
+              "uploads": 1,
+              "textareas": 0
+            },
+            "failures": []
+          },
+          "selectOptions": {
+            "applicable": true,
+            "checked": 1,
+            "loaded": true,
+            "optionCount": 6
+          },
+          "api": {
+            "method": "POST",
+            "url": "http://192.168.100.153:8861/api/sys/outcomemanage/standard/detail",
+            "httpStatus": 200,
+            "code": 0
+          },
+          "backfill": {
+            "compared": 2,
+            "mismatches": 0,
+            "fields": [
+              {
+                "label": "标准号",
+                "detailKey": "standardNumber",
+                "expected": "20260602",
+                "actual": "20260602",
+                "mode": "equals",
+                "match": true
+              },
+              {
+                "label": "标准名称",
+                "detailKey": "standardName",
+                "expected": "测试标准名称上限@@为统一各类测试标准文档命名规范，保障系统录入、文件归档、检索查询及台账管理的规范性与高效性，特明确测试标准名称字数上限要求，全面规范命名格式与内容长度。本规范适用于所有研发、质检、运维、合规类测试标准、测试规范、测试细则及验收标准的命名场景。 测试标准全称统一设置字符上限为500字（含标点、符号、数字、字母及空格），为兼顾严谨性与实用性，常规推荐命名长度控制在20–150字，仅复杂专项、多场景、多模块复合型测试标准可适当延展，严禁无意义堆砌文字导致名称冗余超限。 标准名称需精准概括测试对象、适用范围、测试维度、执行场景及标准类型，杜绝模糊表述、重复赘述、无效修饰及冗余后缀。所有名称需简洁严谨、表意完整，符合行业及内部文档命名规范，便于快速识别、分类归档、系统检索及版本管控。 若标准名称超出500字上限，将无法完成系统录入、台账登记及正式归档，同时会导致检索卡顿、分类混乱、版本识别偏差等问题，影响测试工作流程推进。命名审核中，超限名称将直接驳回整改，需精简冗余文字、优化语句结构，在保留核心信息的前提下压缩至规定字数范围内，确保合规可用。为统一各类测试标准文档命名规范8",
+                "actual": "测试标准名称上限@@为统一各类测试标准文档命名规范，保障系统录入、文件归档、检索查询及台账管理的规范性与高效性，特明确测试标准名称字数上限要求，全面规范命名格式与内容长度。本规范适用于所有研发、质检、运维、合规类测试标准、测试规范、测试细则及验收标准的命名场景。 测试标准全称统一设置字符上限为500字（含标点、符号、数字、字母及空格），为兼顾严谨性与实用性，常规推荐命名长度控制在20–150字，仅复杂专项、多场景、多模块复合型测试标准可适当延展，严禁无意义堆砌文字导致名称冗余超限。 标准名称需精准概括测试对象、适用范围、测试维度、执行场景及标准类型，杜绝模糊表述、重复赘述、无效修饰及冗余后缀。所有名称需简洁严谨、表意完整，符合行业及内部文档命名规范，便于快速识别、分类归档、系统检索及版本管控。 若标准名称超出500字上限，将无法完成系统录入、台账登记及正式归档，同时会导致检索卡顿、分类混乱、版本识别偏差等问题，影响测试工作流程推进。命名审核中，超限名称将直接驳回整改，需精简冗余文字、优化语句结构，在保留核心信息的前提下压缩至规定字数范围内，确保合规可用。为统一各类测试标准文档命名规范8",
+                "mode": "equals",
+                "match": true
+              },
+              {
+                "label": "所属领域",
+                "detailKey": "field",
+                "expected": "",
+                "actual": "",
+                "mode": "equals",
+                "match": true
+              }
+            ]
+          },
+          "jsErrors": [],
+          "writeCount": 0,
+          "safety": {
+            "nonGetRequestCount": 4,
+            "writeCount": 0,
+            "allowedWriteCount": 0,
+            "blockedWriteCount": 0,
+            "writeRequests": []
+          },
+          "screenshots": [
+            "shots/standardEdit.png"
+          ],
+          "report": "reports/site/wp4c-form/wp4c-form-20261215-final/standardEdit/chain.json",
+          "depth": "结构与回填验证"
+        },
+        "wp4cStatus": "PASS",
+        "wp4cReasonCode": "form-verified",
+        "wp4cEvidence": "reports/site/wp4c-form/wp4c-form-20261215-final/standardEdit/chain.json"
       },
       "gaps": "写操作需专用测试数据并可清理；与 platform.StandardAdd 共用组件，需分别验证入口参数",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -6559,7 +7582,75 @@
         "reason": "未配置主查询，仅按页面结构判定",
         "text": "已访问/结构 WARN",
         "visited": true,
-        "evidence": "day2-p1-final-clean-20261214-163712/platform.CopyrightAdd"
+        "evidence": "day2-p1-final-clean-20261214-163712/platform.CopyrightAdd",
+        "wp4c": {
+          "run": "wp4c-form-20261215-final",
+          "status": "PASS",
+          "reasonCode": "form-verified",
+          "reasons": [],
+          "formMode": "el-form",
+          "entryMode": "direct",
+          "parentPath": "",
+          "finalUrl": "http://192.168.100.153:8861/copyrightManage/add",
+          "fields": {
+            "configured": 6,
+            "required": 3,
+            "missing": 0,
+            "requiredMissing": 0,
+            "extra": 0
+          },
+          "controls": {
+            "expected": {
+              "inputs": 5,
+              "selects": 0,
+              "dates": 1,
+              "uploads": 1,
+              "textareas": 0
+            },
+            "actual": {
+              "inputs": 6,
+              "selects": 0,
+              "dates": 1,
+              "uploads": 1,
+              "textareas": 0
+            },
+            "failures": []
+          },
+          "selectOptions": {
+            "applicable": false,
+            "checked": 0,
+            "loaded": false,
+            "optionCount": 0
+          },
+          "api": {
+            "method": "",
+            "url": "",
+            "httpStatus": null,
+            "code": null
+          },
+          "backfill": {
+            "compared": 0,
+            "mismatches": 0,
+            "fields": []
+          },
+          "jsErrors": [],
+          "writeCount": 0,
+          "safety": {
+            "nonGetRequestCount": 0,
+            "writeCount": 0,
+            "allowedWriteCount": 0,
+            "blockedWriteCount": 0,
+            "writeRequests": []
+          },
+          "screenshots": [
+            "shots/copyrightAdd.png"
+          ],
+          "report": "reports/site/wp4c-form/wp4c-form-20261215-final/copyrightAdd/chain.json",
+          "depth": "结构验证（不提交）"
+        },
+        "wp4cStatus": "PASS",
+        "wp4cReasonCode": "form-verified",
+        "wp4cEvidence": "reports/site/wp4c-form/wp4c-form-20261215-final/copyrightAdd/chain.json"
       },
       "gaps": "写操作需专用测试数据并可清理；主查询未配置，仅结构判定；与 platform.CopyrightEdit 共用组件，需分别验证入口参数",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -6635,7 +7726,108 @@
         "reason": "",
         "text": "业务链已验证（软著-编辑链）",
         "visited": true,
-        "evidence": "basic-chain-20261215T035027/reports/site/basic-chain/basic-chain-20261215T035027/copyright/chain.json"
+        "evidence": "basic-chain-20261215T035027/reports/site/basic-chain/basic-chain-20261215T035027/copyright/chain.json",
+        "wp4c": {
+          "run": "wp4c-form-20261215-final",
+          "status": "PASS",
+          "reasonCode": "form-verified",
+          "reasons": [],
+          "formMode": "el-form",
+          "entryMode": "row",
+          "parentPath": "/copyrightManage",
+          "finalUrl": "http://192.168.100.153:8861/copyrightManage/edit/1986330369503158274",
+          "fields": {
+            "configured": 6,
+            "required": 3,
+            "missing": 0,
+            "requiredMissing": 0,
+            "extra": 0
+          },
+          "controls": {
+            "expected": {
+              "inputs": 5,
+              "selects": 0,
+              "dates": 1,
+              "uploads": 1,
+              "textareas": 0
+            },
+            "actual": {
+              "inputs": 6,
+              "selects": 0,
+              "dates": 1,
+              "uploads": 1,
+              "textareas": 0
+            },
+            "failures": []
+          },
+          "selectOptions": {
+            "applicable": false,
+            "checked": 0,
+            "loaded": false,
+            "optionCount": 0
+          },
+          "api": {
+            "method": "POST",
+            "url": "http://192.168.100.153:8861/api/sys/outcomemanage/softwareright/detail",
+            "httpStatus": 200,
+            "code": 0
+          },
+          "backfill": {
+            "compared": 4,
+            "mismatches": 0,
+            "fields": [
+              {
+                "label": "登记号",
+                "detailKey": "registrationNumber",
+                "expected": "测试软著草稿展示",
+                "actual": "测试软著草稿展示",
+                "mode": "equals",
+                "match": true
+              },
+              {
+                "label": "证书号",
+                "detailKey": "certificateNumber",
+                "expected": "测试软著草稿展示",
+                "actual": "测试软著草稿展示",
+                "mode": "equals",
+                "match": true
+              },
+              {
+                "label": "软件名称",
+                "detailKey": "softwareName",
+                "expected": "测试软著草稿展示",
+                "actual": "测试软著草稿展示",
+                "mode": "equals",
+                "match": true
+              },
+              {
+                "label": "著作权人",
+                "detailKey": "copyrightOwner",
+                "expected": "测试软著草稿展示",
+                "actual": "测试软著草稿展示",
+                "mode": "equals",
+                "match": true
+              }
+            ]
+          },
+          "jsErrors": [],
+          "writeCount": 0,
+          "safety": {
+            "nonGetRequestCount": 7,
+            "writeCount": 0,
+            "allowedWriteCount": 0,
+            "blockedWriteCount": 0,
+            "writeRequests": []
+          },
+          "screenshots": [
+            "shots/copyrightEdit.png"
+          ],
+          "report": "reports/site/wp4c-form/wp4c-form-20261215-final/copyrightEdit/chain.json",
+          "depth": "结构与回填验证"
+        },
+        "wp4cStatus": "PASS",
+        "wp4cReasonCode": "form-verified",
+        "wp4cEvidence": "reports/site/wp4c-form/wp4c-form-20261215-final/copyrightEdit/chain.json"
       },
       "gaps": "写操作需专用测试数据并可清理；与 platform.CopyrightAdd 共用组件，需分别验证入口参数",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -7003,7 +8195,75 @@
         "reason": "",
         "text": "已访问/结构 PASS",
         "visited": true,
-        "evidence": "day2-p1-final-clean-20261214-163712/platform.AwardAdd"
+        "evidence": "day2-p1-final-clean-20261214-163712/platform.AwardAdd",
+        "wp4c": {
+          "run": "wp4c-form-20261215-final",
+          "status": "PASS",
+          "reasonCode": "form-verified",
+          "reasons": [],
+          "formMode": "el-form",
+          "entryMode": "direct",
+          "parentPath": "",
+          "finalUrl": "http://192.168.100.153:8861/awardManage/add",
+          "fields": {
+            "configured": 7,
+            "required": 0,
+            "missing": 0,
+            "requiredMissing": 0,
+            "extra": 0
+          },
+          "controls": {
+            "expected": {
+              "inputs": 16,
+              "selects": 2,
+              "dates": 1,
+              "uploads": 1,
+              "textareas": 0
+            },
+            "actual": {
+              "inputs": 17,
+              "selects": 2,
+              "dates": 1,
+              "uploads": 1,
+              "textareas": 0
+            },
+            "failures": []
+          },
+          "selectOptions": {
+            "applicable": true,
+            "checked": 1,
+            "loaded": true,
+            "optionCount": 202
+          },
+          "api": {
+            "method": "",
+            "url": "",
+            "httpStatus": null,
+            "code": null
+          },
+          "backfill": {
+            "compared": 0,
+            "mismatches": 0,
+            "fields": []
+          },
+          "jsErrors": [],
+          "writeCount": 0,
+          "safety": {
+            "nonGetRequestCount": 0,
+            "writeCount": 0,
+            "allowedWriteCount": 0,
+            "blockedWriteCount": 0,
+            "writeRequests": []
+          },
+          "screenshots": [
+            "shots/awardAdd.png"
+          ],
+          "report": "reports/site/wp4c-form/wp4c-form-20261215-final/awardAdd/chain.json",
+          "depth": "结构验证（不提交）"
+        },
+        "wp4cStatus": "PASS",
+        "wp4cReasonCode": "form-verified",
+        "wp4cEvidence": "reports/site/wp4c-form/wp4c-form-20261215-final/awardAdd/chain.json"
       },
       "gaps": "写操作需专用测试数据并可清理；与 platform.AwardEdit 共用组件，需分别验证入口参数",
       "reviewHint": "需人工复核页面结构与数据",
@@ -7090,7 +8350,92 @@
         "reason": "存在 1 条 draft/rejected 记录，但都缺少可用于真实搜索的名称，无法从 UI 定位",
         "text": "BLOCKED：存在 1 条 draft/rejected 记录，但都缺少可用于真实搜索的名称，无法从 UI 定位",
         "visited": false,
-        "evidence": "basic-chain-20261215T035027/reports/site/basic-chain/basic-chain-20261215T035027/award/chain.json"
+        "evidence": "basic-chain-20261215T035027/reports/site/basic-chain/basic-chain-20261215T035027/award/chain.json",
+        "wp4c": {
+          "run": "wp4c-form-20261215-final",
+          "status": "PASS",
+          "reasonCode": "form-verified",
+          "reasons": [],
+          "formMode": "el-form",
+          "entryMode": "row",
+          "parentPath": "/awardManage",
+          "finalUrl": "http://192.168.100.153:8861/awardManage/edit/2088149824358400001",
+          "fields": {
+            "configured": 7,
+            "required": 0,
+            "missing": 0,
+            "requiredMissing": 0,
+            "extra": 0
+          },
+          "controls": {
+            "expected": {
+              "inputs": 6,
+              "selects": 2,
+              "dates": 1,
+              "uploads": 1,
+              "textareas": 0
+            },
+            "actual": {
+              "inputs": 17,
+              "selects": 2,
+              "dates": 1,
+              "uploads": 1,
+              "textareas": 0
+            },
+            "failures": []
+          },
+          "selectOptions": {
+            "applicable": true,
+            "checked": 1,
+            "loaded": true,
+            "optionCount": 202
+          },
+          "api": {
+            "method": "POST",
+            "url": "http://192.168.100.153:8861/api/sys/outcomemanage/award/detail",
+            "httpStatus": 200,
+            "code": 0
+          },
+          "backfill": {
+            "compared": 0,
+            "mismatches": 0,
+            "fields": [
+              {
+                "label": "成果名称",
+                "detailKey": "achievementName",
+                "expected": "",
+                "actual": "",
+                "mode": "equals",
+                "match": true
+              },
+              {
+                "label": "奖项等级",
+                "detailKey": "awardGrade",
+                "expected": "",
+                "actual": "",
+                "mode": "equals",
+                "match": true
+              }
+            ]
+          },
+          "jsErrors": [],
+          "writeCount": 0,
+          "safety": {
+            "nonGetRequestCount": 4,
+            "writeCount": 0,
+            "allowedWriteCount": 0,
+            "blockedWriteCount": 0,
+            "writeRequests": []
+          },
+          "screenshots": [
+            "shots/awardEdit.png"
+          ],
+          "report": "reports/site/wp4c-form/wp4c-form-20261215-final/awardEdit/chain.json",
+          "depth": "结构与回填验证"
+        },
+        "wp4cStatus": "PASS",
+        "wp4cReasonCode": "form-verified",
+        "wp4cEvidence": "reports/site/wp4c-form/wp4c-form-20261215-final/awardEdit/chain.json"
       },
       "gaps": "存在 1 条 draft/rejected 记录，但都缺少可用于真实搜索的名称，无法从 UI 定位",
       "reviewHint": "需人工复核页面结构与数据",
@@ -7449,7 +8794,75 @@
         "reason": "未配置主查询，仅按页面结构判定",
         "text": "已访问/结构 WARN",
         "visited": true,
-        "evidence": "day2-p1-final-clean-20261214-163712/platform.ThreeTopAdd"
+        "evidence": "day2-p1-final-clean-20261214-163712/platform.ThreeTopAdd",
+        "wp4c": {
+          "run": "wp4c-form-20261215-final",
+          "status": "PASS",
+          "reasonCode": "form-verified",
+          "reasons": [],
+          "formMode": "el-form",
+          "entryMode": "direct",
+          "parentPath": "",
+          "finalUrl": "http://192.168.100.153:8861/threeTopManage/add",
+          "fields": {
+            "configured": 6,
+            "required": 5,
+            "missing": 0,
+            "requiredMissing": 0,
+            "extra": 0
+          },
+          "controls": {
+            "expected": {
+              "inputs": 6,
+              "selects": 1,
+              "dates": 2,
+              "uploads": 1,
+              "textareas": 0
+            },
+            "actual": {
+              "inputs": 7,
+              "selects": 1,
+              "dates": 2,
+              "uploads": 1,
+              "textareas": 0
+            },
+            "failures": []
+          },
+          "selectOptions": {
+            "applicable": true,
+            "checked": 1,
+            "loaded": true,
+            "optionCount": 7
+          },
+          "api": {
+            "method": "",
+            "url": "",
+            "httpStatus": null,
+            "code": null
+          },
+          "backfill": {
+            "compared": 0,
+            "mismatches": 0,
+            "fields": []
+          },
+          "jsErrors": [],
+          "writeCount": 0,
+          "safety": {
+            "nonGetRequestCount": 0,
+            "writeCount": 0,
+            "allowedWriteCount": 0,
+            "blockedWriteCount": 0,
+            "writeRequests": []
+          },
+          "screenshots": [
+            "shots/threeTopAdd.png"
+          ],
+          "report": "reports/site/wp4c-form/wp4c-form-20261215-final/threeTopAdd/chain.json",
+          "depth": "结构验证（不提交）"
+        },
+        "wp4cStatus": "PASS",
+        "wp4cReasonCode": "form-verified",
+        "wp4cEvidence": "reports/site/wp4c-form/wp4c-form-20261215-final/threeTopAdd/chain.json"
       },
       "gaps": "写操作需专用测试数据并可清理；主查询未配置，仅结构判定；与 platform.ThreeTopEdit 共用组件，需分别验证入口参数",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -7525,7 +8938,92 @@
         "reason": "",
         "text": "业务链已验证（三首-编辑链）",
         "visited": true,
-        "evidence": "basic-chain-20261215T035027/reports/site/basic-chain/basic-chain-20261215T035027/threeTop/chain.json"
+        "evidence": "basic-chain-20261215T035027/reports/site/basic-chain/basic-chain-20261215T035027/threeTop/chain.json",
+        "wp4c": {
+          "run": "wp4c-form-20261215-final",
+          "status": "PASS",
+          "reasonCode": "form-verified",
+          "reasons": [],
+          "formMode": "el-form",
+          "entryMode": "row",
+          "parentPath": "/threeTopManage",
+          "finalUrl": "http://192.168.100.153:8861/threeTopManage/edit/2018156669716885506",
+          "fields": {
+            "configured": 6,
+            "required": 5,
+            "missing": 0,
+            "requiredMissing": 0,
+            "extra": 0
+          },
+          "controls": {
+            "expected": {
+              "inputs": 6,
+              "selects": 1,
+              "dates": 2,
+              "uploads": 1,
+              "textareas": 0
+            },
+            "actual": {
+              "inputs": 7,
+              "selects": 1,
+              "dates": 2,
+              "uploads": 1,
+              "textareas": 0
+            },
+            "failures": []
+          },
+          "selectOptions": {
+            "applicable": true,
+            "checked": 1,
+            "loaded": true,
+            "optionCount": 7
+          },
+          "api": {
+            "method": "POST",
+            "url": "http://192.168.100.153:8861/api/sys/outcomemanage/threefirst/detail",
+            "httpStatus": 200,
+            "code": 0
+          },
+          "backfill": {
+            "compared": 2,
+            "mismatches": 0,
+            "fields": [
+              {
+                "label": "认定部门",
+                "detailKey": "recognitionDepartment",
+                "expected": "123",
+                "actual": "123",
+                "mode": "equals",
+                "match": true
+              },
+              {
+                "label": "产品名称",
+                "detailKey": "productName",
+                "expected": "123",
+                "actual": "123",
+                "mode": "equals",
+                "match": true
+              }
+            ]
+          },
+          "jsErrors": [],
+          "writeCount": 0,
+          "safety": {
+            "nonGetRequestCount": 2,
+            "writeCount": 0,
+            "allowedWriteCount": 0,
+            "blockedWriteCount": 0,
+            "writeRequests": []
+          },
+          "screenshots": [
+            "shots/threeTopEdit.png"
+          ],
+          "report": "reports/site/wp4c-form/wp4c-form-20261215-final/threeTopEdit/chain.json",
+          "depth": "结构与回填验证"
+        },
+        "wp4cStatus": "PASS",
+        "wp4cReasonCode": "form-verified",
+        "wp4cEvidence": "reports/site/wp4c-form/wp4c-form-20261215-final/threeTopEdit/chain.json"
       },
       "gaps": "写操作需专用测试数据并可清理；与 platform.ThreeTopAdd 共用组件，需分别验证入口参数",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -7890,7 +9388,75 @@
         "reason": "未配置主查询，仅按页面结构判定",
         "text": "已访问/结构 WARN",
         "visited": true,
-        "evidence": "day2-p1-final-clean-20261214-163712/platform.ListAdd"
+        "evidence": "day2-p1-final-clean-20261214-163712/platform.ListAdd",
+        "wp4c": {
+          "run": "wp4c-form-20261215-final",
+          "status": "PASS",
+          "reasonCode": "form-verified",
+          "reasons": [],
+          "formMode": "el-form",
+          "entryMode": "direct",
+          "parentPath": "",
+          "finalUrl": "http://192.168.100.153:8861/listManage/add",
+          "fields": {
+            "configured": 11,
+            "required": 7,
+            "missing": 0,
+            "requiredMissing": 0,
+            "extra": 0
+          },
+          "controls": {
+            "expected": {
+              "inputs": 29,
+              "selects": 2,
+              "dates": 0,
+              "uploads": 1,
+              "textareas": 1
+            },
+            "actual": {
+              "inputs": 30,
+              "selects": 2,
+              "dates": 0,
+              "uploads": 1,
+              "textareas": 1
+            },
+            "failures": []
+          },
+          "selectOptions": {
+            "applicable": true,
+            "checked": 1,
+            "loaded": true,
+            "optionCount": 3
+          },
+          "api": {
+            "method": "",
+            "url": "",
+            "httpStatus": null,
+            "code": null
+          },
+          "backfill": {
+            "compared": 0,
+            "mismatches": 0,
+            "fields": []
+          },
+          "jsErrors": [],
+          "writeCount": 0,
+          "safety": {
+            "nonGetRequestCount": 0,
+            "writeCount": 0,
+            "allowedWriteCount": 0,
+            "blockedWriteCount": 0,
+            "writeRequests": []
+          },
+          "screenshots": [
+            "shots/listAdd.png"
+          ],
+          "report": "reports/site/wp4c-form/wp4c-form-20261215-final/listAdd/chain.json",
+          "depth": "结构验证（不提交）"
+        },
+        "wp4cStatus": "PASS",
+        "wp4cReasonCode": "form-verified",
+        "wp4cEvidence": "reports/site/wp4c-form/wp4c-form-20261215-final/listAdd/chain.json"
       },
       "gaps": "写操作需专用测试数据并可清理；主查询未配置，仅结构判定；与 platform.ListEdit 共用组件，需分别验证入口参数",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -7971,7 +9537,108 @@
         "reason": "",
         "text": "业务链已验证（转化清单-编辑链）",
         "visited": true,
-        "evidence": "basic-chain-20261215T035027/reports/site/basic-chain/basic-chain-20261215T035027/list/chain.json"
+        "evidence": "basic-chain-20261215T035027/reports/site/basic-chain/basic-chain-20261215T035027/list/chain.json",
+        "wp4c": {
+          "run": "wp4c-form-20261215-final",
+          "status": "PASS",
+          "reasonCode": "form-verified",
+          "reasons": [],
+          "formMode": "el-form",
+          "entryMode": "row",
+          "parentPath": "/listManage",
+          "finalUrl": "http://192.168.100.153:8861/listManage/edit/1986059346753064962",
+          "fields": {
+            "configured": 11,
+            "required": 7,
+            "missing": 0,
+            "requiredMissing": 0,
+            "extra": 0
+          },
+          "controls": {
+            "expected": {
+              "inputs": 9,
+              "selects": 2,
+              "dates": 0,
+              "uploads": 1,
+              "textareas": 1
+            },
+            "actual": {
+              "inputs": 94,
+              "selects": 2,
+              "dates": 0,
+              "uploads": 1,
+              "textareas": 1
+            },
+            "failures": []
+          },
+          "selectOptions": {
+            "applicable": true,
+            "checked": 1,
+            "loaded": true,
+            "optionCount": 3
+          },
+          "api": {
+            "method": "POST",
+            "url": "http://192.168.100.153:8861/api/sys/outcomemanage/achivementconversion/detail",
+            "httpStatus": 200,
+            "code": 0
+          },
+          "backfill": {
+            "compared": 4,
+            "mismatches": 0,
+            "fields": [
+              {
+                "label": "清单成果ID值",
+                "detailKey": "achievementId",
+                "expected": "20251105211201",
+                "actual": "20251105211201",
+                "mode": "equals",
+                "match": true
+              },
+              {
+                "label": "成果名称",
+                "detailKey": "achievementName",
+                "expected": "测试成果123",
+                "actual": "测试成果123",
+                "mode": "equals",
+                "match": true
+              },
+              {
+                "label": "成果分区",
+                "detailKey": "achievementZone",
+                "expected": "成果分区",
+                "actual": "成果分区",
+                "mode": "equals",
+                "match": true
+              },
+              {
+                "label": "星级",
+                "detailKey": "starLevel",
+                "expected": "一星星",
+                "actual": "一星星",
+                "mode": "equals",
+                "match": true
+              }
+            ]
+          },
+          "jsErrors": [],
+          "writeCount": 0,
+          "safety": {
+            "nonGetRequestCount": 3,
+            "writeCount": 0,
+            "allowedWriteCount": 0,
+            "blockedWriteCount": 0,
+            "writeRequests": []
+          },
+          "screenshots": [
+            "shots/listEdit.png"
+          ],
+          "report": "reports/site/wp4c-form/wp4c-form-20261215-final/listEdit/chain.json",
+          "depth": "结构与回填验证"
+        },
+        "wp4cStatus": "PASS",
+        "wp4cReasonCode": "form-verified",
+        "wp4cEvidence": "reports/site/wp4c-form/wp4c-form-20261215-final/listEdit/chain.json"
       },
       "gaps": "写操作需专用测试数据并可清理；与 platform.ListAdd 共用组件，需分别验证入口参数",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -8336,7 +10003,75 @@
         "reason": "未配置主查询，仅按页面结构判定",
         "text": "已访问/结构 WARN",
         "visited": true,
-        "evidence": "day2-p1-final-clean-20261214-163712/platform.ResearchAdd"
+        "evidence": "day2-p1-final-clean-20261214-163712/platform.ResearchAdd",
+        "wp4c": {
+          "run": "wp4c-form-20261215-final",
+          "status": "PASS",
+          "reasonCode": "form-verified",
+          "reasons": [],
+          "formMode": "el-form",
+          "entryMode": "direct",
+          "parentPath": "",
+          "finalUrl": "http://192.168.100.153:8861/researchManage/add",
+          "fields": {
+            "configured": 8,
+            "required": 7,
+            "missing": 0,
+            "requiredMissing": 0,
+            "extra": 0
+          },
+          "controls": {
+            "expected": {
+              "inputs": 7,
+              "selects": 3,
+              "dates": 1,
+              "uploads": 1,
+              "textareas": 0
+            },
+            "actual": {
+              "inputs": 8,
+              "selects": 3,
+              "dates": 1,
+              "uploads": 1,
+              "textareas": 0
+            },
+            "failures": []
+          },
+          "selectOptions": {
+            "applicable": true,
+            "checked": 1,
+            "loaded": true,
+            "optionCount": 2
+          },
+          "api": {
+            "method": "",
+            "url": "",
+            "httpStatus": null,
+            "code": null
+          },
+          "backfill": {
+            "compared": 0,
+            "mismatches": 0,
+            "fields": []
+          },
+          "jsErrors": [],
+          "writeCount": 0,
+          "safety": {
+            "nonGetRequestCount": 0,
+            "writeCount": 0,
+            "allowedWriteCount": 0,
+            "blockedWriteCount": 0,
+            "writeRequests": []
+          },
+          "screenshots": [
+            "shots/researchAdd.png"
+          ],
+          "report": "reports/site/wp4c-form/wp4c-form-20261215-final/researchAdd/chain.json",
+          "depth": "结构验证（不提交）"
+        },
+        "wp4cStatus": "PASS",
+        "wp4cReasonCode": "form-verified",
+        "wp4cEvidence": "reports/site/wp4c-form/wp4c-form-20261215-final/researchAdd/chain.json"
       },
       "gaps": "写操作需专用测试数据并可清理；主查询未配置，仅结构判定；与 platform.ResearchEdit 共用组件，需分别验证入口参数",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -8417,7 +10152,100 @@
         "reason": "",
         "text": "业务链已验证（研发项目-编辑链）",
         "visited": true,
-        "evidence": "basic-chain-20261215T035027/reports/site/basic-chain/basic-chain-20261215T035027/research/chain.json"
+        "evidence": "basic-chain-20261215T035027/reports/site/basic-chain/basic-chain-20261215T035027/research/chain.json",
+        "wp4c": {
+          "run": "wp4c-form-20261215-final",
+          "status": "PASS",
+          "reasonCode": "form-verified",
+          "reasons": [],
+          "formMode": "el-form",
+          "entryMode": "row",
+          "parentPath": "/researchManage",
+          "finalUrl": "http://192.168.100.153:8861/researchManage/edit/2057708484305047553",
+          "fields": {
+            "configured": 8,
+            "required": 7,
+            "missing": 0,
+            "requiredMissing": 0,
+            "extra": 0
+          },
+          "controls": {
+            "expected": {
+              "inputs": 7,
+              "selects": 3,
+              "dates": 1,
+              "uploads": 1,
+              "textareas": 0
+            },
+            "actual": {
+              "inputs": 8,
+              "selects": 3,
+              "dates": 1,
+              "uploads": 1,
+              "textareas": 0
+            },
+            "failures": []
+          },
+          "selectOptions": {
+            "applicable": true,
+            "checked": 1,
+            "loaded": true,
+            "optionCount": 2
+          },
+          "api": {
+            "method": "POST",
+            "url": "http://192.168.100.153:8861/api/sys/outcomemanage/project/detail",
+            "httpStatus": 200,
+            "code": 0
+          },
+          "backfill": {
+            "compared": 3,
+            "mismatches": 0,
+            "fields": [
+              {
+                "label": "项目名称",
+                "detailKey": "projectName",
+                "expected": "重大级项目02",
+                "actual": "重大级项目02",
+                "mode": "equals",
+                "match": true
+              },
+              {
+                "label": "项目编号",
+                "detailKey": "projectNumber",
+                "expected": "2026052202",
+                "actual": "2026052202",
+                "mode": "equals",
+                "match": true
+              },
+              {
+                "label": "项目金额(万元)",
+                "detailKey": "projectAmount",
+                "expected": "0.000001",
+                "actual": "0.000001",
+                "mode": "equals",
+                "match": true
+              }
+            ]
+          },
+          "jsErrors": [],
+          "writeCount": 0,
+          "safety": {
+            "nonGetRequestCount": 2,
+            "writeCount": 0,
+            "allowedWriteCount": 0,
+            "blockedWriteCount": 0,
+            "writeRequests": []
+          },
+          "screenshots": [
+            "shots/researchEdit.png"
+          ],
+          "report": "reports/site/wp4c-form/wp4c-form-20261215-final/researchEdit/chain.json",
+          "depth": "结构与回填验证"
+        },
+        "wp4cStatus": "PASS",
+        "wp4cReasonCode": "form-verified",
+        "wp4cEvidence": "reports/site/wp4c-form/wp4c-form-20261215-final/researchEdit/chain.json"
       },
       "gaps": "写操作需专用测试数据并可清理；与 platform.ResearchAdd 共用组件，需分别验证入口参数",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -9696,7 +11524,59 @@
         "reason": "表单页没有表单容器；未配置主查询，仅按页面结构判定",
         "text": "已访问/结构 FAIL",
         "visited": true,
-        "evidence": "day2-p1-final-clean-20261214-163712/platform.BasicSetting"
+        "evidence": "day2-p1-final-clean-20261214-163712/platform.BasicSetting",
+        "wp4c": {
+          "run": "wp4c-form-20261215-final",
+          "status": "PASS",
+          "reasonCode": "form-verified",
+          "reasons": [],
+          "formMode": "custom",
+          "entryMode": "direct",
+          "parentPath": "",
+          "finalUrl": "http://192.168.100.153:8861/basicSetting",
+          "fields": {
+            "configured": 0,
+            "required": 0,
+            "missing": 0,
+            "requiredMissing": 0,
+            "extra": 0
+          },
+          "controls": {},
+          "selectOptions": {
+            "applicable": false,
+            "checked": 0,
+            "loaded": false,
+            "optionCount": 0
+          },
+          "api": {
+            "method": "",
+            "url": "",
+            "httpStatus": null,
+            "code": null
+          },
+          "backfill": {
+            "compared": 0,
+            "mismatches": 0,
+            "fields": []
+          },
+          "jsErrors": [],
+          "writeCount": 0,
+          "safety": {
+            "nonGetRequestCount": 0,
+            "writeCount": 0,
+            "allowedWriteCount": 0,
+            "blockedWriteCount": 0,
+            "writeRequests": []
+          },
+          "screenshots": [
+            "shots/basicSetting.png"
+          ],
+          "report": "reports/site/wp4c-form/wp4c-form-20261215-final/basicSetting/chain.json",
+          "depth": "核心内容与只读操作验证"
+        },
+        "wp4cStatus": "PASS",
+        "wp4cReasonCode": "form-verified",
+        "wp4cEvidence": "reports/site/wp4c-form/wp4c-form-20261215-final/basicSetting/chain.json"
       },
       "gaps": "依赖 query：fromLogin；主查询未配置，仅结构判定",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -10583,7 +12463,75 @@
         "reason": "",
         "text": "已访问/结构 PASS",
         "visited": true,
-        "evidence": "day2-p1-final-clean-20261214-163712/platform.ActivityListAdd"
+        "evidence": "day2-p1-final-clean-20261214-163712/platform.ActivityListAdd",
+        "wp4c": {
+          "run": "wp4c-form-20261215-final",
+          "status": "PASS",
+          "reasonCode": "form-verified",
+          "reasons": [],
+          "formMode": "el-form",
+          "entryMode": "button",
+          "parentPath": "/activityList",
+          "finalUrl": "http://192.168.100.153:8861/activityListAdd",
+          "fields": {
+            "configured": 21,
+            "required": 13,
+            "missing": 0,
+            "requiredMissing": 0,
+            "extra": 0
+          },
+          "controls": {
+            "expected": {
+              "inputs": 19,
+              "selects": 2,
+              "dates": 0,
+              "uploads": 5,
+              "textareas": 2
+            },
+            "actual": {
+              "inputs": 20,
+              "selects": 2,
+              "dates": 0,
+              "uploads": 5,
+              "textareas": 2
+            },
+            "failures": []
+          },
+          "selectOptions": {
+            "applicable": true,
+            "checked": 1,
+            "loaded": true,
+            "optionCount": 43
+          },
+          "api": {
+            "method": "",
+            "url": "",
+            "httpStatus": null,
+            "code": null
+          },
+          "backfill": {
+            "compared": 0,
+            "mismatches": 0,
+            "fields": []
+          },
+          "jsErrors": [],
+          "writeCount": 0,
+          "safety": {
+            "nonGetRequestCount": 2,
+            "writeCount": 0,
+            "allowedWriteCount": 0,
+            "blockedWriteCount": 0,
+            "writeRequests": []
+          },
+          "screenshots": [
+            "shots/activityListAdd.png"
+          ],
+          "report": "reports/site/wp4c-form/wp4c-form-20261215-final/activityListAdd/chain.json",
+          "depth": "结构验证（不提交）"
+        },
+        "wp4cStatus": "PASS",
+        "wp4cReasonCode": "form-verified",
+        "wp4cEvidence": "reports/site/wp4c-form/wp4c-form-20261215-final/activityListAdd/chain.json"
       },
       "gaps": "写操作需专用测试数据并可清理；与 platform.ActivityListEdit 共用组件，需分别验证入口参数",
       "reviewHint": "需人工复核页面结构与数据",
@@ -10682,7 +12630,84 @@
         "reason": "",
         "text": "业务链已验证（活动编辑链）",
         "visited": true,
-        "evidence": "activity-edit-20261215T034941@2026-12-15T03:49:41.817Z"
+        "evidence": "activity-edit-20261215T034941@2026-12-15T03:49:41.817Z",
+        "wp4c": {
+          "run": "wp4c-form-20261215-final",
+          "status": "PASS",
+          "reasonCode": "form-verified",
+          "reasons": [],
+          "formMode": "el-form",
+          "entryMode": "row",
+          "parentPath": "/activityList",
+          "finalUrl": "http://192.168.100.153:8861/activityListEdit/2130216675941294080",
+          "fields": {
+            "configured": 17,
+            "required": 10,
+            "missing": 0,
+            "requiredMissing": 0,
+            "extra": 4
+          },
+          "controls": {
+            "expected": {
+              "inputs": 16,
+              "selects": 1,
+              "dates": 0,
+              "uploads": 3,
+              "textareas": 1
+            },
+            "actual": {
+              "inputs": 20,
+              "selects": 2,
+              "dates": 0,
+              "uploads": 5,
+              "textareas": 2
+            },
+            "failures": []
+          },
+          "selectOptions": {
+            "applicable": true,
+            "checked": 1,
+            "loaded": true,
+            "optionCount": 43
+          },
+          "api": {
+            "method": "GET",
+            "url": "http://192.168.100.153:8861/api/activity/queryActivityDetail/2130216675941294080",
+            "httpStatus": 200,
+            "code": 0
+          },
+          "backfill": {
+            "compared": 1,
+            "mismatches": 0,
+            "fields": [
+              {
+                "label": "活动标题",
+                "detailKey": "activityTitle",
+                "expected": "xin创建活动210",
+                "actual": "xin创建活动210",
+                "mode": "equals",
+                "match": true
+              }
+            ]
+          },
+          "jsErrors": [],
+          "writeCount": 0,
+          "safety": {
+            "nonGetRequestCount": 3,
+            "writeCount": 0,
+            "allowedWriteCount": 0,
+            "blockedWriteCount": 0,
+            "writeRequests": []
+          },
+          "screenshots": [
+            "shots/activityListEdit.png"
+          ],
+          "report": "reports/site/wp4c-form/wp4c-form-20261215-final/activityListEdit/chain.json",
+          "depth": "结构与回填验证"
+        },
+        "wp4cStatus": "PASS",
+        "wp4cReasonCode": "form-verified",
+        "wp4cEvidence": "reports/site/wp4c-form/wp4c-form-20261215-final/activityListEdit/chain.json"
       },
       "gaps": "依赖 query：taskId/from/curNodeCode/instanceId，需真实任务或记录；写操作需专用测试数据并可清理；与 platform.ActivityListAdd 共用组件，需分别验证入口参数",
       "reviewHint": "依赖 query 参数（taskId/from/curNodeCode），Day2 无参访问结果不代表页面缺陷，需带真实参数复核",
@@ -10738,7 +12763,59 @@
         "reason": "未配置主查询，仅按页面结构判定",
         "text": "已访问/结构 WARN",
         "visited": true,
-        "evidence": "day2-p1-final-clean-20261214-163712/platform.ActivitySubmit"
+        "evidence": "day2-p1-final-clean-20261214-163712/platform.ActivitySubmit",
+        "wp4c": {
+          "run": "wp4c-form-20261215-final",
+          "status": "PASS",
+          "reasonCode": "form-verified",
+          "reasons": [],
+          "formMode": "list-form",
+          "entryMode": "direct",
+          "parentPath": "",
+          "finalUrl": "http://192.168.100.153:8861/activitySubmit",
+          "fields": {
+            "configured": 0,
+            "required": 0,
+            "missing": 0,
+            "requiredMissing": 0,
+            "extra": 0
+          },
+          "controls": {},
+          "selectOptions": {
+            "applicable": false,
+            "checked": 0,
+            "loaded": false,
+            "optionCount": 0
+          },
+          "api": {
+            "method": "",
+            "url": "",
+            "httpStatus": null,
+            "code": null
+          },
+          "backfill": {
+            "compared": 0,
+            "mismatches": 0,
+            "fields": []
+          },
+          "jsErrors": [],
+          "writeCount": 0,
+          "safety": {
+            "nonGetRequestCount": 1,
+            "writeCount": 0,
+            "allowedWriteCount": 0,
+            "blockedWriteCount": 0,
+            "writeRequests": []
+          },
+          "screenshots": [
+            "shots/activitySubmit.png"
+          ],
+          "report": "reports/site/wp4c-form/wp4c-form-20261215-final/activitySubmit/chain.json",
+          "depth": "核心内容与只读操作验证"
+        },
+        "wp4cStatus": "PASS",
+        "wp4cReasonCode": "form-verified",
+        "wp4cEvidence": "reports/site/wp4c-form/wp4c-form-20261215-final/activitySubmit/chain.json"
       },
       "gaps": "主查询未配置，仅结构判定；接口未登记，需补扫描或人工确认",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -10913,7 +12990,75 @@
         "reason": "未配置主查询，仅按页面结构判定",
         "text": "已访问/结构 WARN",
         "visited": true,
-        "evidence": "day2-p1-final-clean-20261214-163712/platform.AddBusiness"
+        "evidence": "day2-p1-final-clean-20261214-163712/platform.AddBusiness",
+        "wp4c": {
+          "run": "wp4c-form-20261215-final",
+          "status": "PASS",
+          "reasonCode": "form-verified",
+          "reasons": [],
+          "formMode": "el-form",
+          "entryMode": "button",
+          "parentPath": "/businessManage",
+          "finalUrl": "http://192.168.100.153:8861/addBusiness?opportunityType=1",
+          "fields": {
+            "configured": 12,
+            "required": 8,
+            "missing": 0,
+            "requiredMissing": 0,
+            "extra": 0
+          },
+          "controls": {
+            "expected": {
+              "inputs": 10,
+              "selects": 3,
+              "dates": 0,
+              "uploads": 0,
+              "textareas": 1
+            },
+            "actual": {
+              "inputs": 11,
+              "selects": 3,
+              "dates": 0,
+              "uploads": 0,
+              "textareas": 1
+            },
+            "failures": []
+          },
+          "selectOptions": {
+            "applicable": true,
+            "checked": 1,
+            "loaded": true,
+            "optionCount": 109
+          },
+          "api": {
+            "method": "",
+            "url": "",
+            "httpStatus": null,
+            "code": null
+          },
+          "backfill": {
+            "compared": 0,
+            "mismatches": 0,
+            "fields": []
+          },
+          "jsErrors": [],
+          "writeCount": 0,
+          "safety": {
+            "nonGetRequestCount": 4,
+            "writeCount": 0,
+            "allowedWriteCount": 0,
+            "blockedWriteCount": 0,
+            "writeRequests": []
+          },
+          "screenshots": [
+            "shots/addBusiness.png"
+          ],
+          "report": "reports/site/wp4c-form/wp4c-form-20261215-final/addBusiness/chain.json",
+          "depth": "结构验证（不提交）"
+        },
+        "wp4cStatus": "PASS",
+        "wp4cReasonCode": "form-verified",
+        "wp4cEvidence": "reports/site/wp4c-form/wp4c-form-20261215-final/addBusiness/chain.json"
       },
       "gaps": "依赖 query：opportunityType/categoryType/id/recordId；主查询未配置，仅结构判定",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -10993,7 +13138,84 @@
         "reason": "未配置主查询，仅按页面结构判定",
         "text": "已访问/结构 WARN",
         "visited": true,
-        "evidence": "day2-p1-final-clean-20261214-163712/platform.EditBusiness"
+        "evidence": "day2-p1-final-clean-20261214-163712/platform.EditBusiness",
+        "wp4c": {
+          "run": "wp4c-form-20261215-final",
+          "status": "PASS",
+          "reasonCode": "form-verified",
+          "reasons": [],
+          "formMode": "el-form",
+          "entryMode": "row",
+          "parentPath": "/businessManage",
+          "finalUrl": "http://192.168.100.153:8861/editBusiness?id=2130864448052408321&opportunityType=1",
+          "fields": {
+            "configured": 12,
+            "required": 8,
+            "missing": 0,
+            "requiredMissing": 0,
+            "extra": 0
+          },
+          "controls": {
+            "expected": {
+              "inputs": 10,
+              "selects": 3,
+              "dates": 0,
+              "uploads": 0,
+              "textareas": 1
+            },
+            "actual": {
+              "inputs": 11,
+              "selects": 3,
+              "dates": 0,
+              "uploads": 0,
+              "textareas": 1
+            },
+            "failures": []
+          },
+          "selectOptions": {
+            "applicable": true,
+            "checked": 2,
+            "loaded": true,
+            "optionCount": 2660
+          },
+          "api": {
+            "method": "GET",
+            "url": "http://192.168.100.153:8861/api/businessOpportunity/queryBusinessOpportunity/2130864448052408321",
+            "httpStatus": 200,
+            "code": 0
+          },
+          "backfill": {
+            "compared": 1,
+            "mismatches": 0,
+            "fields": [
+              {
+                "label": "项目名称",
+                "detailKey": "opportunityName",
+                "expected": "xhx1对于【接口】服务定价+成果标签的引用商机",
+                "actual": "xhx1对于【接口】服务定价+成果标签的引用商机",
+                "mode": "equals",
+                "match": true
+              }
+            ]
+          },
+          "jsErrors": [],
+          "writeCount": 0,
+          "safety": {
+            "nonGetRequestCount": 4,
+            "writeCount": 0,
+            "allowedWriteCount": 0,
+            "blockedWriteCount": 0,
+            "writeRequests": []
+          },
+          "screenshots": [
+            "shots/editBusiness.png"
+          ],
+          "report": "reports/site/wp4c-form/wp4c-form-20261215-final/editBusiness/chain.json",
+          "depth": "结构与回填验证"
+        },
+        "wp4cStatus": "PASS",
+        "wp4cReasonCode": "form-verified",
+        "wp4cEvidence": "reports/site/wp4c-form/wp4c-form-20261215-final/editBusiness/chain.json"
       },
       "gaps": "依赖 query：opportunityType/categoryType/id/recordId；写操作需专用测试数据并可清理；主查询未配置，仅结构判定",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -11627,7 +13849,75 @@
         "reason": "未配置主查询，仅按页面结构判定",
         "text": "已访问/结构 WARN",
         "visited": true,
-        "evidence": "day2-p1-final-clean-20261214-163712/platform.AddAutoOutcome"
+        "evidence": "day2-p1-final-clean-20261214-163712/platform.AddAutoOutcome",
+        "wp4c": {
+          "run": "wp4c-form-20261215-final",
+          "status": "PASS",
+          "reasonCode": "form-verified",
+          "reasons": [],
+          "formMode": "el-form",
+          "entryMode": "direct",
+          "parentPath": "",
+          "finalUrl": "http://192.168.100.153:8861/addAutoOutcome",
+          "fields": {
+            "configured": 5,
+            "required": 3,
+            "missing": 0,
+            "requiredMissing": 0,
+            "extra": 0
+          },
+          "controls": {
+            "expected": {
+              "inputs": 3,
+              "selects": 1,
+              "dates": 0,
+              "uploads": 0,
+              "textareas": 1
+            },
+            "actual": {
+              "inputs": 4,
+              "selects": 1,
+              "dates": 0,
+              "uploads": 0,
+              "textareas": 1
+            },
+            "failures": []
+          },
+          "selectOptions": {
+            "applicable": true,
+            "checked": 1,
+            "loaded": true,
+            "optionCount": 53
+          },
+          "api": {
+            "method": "",
+            "url": "",
+            "httpStatus": null,
+            "code": null
+          },
+          "backfill": {
+            "compared": 0,
+            "mismatches": 0,
+            "fields": []
+          },
+          "jsErrors": [],
+          "writeCount": 0,
+          "safety": {
+            "nonGetRequestCount": 3,
+            "writeCount": 0,
+            "allowedWriteCount": 0,
+            "blockedWriteCount": 0,
+            "writeRequests": []
+          },
+          "screenshots": [
+            "shots/addAutoOutcome.png"
+          ],
+          "report": "reports/site/wp4c-form/wp4c-form-20261215-final/addAutoOutcome/chain.json",
+          "depth": "结构验证（不提交）"
+        },
+        "wp4cStatus": "PASS",
+        "wp4cReasonCode": "form-verified",
+        "wp4cEvidence": "reports/site/wp4c-form/wp4c-form-20261215-final/addAutoOutcome/chain.json"
       },
       "gaps": "依赖 query：id/recordId；写操作需专用测试数据并可清理；主查询未配置，仅结构判定",
       "reviewHint": "未配置主查询，PASS/WARN 只代表页面可挂载",
@@ -11696,7 +13986,84 @@
         "reason": "页面未渲染出可读内容（文本过短且无表格/表单/图表）；表单页没有表单容器；未配置主查询，仅按页面结构判定",
         "text": "已访问/结构 FAIL",
         "visited": true,
-        "evidence": "day2-p1-final-clean-20261214-163712/platform.EditAutoOutcome"
+        "evidence": "day2-p1-final-clean-20261214-163712/platform.EditAutoOutcome",
+        "wp4c": {
+          "run": "wp4c-form-20261215-final",
+          "status": "PASS",
+          "reasonCode": "form-verified",
+          "reasons": [],
+          "formMode": "el-form",
+          "entryMode": "row",
+          "parentPath": "/autoOutcome",
+          "finalUrl": "http://192.168.100.153:8861/editAutoOutcome?id=2122966115271143425",
+          "fields": {
+            "configured": 6,
+            "required": 3,
+            "missing": 0,
+            "requiredMissing": 0,
+            "extra": 0
+          },
+          "controls": {
+            "expected": {
+              "inputs": 4,
+              "selects": 1,
+              "dates": 0,
+              "uploads": 0,
+              "textareas": 1
+            },
+            "actual": {
+              "inputs": 5,
+              "selects": 1,
+              "dates": 0,
+              "uploads": 0,
+              "textareas": 1
+            },
+            "failures": []
+          },
+          "selectOptions": {
+            "applicable": true,
+            "checked": 1,
+            "loaded": true,
+            "optionCount": 53
+          },
+          "api": {
+            "method": "GET",
+            "url": "http://192.168.100.153:8861/api/branchOutcomeApply/detail/2122966115271143425",
+            "httpStatus": 200,
+            "code": 0
+          },
+          "backfill": {
+            "compared": 1,
+            "mismatches": 0,
+            "fields": [
+              {
+                "label": "成果名称",
+                "detailKey": "outcomeName",
+                "expected": "测试埋点统计",
+                "actual": "测试埋点统计",
+                "mode": "equals",
+                "match": true
+              }
+            ]
+          },
+          "jsErrors": [],
+          "writeCount": 0,
+          "safety": {
+            "nonGetRequestCount": 1,
+            "writeCount": 0,
+            "allowedWriteCount": 0,
+            "blockedWriteCount": 0,
+            "writeRequests": []
+          },
+          "screenshots": [
+            "shots/editAutoOutcome.png"
+          ],
+          "report": "reports/site/wp4c-form/wp4c-form-20261215-final/editAutoOutcome/chain.json",
+          "depth": "结构与回填验证"
+        },
+        "wp4cStatus": "PASS",
+        "wp4cReasonCode": "form-verified",
+        "wp4cEvidence": "reports/site/wp4c-form/wp4c-form-20261215-final/editAutoOutcome/chain.json"
       },
       "gaps": "依赖 query：id/from/taskId，需真实任务或记录；写操作需专用测试数据并可清理；主查询未配置，仅结构判定",
       "reviewHint": "依赖 query 参数（id/from/taskId），Day2 无参访问结果不代表页面缺陷，需带真实参数复核",

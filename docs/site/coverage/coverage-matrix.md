@@ -1,6 +1,6 @@
 # 科创平台 v1.8.2 全站页面覆盖矩阵（WP1）
 
-- 生成时间：2026-12-15T05:37:32.179Z
+- 生成时间：2026-12-15T07:03:25.694Z
 - 页面基线：106 条业务页面（另有 2 条布局容器，不计入矩阵）
 - 输入：`config/site/pages.json`、页面源码、Day2 巡检 `day2-p1-final-clean-20261214-163712`、Day3/4 业务链
 - 口径：矩阵只记录已由源码、路由或运行结果确认的事实；缺样本记缺口，不猜 ID、不伪造 PASS。
@@ -409,7 +409,62 @@
 | `platform.HelpDetail` | 详情（HelpDetail） | row-title | `/messageManage` | `http://192.168.100.153:8861/helpDetail?id=2100874489451302913` | `GET http://192.168.100.153:8861/api/sys/infohelp/detail?id=2100874489451302913` | 200 / 0 | 3/3 | 1/1 | - | **PASS** | detail-verified | `reports/site/wp4b-detail/wp4b-detail-20261215-final/helpDetail/chain.json` |
 | `platform.AutoOutcomeDetail` | 详情（AutoOutcomeDetail） | row | `/autoOutcome` | `http://192.168.100.153:8861/autoOutcomeDetail?id=2122966115271143425` | `GET http://192.168.100.153:8861/api/branchOutcomeApply/detail/2122966115271143425` | 200 / 0 | 6/6 | 1/1 | - | **PASS** | detail-verified | `reports/site/wp4b-detail/wp4b-detail-20261215-final/autoOutcomeDetail/chain.json` |
 
-## 十一、复现
+## 十二、WP4-C 表单页逐页功能结论
+
+- 运行：`wp4c-form-20261215-final`；覆盖 32 个表单页；PASS 28 / FAIL 2 / BLOCKED 2 / N/A 0；业务写请求 0。
+- 验证深度：编辑页走真实列表行入口 + 真实 ID + 详情接口 + 回填比对；新增页只做结构验证，不提交；属性配置/用户画像/活动投稿为自定义结构页，按核心区块与只读操作验证。
+
+| routeId | 页面 | 模式 | 入口 | 父级 | 最终 URL | 字段（配置/必填/缺失） | 详情接口 | HTTP/code | 回填一致 | 写请求 | 结论 | 原因码 | 证据 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `platform.AddUser` | 新增用户 | el-form | button | `/userManage` | `http://192.168.100.153:8861/addUser` | 12/10/0 | `-` | - / - | - | 0 | **PASS** | form-verified | `reports/site/wp4c-form/wp4c-form-20261215-final/addUser/chain.json` |
+| `platform.UpdateUser` | 编辑用户 | el-form | row | `/userManage` | `http://192.168.100.153:8861/updateUser?id=2130941532594515969&isEdit=1` | 10/8/0 | `GET http://192.168.100.153:8861/api/sys/user/detail/2130941532594515969` | 200 / 0 | 4/4 | 0 | **PASS** | form-verified | `reports/site/wp4c-form/wp4c-form-20261215-final/updateUser/chain.json` |
+| `platform.Configuration` | 属性配置 | custom | direct | `-` | `http://192.168.100.153:8861/configuration` | 0/0/0 | `-` | - / - | - | 0 | **PASS** | form-verified | `reports/site/wp4c-form/wp4c-form-20261215-final/configuration/chain.json` |
+| `platform.AddInfoManage` | 新增资讯 | el-form | button | `/informationManage` | `http://192.168.100.153:8861/addInfoManage` | 12/9/0 | `-` | - / - | - | 0 | **PASS** | form-verified | `reports/site/wp4c-form/wp4c-form-20261215-final/addInfoManage/chain.json` |
+| `platform.EditInfoManage` | 编辑资讯 | el-form | row | `/informationManage` | `http://192.168.100.153:8861/editInfoManage?newsId=2071905927446016000` | 12/9/0 | `POST http://192.168.100.153:8861/api/news/queryNewsDetail` | 200 / 0 | 1/1 | 0 | **FAIL** | page-js-error | `reports/site/wp4c-form/wp4c-form-20261215-final/editInfoManage/chain.json` |
+| `platform.AddOutcome` | 新建成果 | el-form | role-check | `-` | `-` | 0/0/0 | `-` | - / - | - | 0 | **BLOCKED** | role-restricted | `reports/site/wp4c-form/wp4c-form-20261215-final/addOutcome/chain.json` |
+| `platform.EditOutcome` | 编辑成果 | dynamic-form | row | `/myoutcome` | `http://192.168.100.153:8861/editOutcome?id=2130216676584337410` | 0/0/0 | `GET http://192.168.100.153:8861/api/outcome/detail/2130216676584337410` | 200 / 0 | 1/1 | 0 | **PASS** | form-verified | `reports/site/wp4c-form/wp4c-form-20261215-final/editOutcome/chain.json` |
+| `platform.OutcomeSetting` | 属性配置 | custom | direct | `-` | `http://192.168.100.153:8861/outcomeSetting` | 0/0/0 | `-` | - / - | - | 0 | **FAIL** | page-content-missing | `reports/site/wp4c-form/wp4c-form-20261215-final/outcomeSetting/chain.json` |
+| `platform.PatentAdd` | 新增专利 | el-form | direct | `-` | `http://192.168.100.153:8861/patentManage/add` | 12/4/0 | `-` | - / - | - | 0 | **PASS** | form-verified | `reports/site/wp4c-form/wp4c-form-20261215-final/patentAdd/chain.json` |
+| `platform.PatentEdit` | 编辑专利 | el-form | row | `/patentManage` | `-` | 0/0/0 | `-` | - / - | - | 0 | **BLOCKED** | no-editable-record | `reports/site/wp4c-form/wp4c-form-20261215-final/patentEdit/chain.json` |
+| `platform.PaperAdd` | 新增论文 | el-form | direct | `-` | `http://192.168.100.153:8861/paperManage/add` | 7/6/0 | `-` | - / - | - | 0 | **PASS** | form-verified | `reports/site/wp4c-form/wp4c-form-20261215-final/paperAdd/chain.json` |
+| `platform.PaperEdit` | 编辑论文 | el-form | row | `/paperManage` | `http://192.168.100.153:8861/paperManage/edit/2061997123964923906` | 7/6/0 | `POST http://192.168.100.153:8861/api/sys/outcomemanage/thesis/detail` | 200 / 0 | 3/3 | 0 | **PASS** | form-verified | `reports/site/wp4c-form/wp4c-form-20261215-final/paperEdit/chain.json` |
+| `platform.StandardAdd` | 新增标准 | el-form | direct | `-` | `http://192.168.100.153:8861/standardManage/add` | 7/2/0 | `-` | - / - | - | 0 | **PASS** | form-verified | `reports/site/wp4c-form/wp4c-form-20261215-final/standardAdd/chain.json` |
+| `platform.StandardEdit` | 编辑标准 | el-form | row | `/standardManage` | `http://192.168.100.153:8861/standardManage/edit/2061684392749678594` | 7/2/0 | `POST http://192.168.100.153:8861/api/sys/outcomemanage/standard/detail` | 200 / 0 | 2/2 | 0 | **PASS** | form-verified | `reports/site/wp4c-form/wp4c-form-20261215-final/standardEdit/chain.json` |
+| `platform.CopyrightAdd` | 新增软著 | el-form | direct | `-` | `http://192.168.100.153:8861/copyrightManage/add` | 6/3/0 | `-` | - / - | - | 0 | **PASS** | form-verified | `reports/site/wp4c-form/wp4c-form-20261215-final/copyrightAdd/chain.json` |
+| `platform.CopyrightEdit` | 编辑软著 | el-form | row | `/copyrightManage` | `http://192.168.100.153:8861/copyrightManage/edit/1986330369503158274` | 6/3/0 | `POST http://192.168.100.153:8861/api/sys/outcomemanage/softwareright/detail` | 200 / 0 | 4/4 | 0 | **PASS** | form-verified | `reports/site/wp4c-form/wp4c-form-20261215-final/copyrightEdit/chain.json` |
+| `platform.AwardAdd` | 新增奖项 | el-form | direct | `-` | `http://192.168.100.153:8861/awardManage/add` | 7/0/0 | `-` | - / - | - | 0 | **PASS** | form-verified | `reports/site/wp4c-form/wp4c-form-20261215-final/awardAdd/chain.json` |
+| `platform.AwardEdit` | 编辑奖项 | el-form | row | `/awardManage` | `http://192.168.100.153:8861/awardManage/edit/2088149824358400001` | 7/0/0 | `POST http://192.168.100.153:8861/api/sys/outcomemanage/award/detail` | 200 / 0 | - | 0 | **PASS** | form-verified | `reports/site/wp4c-form/wp4c-form-20261215-final/awardEdit/chain.json` |
+| `platform.ThreeTopAdd` | 新增三首 | el-form | direct | `-` | `http://192.168.100.153:8861/threeTopManage/add` | 6/5/0 | `-` | - / - | - | 0 | **PASS** | form-verified | `reports/site/wp4c-form/wp4c-form-20261215-final/threeTopAdd/chain.json` |
+| `platform.ThreeTopEdit` | 编辑三首 | el-form | row | `/threeTopManage` | `http://192.168.100.153:8861/threeTopManage/edit/2018156669716885506` | 6/5/0 | `POST http://192.168.100.153:8861/api/sys/outcomemanage/threefirst/detail` | 200 / 0 | 2/2 | 0 | **PASS** | form-verified | `reports/site/wp4c-form/wp4c-form-20261215-final/threeTopEdit/chain.json` |
+| `platform.ListAdd` | 新增成果转化清单 | el-form | direct | `-` | `http://192.168.100.153:8861/listManage/add` | 11/7/0 | `-` | - / - | - | 0 | **PASS** | form-verified | `reports/site/wp4c-form/wp4c-form-20261215-final/listAdd/chain.json` |
+| `platform.ListEdit` | 编辑成果转化清单 | el-form | row | `/listManage` | `http://192.168.100.153:8861/listManage/edit/1986059346753064962` | 11/7/0 | `POST http://192.168.100.153:8861/api/sys/outcomemanage/achivementconversion/detail` | 200 / 0 | 4/4 | 0 | **PASS** | form-verified | `reports/site/wp4c-form/wp4c-form-20261215-final/listEdit/chain.json` |
+| `platform.ResearchAdd` | 新增研发项目 | el-form | direct | `-` | `http://192.168.100.153:8861/researchManage/add` | 8/7/0 | `-` | - / - | - | 0 | **PASS** | form-verified | `reports/site/wp4c-form/wp4c-form-20261215-final/researchAdd/chain.json` |
+| `platform.ResearchEdit` | 编辑研发项目 | el-form | row | `/researchManage` | `http://192.168.100.153:8861/researchManage/edit/2057708484305047553` | 8/7/0 | `POST http://192.168.100.153:8861/api/sys/outcomemanage/project/detail` | 200 / 0 | 3/3 | 0 | **PASS** | form-verified | `reports/site/wp4c-form/wp4c-form-20261215-final/researchEdit/chain.json` |
+| `platform.BasicSetting` | 用户画像 | custom | direct | `-` | `http://192.168.100.153:8861/basicSetting` | 0/0/0 | `-` | - / - | - | 0 | **PASS** | form-verified | `reports/site/wp4c-form/wp4c-form-20261215-final/basicSetting/chain.json` |
+| `platform.ActivityListAdd` | 新增活动 | el-form | button | `/activityList` | `http://192.168.100.153:8861/activityListAdd` | 21/13/0 | `-` | - / - | - | 0 | **PASS** | form-verified | `reports/site/wp4c-form/wp4c-form-20261215-final/activityListAdd/chain.json` |
+| `platform.ActivityListEdit` | 编辑活动 | el-form | row | `/activityList` | `http://192.168.100.153:8861/activityListEdit/2130216675941294080` | 17/10/0 | `GET http://192.168.100.153:8861/api/activity/queryActivityDetail/2130216675941294080` | 200 / 0 | 1/1 | 0 | **PASS** | form-verified | `reports/site/wp4c-form/wp4c-form-20261215-final/activityListEdit/chain.json` |
+| `platform.ActivitySubmit` | 活动投稿 | list-form | direct | `-` | `http://192.168.100.153:8861/activitySubmit` | 0/0/0 | `-` | - / - | - | 0 | **PASS** | form-verified | `reports/site/wp4c-form/wp4c-form-20261215-final/activitySubmit/chain.json` |
+| `platform.AddBusiness` | 新建商机 | el-form | button | `/businessManage` | `http://192.168.100.153:8861/addBusiness?opportunityType=1` | 12/8/0 | `-` | - / - | - | 0 | **PASS** | form-verified | `reports/site/wp4c-form/wp4c-form-20261215-final/addBusiness/chain.json` |
+| `platform.EditBusiness` | 编辑商机 | el-form | row | `/businessManage` | `http://192.168.100.153:8861/editBusiness?id=2130864448052408321&opportunityType=1` | 12/8/0 | `GET http://192.168.100.153:8861/api/businessOpportunity/queryBusinessOpportunity/2130864448052408321` | 200 / 0 | 1/1 | 0 | **PASS** | form-verified | `reports/site/wp4c-form/wp4c-form-20261215-final/editBusiness/chain.json` |
+| `platform.AddAutoOutcome` | 新增申报 | el-form | direct | `-` | `http://192.168.100.153:8861/addAutoOutcome` | 5/3/0 | `-` | - / - | - | 0 | **PASS** | form-verified | `reports/site/wp4c-form/wp4c-form-20261215-final/addAutoOutcome/chain.json` |
+| `platform.EditAutoOutcome` | 编辑申报 | el-form | row | `/autoOutcome` | `http://192.168.100.153:8861/editAutoOutcome?id=2122966115271143425` | 6/3/0 | `GET http://192.168.100.153:8861/api/branchOutcomeApply/detail/2122966115271143425` | 200 / 0 | 1/1 | 0 | **PASS** | form-verified | `reports/site/wp4c-form/wp4c-form-20261215-final/editAutoOutcome/chain.json` |
+
+非 PASS 明细：
+
+- `platform.EditInfoManage` FAIL / page-js-error：Cannot resolve a DOM node from Slate node: {"text":"21"}
+- `platform.AddOutcome` BLOCKED / role-restricted：admin 打开 /addOutcome 后被重定向到 /main，页面提示“当前角色不支持此功能”；源码 canAddOutcome() 要求 hasPermission(addOutcome) 且 !whetherAdmin，按设计不对管理员开放；非产品缺陷
+- `platform.OutcomeSetting` FAIL / page-content-missing：页面缺少核心内容：成果属性；页面正文仅 94 字，低于 300 字
+- `platform.PatentEdit` BLOCKED / no-editable-record：检查 60 行（10 行/页），“编辑”入口全部不可用或不存在
+
+## 十三、WP4-D 特殊页面逐页功能结论
+
+- 尚无 WP4-D 运行结果。
+
+## 十四、WP4-E 角色权限观测
+
+- 尚无 WP4-E 运行结果。
+
+## 十五、复现
 
 ```powershell
 cd <qa-automation 仓库根目录>

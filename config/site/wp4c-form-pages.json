@@ -1,0 +1,2147 @@
+{
+  "version": 1,
+  "description": "WP4-C 32 个表单页只读验证配置。编辑页从真实列表行入口进入并用真实 ID；新增页仅做结构验证，不提交。admin 按源码隐藏部分新增入口，直开时只声明结构验证深度。",
+  "pages": [
+    {
+      "key": "addUser",
+      "routeId": "platform.AddUser",
+      "name": "新增用户",
+      "path": "/addUser",
+      "pathPattern": "/addUser",
+      "formMode": "el-form",
+      "entry": {
+        "mode": "button",
+        "parentPath": "/userManage",
+        "actionLabel": "新增"
+      },
+      "fields": [
+        {
+          "label": "用户名",
+          "required": true
+        },
+        {
+          "label": "所属组织",
+          "required": true
+        },
+        {
+          "label": "OA账号",
+          "required": true
+        },
+        {
+          "label": "联系电话",
+          "required": true
+        },
+        {
+          "label": "邮箱",
+          "required": true
+        },
+        {
+          "label": "用户角色",
+          "required": true
+        },
+        {
+          "label": "密码",
+          "required": true
+        },
+        {
+          "label": "确认密码",
+          "required": true
+        },
+        {
+          "label": "个人标签",
+          "required": true
+        },
+        {
+          "label": "兴趣领域",
+          "required": true
+        },
+        {
+          "label": "员工编号",
+          "required": false
+        },
+        {
+          "label": "职位",
+          "required": false
+        }
+      ],
+      "controls": {
+        "inputs": 11,
+        "selects": 4,
+        "dates": 0,
+        "uploads": 0,
+        "textareas": 0
+      },
+      "requireSelectOptions": true,
+      "expectedTexts": [],
+      "minTextLength": 120,
+      "compare": []
+    },
+    {
+      "key": "updateUser",
+      "routeId": "platform.UpdateUser",
+      "name": "编辑用户",
+      "path": "/updateUser",
+      "pathPattern": "/updateUser",
+      "formMode": "el-form",
+      "entry": {
+        "mode": "row",
+        "parentPath": "/userManage",
+        "actionLabel": "编辑"
+      },
+      "detailApi": {
+        "method": "GET",
+        "path": "/api/sys/user/detail/",
+        "match": "prefix",
+        "idSource": "url"
+      },
+      "queryKeys": [
+        "id"
+      ],
+      "fields": [
+        {
+          "label": "用户名",
+          "required": true
+        },
+        {
+          "label": "所属组织",
+          "required": true
+        },
+        {
+          "label": "OA账号",
+          "required": true
+        },
+        {
+          "label": "联系电话",
+          "required": true
+        },
+        {
+          "label": "邮箱",
+          "required": true
+        },
+        {
+          "label": "用户角色",
+          "required": true
+        },
+        {
+          "label": "个人标签",
+          "required": true
+        },
+        {
+          "label": "兴趣领域",
+          "required": true
+        },
+        {
+          "label": "员工编号",
+          "required": false
+        },
+        {
+          "label": "职位",
+          "required": false
+        }
+      ],
+      "controls": {
+        "inputs": 9,
+        "selects": 3,
+        "dates": 0,
+        "uploads": 0,
+        "textareas": 0
+      },
+      "requireSelectOptions": true,
+      "expectedTexts": [],
+      "minTextLength": 120,
+      "compare": [
+        {
+          "label": "用户名",
+          "detailKey": "nickName"
+        },
+        {
+          "label": "OA账号",
+          "detailKey": "account"
+        },
+        {
+          "label": "邮箱",
+          "detailKey": "email"
+        },
+        {
+          "label": "联系电话",
+          "detailKey": "phone"
+        }
+      ]
+    },
+    {
+      "key": "configuration",
+      "routeId": "platform.Configuration",
+      "name": "属性配置",
+      "path": "/configuration",
+      "pathPattern": "/configuration",
+      "formMode": "custom",
+      "entry": {
+        "mode": "direct",
+        "reason": "属性配置为双表格配置页，无 el-form；直接打开验证表格与操作按钮"
+      },
+      "fields": [],
+      "controls": {
+        "inputs": 0,
+        "selects": 0,
+        "dates": 0,
+        "uploads": 0,
+        "textareas": 0
+      },
+      "requireSelectOptions": false,
+      "expectedTexts": [
+        "成果属性",
+        "基础信息配置"
+      ],
+      "tables": 2,
+      "buttons": [
+        "新增",
+        "编辑"
+      ],
+      "minTextLength": 150,
+      "compare": []
+    },
+    {
+      "key": "addInfoManage",
+      "routeId": "platform.AddInfoManage",
+      "name": "新增资讯",
+      "path": "/addInfoManage",
+      "pathPattern": "/addInfoManage",
+      "formMode": "el-form",
+      "entry": {
+        "mode": "button",
+        "parentPath": "/informationManage",
+        "actionLabel": "新增"
+      },
+      "fields": [
+        {
+          "label": "资讯标题",
+          "required": true
+        },
+        {
+          "label": "资讯简介",
+          "required": true
+        },
+        {
+          "label": "资讯主题",
+          "required": true
+        },
+        {
+          "label": "资讯附件",
+          "required": true
+        },
+        {
+          "label": "资讯正文",
+          "required": true
+        },
+        {
+          "label": "资讯配图",
+          "required": true
+        },
+        {
+          "label": "资讯标签",
+          "required": false
+        },
+        {
+          "label": "同类资讯组",
+          "required": false
+        },
+        {
+          "label": "推送范围",
+          "required": true
+        },
+        {
+          "label": "推送途径",
+          "required": true
+        },
+        {
+          "label": "邮件正文",
+          "required": true
+        },
+        {
+          "label": "邮件附件",
+          "required": false
+        }
+      ],
+      "controls": {
+        "inputs": 7,
+        "selects": 1,
+        "dates": 0,
+        "uploads": 3,
+        "textareas": 1
+      },
+      "requireSelectOptions": true,
+      "expectedTexts": [],
+      "minTextLength": 120,
+      "compare": []
+    },
+    {
+      "key": "editInfoManage",
+      "routeId": "platform.EditInfoManage",
+      "name": "编辑资讯",
+      "path": "/editInfoManage",
+      "pathPattern": "/editInfoManage",
+      "formMode": "el-form",
+      "entry": {
+        "mode": "row",
+        "parentPath": "/informationManage",
+        "actionLabel": "编辑",
+        "scanPages": 4,
+        "maxRows": 10
+      },
+      "detailApi": {
+        "method": "POST",
+        "path": "/api/news/queryNewsDetail",
+        "match": "exact",
+        "idSource": "body",
+        "idField": "newsId"
+      },
+      "queryKeys": [
+        "newsId"
+      ],
+      "fields": [
+        {
+          "label": "资讯标题",
+          "required": true
+        },
+        {
+          "label": "资讯简介",
+          "required": true
+        },
+        {
+          "label": "资讯主题",
+          "required": true
+        },
+        {
+          "label": "资讯附件",
+          "required": true
+        },
+        {
+          "label": "资讯正文",
+          "required": true
+        },
+        {
+          "label": "资讯配图",
+          "required": true
+        },
+        {
+          "label": "资讯标签",
+          "required": false
+        },
+        {
+          "label": "同类资讯组",
+          "required": false
+        },
+        {
+          "label": "推送范围",
+          "required": true
+        },
+        {
+          "label": "推送途径",
+          "required": true
+        },
+        {
+          "label": "邮件正文",
+          "required": true
+        },
+        {
+          "label": "邮件附件",
+          "required": false
+        }
+      ],
+      "controls": {
+        "inputs": 7,
+        "selects": 1,
+        "dates": 0,
+        "uploads": 3,
+        "textareas": 1
+      },
+      "requireSelectOptions": true,
+      "expectedTexts": [],
+      "minTextLength": 120,
+      "compare": [
+        {
+          "label": "资讯标题",
+          "detailKey": "newsTitle"
+        }
+      ]
+    },
+    {
+      "key": "addOutcome",
+      "routeId": "platform.AddOutcome",
+      "name": "新建成果",
+      "path": "/addOutcome",
+      "pathPattern": "/addOutcome",
+      "formMode": "el-form",
+      "entry": {
+        "mode": "role-check",
+        "reason": "源码 canAddOutcome() 要求非管理员且有 addOutcome 权限，admin 按设计被拦截"
+      },
+      "fields": [
+        {
+          "label": "问题标题",
+          "required": true
+        },
+        {
+          "label": "问题描述",
+          "required": true
+        },
+        {
+          "label": "是否匿名",
+          "required": true
+        }
+      ],
+      "controls": {
+        "inputs": 1,
+        "selects": 0,
+        "dates": 0,
+        "uploads": 0,
+        "textareas": 1
+      },
+      "requireSelectOptions": false,
+      "expectedTexts": [],
+      "minTextLength": 120,
+      "compare": [],
+      "expectBlocked": "role-restricted"
+    },
+    {
+      "key": "editOutcome",
+      "routeId": "platform.EditOutcome",
+      "name": "编辑成果",
+      "path": "/editOutcome",
+      "pathPattern": "/editOutcome",
+      "formMode": "dynamic-form",
+      "entry": {
+        "mode": "row",
+        "parentPath": "/myoutcome",
+        "actionLabel": "编辑"
+      },
+      "detailApi": {
+        "method": "GET",
+        "path": "/api/outcome/detail/",
+        "match": "prefix",
+        "idSource": "url"
+      },
+      "queryKeys": [
+        "id"
+      ],
+      "fields": [],
+      "controls": {
+        "inputs": 0,
+        "selects": 0,
+        "dates": 0,
+        "uploads": 0,
+        "textareas": 0
+      },
+      "requireSelectOptions": false,
+      "expectedTexts": [],
+      "minTextLength": 120,
+      "compare": [
+        {
+          "label": "成果名称",
+          "detailKey": "baseInfo.outcomeName",
+          "mode": "body"
+        }
+      ]
+    },
+    {
+      "key": "outcomeSetting",
+      "routeId": "platform.OutcomeSetting",
+      "name": "属性配置（成果）",
+      "path": "/outcomeSetting",
+      "pathPattern": "/outcomeSetting",
+      "formMode": "custom",
+      "entry": {
+        "mode": "direct",
+        "reason": "路由存在但源码 template 仅有占位文本 ddddd"
+      },
+      "fields": [],
+      "controls": {
+        "inputs": 0,
+        "selects": 0,
+        "dates": 0,
+        "uploads": 0,
+        "textareas": 0
+      },
+      "requireSelectOptions": false,
+      "expectedTexts": [
+        "成果属性"
+      ],
+      "minTextLength": 300,
+      "compare": []
+    },
+    {
+      "key": "patentAdd",
+      "routeId": "platform.PatentAdd",
+      "name": "新增专利",
+      "path": "/patentManage/add",
+      "pathPattern": "/patentManage/add",
+      "formMode": "el-form",
+      "entry": {
+        "mode": "direct",
+        "reason": "源码新增按钮 hasPermission(PatentAdd) && !whetherAdmin，admin 无入口；按结构验证直开"
+      },
+      "fields": [
+        {
+          "label": "提案编号",
+          "required": true
+        },
+        {
+          "label": "专利号",
+          "required": false
+        },
+        {
+          "label": "专利名称",
+          "required": false
+        },
+        {
+          "label": "申请类型",
+          "required": false
+        },
+        {
+          "label": "第一发明人",
+          "required": true
+        },
+        {
+          "label": "所有发明人",
+          "required": true
+        },
+        {
+          "label": "案件状态",
+          "required": false
+        },
+        {
+          "label": "授权公告日",
+          "required": false
+        },
+        {
+          "label": "授权公告号",
+          "required": false
+        },
+        {
+          "label": "申请国家/地区",
+          "required": false
+        },
+        {
+          "label": "申请人",
+          "required": false
+        },
+        {
+          "label": "附件",
+          "required": true
+        }
+      ],
+      "controls": {
+        "inputs": 11,
+        "selects": 1,
+        "dates": 1,
+        "uploads": 1,
+        "textareas": 0
+      },
+      "requireSelectOptions": true,
+      "expectedTexts": [],
+      "minTextLength": 120,
+      "compare": []
+    },
+    {
+      "key": "patentEdit",
+      "routeId": "platform.PatentEdit",
+      "name": "编辑专利",
+      "path": "/patentManage/edit/:id",
+      "pathPattern": "/patentManage/edit/",
+      "formMode": "el-form",
+      "entry": {
+        "mode": "row",
+        "parentPath": "/patentManage",
+        "actionLabel": "编辑",
+        "scanPages": 6,
+        "maxRows": 10
+      },
+      "detailApi": {
+        "method": "POST",
+        "path": "/api/sys/outcomemanage/patent/detail",
+        "match": "exact",
+        "idSource": "body",
+        "idField": "id"
+      },
+      "idQueryKeys": [
+        "id"
+      ],
+      "pathIdSegment": "edit",
+      "fields": [
+        {
+          "label": "提案编号",
+          "required": true
+        },
+        {
+          "label": "专利号",
+          "required": false
+        },
+        {
+          "label": "专利名称",
+          "required": false
+        },
+        {
+          "label": "申请类型",
+          "required": false
+        },
+        {
+          "label": "第一发明人",
+          "required": true
+        },
+        {
+          "label": "所有发明人",
+          "required": true
+        },
+        {
+          "label": "案件状态",
+          "required": false
+        },
+        {
+          "label": "授权公告日",
+          "required": false
+        },
+        {
+          "label": "授权公告号",
+          "required": false
+        },
+        {
+          "label": "申请国家/地区",
+          "required": false
+        },
+        {
+          "label": "申请人",
+          "required": false
+        },
+        {
+          "label": "附件",
+          "required": true
+        }
+      ],
+      "controls": {
+        "inputs": 11,
+        "selects": 1,
+        "dates": 1,
+        "uploads": 1,
+        "textareas": 0
+      },
+      "requireSelectOptions": true,
+      "expectedTexts": [],
+      "minTextLength": 120,
+      "compare": [
+        {
+          "label": "提案编号",
+          "detailKey": "proposalNumber"
+        },
+        {
+          "label": "专利名称",
+          "detailKey": "patentName"
+        },
+        {
+          "label": "第一发明人",
+          "detailKey": "firstInventor"
+        }
+      ]
+    },
+    {
+      "key": "paperAdd",
+      "routeId": "platform.PaperAdd",
+      "name": "新增论文",
+      "path": "/paperManage/add",
+      "pathPattern": "/paperManage/add",
+      "formMode": "el-form",
+      "entry": {
+        "mode": "direct",
+        "reason": "源码新增按钮隐藏 admin；按结构验证直开"
+      },
+      "fields": [
+        {
+          "label": "论文编号",
+          "required": true
+        },
+        {
+          "label": "论文名称",
+          "required": true
+        },
+        {
+          "label": "出版类型",
+          "required": true
+        },
+        {
+          "label": "论文级别",
+          "required": true
+        },
+        {
+          "label": "录用年月",
+          "required": true
+        },
+        {
+          "label": "主要完成人",
+          "required": true
+        },
+        {
+          "label": "附件",
+          "required": false
+        }
+      ],
+      "controls": {
+        "inputs": 6,
+        "selects": 2,
+        "dates": 1,
+        "uploads": 1,
+        "textareas": 0
+      },
+      "requireSelectOptions": true,
+      "expectedTexts": [],
+      "minTextLength": 120,
+      "compare": []
+    },
+    {
+      "key": "paperEdit",
+      "routeId": "platform.PaperEdit",
+      "name": "编辑论文",
+      "path": "/paperManage/edit/:id",
+      "pathPattern": "/paperManage/edit/",
+      "formMode": "el-form",
+      "entry": {
+        "mode": "row",
+        "parentPath": "/paperManage",
+        "actionLabel": "编辑",
+        "scanPages": 6,
+        "maxRows": 10
+      },
+      "detailApi": {
+        "method": "POST",
+        "path": "/api/sys/outcomemanage/thesis/detail",
+        "match": "exact",
+        "idSource": "body",
+        "idField": "id"
+      },
+      "pathIdSegment": "edit",
+      "fields": [
+        {
+          "label": "论文编号",
+          "required": true
+        },
+        {
+          "label": "论文名称",
+          "required": true
+        },
+        {
+          "label": "出版类型",
+          "required": true
+        },
+        {
+          "label": "论文级别",
+          "required": true
+        },
+        {
+          "label": "录用年月",
+          "required": true
+        },
+        {
+          "label": "主要完成人",
+          "required": true
+        },
+        {
+          "label": "附件",
+          "required": false
+        }
+      ],
+      "controls": {
+        "inputs": 6,
+        "selects": 2,
+        "dates": 1,
+        "uploads": 1,
+        "textareas": 0
+      },
+      "requireSelectOptions": true,
+      "expectedTexts": [],
+      "minTextLength": 120,
+      "compare": [
+        {
+          "label": "论文编号",
+          "detailKey": "thesisNumber"
+        },
+        {
+          "label": "论文名称",
+          "detailKey": "thesisName"
+        },
+        {
+          "label": "主要完成人",
+          "detailKey": "mainCompleter"
+        }
+      ]
+    },
+    {
+      "key": "standardAdd",
+      "routeId": "platform.StandardAdd",
+      "name": "新增标准",
+      "path": "/standardManage/add",
+      "pathPattern": "/standardManage/add",
+      "formMode": "el-form",
+      "entry": {
+        "mode": "direct",
+        "reason": "源码新增按钮隐藏 admin；按结构验证直开"
+      },
+      "fields": [
+        {
+          "label": "标准号",
+          "required": true
+        },
+        {
+          "label": "标准名称",
+          "required": true
+        },
+        {
+          "label": "标准类型",
+          "required": false
+        },
+        {
+          "label": "所属领域",
+          "required": false
+        },
+        {
+          "label": "主导/共签",
+          "required": false
+        },
+        {
+          "label": "标准状态",
+          "required": false
+        },
+        {
+          "label": "附件",
+          "required": false
+        }
+      ],
+      "controls": {
+        "inputs": 7,
+        "selects": 1,
+        "dates": 0,
+        "uploads": 1,
+        "textareas": 0
+      },
+      "requireSelectOptions": true,
+      "expectedTexts": [],
+      "minTextLength": 120,
+      "compare": []
+    },
+    {
+      "key": "standardEdit",
+      "routeId": "platform.StandardEdit",
+      "name": "编辑标准",
+      "path": "/standardManage/edit/:id",
+      "pathPattern": "/standardManage/edit/",
+      "formMode": "el-form",
+      "entry": {
+        "mode": "row",
+        "parentPath": "/standardManage",
+        "actionLabel": "编辑",
+        "scanPages": 3,
+        "maxRows": 10
+      },
+      "detailApi": {
+        "method": "POST",
+        "path": "/api/sys/outcomemanage/standard/detail",
+        "match": "exact",
+        "idSource": "body",
+        "idField": "id"
+      },
+      "pathIdSegment": "edit",
+      "fields": [
+        {
+          "label": "标准号",
+          "required": true
+        },
+        {
+          "label": "标准名称",
+          "required": true
+        },
+        {
+          "label": "标准类型",
+          "required": false
+        },
+        {
+          "label": "所属领域",
+          "required": false
+        },
+        {
+          "label": "主导/共签",
+          "required": false
+        },
+        {
+          "label": "标准状态",
+          "required": false
+        },
+        {
+          "label": "附件",
+          "required": false
+        }
+      ],
+      "controls": {
+        "inputs": 7,
+        "selects": 1,
+        "dates": 0,
+        "uploads": 1,
+        "textareas": 0
+      },
+      "requireSelectOptions": true,
+      "expectedTexts": [],
+      "minTextLength": 120,
+      "compare": [
+        {
+          "label": "标准号",
+          "detailKey": "standardNumber"
+        },
+        {
+          "label": "标准名称",
+          "detailKey": "standardName"
+        },
+        {
+          "label": "所属领域",
+          "detailKey": "field"
+        }
+      ]
+    },
+    {
+      "key": "copyrightAdd",
+      "routeId": "platform.CopyrightAdd",
+      "name": "新增软著",
+      "path": "/copyrightManage/add",
+      "pathPattern": "/copyrightManage/add",
+      "formMode": "el-form",
+      "entry": {
+        "mode": "direct",
+        "reason": "源码新增按钮隐藏 admin；按结构验证直开"
+      },
+      "fields": [
+        {
+          "label": "登记号",
+          "required": true
+        },
+        {
+          "label": "证书号",
+          "required": true
+        },
+        {
+          "label": "软件名称",
+          "required": true
+        },
+        {
+          "label": "著作权人",
+          "required": false
+        },
+        {
+          "label": "登记日期",
+          "required": false
+        },
+        {
+          "label": "附件",
+          "required": false
+        }
+      ],
+      "controls": {
+        "inputs": 5,
+        "selects": 0,
+        "dates": 1,
+        "uploads": 1,
+        "textareas": 0
+      },
+      "requireSelectOptions": false,
+      "expectedTexts": [],
+      "minTextLength": 120,
+      "compare": []
+    },
+    {
+      "key": "copyrightEdit",
+      "routeId": "platform.CopyrightEdit",
+      "name": "编辑软著",
+      "path": "/copyrightManage/edit/:id",
+      "pathPattern": "/copyrightManage/edit/",
+      "formMode": "el-form",
+      "entry": {
+        "mode": "row",
+        "parentPath": "/copyrightManage",
+        "actionLabel": "编辑",
+        "scanPages": 6,
+        "maxRows": 10
+      },
+      "detailApi": {
+        "method": "POST",
+        "path": "/api/sys/outcomemanage/softwareright/detail",
+        "match": "exact",
+        "idSource": "body",
+        "idField": "id"
+      },
+      "pathIdSegment": "edit",
+      "fields": [
+        {
+          "label": "登记号",
+          "required": true
+        },
+        {
+          "label": "证书号",
+          "required": true
+        },
+        {
+          "label": "软件名称",
+          "required": true
+        },
+        {
+          "label": "著作权人",
+          "required": false
+        },
+        {
+          "label": "登记日期",
+          "required": false
+        },
+        {
+          "label": "附件",
+          "required": false
+        }
+      ],
+      "controls": {
+        "inputs": 5,
+        "selects": 0,
+        "dates": 1,
+        "uploads": 1,
+        "textareas": 0
+      },
+      "requireSelectOptions": false,
+      "expectedTexts": [],
+      "minTextLength": 120,
+      "compare": [
+        {
+          "label": "登记号",
+          "detailKey": "registrationNumber"
+        },
+        {
+          "label": "证书号",
+          "detailKey": "certificateNumber"
+        },
+        {
+          "label": "软件名称",
+          "detailKey": "softwareName"
+        },
+        {
+          "label": "著作权人",
+          "detailKey": "copyrightOwner"
+        }
+      ]
+    },
+    {
+      "key": "awardAdd",
+      "routeId": "platform.AwardAdd",
+      "name": "新增奖项",
+      "path": "/awardManage/add",
+      "pathPattern": "/awardManage/add",
+      "formMode": "el-form",
+      "entry": {
+        "mode": "direct",
+        "reason": "源码新增按钮隐藏 admin；按结构验证直开"
+      },
+      "fields": [
+        {
+          "label": "成果名称",
+          "required": false
+        },
+        {
+          "label": "获奖年份",
+          "required": false
+        },
+        {
+          "label": "奖项名称",
+          "required": false
+        },
+        {
+          "label": "获奖级别",
+          "required": false
+        },
+        {
+          "label": "奖项等级",
+          "required": false
+        },
+        {
+          "label": "完成单位",
+          "required": false
+        },
+        {
+          "label": "附件",
+          "required": false
+        }
+      ],
+      "controls": {
+        "inputs": 16,
+        "selects": 2,
+        "dates": 1,
+        "uploads": 1,
+        "textareas": 0
+      },
+      "requireSelectOptions": true,
+      "expectedTexts": [],
+      "minTextLength": 120,
+      "compare": []
+    },
+    {
+      "key": "awardEdit",
+      "routeId": "platform.AwardEdit",
+      "name": "编辑奖项",
+      "path": "/awardManage/edit/:id",
+      "pathPattern": "/awardManage/edit/",
+      "formMode": "el-form",
+      "entry": {
+        "mode": "row",
+        "parentPath": "/awardManage",
+        "actionLabel": "编辑",
+        "scanPages": 3,
+        "maxRows": 10
+      },
+      "detailApi": {
+        "method": "POST",
+        "path": "/api/sys/outcomemanage/award/detail",
+        "match": "exact",
+        "idSource": "body",
+        "idField": "id"
+      },
+      "pathIdSegment": "edit",
+      "fields": [
+        {
+          "label": "成果名称",
+          "required": false
+        },
+        {
+          "label": "获奖年份",
+          "required": false
+        },
+        {
+          "label": "奖项名称",
+          "required": false
+        },
+        {
+          "label": "获奖级别",
+          "required": false
+        },
+        {
+          "label": "奖项等级",
+          "required": false
+        },
+        {
+          "label": "完成单位",
+          "required": false
+        },
+        {
+          "label": "附件",
+          "required": false
+        }
+      ],
+      "controls": {
+        "inputs": 6,
+        "selects": 2,
+        "dates": 1,
+        "uploads": 1,
+        "textareas": 0
+      },
+      "requireSelectOptions": true,
+      "expectedTexts": [],
+      "minTextLength": 120,
+      "compare": [
+        {
+          "label": "成果名称",
+          "detailKey": "achievementName"
+        },
+        {
+          "label": "奖项等级",
+          "detailKey": "awardGrade"
+        }
+      ]
+    },
+    {
+      "key": "threeTopAdd",
+      "routeId": "platform.ThreeTopAdd",
+      "name": "新增三首",
+      "path": "/threeTopManage/add",
+      "pathPattern": "/threeTopManage/add",
+      "formMode": "el-form",
+      "entry": {
+        "mode": "direct",
+        "reason": "源码新增按钮隐藏 admin；按结构验证直开"
+      },
+      "fields": [
+        {
+          "label": "认定类型",
+          "required": true
+        },
+        {
+          "label": "认定时间",
+          "required": true
+        },
+        {
+          "label": "认定部门",
+          "required": true
+        },
+        {
+          "label": "产品名称",
+          "required": true
+        },
+        {
+          "label": "有效期",
+          "required": true
+        },
+        {
+          "label": "附件",
+          "required": false
+        }
+      ],
+      "controls": {
+        "inputs": 6,
+        "selects": 1,
+        "dates": 2,
+        "uploads": 1,
+        "textareas": 0
+      },
+      "requireSelectOptions": true,
+      "expectedTexts": [],
+      "minTextLength": 120,
+      "compare": []
+    },
+    {
+      "key": "threeTopEdit",
+      "routeId": "platform.ThreeTopEdit",
+      "name": "编辑三首",
+      "path": "/threeTopManage/edit/:id",
+      "pathPattern": "/threeTopManage/edit/",
+      "formMode": "el-form",
+      "entry": {
+        "mode": "row",
+        "parentPath": "/threeTopManage",
+        "actionLabel": "编辑",
+        "scanPages": 2,
+        "maxRows": 10
+      },
+      "detailApi": {
+        "method": "POST",
+        "path": "/api/sys/outcomemanage/threefirst/detail",
+        "match": "exact",
+        "idSource": "body",
+        "idField": "id"
+      },
+      "pathIdSegment": "edit",
+      "fields": [
+        {
+          "label": "认定类型",
+          "required": true
+        },
+        {
+          "label": "认定时间",
+          "required": true
+        },
+        {
+          "label": "认定部门",
+          "required": true
+        },
+        {
+          "label": "产品名称",
+          "required": true
+        },
+        {
+          "label": "有效期",
+          "required": true
+        },
+        {
+          "label": "附件",
+          "required": false
+        }
+      ],
+      "controls": {
+        "inputs": 6,
+        "selects": 1,
+        "dates": 2,
+        "uploads": 1,
+        "textareas": 0
+      },
+      "requireSelectOptions": true,
+      "expectedTexts": [],
+      "minTextLength": 120,
+      "compare": [
+        {
+          "label": "认定部门",
+          "detailKey": "recognitionDepartment"
+        },
+        {
+          "label": "产品名称",
+          "detailKey": "productName"
+        }
+      ]
+    },
+    {
+      "key": "listAdd",
+      "routeId": "platform.ListAdd",
+      "name": "新增成果转化清单",
+      "path": "/listManage/add",
+      "pathPattern": "/listManage/add",
+      "formMode": "el-form",
+      "entry": {
+        "mode": "direct",
+        "reason": "源码新增按钮隐藏 admin；按结构验证直开"
+      },
+      "fields": [
+        {
+          "label": "所属版本",
+          "required": true
+        },
+        {
+          "label": "成果类型",
+          "required": true
+        },
+        {
+          "label": "清单成果ID值",
+          "required": true
+        },
+        {
+          "label": "成果名称",
+          "required": true
+        },
+        {
+          "label": "产品属性",
+          "required": true
+        },
+        {
+          "label": "销售单位",
+          "required": true
+        },
+        {
+          "label": "研发单位",
+          "required": true
+        },
+        {
+          "label": "成果分区",
+          "required": false
+        },
+        {
+          "label": "星级",
+          "required": false
+        },
+        {
+          "label": "产品总述",
+          "required": false
+        },
+        {
+          "label": "附件",
+          "required": false
+        }
+      ],
+      "controls": {
+        "inputs": 29,
+        "selects": 2,
+        "dates": 0,
+        "uploads": 1,
+        "textareas": 1
+      },
+      "requireSelectOptions": true,
+      "expectedTexts": [],
+      "minTextLength": 120,
+      "compare": []
+    },
+    {
+      "key": "listEdit",
+      "routeId": "platform.ListEdit",
+      "name": "编辑成果转化清单",
+      "path": "/listManage/edit/:id",
+      "pathPattern": "/listManage/edit/",
+      "formMode": "el-form",
+      "entry": {
+        "mode": "row",
+        "parentPath": "/listManage",
+        "actionLabel": "编辑",
+        "scanPages": 3,
+        "maxRows": 10
+      },
+      "detailApi": {
+        "method": "POST",
+        "path": "/api/sys/outcomemanage/achivementconversion/detail",
+        "match": "exact",
+        "idSource": "body",
+        "idField": "id"
+      },
+      "pathIdSegment": "edit",
+      "fields": [
+        {
+          "label": "所属版本",
+          "required": true
+        },
+        {
+          "label": "成果类型",
+          "required": true
+        },
+        {
+          "label": "清单成果ID值",
+          "required": true
+        },
+        {
+          "label": "成果名称",
+          "required": true
+        },
+        {
+          "label": "产品属性",
+          "required": true
+        },
+        {
+          "label": "销售单位",
+          "required": true
+        },
+        {
+          "label": "研发单位",
+          "required": true
+        },
+        {
+          "label": "成果分区",
+          "required": false
+        },
+        {
+          "label": "星级",
+          "required": false
+        },
+        {
+          "label": "产品总述",
+          "required": false
+        },
+        {
+          "label": "附件",
+          "required": false
+        }
+      ],
+      "controls": {
+        "inputs": 9,
+        "selects": 2,
+        "dates": 0,
+        "uploads": 1,
+        "textareas": 1
+      },
+      "requireSelectOptions": true,
+      "expectedTexts": [],
+      "minTextLength": 120,
+      "compare": [
+        {
+          "label": "清单成果ID值",
+          "detailKey": "achievementId"
+        },
+        {
+          "label": "成果名称",
+          "detailKey": "achievementName"
+        },
+        {
+          "label": "成果分区",
+          "detailKey": "achievementZone"
+        },
+        {
+          "label": "星级",
+          "detailKey": "starLevel"
+        }
+      ]
+    },
+    {
+      "key": "researchAdd",
+      "routeId": "platform.ResearchAdd",
+      "name": "新增研发项目",
+      "path": "/researchManage/add",
+      "pathPattern": "/researchManage/add",
+      "formMode": "el-form",
+      "entry": {
+        "mode": "direct",
+        "reason": "源码新增按钮隐藏 admin；按结构验证直开"
+      },
+      "fields": [
+        {
+          "label": "项目名称",
+          "required": true
+        },
+        {
+          "label": "项目编号",
+          "required": true
+        },
+        {
+          "label": "项目年份",
+          "required": true
+        },
+        {
+          "label": "项目类型",
+          "required": true
+        },
+        {
+          "label": "项目级别",
+          "required": true
+        },
+        {
+          "label": "项目金额(万元)",
+          "required": true
+        },
+        {
+          "label": "牵头单位",
+          "required": true
+        },
+        {
+          "label": "附件",
+          "required": false
+        }
+      ],
+      "controls": {
+        "inputs": 7,
+        "selects": 3,
+        "dates": 1,
+        "uploads": 1,
+        "textareas": 0
+      },
+      "requireSelectOptions": true,
+      "expectedTexts": [],
+      "minTextLength": 120,
+      "compare": []
+    },
+    {
+      "key": "researchEdit",
+      "routeId": "platform.ResearchEdit",
+      "name": "编辑研发项目",
+      "path": "/researchManage/edit/:id",
+      "pathPattern": "/researchManage/edit/",
+      "formMode": "el-form",
+      "entry": {
+        "mode": "row",
+        "parentPath": "/researchManage",
+        "actionLabel": "编辑",
+        "scanPages": 3,
+        "maxRows": 10
+      },
+      "detailApi": {
+        "method": "POST",
+        "path": "/api/sys/outcomemanage/project/detail",
+        "match": "exact",
+        "idSource": "body",
+        "idField": "id"
+      },
+      "pathIdSegment": "edit",
+      "fields": [
+        {
+          "label": "项目名称",
+          "required": true
+        },
+        {
+          "label": "项目编号",
+          "required": true
+        },
+        {
+          "label": "项目年份",
+          "required": true
+        },
+        {
+          "label": "项目类型",
+          "required": true
+        },
+        {
+          "label": "项目级别",
+          "required": true
+        },
+        {
+          "label": "项目金额(万元)",
+          "required": true
+        },
+        {
+          "label": "牵头单位",
+          "required": true
+        },
+        {
+          "label": "附件",
+          "required": false
+        }
+      ],
+      "controls": {
+        "inputs": 7,
+        "selects": 3,
+        "dates": 1,
+        "uploads": 1,
+        "textareas": 0
+      },
+      "requireSelectOptions": true,
+      "expectedTexts": [],
+      "minTextLength": 120,
+      "compare": [
+        {
+          "label": "项目名称",
+          "detailKey": "projectName"
+        },
+        {
+          "label": "项目编号",
+          "detailKey": "projectNumber"
+        },
+        {
+          "label": "项目金额(万元)",
+          "detailKey": "projectAmount"
+        }
+      ]
+    },
+    {
+      "key": "basicSetting",
+      "routeId": "platform.BasicSetting",
+      "name": "用户画像",
+      "path": "/basicSetting",
+      "pathPattern": "/basicSetting",
+      "formMode": "custom",
+      "entry": {
+        "mode": "direct",
+        "reason": "个人中心画像页无 el-form，验证基本信息区块与 Tab"
+      },
+      "fields": [],
+      "controls": {
+        "inputs": 0,
+        "selects": 0,
+        "dates": 0,
+        "uploads": 0,
+        "textareas": 0
+      },
+      "requireSelectOptions": false,
+      "expectedTexts": [
+        "基本信息",
+        "用户名",
+        "OA账号",
+        "我的角色"
+      ],
+      "minTextLength": 300,
+      "compare": []
+    },
+    {
+      "key": "activityListAdd",
+      "routeId": "platform.ActivityListAdd",
+      "name": "新增活动",
+      "path": "/activityListAdd",
+      "pathPattern": "/activityListAdd",
+      "formMode": "el-form",
+      "entry": {
+        "mode": "button",
+        "parentPath": "/activityList",
+        "actionLabel": "新建"
+      },
+      "fields": [
+        {
+          "label": "活动标题",
+          "required": true
+        },
+        {
+          "label": "拟稿人",
+          "required": false
+        },
+        {
+          "label": "拟稿部门",
+          "required": false
+        },
+        {
+          "label": "活动简介",
+          "required": true
+        },
+        {
+          "label": "活动主题",
+          "required": true
+        },
+        {
+          "label": "推送渠道",
+          "required": true
+        },
+        {
+          "label": "推送范围",
+          "required": true
+        },
+        {
+          "label": "宣传标语",
+          "required": true
+        },
+        {
+          "label": "活动海报",
+          "required": true
+        },
+        {
+          "label": "排版选择",
+          "required": true
+        },
+        {
+          "label": "活动内容",
+          "required": false
+        },
+        {
+          "label": "活动文本",
+          "required": true
+        },
+        {
+          "label": "活动视频",
+          "required": false
+        },
+        {
+          "label": "活动专题组",
+          "required": false
+        },
+        {
+          "label": "专题介绍海报(web)",
+          "required": true
+        },
+        {
+          "label": "专题介绍海报(H5)",
+          "required": true
+        },
+        {
+          "label": "专题分类介绍",
+          "required": true
+        },
+        {
+          "label": "专题成果",
+          "required": false
+        },
+        {
+          "label": "邮件正文",
+          "required": true
+        },
+        {
+          "label": "附件",
+          "required": false
+        },
+        {
+          "label": "消息ID",
+          "required": false
+        }
+      ],
+      "controls": {
+        "inputs": 19,
+        "selects": 2,
+        "dates": 0,
+        "uploads": 5,
+        "textareas": 2
+      },
+      "requireSelectOptions": true,
+      "expectedTexts": [],
+      "minTextLength": 120,
+      "compare": []
+    },
+    {
+      "key": "activityListEdit",
+      "routeId": "platform.ActivityListEdit",
+      "name": "编辑活动",
+      "path": "/activityListEdit/:id",
+      "pathPattern": "/activityListEdit/",
+      "formMode": "el-form",
+      "entry": {
+        "mode": "row",
+        "parentPath": "/activityList",
+        "actionLabel": "编辑"
+      },
+      "detailApi": {
+        "method": "GET",
+        "path": "/api/activity/queryActivityDetail/",
+        "match": "prefix",
+        "idSource": "url"
+      },
+      "pathIdSegment": "id",
+      "fields": [
+        {
+          "label": "活动标题",
+          "required": true
+        },
+        {
+          "label": "拟稿人",
+          "required": false
+        },
+        {
+          "label": "拟稿部门",
+          "required": false
+        },
+        {
+          "label": "活动简介",
+          "required": true
+        },
+        {
+          "label": "活动主题",
+          "required": true
+        },
+        {
+          "label": "推送渠道",
+          "required": true
+        },
+        {
+          "label": "推送范围",
+          "required": true
+        },
+        {
+          "label": "宣传标语",
+          "required": true
+        },
+        {
+          "label": "活动海报",
+          "required": true
+        },
+        {
+          "label": "排版选择",
+          "required": true
+        },
+        {
+          "label": "活动内容",
+          "required": false
+        },
+        {
+          "label": "活动文本",
+          "required": true
+        },
+        {
+          "label": "活动视频",
+          "required": false
+        },
+        {
+          "label": "活动专题组",
+          "required": false
+        },
+        {
+          "label": "邮件正文",
+          "required": true
+        },
+        {
+          "label": "附件",
+          "required": false
+        },
+        {
+          "label": "消息ID",
+          "required": false
+        }
+      ],
+      "controls": {
+        "inputs": 16,
+        "selects": 1,
+        "dates": 0,
+        "uploads": 3,
+        "textareas": 1
+      },
+      "requireSelectOptions": true,
+      "expectedTexts": [],
+      "minTextLength": 120,
+      "compare": [
+        {
+          "label": "活动标题",
+          "detailKey": "activityTitle"
+        }
+      ]
+    },
+    {
+      "key": "activitySubmit",
+      "routeId": "platform.ActivitySubmit",
+      "name": "活动投稿",
+      "path": "/activitySubmit",
+      "pathPattern": "/activitySubmit",
+      "formMode": "list-form",
+      "entry": {
+        "mode": "direct",
+        "reason": "活动投稿为列表+处理入口，无独立表单；验证查询区、列表与只读处理按钮"
+      },
+      "fields": [
+        {
+          "label": "成果名称",
+          "required": false
+        },
+        {
+          "label": "投稿单位",
+          "required": false
+        },
+        {
+          "label": "投稿人",
+          "required": false
+        },
+        {
+          "label": "处理状态",
+          "required": false
+        }
+      ],
+      "controls": {
+        "inputs": 3,
+        "selects": 1,
+        "dates": 0,
+        "uploads": 0,
+        "textareas": 0
+      },
+      "requireSelectOptions": true,
+      "expectedTexts": [
+        "活动投稿",
+        "成果名称",
+        "处理状态"
+      ],
+      "tables": 1,
+      "buttons": [
+        "查 询",
+        "重 置",
+        "处理"
+      ],
+      "minTextLength": 300,
+      "compare": []
+    },
+    {
+      "key": "addBusiness",
+      "routeId": "platform.AddBusiness",
+      "name": "新建商机",
+      "path": "/addBusiness",
+      "pathPattern": "/addBusiness",
+      "formMode": "el-form",
+      "entry": {
+        "mode": "button",
+        "parentPath": "/businessManage",
+        "actionLabel": "新增"
+      },
+      "fields": [
+        {
+          "label": "项目名称",
+          "required": true
+        },
+        {
+          "label": "关联成果",
+          "required": true
+        },
+        {
+          "label": "成果提供方",
+          "required": false
+        },
+        {
+          "label": "成果引入方",
+          "required": true
+        },
+        {
+          "label": "客户名称",
+          "required": true
+        },
+        {
+          "label": "对接人",
+          "required": false
+        },
+        {
+          "label": "联系电话",
+          "required": false
+        },
+        {
+          "label": "联系邮箱",
+          "required": false
+        },
+        {
+          "label": "商机来源",
+          "required": true
+        },
+        {
+          "label": "投入成本\n(万元)",
+          "required": true
+        },
+        {
+          "label": "预估金额\n(万元)",
+          "required": true
+        },
+        {
+          "label": "需求描述",
+          "required": true
+        }
+      ],
+      "controls": {
+        "inputs": 10,
+        "selects": 3,
+        "dates": 0,
+        "uploads": 0,
+        "textareas": 1
+      },
+      "requireSelectOptions": true,
+      "expectedTexts": [],
+      "minTextLength": 120,
+      "compare": []
+    },
+    {
+      "key": "editBusiness",
+      "routeId": "platform.EditBusiness",
+      "name": "编辑商机",
+      "path": "/editBusiness",
+      "pathPattern": "/editBusiness",
+      "formMode": "el-form",
+      "entry": {
+        "mode": "row",
+        "parentPath": "/businessManage",
+        "actionLabel": "编辑"
+      },
+      "detailApi": {
+        "method": "GET",
+        "path": "/api/businessOpportunity/queryBusinessOpportunity/",
+        "match": "prefix",
+        "idSource": "url"
+      },
+      "queryKeys": [
+        "id"
+      ],
+      "fields": [
+        {
+          "label": "项目名称",
+          "required": true
+        },
+        {
+          "label": "关联成果",
+          "required": true
+        },
+        {
+          "label": "成果提供方",
+          "required": false
+        },
+        {
+          "label": "成果引入方",
+          "required": true
+        },
+        {
+          "label": "客户名称",
+          "required": true
+        },
+        {
+          "label": "对接人",
+          "required": false
+        },
+        {
+          "label": "联系电话",
+          "required": false
+        },
+        {
+          "label": "联系邮箱",
+          "required": false
+        },
+        {
+          "label": "商机来源",
+          "required": true
+        },
+        {
+          "label": "投入成本\n(万元)",
+          "required": true
+        },
+        {
+          "label": "预估金额\n(万元)",
+          "required": true
+        },
+        {
+          "label": "需求描述",
+          "required": true
+        }
+      ],
+      "controls": {
+        "inputs": 10,
+        "selects": 3,
+        "dates": 0,
+        "uploads": 0,
+        "textareas": 1
+      },
+      "requireSelectOptions": true,
+      "expectedTexts": [],
+      "minTextLength": 120,
+      "compare": [
+        {
+          "label": "项目名称",
+          "detailKey": "opportunityName"
+        }
+      ]
+    },
+    {
+      "key": "addAutoOutcome",
+      "routeId": "platform.AddAutoOutcome",
+      "name": "新增申报",
+      "path": "/addAutoOutcome",
+      "pathPattern": "/addAutoOutcome",
+      "formMode": "el-form",
+      "entry": {
+        "mode": "direct",
+        "reason": "源码新增按钮 hasPermission(addAutoOutcome) && whetherAdmin !== true，admin 无入口；按结构验证直开"
+      },
+      "fields": [
+        {
+          "label": "成果名称",
+          "required": true
+        },
+        {
+          "label": "所属组织",
+          "required": true
+        },
+        {
+          "label": "申报人",
+          "required": false
+        },
+        {
+          "label": "联系电话",
+          "required": false
+        },
+        {
+          "label": "成果简介",
+          "required": true
+        }
+      ],
+      "controls": {
+        "inputs": 3,
+        "selects": 1,
+        "dates": 0,
+        "uploads": 0,
+        "textareas": 1
+      },
+      "requireSelectOptions": true,
+      "expectedTexts": [],
+      "minTextLength": 120,
+      "compare": []
+    },
+    {
+      "key": "editAutoOutcome",
+      "routeId": "platform.EditAutoOutcome",
+      "name": "编辑申报",
+      "path": "/editAutoOutcome",
+      "pathPattern": "/editAutoOutcome",
+      "formMode": "el-form",
+      "entry": {
+        "mode": "row",
+        "parentPath": "/autoOutcome",
+        "actionLabel": "编辑"
+      },
+      "detailApi": {
+        "method": "GET",
+        "path": "/api/branchOutcomeApply/detail/",
+        "match": "prefix",
+        "idSource": "url"
+      },
+      "queryKeys": [
+        "id"
+      ],
+      "fields": [
+        {
+          "label": "申报单编号",
+          "required": false
+        },
+        {
+          "label": "成果名称",
+          "required": true
+        },
+        {
+          "label": "所属组织",
+          "required": true
+        },
+        {
+          "label": "申报人",
+          "required": false
+        },
+        {
+          "label": "联系电话",
+          "required": false
+        },
+        {
+          "label": "成果简介",
+          "required": true
+        }
+      ],
+      "controls": {
+        "inputs": 4,
+        "selects": 1,
+        "dates": 0,
+        "uploads": 0,
+        "textareas": 1
+      },
+      "requireSelectOptions": true,
+      "expectedTexts": [],
+      "minTextLength": 120,
+      "compare": [
+        {
+          "label": "成果名称",
+          "detailKey": "outcomeName"
+        }
+      ]
+    }
+  ]
+}

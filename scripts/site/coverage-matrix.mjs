@@ -769,7 +769,105 @@ function toMarkdown(report) {
     }
   }
   lines.push('')
-  lines.push('## 十一、复现')
+  lines.push('## 十二、WP4-C 表单页逐页功能结论')
+  lines.push('')
+  const wp4cRows = report.pages.filter((page) => page.coverage.wp4c)
+  if (!wp4cRows.length) {
+    lines.push('- 尚无 WP4-C 运行结果。')
+  } else {
+    const wp4cInput = report.inputs.wp4c || {}
+    lines.push(`- 运行：\`${wp4cInput.run || '未知'}\`；覆盖 ${wp4cRows.length} 个表单页；PASS ${wp4cInput.pass ?? 0} / FAIL ${wp4cInput.fail ?? 0} / BLOCKED ${wp4cInput.blocked ?? 0} / N/A ${wp4cInput.notApplicable ?? 0}；业务写请求 ${wp4cInput.writeCount ?? 0}。`)
+    lines.push('- 验证深度：编辑页走真实列表行入口 + 真实 ID + 详情接口 + 回填比对；新增页只做结构验证，不提交；属性配置/用户画像/活动投稿为自定义结构页，按核心区块与只读操作验证。')
+    lines.push('')
+    lines.push('| routeId | 页面 | 模式 | 入口 | 父级 | 最终 URL | 字段（配置/必填/缺失） | 详情接口 | HTTP/code | 回填一致 | 写请求 | 结论 | 原因码 | 证据 |')
+    lines.push('| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |')
+    for (const row of wp4cRows) {
+      const item = row.coverage.wp4c
+      const fields = `${item.fields?.configured ?? 0}/${item.fields?.required ?? 0}/${item.fields?.missing ?? 0}`
+      const apiCell = item.api?.url ? `${item.api.method || '-'} ${item.api.url}` : '-'
+      const backfill = item.backfill?.compared
+        ? `${Math.max(0, item.backfill.compared - item.backfill.mismatches)}/${item.backfill.compared}`
+        : '-'
+      lines.push(`| \`${mdEscape(row.routeId)}\` | ${mdEscape(row.pageName)} | ${mdEscape(item.formMode || '-')} | ${mdEscape(item.entryMode || '-')} | \`${mdEscape(item.parentPath || '-')}\` | \`${mdEscape(item.finalUrl || '-')}\` | ${fields} | \`${mdEscape(apiCell)}\` | ${item.api?.httpStatus ?? '-'} / ${item.api?.code ?? '-'} | ${backfill} | ${item.writeCount ?? 0} | **${item.status}** | ${mdEscape(item.reasonCode)} | \`${mdEscape(item.report || '')}\` |`)
+    }
+    lines.push('')
+    const wp4cNotPass = wp4cRows.filter((row) => row.coverage.wp4c.status !== 'PASS')
+    if (wp4cNotPass.length) {
+      lines.push('非 PASS 明细：')
+      lines.push('')
+      for (const row of wp4cNotPass) {
+        const item = row.coverage.wp4c
+        lines.push(`- \`${row.routeId}\` ${item.status} / ${item.reasonCode}：${mdEscape((item.reasons || []).join('；'))}`)
+      }
+    }
+  }
+  lines.push('')
+  lines.push('## 十三、WP4-D 特殊页面逐页功能结论')
+  lines.push('')
+  const wp4dRows = report.pages.filter((page) => page.coverage.wp4d)
+  if (!wp4dRows.length) {
+    lines.push('- 尚无 WP4-D 运行结果。')
+  } else {
+    const wp4dInput = report.inputs.wp4d || {}
+    lines.push(`- 运行：\`${wp4dInput.run || '未知'}\`；覆盖 ${wp4dRows.length} 个特殊页面；PASS ${wp4dInput.pass ?? 0} / FAIL ${wp4dInput.fail ?? 0} / BLOCKED ${wp4dInput.blocked ?? 0} / N/A ${wp4dInput.notApplicable ?? 0}；业务写请求 ${wp4dInput.writeCount ?? 0}。`)
+    lines.push('')
+    lines.push('| routeId | 页面 | 类型 | 核心接口 | HTTP/code | 可视化/组件 | 流程状态 | 结论 | 原因码 | 证据 |')
+    lines.push('| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |')
+    for (const row of wp4dRows) {
+      const item = row.coverage.wp4d
+      const apiCell = item.api?.url ? `${item.api.method || '-'} ${item.api.url}` : '-'
+      const visual = item.visual?.applicable
+        ? `${item.visual.chartCount ?? 0} 图 / ${item.visual.rendered ?? 0} 渲染`
+        : (item.components?.checked?.length ? `${item.components.checked.length} 项` : '-')
+      const flow = item.flow?.applicable ? `${item.flow.nodeCount ?? 0} 节点 / ${item.flow.actionCount ?? 0} 动作` : '-'
+      lines.push(`| \`${mdEscape(row.routeId)}\` | ${mdEscape(row.pageName)} | ${mdEscape(item.specialType || '-')} | \`${mdEscape(apiCell)}\` | ${item.api?.httpStatus ?? '-'} / ${item.api?.code ?? '-'} | ${visual} | ${flow} | **${item.status}** | ${mdEscape(item.reasonCode)} | \`${mdEscape(item.report || '')}\` |`)
+    }
+    lines.push('')
+    const wp4dNotPass = wp4dRows.filter((row) => row.coverage.wp4d.status !== 'PASS')
+    if (wp4dNotPass.length) {
+      lines.push('非 PASS 明细：')
+      lines.push('')
+      for (const row of wp4dNotPass) {
+        const item = row.coverage.wp4d
+        lines.push(`- \`${row.routeId}\` ${item.status} / ${item.reasonCode}：${mdEscape((item.reasons || []).join('；'))}`)
+      }
+    }
+  }
+  lines.push('')
+  lines.push('## 十四、WP4-E 角色权限观测')
+  lines.push('')
+  const wp4eRows = report.pages.filter((page) => page.coverage.wp4e)
+  if (!wp4eRows.length) {
+    lines.push('- 尚无 WP4-E 运行结果。')
+  } else {
+    const wp4eInput = report.inputs.wp4e || {}
+    lines.push(`- 运行：\`${wp4eInput.run || '未知'}\`；覆盖 ${wp4eRows.length} 条代表路由 × admin/viewer，共 ${wp4eInput.total ?? 0} 组观测。`)
+    lines.push('- 说明：只记录真实菜单与直接访问的一致/差异，不把观测结果当作权限正确性验收；缺少角色预期矩阵的差异标 BLOCKED。')
+    lines.push('')
+    lines.push('| routeId | 页面 | admin 菜单/访问 | viewer 菜单/访问 | 一致性 | 结论 | 原因码 | 证据 |')
+    lines.push('| --- | --- | --- | --- | --- | --- | --- | --- |')
+    for (const row of wp4eRows) {
+      const item = row.coverage.wp4e
+      const cell = (role) => {
+        const value = item[role]
+        if (!value) return '-'
+        return `${value.menuMapped ? '有' : '无'}/${value.accessible ? '可访问' : (value.loginRedirect ? '登录重定向' : '不可访问')}`
+      }
+      lines.push(`| \`${mdEscape(row.routeId)}\` | ${mdEscape(row.pageName)} | ${cell('admin')} | ${cell('viewer')} | ${mdEscape(item.consistency || '-')} | **${item.status}** | ${mdEscape(item.reasonCode)} | \`${mdEscape(item.report || '')}\` |`)
+    }
+    lines.push('')
+    const wp4eNotPass = wp4eRows.filter((row) => row.coverage.wp4e.status !== 'PASS')
+    if (wp4eNotPass.length) {
+      lines.push('非一致明细：')
+      lines.push('')
+      for (const row of wp4eNotPass) {
+        const item = row.coverage.wp4e
+        lines.push(`- \`${row.routeId}\` ${item.status} / ${item.reasonCode}：${mdEscape((item.reasons || []).join('；'))}`)
+      }
+    }
+  }
+  lines.push('')
+  lines.push('## 十五、复现')
   lines.push('')
   lines.push('```powershell')
   lines.push('cd <qa-automation 仓库根目录>')
@@ -789,6 +887,13 @@ function toCsv(report) {
     'wp4bStatus', 'wp4bReasonCode', 'wp4bEntryMode', 'wp4bParentPath', 'wp4bFinalUrl', 'wp4bApi',
     'wp4bHttpCode', 'wp4bFieldsCompared', 'wp4bFieldMismatches', 'wp4bAttachmentsExpected',
     'wp4bAttachmentsActual', 'wp4bAttachmentMatched', 'wp4bTabs', 'wp4bWriteCount', 'wp4bEvidence',
+    'wp4cStatus', 'wp4cReasonCode', 'wp4cFormMode', 'wp4cEntryMode', 'wp4cParentPath', 'wp4cFinalUrl',
+    'wp4cFields', 'wp4cFieldsMissing', 'wp4cApi', 'wp4cHttpCode', 'wp4cBackfillCompared',
+    'wp4cBackfillMismatches', 'wp4cWriteCount', 'wp4cEvidence',
+    'wp4dStatus', 'wp4dReasonCode', 'wp4dSpecialType', 'wp4dApi', 'wp4dHttpCode', 'wp4dCharts',
+    'wp4dFlowNodes', 'wp4dWriteCount', 'wp4dEvidence',
+    'wp4eStatus', 'wp4eReasonCode', 'wp4eAdminMenu', 'wp4eAdminAccess', 'wp4eViewerMenu',
+    'wp4eViewerAccess', 'wp4eConsistency', 'wp4eEvidence',
     'gaps', 'evidence'
   ]
   const escape = (value) => `"${String(value ?? '').replace(/"/g, '""')}"`
@@ -796,6 +901,9 @@ function toCsv(report) {
   for (const row of report.pages) {
     const wp4a = row.coverage.wp4a || {}
     const wp4b = row.coverage.wp4b || {}
+    const wp4c = row.coverage.wp4c || {}
+    const wp4d = row.coverage.wp4d || {}
+    const wp4e = row.coverage.wp4e || {}
     lines.push([
       row.routeId, row.pageName, TYPE_LABEL[row.pageType] || row.pageType, row.module, row.parentEntry,
       row.dynamic ? '是' : '否', row.params.join('/'), row.roles, row.apiSummary, row.coreOps,
@@ -821,6 +929,21 @@ function toCsv(report) {
       wp4b.attachments?.applicable ? (wp4b.attachments.matched ? '是' : '否') : '',
       wp4b.tabs?.applicable ? `${(wp4b.tabs.clicked || []).length}/${(wp4b.tabs.expected || []).length}` : '',
       wp4b.safety?.writeCount ?? 0, wp4b.report || '',
+      wp4c.status || '', wp4c.reasonCode || '', wp4c.formMode || '', wp4c.entryMode || '', wp4c.parentPath || '', wp4c.finalUrl || '',
+      `${wp4c.fields?.configured ?? 0}/${wp4c.fields?.required ?? 0}`, wp4c.fields?.missing ?? 0,
+      wp4c.api?.url ? `${wp4c.api.method || '-'} ${wp4c.api.url}` : '',
+      wp4c.api ? `${wp4c.api.httpStatus ?? ''}/${wp4c.api.code ?? ''}` : '',
+      wp4c.backfill?.compared ?? 0, wp4c.backfill?.mismatches ?? 0, wp4c.writeCount ?? 0, wp4c.report || '',
+      wp4d.status || '', wp4d.reasonCode || '', wp4d.specialType || '',
+      wp4d.api?.url ? `${wp4d.api.method || '-'} ${wp4d.api.url}` : '',
+      wp4d.api ? `${wp4d.api.httpStatus ?? ''}/${wp4d.api.code ?? ''}` : '',
+      wp4d.visual?.applicable ? `${wp4d.visual.rendered ?? 0}/${wp4d.visual.chartCount ?? 0}` : '',
+      wp4d.flow?.applicable ? `${wp4d.flow.nodeCount ?? 0}/${wp4d.flow.actionCount ?? 0}` : '',
+      wp4d.writeCount ?? 0, wp4d.report || '',
+      wp4e.status || '', wp4e.reasonCode || '',
+      wp4e.admin?.menuMapped ? '有' : '无', wp4e.admin?.accessible ? '可访问' : '不可访问',
+      wp4e.viewer?.menuMapped ? '有' : '无', wp4e.viewer?.accessible ? '可访问' : '不可访问',
+      wp4e.consistency || '', wp4e.report || '',
       row.gaps, row.coverage.evidence
     ].map(escape).join(','))
   }
@@ -1067,11 +1190,23 @@ function main() {
         page.coverage.wp4bReasonCode = prev.coverage.wp4bReasonCode
         page.coverage.wp4bEvidence = prev.coverage.wp4bEvidence
       }
+      for (const moduleKey of ['wp4c', 'wp4d', 'wp4e']) {
+        if (prev?.coverage?.[moduleKey]) {
+          page.coverage[moduleKey] = prev.coverage[moduleKey]
+          page.coverage[`${moduleKey}Status`] = prev.coverage[`${moduleKey}Status`]
+          page.coverage[`${moduleKey}ReasonCode`] = prev.coverage[`${moduleKey}ReasonCode`]
+          page.coverage[`${moduleKey}Evidence`] = prev.coverage[`${moduleKey}Evidence`]
+        }
+      }
     }
     if (previous.inputs?.wp4a) report.inputs.wp4a = previous.inputs.wp4a
     if (previous.totals?.wp4a) report.totals.wp4a = previous.totals.wp4a
     if (previous.inputs?.wp4b) report.inputs.wp4b = previous.inputs.wp4b
     if (previous.totals?.wp4b) report.totals.wp4b = previous.totals.wp4b
+    for (const moduleKey of ['wp4c', 'wp4d', 'wp4e']) {
+      if (previous.inputs?.[moduleKey]) report.inputs[moduleKey] = previous.inputs[moduleKey]
+      if (previous.totals?.[moduleKey]) report.totals[moduleKey] = previous.totals[moduleKey]
+    }
   }
   writeJson(matrixFile, report)
   writeText(path.join(OUT_DIR, 'coverage-matrix.csv'), toCsv(report))
