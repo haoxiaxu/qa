@@ -1,0 +1,812 @@
+{
+  "forms": [
+    {
+      "key": "platform_AddUser",
+      "routeId": "platform.AddUser",
+      "name": "新增用户",
+      "path": "/addUser",
+      "pageType": "form",
+      "params": [],
+      "queryKeys": [
+        "isEdit",
+        "id"
+      ],
+      "requiresParams": true,
+      "customForm": false
+    },
+    {
+      "key": "platform_UpdateUser",
+      "routeId": "platform.UpdateUser",
+      "name": "编辑用户",
+      "path": "/updateUser",
+      "pageType": "form",
+      "params": [],
+      "queryKeys": [
+        "isEdit",
+        "id"
+      ],
+      "requiresParams": true,
+      "customForm": false
+    },
+    {
+      "key": "platform_Configuration",
+      "routeId": "platform.Configuration",
+      "name": "属性配置",
+      "path": "/configuration",
+      "pageType": "form",
+      "params": [],
+      "queryKeys": [],
+      "requiresParams": false,
+      "customForm": true
+    },
+    {
+      "key": "platform_AddInfoManage",
+      "routeId": "platform.AddInfoManage",
+      "name": "新增资讯",
+      "path": "/addInfoManage",
+      "pageType": "form",
+      "params": [],
+      "queryKeys": [
+        "fromType",
+        "newsId"
+      ],
+      "requiresParams": true,
+      "customForm": true
+    },
+    {
+      "key": "platform_EditInfoManage",
+      "routeId": "platform.EditInfoManage",
+      "name": "编辑资讯",
+      "path": "/editInfoManage",
+      "pageType": "form",
+      "params": [],
+      "queryKeys": [
+        "fromType",
+        "newsId"
+      ],
+      "requiresParams": true,
+      "customForm": true
+    },
+    {
+      "key": "platform_AddOutcome",
+      "routeId": "platform.AddOutcome",
+      "name": "新建成果",
+      "path": "/addOutcome",
+      "pageType": "form",
+      "params": [],
+      "queryKeys": [
+        "instanceId"
+      ],
+      "requiresParams": true,
+      "customForm": false
+    },
+    {
+      "key": "platform_EditOutcome",
+      "routeId": "platform.EditOutcome",
+      "name": "编辑成果",
+      "path": "/editOutcome",
+      "pageType": "form",
+      "params": [],
+      "queryKeys": [
+        "id",
+        "fromType",
+        "instanceId"
+      ],
+      "requiresParams": true,
+      "customForm": false
+    },
+    {
+      "key": "platform_OutcomeSetting",
+      "routeId": "platform.OutcomeSetting",
+      "name": "属性配置",
+      "path": "/outcomeSetting",
+      "pageType": "form",
+      "params": [],
+      "queryKeys": [],
+      "requiresParams": false,
+      "customForm": true
+    },
+    {
+      "key": "platform_PatentAdd",
+      "routeId": "platform.PatentAdd",
+      "name": "新增专利",
+      "path": "/patentManage/add",
+      "pageType": "form",
+      "params": [],
+      "queryKeys": [],
+      "requiresParams": false,
+      "customForm": false
+    },
+    {
+      "key": "platform_PatentEdit",
+      "routeId": "platform.PatentEdit",
+      "name": "编辑专利",
+      "path": "/patentManage/edit/:id",
+      "pageType": "form",
+      "params": [
+        "id"
+      ],
+      "queryKeys": [],
+      "requiresParams": true,
+      "customForm": false
+    },
+    {
+      "key": "platform_PaperAdd",
+      "routeId": "platform.PaperAdd",
+      "name": "新增论文",
+      "path": "/paperManage/add",
+      "pageType": "form",
+      "params": [],
+      "queryKeys": [],
+      "requiresParams": false,
+      "customForm": false
+    },
+    {
+      "key": "platform_PaperEdit",
+      "routeId": "platform.PaperEdit",
+      "name": "编辑论文",
+      "path": "/paperManage/edit/:id",
+      "pageType": "form",
+      "params": [
+        "id"
+      ],
+      "queryKeys": [],
+      "requiresParams": true,
+      "customForm": false
+    },
+    {
+      "key": "platform_StandardAdd",
+      "routeId": "platform.StandardAdd",
+      "name": "新增标准",
+      "path": "/standardManage/add",
+      "pageType": "form",
+      "params": [],
+      "queryKeys": [],
+      "requiresParams": false,
+      "customForm": false
+    },
+    {
+      "key": "platform_StandardEdit",
+      "routeId": "platform.StandardEdit",
+      "name": "编辑标准",
+      "path": "/standardManage/edit/:id",
+      "pageType": "form",
+      "params": [
+        "id"
+      ],
+      "queryKeys": [],
+      "requiresParams": true,
+      "customForm": false
+    },
+    {
+      "key": "platform_CopyrightAdd",
+      "routeId": "platform.CopyrightAdd",
+      "name": "新增软著",
+      "path": "/copyrightManage/add",
+      "pageType": "form",
+      "params": [],
+      "queryKeys": [],
+      "requiresParams": false,
+      "customForm": false
+    },
+    {
+      "key": "platform_CopyrightEdit",
+      "routeId": "platform.CopyrightEdit",
+      "name": "编辑软著",
+      "path": "/copyrightManage/edit/:id",
+      "pageType": "form",
+      "params": [
+        "id"
+      ],
+      "queryKeys": [],
+      "requiresParams": true,
+      "customForm": false
+    },
+    {
+      "key": "platform_AwardAdd",
+      "routeId": "platform.AwardAdd",
+      "name": "新增奖项",
+      "path": "/awardManage/add",
+      "pageType": "form",
+      "params": [],
+      "queryKeys": [],
+      "requiresParams": false,
+      "customForm": false
+    },
+    {
+      "key": "platform_AwardEdit",
+      "routeId": "platform.AwardEdit",
+      "name": "编辑奖项",
+      "path": "/awardManage/edit/:id",
+      "pageType": "form",
+      "params": [
+        "id"
+      ],
+      "queryKeys": [],
+      "requiresParams": true,
+      "customForm": false
+    },
+    {
+      "key": "platform_ThreeTopAdd",
+      "routeId": "platform.ThreeTopAdd",
+      "name": "新增三首",
+      "path": "/threeTopManage/add",
+      "pageType": "form",
+      "params": [],
+      "queryKeys": [],
+      "requiresParams": false,
+      "customForm": false
+    },
+    {
+      "key": "platform_ThreeTopEdit",
+      "routeId": "platform.ThreeTopEdit",
+      "name": "编辑三首",
+      "path": "/threeTopManage/edit/:id",
+      "pageType": "form",
+      "params": [
+        "id"
+      ],
+      "queryKeys": [],
+      "requiresParams": true,
+      "customForm": false
+    },
+    {
+      "key": "platform_ListAdd",
+      "routeId": "platform.ListAdd",
+      "name": "新增成果转化清单",
+      "path": "/listManage/add",
+      "pageType": "form",
+      "params": [],
+      "queryKeys": [],
+      "requiresParams": false,
+      "customForm": false
+    },
+    {
+      "key": "platform_ListEdit",
+      "routeId": "platform.ListEdit",
+      "name": "编辑成果转化清单",
+      "path": "/listManage/edit/:id",
+      "pageType": "form",
+      "params": [
+        "id"
+      ],
+      "queryKeys": [],
+      "requiresParams": true,
+      "customForm": false
+    },
+    {
+      "key": "platform_ResearchAdd",
+      "routeId": "platform.ResearchAdd",
+      "name": "新增研发项目",
+      "path": "/researchManage/add",
+      "pageType": "form",
+      "params": [],
+      "queryKeys": [],
+      "requiresParams": false,
+      "customForm": false
+    },
+    {
+      "key": "platform_ResearchEdit",
+      "routeId": "platform.ResearchEdit",
+      "name": "编辑研发项目",
+      "path": "/researchManage/edit/:id",
+      "pageType": "form",
+      "params": [
+        "id"
+      ],
+      "queryKeys": [],
+      "requiresParams": true,
+      "customForm": false
+    },
+    {
+      "key": "platform_BasicSetting",
+      "routeId": "platform.BasicSetting",
+      "name": "用户画像",
+      "path": "/basicSetting",
+      "pageType": "form",
+      "params": [],
+      "queryKeys": [
+        "fromLogin"
+      ],
+      "requiresParams": true,
+      "customForm": false
+    },
+    {
+      "key": "platform_ActivityListAdd",
+      "routeId": "platform.ActivityListAdd",
+      "name": "新增活动",
+      "path": "/activityListAdd",
+      "pageType": "form",
+      "params": [],
+      "queryKeys": [],
+      "requiresParams": false,
+      "customForm": false
+    },
+    {
+      "key": "platform_ActivityListEdit",
+      "routeId": "platform.ActivityListEdit",
+      "name": "编辑活动",
+      "path": "/activityListEdit/:id",
+      "pageType": "form",
+      "params": [
+        "id"
+      ],
+      "queryKeys": [],
+      "requiresParams": true,
+      "customForm": false
+    },
+    {
+      "key": "platform_ActivitySubmit",
+      "routeId": "platform.ActivitySubmit",
+      "name": "活动投稿",
+      "path": "/activitySubmit",
+      "pageType": "form",
+      "params": [],
+      "queryKeys": [],
+      "requiresParams": false,
+      "customForm": false
+    },
+    {
+      "key": "platform_AddBusiness",
+      "routeId": "platform.AddBusiness",
+      "name": "新建商机",
+      "path": "/addBusiness",
+      "pageType": "form",
+      "params": [],
+      "queryKeys": [
+        "opportunityType",
+        "categoryType",
+        "id",
+        "recordId",
+        "msgId",
+        "taskId"
+      ],
+      "requiresParams": true,
+      "customForm": false
+    },
+    {
+      "key": "platform_EditBusiness",
+      "routeId": "platform.EditBusiness",
+      "name": "编辑商机",
+      "path": "/editBusiness",
+      "pageType": "form",
+      "params": [],
+      "queryKeys": [
+        "opportunityType",
+        "categoryType",
+        "id",
+        "recordId",
+        "msgId",
+        "taskId"
+      ],
+      "requiresParams": true,
+      "customForm": false
+    },
+    {
+      "key": "platform_AddAutoOutcome",
+      "routeId": "platform.AddAutoOutcome",
+      "name": "新增申报",
+      "path": "/addAutoOutcome",
+      "pageType": "form",
+      "params": [],
+      "queryKeys": [
+        "id",
+        "recordId"
+      ],
+      "requiresParams": true,
+      "customForm": true
+    },
+    {
+      "key": "platform_EditAutoOutcome",
+      "routeId": "platform.EditAutoOutcome",
+      "name": "编辑申报",
+      "path": "/editAutoOutcome",
+      "pageType": "form",
+      "params": [],
+      "queryKeys": [
+        "id",
+        "recordId"
+      ],
+      "requiresParams": true,
+      "customForm": true
+    }
+  ],
+  "special": [
+    {
+      "key": "web_AIAssitant",
+      "routeId": "web.AIAssitant",
+      "name": "AI助手",
+      "path": "/aiassitant",
+      "pageType": "custom",
+      "requiredQueries": [],
+      "queryKeys": [
+        "resume",
+        "type",
+        "fromLogin"
+      ]
+    },
+    {
+      "key": "web_Main",
+      "routeId": "web.Main",
+      "name": "首页",
+      "path": "/main",
+      "pageType": "custom",
+      "requiredQueries": [],
+      "queryKeys": []
+    },
+    {
+      "key": "web_achievementfair",
+      "routeId": "web.achievementfair",
+      "name": "成果集市",
+      "path": "/achievementfair",
+      "pageType": "custom",
+      "requiredQueries": [],
+      "queryKeys": []
+    },
+    {
+      "key": "web_achievementFairFirstlevel",
+      "routeId": "web.achievementFairFirstlevel",
+      "name": "成果集市一级筛选",
+      "path": "/achievementfair/firstlevel",
+      "pageType": "custom",
+      "requiredQueries": [],
+      "queryKeys": []
+    },
+    {
+      "key": "web_SpecialArea",
+      "routeId": "web.SpecialArea",
+      "name": "专区",
+      "path": "/SpecialArea",
+      "pageType": "custom",
+      "requiredQueries": [],
+      "queryKeys": []
+    },
+    {
+      "key": "web_PromotionManage",
+      "routeId": "web.PromotionManage",
+      "name": "成果推广",
+      "path": "/promotionManage",
+      "pageType": "custom",
+      "requiredQueries": [],
+      "queryKeys": []
+    },
+    {
+      "key": "web_NewsSection",
+      "routeId": "web.NewsSection",
+      "name": "资讯专区",
+      "path": "/newsSection",
+      "pageType": "custom",
+      "requiredQueries": [],
+      "queryKeys": []
+    },
+    {
+      "key": "web_DataGovernance",
+      "routeId": "web.DataGovernance",
+      "name": "数据治理",
+      "path": "/dataGovernance",
+      "pageType": "dashboard",
+      "requiredQueries": [
+        {
+          "name": "治理总览",
+          "path": "/api/sys/data-governance/dashboard/core",
+          "method": "POST"
+        },
+        {
+          "name": "成果分布",
+          "path": "/api/sys/data-governance/dashboard/outcomes",
+          "method": "POST"
+        },
+        {
+          "name": "产出分布",
+          "path": "/api/sys/data-governance/dashboard/outputs",
+          "method": "POST"
+        },
+        {
+          "name": "转化分布",
+          "path": "/api/sys/data-governance/dashboard/conversion",
+          "method": "POST"
+        },
+        {
+          "name": "来源分布",
+          "path": "/api/sys/data-governance/dashboard/sources/distribution",
+          "method": "POST"
+        },
+        {
+          "name": "来源关联",
+          "path": "/api/sys/data-governance/dashboard/sources/associations",
+          "method": "POST"
+        },
+        {
+          "name": "来源趋势",
+          "path": "/api/sys/data-governance/dashboard/sources/trend",
+          "method": "POST"
+        }
+      ],
+      "queryKeys": []
+    },
+    {
+      "key": "web_DataSolute",
+      "routeId": "web.DataSolute",
+      "name": "成果溯源",
+      "path": "/dataSolute",
+      "pageType": "dashboard",
+      "requiredQueries": [],
+      "queryKeys": []
+    },
+    {
+      "key": "platform_UserInfo",
+      "routeId": "platform.UserInfo",
+      "name": "个人中心",
+      "path": "/userInfo",
+      "pageType": "custom",
+      "requiredQueries": [],
+      "queryKeys": []
+    },
+    {
+      "key": "platform_ProfitMaintenance",
+      "routeId": "platform.ProfitMaintenance",
+      "name": "效益维护",
+      "path": "/profitMaintenance",
+      "pageType": "custom",
+      "requiredQueries": [],
+      "queryKeys": [
+        "outcomeName",
+        "id"
+      ]
+    },
+    {
+      "key": "platform_FlowTrack",
+      "routeId": "platform.FlowTrack",
+      "name": "流程跟踪",
+      "path": "/flowTrack/:id?",
+      "pageType": "business",
+      "requiredQueries": [],
+      "queryKeys": [
+        "dealType",
+        "taskId",
+        "recordId",
+        "categoryType",
+        "type",
+        "instanceId",
+        "applicationId",
+        "appId",
+        "businessId",
+        "businessOppId",
+        "outcomeName",
+        "id"
+      ]
+    },
+    {
+      "key": "platform_Flowconfig",
+      "routeId": "platform.Flowconfig",
+      "name": "流程配置",
+      "path": "/flowconfig/:id",
+      "pageType": "business",
+      "requiredQueries": [],
+      "queryKeys": [
+        "iscopy",
+        "flow"
+      ]
+    },
+    {
+      "key": "platform_DataBoard",
+      "routeId": "platform.DataBoard",
+      "name": "数据看板",
+      "path": "/dataBoard",
+      "pageType": "dashboard",
+      "requiredQueries": [
+        {
+          "name": "基础信息关联度统计",
+          "path": "/api/datadashboard/outcome/relation-rate",
+          "method": "POST"
+        },
+        {
+          "name": "成果质量分析",
+          "path": "/api/datadashboard/outcome/quality-analysis",
+          "method": "POST"
+        }
+      ],
+      "queryKeys": []
+    },
+    {
+      "key": "platform_MyFavorite",
+      "routeId": "platform.MyFavorite",
+      "name": "我的收藏",
+      "path": "/myFavorite",
+      "pageType": "custom",
+      "requiredQueries": [],
+      "queryKeys": []
+    },
+    {
+      "key": "platform_BusinessManage",
+      "routeId": "platform.BusinessManage",
+      "name": "商机管理",
+      "path": "/businessManage",
+      "pageType": "custom",
+      "requiredQueries": [],
+      "queryKeys": [
+        "categoryType",
+        "id",
+        "recordId",
+        "msgId",
+        "taskId"
+      ]
+    },
+    {
+      "key": "platform_AutoOutcomeProcess",
+      "routeId": "platform.AutoOutcomeProcess",
+      "name": "分公司自主成果转化进展",
+      "path": "/AutoOutcomeProcess",
+      "pageType": "custom",
+      "requiredQueries": [],
+      "queryKeys": []
+    },
+    {
+      "key": "platform_PlanConfrimBusiness",
+      "routeId": "platform.PlanConfrimBusiness",
+      "name": "分润计划制定",
+      "path": "/planConfrimBusiness",
+      "pageType": "business",
+      "requiredQueries": [],
+      "queryKeys": [
+        "instanceId",
+        "opportunityType",
+        "id",
+        "categoryType",
+        "recordId",
+        "msgId",
+        "taskId"
+      ]
+    },
+    {
+      "key": "platform_ProfitShareAudit",
+      "routeId": "platform.ProfitShareAudit",
+      "name": "分润审核",
+      "path": "/profitShareAudit",
+      "pageType": "business",
+      "requiredQueries": [],
+      "queryKeys": [
+        "instanceId",
+        "opportunityType",
+        "id",
+        "categoryType",
+        "recordId",
+        "msgId",
+        "taskId"
+      ]
+    },
+    {
+      "key": "platform_BusinessFinish",
+      "routeId": "platform.BusinessFinish",
+      "name": "结项收入确认",
+      "path": "/businessFinish/:id",
+      "pageType": "business",
+      "requiredQueries": [],
+      "queryKeys": [
+        "opportunityType",
+        "categoryType",
+        "id",
+        "recordId",
+        "msgId",
+        "taskId"
+      ]
+    },
+    {
+      "key": "platform_DetailsBusiness",
+      "routeId": "platform.DetailsBusiness",
+      "name": "商机详情",
+      "path": "/detailsBusiness/:id",
+      "pageType": "business",
+      "requiredQueries": [],
+      "queryKeys": [
+        "from",
+        "curNodeCode",
+        "definitionId",
+        "opportunityType",
+        "fromLogin",
+        "fromlogin",
+        "categoryType",
+        "instanceId",
+        "id",
+        "recordId",
+        "msgId",
+        "taskId"
+      ]
+    }
+  ],
+  "roleRoutes": [
+    {
+      "key": "web_AIAssitant",
+      "routeId": "web.AIAssitant",
+      "name": "AI助手",
+      "path": "/aiassitant",
+      "params": []
+    },
+    {
+      "key": "web_Main",
+      "routeId": "web.Main",
+      "name": "首页",
+      "path": "/main",
+      "params": []
+    },
+    {
+      "key": "web_achievementfair",
+      "routeId": "web.achievementfair",
+      "name": "成果集市",
+      "path": "/achievementfair",
+      "params": []
+    },
+    {
+      "key": "web_achievementFairFirstlevel",
+      "routeId": "web.achievementFairFirstlevel",
+      "name": "成果集市一级筛选",
+      "path": "/achievementfair/firstlevel",
+      "params": []
+    },
+    {
+      "key": "web_achievementFairDetail",
+      "routeId": "web.achievementFairDetail",
+      "name": "成果集市详情",
+      "path": "/achievementfair/detail/:id",
+      "params": [
+        "id"
+      ]
+    },
+    {
+      "key": "web_SpecialArea",
+      "routeId": "web.SpecialArea",
+      "name": "专区",
+      "path": "/SpecialArea",
+      "params": []
+    },
+    {
+      "key": "web_SpecialAreaDetail",
+      "routeId": "web.SpecialAreaDetail",
+      "name": "专区详情",
+      "path": "/SpecialArea/detail/:id",
+      "params": [
+        "id"
+      ]
+    },
+    {
+      "key": "web_DispatchingCenter",
+      "routeId": "web.DispatchingCenter",
+      "name": "调度中心",
+      "path": "/dispatchingCenter",
+      "params": []
+    },
+    {
+      "key": "web_InfoManage",
+      "routeId": "web.InfoManage",
+      "name": "公告管理",
+      "path": "/infoManage",
+      "params": []
+    },
+    {
+      "key": "web_NoticeDetailWeb",
+      "routeId": "web.NoticeDetailWeb",
+      "name": "详情",
+      "path": "/noticeDetailWeb",
+      "params": []
+    },
+    {
+      "key": "web_PromotionManage",
+      "routeId": "web.PromotionManage",
+      "name": "成果推广",
+      "path": "/promotionManage",
+      "params": []
+    },
+    {
+      "key": "web_activityDetail",
+      "routeId": "web.activityDetail",
+      "name": "成果推广详情",
+      "path": "/promotionManage/detail",
+      "params": []
+    }
+  ],
+  "roles": [
+    "admin",
+    "viewer"
+  ],
+  "note": "12-route representative role sample; not full-role coverage."
+}
