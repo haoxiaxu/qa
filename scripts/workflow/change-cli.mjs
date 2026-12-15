@@ -16,7 +16,8 @@ import { read } from './model.mjs'
 import { runPythonJson } from '../lib/python.mjs'
 import { actionCatalog } from './model.mjs'
 import {
-  createVersion, verifyVersion, listVersions, readVersion, snapshotFromTask, versionsRoot
+  createVersion, verifyVersion, listVersions, readVersion, snapshotFromTask, versionsRoot,
+  baselineCompleteness
 } from './requirement-versions.mjs'
 import { detectChanges, changeMetrics, REPORTABLE_TYPES } from './change-detection.mjs'
 import { buildImpactGraph, impactOfChanges } from './impact-graph.mjs'
@@ -174,7 +175,24 @@ function verify(options) {
   const target = options.version || options['version-id']
   if (!target) throw new Error('请传 --version <版本号>')
   verifyVersion(target)
-  print({ versionId: target, verified: true, dir: path.join(versionsRoot(), target) })
+  // 哈希校验通过只代表「没被篡改」。基线够不够格做正式回归是另一件事，
+  // 一起打出来，避免 complete=true 被误读成「已批准的完整基线」。
+  const baseline = baselineCompleteness(target)
+  print({
+    versionId: target,
+    verified: true,
+    dir: path.join(versionsRoot(), target),
+    snapshotComplete: baseline.snapshotComplete,
+    baselineComplete: baseline.baselineComplete,
+    counts: baseline.counts,
+    gaps: baseline.gaps
+  })
+  if (!baseline.baselineComplete) {
+    console.error(`\n[baseline] ${target} 不是可用的正式需求基线，缺口 ${baseline.gaps.length} 项：`)
+    for (const gap of baseline.gaps) console.error(`  - ${gap.code}：${gap.message}`)
+    console.error('  说明：manifest.complete 只表示需求索引完整，不代表规则/证据/人工审核已完成。')
+  }
+  return baseline
 }
 
 function help() {

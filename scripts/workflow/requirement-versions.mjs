@@ -243,18 +243,144 @@ export function readVersion(versionId, { root } = {}) {
   }
 }
 
-/** 版本目录完整性校验：手改任何一个文件都必须能被发现。 */
+/**
+ * 版本目录完整性校验：手改任何一个文件都必须能被发现。
+ * 判据与 snapshotIntegrity 完全一致（同一函数），这里只负责「不合格就抛错」。
+ * 注意：通过只代表**快照没被篡改**，不代表这份基线业务上够用；
+ * 后者要看 baselineCompleteness()。
+ */
 export function verifyVersion(versionId, { root } = {}) {
-  const snapshot = readVersion(versionId, { root })
-  const problems = []
-  for (const name of ['document.json', 'index.json', 'rules.json', 'evidence.json']) {
-    const actual = digest(read(path.join(snapshot.dir, name)))
-    if (actual !== snapshot.manifest.files?.[name]) problems.push(`${name} 被改动（记录 ${snapshot.manifest.files?.[name] || '缺失'}，实际 ${actual}）`)
-  }
-  const content = contentHashOf(snapshot.document, snapshot.index.requirements)
-  if (content !== snapshot.manifest.contentHash) problems.push(`内容哈希不一致（记录 ${snapshot.manifest.contentHash}，实际 ${content}）`)
-  if (problems.length) throw new Error(`需求版本 ${versionId} 校验失败：\n${problems.join('\n')}`)
+  const { complete, problems, notFound } = snapshotIntegrity(versionId, { root })
+  // 版本根本不存在时沿用原来的消息，不要包一层「校验失败」把原因埋掉。
+  if (notFound) throw new Error(problems[0])
+  if (!complete) throw new Error(`需求版本 ${versionId} 校验失败：\n${problems.join('\n')}`)
   return true
+}
+
+/**
+ * 快照完整性：只看文件在不在、哈希对不对。手改任何一个文件都必须能被发现。
+ * 与 verifyVersion 同一套判据，但不抛错，便于和「业务基线完整性」一起报告。
+ */
+export function snapshotIntegrity(versionId, { root } = {}) {
+  const dir = path.join(versionsRoot(root), String(versionId))
+  const manifestFile = path.join(dir, 'manifest.json')
+  if (!fs.existsSync(manifestFile)) {
+    return { versionId, snapshot: null, complete: false, notFound: true,
+      problems: [`需求版本不存在：${versionId}`] }
+  }
+  const manifest = read(manifestFile) || {}
+  const problems = []
+  // 先只做存在性与哈希检查，不要提前 readVersion：那会把四个文件一次性读进来，
+  // 文件缺失时直接抛 ENOENT，下面「xxx 缺失」这条永远报不出来。
+  let missing = 0
+  for (const name of ['document.json', 'index.json', 'rules.json', 'evidence.json']) {
+    const file = path.join(dir, name)
+    if (!fs.existsSync(file)) { problems.push(`${name} 缺失`); missing += 1; continue }
+    const actual = digest(read(file))
+    if (actual !== manifest.files?.[name]) {
+      problems.push(`${name} 被改动（记录 ${manifest.files?.[name] || '缺失'}，实际 ${actual}）`)
+    }
+  }
+  // 有文件缺失时读不出完整快照，只报告缺失本身，不再去算内容哈希。
+  if (missing) return { versionId, snapshot: null, complete: false, problems }
+  const snapshot = readVersion(versionId, { root })
+  const content = contentHashOf(snapshot.document, snapshot.index?.requirements || [])
+  if (content !== manifest.contentHash) {
+    problems.push(`内容哈希不一致（记录 ${manifest.contentHash}，实际 ${content}）`)
+  }
+  return { versionId, snapshot, complete: !problems.length, problems }
+}
+
+/** 人工审核批准之后才可能出现的任务状态；之前的状态都说明这份快照没过人工关。 */
+const POST_APPROVAL_STATES = Object.freeze([
+  'APPROVED', 'EXECUTING', 'SYNCING', 'REVISING', 'REPAIRING', 'RETESTING'
+])
+
+/**
+ * 业务基线完整性：需求、规则、证据、人工审核是否足以支撑一次正式回归。
+ *
+ * 为什么要和 `manifest.complete` 分开：`complete` 只表示「需求索引非空」，
+ * 于是 1.8.1 那份 rules.json / evidence.json 全空、任务状态还是 DESIGN_REVIEW 的
+ * 人工设计稿也带着 complete=true，很容易被当成已批准的正式基线直接拿去做回归。
+ * 这里不改 complete 的语义，而是把缺口逐条列出来——缺什么就说什么，不用一个布尔掩盖。
+ *
+ * @returns {{versionId:string, snapshotComplete:boolean, snapshotProblems:string[],
+ *   baselineComplete:boolean, gaps:Array<{code:string,message:string,count:number}>, counts:object}}
+ */
+export function baselineCompleteness(versionId, { root } = {}) {
+  const { snapshot, complete: snapshotComplete, problems: snapshotProblems } = snapshotIntegrity(versionId, { root })
+  // 快照本身读不出来（版本不存在或文件缺失）时，业务完整性无从谈起，直接报缺口。
+  if (!snapshot) {
+    return { versionId, snapshotComplete, snapshotProblems, baselineComplete: false,
+      gaps: [{ code: 'SNAPSHOT_UNREADABLE', count: snapshotProblems.length || 1,
+        message: `需求快照不可读：${snapshotProblems.join('；')}` }],
+      counts: { requirements: 0, rules: 0, rulesConfirmed: 0, evidence: 0, evidenceAnalyzed: 0,
+        documentBlocks: 0, taskState: '' } }
+  }
+  const manifest = snapshot.manifest || {}
+  const requirements = snapshot.index?.requirements || []
+  const rules = snapshot.rules?.rules || []
+  const evidence = snapshot.evidence?.items || []
+  const gaps = []
+  const push = (code, count, message) => { if (count > 0) gaps.push({ code, count, message }) }
+
+  push('NO_REQUIREMENTS', requirements.length ? 0 : 1, '需求索引为空，没有任何需求可作为回归依据')
+  push('NO_RULES', rules.length ? 0 : 1,
+    `业务规则为空（需求 ${requirements.length} 条）：requirement→rule→scenario→case 追溯链第一段就断了`)
+
+  const unconfirmed = rules.filter((rule) => rule.status !== 'confirmed')
+  push('RULES_UNCONFIRMED', unconfirmed.length,
+    `${unconfirmed.length} 条规则未确认（状态：${[...new Set(unconfirmed.map((r) => r.status || '空'))].join('、')}），不能作为回归判定依据`)
+
+  const ruleByRequirement = new Map()
+  for (const rule of rules) {
+    const key = String(rule.requirementId || '')
+    if (!key) continue
+    ruleByRequirement.set(key, (ruleByRequirement.get(key) || 0) + 1)
+  }
+  const withoutRule = requirements.filter((req) => !ruleByRequirement.has(String(req.id)))
+  push('REQUIREMENTS_WITHOUT_RULES', withoutRule.length,
+    `${withoutRule.length} 条需求没有拆出规则（如 ${withoutRule.slice(0, 3).map((r) => r.id).join('、')}${withoutRule.length > 3 ? ' 等' : ''}）`)
+
+  const withoutBlock = requirements.filter((req) => !blocksOfRequirement(req).length)
+  push('REQUIREMENTS_WITHOUT_BLOCK', withoutBlock.length,
+    `${withoutBlock.length} 条需求没有 blockId，无法追溯回需求原文`)
+
+  // 只有文档里确实带图片引用、证据却为空时才算缺口。
+  // 纯文字需求文档没有图片，证据为空是正常结果，不能因此判基线不完整。
+  const imageRefBlocks = (snapshot.document?.blocks || [])
+    .filter((block) => Array.isArray(block?.imageRefs) && block.imageRefs.length)
+  push('NO_EVIDENCE', evidence.length === 0 && imageRefBlocks.length ? imageRefBlocks.length : 0,
+    `文档里 ${imageRefBlocks.length} 个原文块带图片引用，但多模态证据为空：证据提取没有产出，依赖图片的规则无法确认`)
+  const unresolvedImages = evidence.filter((item) => item.type === 'image' && item.status !== 'analyzed')
+  push('EVIDENCE_UNRESOLVED', unresolvedImages.length,
+    `${unresolvedImages.length} 条图片证据未解析（依赖它的规则只能停在待确认，不能据此判定需求通过）`)
+
+  const taskState = String(manifest.taskState || '')
+  if (!POST_APPROVAL_STATES.includes(taskState)) {
+    gaps.push({ code: 'NOT_HUMAN_APPROVED', count: 1,
+      message: `来源任务状态为 ${taskState || '(空)'}，未经人工审核批准（需达到 ${POST_APPROVAL_STATES.join(' / ')} 之一）` })
+  }
+  if (!manifest.complete) {
+    gaps.push({ code: 'MANIFEST_INCOMPLETE', count: 1, message: '快照 manifest.complete=false（需求索引未冻结完整）' })
+  }
+
+  return {
+    versionId,
+    snapshotComplete,
+    snapshotProblems,
+    baselineComplete: snapshotComplete && !gaps.length,
+    gaps,
+    counts: {
+      requirements: requirements.length,
+      rules: rules.length,
+      rulesConfirmed: rules.length - unconfirmed.length,
+      evidence: evidence.length,
+      evidenceAnalyzed: evidence.filter((item) => item.status === 'analyzed').length,
+      documentBlocks: (snapshot.document?.blocks || []).length,
+      taskState
+    }
+  }
 }
 
 /** 列出全部版本，按创建时间升序；同一时间按版本号稳定排序。 */

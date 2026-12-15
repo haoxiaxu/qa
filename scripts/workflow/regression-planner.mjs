@@ -4,7 +4,8 @@
  * 选择不是「改哪条规则就跑哪条用例」，而是把变更、影响图、资产状态、
  * 公共能力变化与历史结果放在一起算：
  *   - 只能选仍在有效期内的资产（OBSOLETE/UNMAPPED/BLOCKED/DUPLICATE 一律排除并写明原因）；
- *   - NEEDS_REVIEW 可以选，但必须在计划里标出「断言/预期需复核」；
+ *   - NEEDS_REVIEW 不具备执行资格：列入 pendingReviewCaseIds 供人工看见，同时排除并写明
+ *     「先经 asset:review 复核转 ACTIVE」，与 asset-governance.regressionEligible() 同一口径；
  *   - 影响关系断裂、公共能力变化、P0 风险只能扩大范围，不能缩小；
  *   - 计划批准后仍由 qa:continue 执行，这里不建第二套执行入口。
  */
@@ -21,7 +22,19 @@ import { assessRisk, combineRisk } from './risk.mjs'
 
 const XLSX = 'scripts/workflow/governance_xlsx.py'
 const SCOPE_ORDER = Object.freeze(['TARGETED', 'EXPANDED', 'FULL'])
-const ELIGIBLE = Object.freeze(['ACTIVE', 'NEEDS_REVIEW'])
+/**
+ * 执行资格（WP5 统一 PR5B / PR5C 口径）。
+ *
+ * 以前这里是 ['ACTIVE','NEEDS_REVIEW']：待复核用例可以被选进计划，只靠审批时一句
+ * 整体意见放行；而 asset-governance.regressionEligible() 只认 ACTIVE。两边不一致的
+ * 结果就是「待复核用例被静默执行」。
+ *
+ * 统一为只认 ACTIVE，理由不是保守，而是现有机制本来就这么设计的：
+ * asset:review 里人工选「确认有效」会直接 setStatus → ACTIVE（asset-report.mjs:184-186），
+ * 也就是说「已逐条人工复核」的资产根本不会停留在 NEEDS_REVIEW。
+ * 仍在 NEEDS_REVIEW 的，就是还没人复核过的，不能执行。
+ */
+const ELIGIBLE = Object.freeze(['ACTIVE'])
 export const SCOPE_LABELS = Object.freeze({ TARGETED: '局部回归', EXPANDED: '扩展回归', FULL: '全量回归' })
 
 export const SELECTION_RULES = Object.freeze({
@@ -34,10 +47,18 @@ export const SELECTION_RULES = Object.freeze({
   ORACLE: 'Oracle 变化：选择使用该解释器的全部用例',
   SHARED_ACTION_REF: '共享 Action/Ref 变化：选择全部引用该能力的用例',
   EVIDENCE: '多模态证据变化：选择引用该证据的规则及其用例',
-  INCOMPLETE_TRACE: '影响关系不完整：扩大范围，不假装没有影响'
+  INCOMPLETE_TRACE: '影响关系不完整：扩大范围，不假装没有影响',
+  BASELINE_FULL: '首次全量基线回归：选择基线内全部 ACTIVE 用例，不做任何增量推断'
 })
 
 const planIdOf = (changeId) => `REG-${String(changeId).replace(/^CHG-/, '')}`
+/**
+ * 基线计划编号独立命名，不从变更编号派生。
+ * 首次建立基线时没有旧版本、没有 change-manifest，为了套用 planIdOf 去伪造 CHG 编号，
+ * 会把不存在的需求变化写进正式需求历史——这里用 BASELINE 前缀把两种计划从编号上就分开。
+ * 版本号里的 `+`（如 1.8.1+rev2）会作为目录名的一部分，替换成 `-` 避免歧义。
+ */
+export const baselinePlanIdOf = (versionId) => `REG-BASELINE-${String(versionId).replace(/\+/g, '-')}`
 
 function union(...sets) {
   return [...new Set(sets.flat().filter(Boolean))]
@@ -84,17 +105,32 @@ export function buildRegressionPlan({ changeManifest, graph, assetStore, cases =
   const pageCases = pageCasesOf(graph)
   const pageUsage = Object.fromEntries(Object.entries(pageCases).map(([page, ids]) => [page, ids.length]))
 
+  // 受影响但本轮不能执行的用例：必须显式记账。
+  // 统一 NEEDS_REVIEW 口径后，一次针对「被修改需求」的局部回归可能一条都选不中，
+  // 这不是「没有影响」，而是「影响到了但资产待复核」。不记下来就等于把覆盖缺口藏起来。
+  const coverageGaps = new Map()
   const addCase = (caseId, reason, { impacted = true } = {}) => {
     if (!caseById.has(caseId)) { exclude(caseId, '用例不存在于当前用例集'); return false }
     const status = statusOf(caseId)
+    const gap = (why) => { if (impacted) coverageGaps.set(caseId, { caseId, status, reason: why }) }
+    if (status === 'NEEDS_REVIEW') {
+      // 记进 pendingReviewCaseIds 是为了让人看见「还有几条卡在复核」，
+      // 但它同时被排除：看得见 ≠ 能跑。复核路径是 asset:review 选「确认有效」→ ACTIVE。
+      pendingReview.add(caseId)
+      const why = `NEEDS_REVIEW：待人工复核，未复核不得静默执行（asset:review 选「确认有效」转为 ACTIVE 后才具备资格）。${assetStore.assets[`testCase:${caseId}`]?.reason || ''}`.trim()
+      exclude(caseId, why)
+      gap(why)
+      return false
+    }
     if (!ELIGIBLE.includes(status)) {
       const asset = assetStore.assets[`testCase:${caseId}`]
-      exclude(caseId, `资产状态 ${status}：${asset?.reason || '不可进入正式回归集'}`)
+      const why = `资产状态 ${status}：${asset?.reason || '不可进入正式回归集'}`
+      exclude(caseId, why)
+      gap(why)
       return false
     }
     if (!selectedReasons.has(caseId)) selectedReasons.set(caseId, [])
     selectedReasons.get(caseId).push(reason)
-    if (status === 'NEEDS_REVIEW') pendingReview.add(caseId)
     return true
   }
 
@@ -264,13 +300,138 @@ export function buildRegressionPlan({ changeManifest, graph, assetStore, cases =
       sharedRows.flatMap((row) => row.affected.filter((id) => ELIGIBLE.includes(statusOf(id))))),
     pendingReviewCaseIds: [...pendingReview].sort(),
     assertionReviewCaseIds: [...assertionReview].sort(),
+    // 受影响却因资产资格被排除的用例：本轮真实覆盖缺口，审批时必须看得见。
+    coverageGaps: [...coverageGaps.values()].sort((a, b) => a.caseId.localeCompare(b.caseId)),
     incomplete: incompleteReasons.length > 0,
     incompleteReasons: [...new Set(incompleteReasons)],
     counts: {
       selected: selectedCaseIds.length,
       excluded: excluded.size,
       activeCases: eligibleCases.length,
-      impacted: union(changes.map((change) => change.impactedCaseIds)).length
+      impacted: union(changes.map((change) => change.impactedCaseIds)).length,
+      pendingReview: pendingReview.size,
+      // 受影响却因资产资格跑不了的用例数。和 baseline 计划保持同一套口径，
+      // 让「这轮有多少影响面没被回归覆盖」在计划里一眼可见，而不是只有 JSON 明细。
+      coverageGaps: coverageGaps.size
+    },
+    approval: { status: 'pending', role: '', note: '', at: '', planHash: '', revision: 0 },
+    review: {}
+  }
+  plan.selection = Object.fromEntries([...selectedReasons.entries()].sort())
+  plan.approval.planHash = regressionPlanHash(plan)
+  return plan
+}
+
+/**
+ * 首次全量基线回归计划（WP5 第四阶段）。
+ *
+ * 为什么不能复用 buildRegressionPlan：它必须传 changeManifest，选择逻辑全部围绕
+ * 「哪些需求变了」展开。首次建立正式基线时没有旧版本，也就没有真实的变更；
+ * 为了套用旧代码去伪造 CHG 编号，等于凭空捏造一段需求历史。
+ *
+ * 这里的规则很直白：
+ *   - 范围固定 FULL，风险固定 P0（没有历史可比，只能按最保守处理）；
+ *   - 选中基线内全部 ACTIVE 用例，每条都有选择原因；
+ *   - 非 ACTIVE 一律排除并写明原因，NEEDS_REVIEW 同时进 pendingReviewCaseIds；
+ *   - 没有任何用例覆盖的需求进 uncoveredRequirements 缺口清单；
+ *   - 传入 completeness 时，基线不完整直接拒绝建计划（不允许在半成品基线上做 FULL 回归）。
+ *
+ * 计划批准后仍由 qa:continue --regression 执行，这里不建第二套执行入口。
+ */
+export function buildBaselinePlan({ snapshot, graph, assetStore, cases = [], task = {},
+  completeness = null, now = new Date().toISOString() } = {}) {
+  if (!snapshot?.index || !graph || !assetStore?.assets) {
+    throw new Error('基线回归计划需要 需求版本快照 / impact-graph / asset-status')
+  }
+  const versionId = String(snapshot.manifest?.versionId || snapshot.index?.version || '')
+  if (!versionId) throw new Error('基线回归计划需要需求版本号')
+  if (completeness && completeness.baselineComplete === false) {
+    throw new Error(`需求版本 ${versionId} 不是完整的正式基线，不能建立全量基线回归：\n`
+      + (completeness.gaps || []).map((gap) => `  - ${gap.code}：${gap.message}`).join('\n'))
+  }
+  const requirements = snapshot.index.requirements || []
+  const statusOf = (id) => assetStore.assets[`testCase:${id}`]?.status || 'UNMAPPED'
+  const selectedReasons = new Map()
+  const excluded = new Map()
+  const pendingReview = new Set()
+  const coverageGaps = []
+
+  // 需求覆盖：基线回归要能回答「有多少条需求没有测试覆盖」。
+  const coveredRequirements = new Set()
+  for (const testCase of cases) for (const reqId of testCase.reqs || []) coveredRequirements.add(String(reqId))
+  const uncoveredRequirements = requirements.filter((req) => !coveredRequirements.has(String(req.id)))
+
+  for (const testCase of cases) {
+    const status = statusOf(testCase.id)
+    const asset = assetStore.assets[`testCase:${testCase.id}`]
+    if (status === 'ACTIVE') {
+      selectedReasons.set(testCase.id, [SELECTION_RULES.BASELINE_FULL])
+      // 选中但断言不可机器校验：结果只能人工判读，这也是一种缺口，必须说出来。
+      if (!testCase.assert?.type) {
+        coverageGaps.push({ caseId: testCase.id, status, reason: '用例没有机器可校验断言（assert.type 缺失），执行结果需人工判读' })
+      }
+      continue
+    }
+    const why = status === 'NEEDS_REVIEW'
+      ? `NEEDS_REVIEW：待人工复核，未复核不得静默执行（asset:review 选「确认有效」转为 ACTIVE 后才具备资格）。${asset?.reason || ''}`.trim()
+      : `资产状态 ${status}：${asset?.reason || '不可进入正式回归集'}`
+    excluded.set(testCase.id, why)
+    if (status === 'NEEDS_REVIEW') pendingReview.add(testCase.id)
+    coverageGaps.push({ caseId: testCase.id, status, reason: why })
+  }
+
+  const selectedCaseIds = [...selectedReasons.keys()].sort()
+  const graphBroken = (graph.broken || []).filter((item) => item.severity === 'blocks')
+  const incompleteReasons = [
+    ...graphBroken.slice(0, 10).map((item) => `${item.code}：${item.message}`),
+    ...(graphBroken.length > 10 ? [`另有 ${graphBroken.length - 10} 条断裂关系，详见 impact-graph.json`] : []),
+    ...(graph.degraded?.reasons || [])
+  ]
+  const plan = {
+    schemaVersion: 1,
+    mode: 'baseline',
+    planId: baselinePlanIdOf(versionId),
+    changeId: '',
+    baselineVersionId: versionId,
+    fromVersion: '',
+    toVersion: String(snapshot.manifest?.version || versionId),
+    generatedAt: now,
+    taskId: task.id || '',
+    tableHash: task.tableHash || '',
+    graphHash: graphHashOf(graph),
+    scope: 'FULL',
+    scopeLabel: SCOPE_LABELS.FULL,
+    risk: { level: 'P0', score: 1, basis: ['首次全量基线回归：没有历史版本可比，按最高保守度处理'] },
+    selectionRules: ['BASELINE_FULL'],
+    changes: [],
+    sharedChanges: [],
+    selectedCaseIds,
+    excludedCaseIds: [...excluded.keys()].sort(),
+    exclusionReasons: Object.fromEntries([...excluded.entries()].sort()),
+    impactedEligibleCaseIds: selectedCaseIds,
+    pendingReviewCaseIds: [...pendingReview].sort(),
+    assertionReviewCaseIds: [],
+    coverageGaps: coverageGaps.sort((a, b) => a.caseId.localeCompare(b.caseId)),
+    uncoveredRequirements: uncoveredRequirements.map((req) => ({
+      requirementId: String(req.id), module: String(req.module || ''), text: String(req.text || '').slice(0, 160)
+    })),
+    incomplete: incompleteReasons.length > 0,
+    incompleteReasons,
+    counts: {
+      selected: selectedCaseIds.length,
+      excluded: excluded.size,
+      activeCases: selectedCaseIds.length,
+      impacted: selectedCaseIds.length,
+      requirements: requirements.length,
+      uncoveredRequirements: uncoveredRequirements.length,
+      coverageGaps: coverageGaps.length
+    },
+    baseline: {
+      versionId,
+      completeness: completeness
+        ? { baselineComplete: completeness.baselineComplete, snapshotComplete: completeness.snapshotComplete,
+          counts: completeness.counts, gaps: completeness.gaps }
+        : null
     },
     approval: { status: 'pending', role: '', note: '', at: '', planHash: '', revision: 0 },
     review: {}
@@ -281,6 +442,59 @@ export function buildRegressionPlan({ changeManifest, graph, assetStore, cases =
 }
 
 export function buildPlanReport(plan) {
+  // 基线计划没有「变更」这一维度，但审批仍然要有一行可签的结论、一张可看的明细。
+  // 变更编号写 BASELINE-<版本>，不伪造 CHG 编号。
+  if (plan.mode === 'baseline') {
+    const excludedList = plan.excludedCaseIds || []
+    const row = {
+      变更编号: `BASELINE-${plan.baselineVersionId}`,
+      受影响需求: `${plan.counts.requirements} 条（首次全量基线，无需求变更）`,
+      受影响规则: '',
+      选中用例: (plan.selectedCaseIds || []).join('、'),
+      未选用例: excludedList.join('、'),
+      选择原因: SELECTION_RULES.BASELINE_FULL,
+      风险等级: plan.risk.level,
+      回归范围: SCOPE_LABELS[plan.scope],
+      预计执行数量: (plan.selectedCaseIds || []).length,
+      人工审核结论: '',
+      审核意见: '',
+      计划编号: plan.planId,
+      排除原因: excludedList.map((id) => `${id}: ${plan.exclusionReasons[id] || ''}`).join('；')
+    }
+    const detailRows = [
+      ...(plan.coverageGaps || []).map((gap) => ({
+        变更编号: `BASELINE-${plan.baselineVersionId}`, 选择规则: '基线覆盖缺口',
+        触发事实: `${gap.caseId}（${gap.status}）`, 选中用例: '', 排除用例: gap.caseId,
+        影响是否完整: plan.incomplete ? '否' : '是', 说明: gap.reason
+      })),
+      ...(plan.uncoveredRequirements || []).map((req) => ({
+        变更编号: `BASELINE-${plan.baselineVersionId}`, 选择规则: '需求无测试覆盖',
+        触发事实: req.requirementId, 选中用例: '', 排除用例: '',
+        影响是否完整: '否', 说明: `${req.module ? `[${req.module}] ` : ''}${req.text}`
+      }))
+    ]
+    return {
+      rows: [row], detailRows,
+      summary: { planId: plan.planId, scope: plan.scope, risk: plan.risk.level,
+        selected: (plan.selectedCaseIds || []).length, excluded: excludedList.length,
+        pendingReview: (plan.pendingReviewCaseIds || []).length, incomplete: plan.incomplete,
+        coverageGaps: (plan.coverageGaps || []).length,
+        uncoveredRequirements: (plan.uncoveredRequirements || []).length },
+      notes: [
+        `计划编号：${plan.planId}（首次全量基线回归）`,
+        `需求基线：${plan.baselineVersionId}｜范围：${SCOPE_LABELS[plan.scope]}｜风险：${plan.risk.level}`,
+        `需求 ${plan.counts.requirements} 条；选中 ${row.预计执行数量} 条；排除 ${excludedList.length} 条；`
+          + `待复核 ${plan.pendingReviewCaseIds.length} 条；无测试覆盖的需求 ${plan.counts.uncoveredRequirements} 条。`,
+        // 缺口必须写在审批人一定会看到的地方，不能只躺在 summary 的数字里。
+        (plan.coverageGaps || []).length
+          ? `本轮覆盖缺口 ${plan.coverageGaps.length} 条（受影响却因资产资格不能执行），批准时必须写明处理方式。`
+          : '本轮无覆盖缺口：基线内全部用例都具备执行资格。',
+        plan.incomplete ? `追溯不完整：${plan.incompleteReasons.join('；')}` : '追溯完整。',
+        '本计划不含任何推断出来的需求变更；选中依据只有「基线内资产状态为 ACTIVE」。',
+        '批准后使用 qa:continue -- --task <任务> --regression ' + plan.planId + ' 执行；本表不是执行入口。'
+      ]
+    }
+  }
   const rows = []
   const push = (change) => {
     rows.push({
@@ -328,11 +542,16 @@ export function buildPlanReport(plan) {
     rows, detailRows,
     summary: { planId: plan.planId, scope: plan.scope, risk: plan.risk.level,
       selected: plan.selectedCaseIds.length, excluded: plan.excludedCaseIds.length,
-      pendingReview: plan.pendingReviewCaseIds.length, incomplete: plan.incomplete },
+      pendingReview: plan.pendingReviewCaseIds.length, incomplete: plan.incomplete,
+      coverageGaps: (plan.coverageGaps || []).length },
     notes: [
       `计划编号：${plan.planId}`,
       `变更：${plan.changeId}｜范围：${SCOPE_LABELS[plan.scope]}｜风险：${plan.risk.level}`,
       `选中 ${plan.selectedCaseIds.length} 条；排除 ${plan.excludedCaseIds.length} 条；需复核断言 ${plan.assertionReviewCaseIds.length} 条。`,
+      (plan.coverageGaps || []).length
+        ? `本轮覆盖缺口 ${(plan.coverageGaps || []).length} 条：受影响用例因资产资格（待复核/失效/阻塞）未执行，`
+          + `需先 asset:review 复核后重出计划，不得当作「无影响」。`
+        : '无受影响用例因资产资格被排除。',
       plan.incomplete ? `影响关系不完整：${plan.incompleteReasons.join('；')}` : '影响关系完整。',
       '批准后使用 qa:continue -- --task <任务> --regression <计划编号> 执行；本表不是执行入口。'
     ]
@@ -361,19 +580,40 @@ export function writeRegressionArtifacts({ plan, report = null, root } = {}) {
 function renderPlan(plan, report) {
   const lines = [
     `# 回归测试计划：${plan.planId}`, '',
-    `- 变更：${plan.changeId}`,
+    plan.mode === 'baseline'
+      ? `- 模式：首次全量基线回归（需求基线 ${plan.baselineVersionId}，无需求变更）`
+      : `- 变更：${plan.changeId}`,
     `- 范围：${SCOPE_LABELS[plan.scope]}（${plan.scope}）`,
     `- 风险：${plan.risk.level}`,
     `- 选中：${plan.selectedCaseIds.length} 条；排除：${plan.excludedCaseIds.length} 条`,
     `- 需复核断言：${plan.assertionReviewCaseIds.length} 条`,
-    `- 影响完整：${plan.incomplete ? '否' : '是'}`, '',
-    '| 变更 | 选中用例 | 风险 | 选择原因 |', '| --- | --- | --- | --- |'
+    `- 影响完整：${plan.incomplete ? '否' : '是'}`, ''
   ]
-  for (const row of report.rows) {
-    lines.push(`| ${row.变更编号} | ${row.选中用例 || '—'} | ${row.风险等级} | ${row.选择原因} |`)
+  if (plan.mode === 'baseline') {
+    lines.push(`- 需求总数：${plan.counts.requirements} 条；无测试覆盖：${plan.counts.uncoveredRequirements} 条`,
+      `- 本轮覆盖缺口：${(plan.coverageGaps || []).length} 条`, '',
+      '## 选中依据', '', '首次全量基线不做增量推断，选中依据只有「基线内资产状态为 ACTIVE」。', '')
+    if ((plan.uncoveredRequirements || []).length) {
+      lines.push('## 无测试覆盖的需求', '')
+      for (const req of plan.uncoveredRequirements) {
+        lines.push(`- ${req.requirementId}${req.module ? `（${req.module}）` : ''}：${req.text}`)
+      }
+      lines.push('')
+    }
+  } else {
+    lines.push('| 变更 | 选中用例 | 风险 | 选择原因 |', '| --- | --- | --- | --- |')
+    for (const row of report.rows) {
+      lines.push(`| ${row.变更编号} | ${row.选中用例 || '—'} | ${row.风险等级} | ${row.选择原因} |`)
+    }
+    lines.push('')
   }
-  lines.push('', '## 排除原因', '')
+  lines.push('## 排除原因', '')
   for (const [caseId, reason] of Object.entries(plan.exclusionReasons)) lines.push(`- ${caseId}：${reason}`)
+  if ((plan.coverageGaps || []).length) {
+    lines.push('', '## 本轮覆盖缺口（受影响但未执行）', '',
+      '这些用例受本次变更影响，却因资产资格不能执行。复核通过后需重新出计划，不能当作「无影响」。', '')
+    for (const gap of plan.coverageGaps) lines.push(`- ${gap.caseId}（${gap.status}）：${gap.reason}`)
+  }
   if (plan.incompleteReasons.length) {
     lines.push('', '## 影响不完整', '')
     for (const reason of plan.incompleteReasons) lines.push(`- ${reason}`)
@@ -415,7 +655,11 @@ export function reviewRegressionPlan({ planId, workbook = null, role, note = '',
   const anyReject = decisions.some((item) => item.decision === '拒绝')
   const allApprove = decisions.length > 0 && decisions.every((item) => item.decision === '批准')
   if (allApprove && plan.pendingReviewCaseIds.length && !String(note || '').trim()) {
-    problems.push(`计划包含 ${plan.pendingReviewCaseIds.length} 条待复核断言用例，批准时必须写审批意见说明复核方式`)
+    problems.push(`计划包含 ${plan.pendingReviewCaseIds.length} 条待复核用例，批准时必须写审批意见说明复核方式`)
+  }
+  // 有覆盖缺口却一句话不说就批准，等于默认「受影响但不测」是可以接受的。必须留痕。
+  if (allApprove && (plan.coverageGaps || []).length && !String(note || '').trim()) {
+    problems.push(`计划存在 ${(plan.coverageGaps || []).length} 条本轮覆盖缺口（受影响用例未执行），批准时必须写审批意见说明处理方式`)
   }
   if (problems.length) throw new Error(`回归计划审批未通过：\n${problems.join('\n')}`)
   const status = anyReject ? 'rejected' : allApprove ? 'approved' : 'pending'

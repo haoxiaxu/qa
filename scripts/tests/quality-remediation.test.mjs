@@ -69,7 +69,20 @@ test('D2 公共等待函数未给 caseIds：按全部 UI 用例扩大并保留 i
   const uiCases = fixture.cases.filter((item) => item.tier === 'ui').map((item) => item.id)
   assert.equal(plan.incomplete, true)
   assert.ok(plan.incompleteReasons.some((reason) => /公共等待函数 waitUntil/.test(reason)))
-  for (const id of uiCases) assert.ok(plan.selectedCaseIds.includes(id), `未选中 UI 用例 ${id}`)
+  // WP5 统一执行资格后（只有 ACTIVE 能进回归集），「保守扩大」的准确含义是：
+  // 每条受影响的 UI 用例都必须被显式交代——要么选中，要么排除并记为覆盖缺口。
+  // 影响面未知时最不该出现的就是「悄悄不管」。
+  for (const id of uiCases) {
+    const selected = plan.selectedCaseIds.includes(id)
+    const gapped = plan.coverageGaps.some((gap) => gap.caseId === id)
+    assert.ok(selected || gapped, `UI 用例 ${id} 既没被选中也没记为覆盖缺口，等于被悄悄忽略`)
+    if (!selected) {
+      assert.ok(plan.excludedCaseIds.includes(id), `${id} 未选中就必须出现在排除清单里`)
+      assert.ok(plan.exclusionReasons[id], `${id} 必须写明排除原因`)
+    }
+  }
+  // 还得真的有 UI 用例被选中，否则「扩大」就退化成一条都不跑。
+  assert.ok(plan.selectedCaseIds.some((id) => uiCases.includes(id)), '保守扩大后必须真的有 UI 用例被选中')
   assert.ok(['EXPANDED', 'FULL'].includes(plan.scope))
   assert.ok(plan.sharedChanges.some((row) => row.capability === 'waitFunctions:waitUntil' && row.affected.length === uiCases.length))
 })
