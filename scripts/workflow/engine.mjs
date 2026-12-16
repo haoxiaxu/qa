@@ -1561,15 +1561,40 @@ export async function startWorkflow(options, dependencies = {}) {
 export async function continueWorkflow(options, dependencies = {}) {
   const dir = taskDirectory(options.task), unlock = lock(dir)
   const task = read(path.join(dir, 'task.json'))
-  // 回归计划只缩小执行范围，不改变生成与审核链；计划必须已批准，且审批指纹未变。
-  if (options.regression) {
-    const plan = loadRegressionPlan(options.regression)
-    assertPlanExecutable(plan, { task: task.approval ? task : null })
-    task.regression = { planId: plan.planId, selectedCaseIds: plan.selectedCaseIds,
-      tableHash: plan.tableHash, approvalRevision: plan.approval.revision }
-    write(path.join(dir, 'task.json'), task)
-    console.log(`[workflow] 回归计划 ${plan.planId}：${plan.scopeLabel}，计划内 ${plan.selectedCaseIds.length} 条；` +
-      `计划外用例保持 NOT_RUN`)
+  const approveOnly = Boolean(options.approveOnly || options['approve-only'])
+  const regressionExecutableStates = ['APPROVED', 'EXECUTING', 'REPAIRING', 'RETESTING']
+  try {
+    // --approve-only：审批冻结后立即暂停，不进入执行；必须与 --approved 一起使用。
+    if (approveOnly) {
+      if (!options.approved) throw new Error('--approve-only 必须同时传入 --approved：先完成人工审核再冻结审批')
+      if (options.regression) throw new Error('--approve-only 只冻结审批、不执行测试，不能与 --regression 同时使用')
+      const targetState = task.state === 'FAILED' ? task.resumeStage : task.state
+      if (!['AWAITING_REVIEW', 'APPROVED'].includes(targetState)) {
+        throw new Error(`任务 ${task.id} 当前状态为 ${task.state}${task.state === 'FAILED' && task.resumeStage ? `（续跑阶段 ${task.resumeStage}）` : ''}，`
+          + '不支持 --approve-only：仅 AWAITING_REVIEW 可冻结审批，或对已 APPROVED 任务做无执行确认；'
+          + '历史执行批次不会被清空，如需修改或重新执行请使用 qa:revise 或重新建立可执行任务')
+      }
+    }
+    // 回归计划只缩小执行范围，不改变生成与审核链；计划必须已批准，且审批指纹未变。
+    if (options.regression) {
+      const targetState = task.state === 'FAILED' ? task.resumeStage : task.state
+      if (!regressionExecutableStates.includes(targetState)) {
+        throw new Error(`任务 ${task.id} 当前状态为 ${task.state}${task.state === 'FAILED' && task.resumeStage ? `（续跑阶段 ${task.resumeStage}）` : ''}，`
+          + `不能执行回归计划：回归执行只支持 ${regressionExecutableStates.join(' / ')} 生命周期，历史执行批次 ${(task.runs || []).length} 次不会被清空。`
+          + '请使用 qa:revise 修订并经重新审批，或重新建立可执行任务'
+          + '（qa:start → qa:continue --approved --approve-only → 快照与回归计划审批）后再执行。')
+      }
+      const plan = loadRegressionPlan(options.regression)
+      assertPlanExecutable(plan, { task: task.approval ? task : null })
+      task.regression = { planId: plan.planId, selectedCaseIds: plan.selectedCaseIds,
+        tableHash: plan.tableHash, approvalRevision: plan.approval.revision }
+      write(path.join(dir, 'task.json'), task)
+      console.log(`[workflow] 回归计划 ${plan.planId}：${plan.scopeLabel}，计划内 ${plan.selectedCaseIds.length} 条；` +
+        `计划外用例保持 NOT_RUN`)
+    }
+  } catch (error) {
+    unlock()
+    throw error
   }
   const env = runtimeEnvironment({ ...qaAiEnvironment(), BASE_URL: task.baseUrl, BASE_URL_181: task.baseUrl,
     QA_REQUIREMENT_INDEX: path.join(dir, 'index.json') })
@@ -1701,6 +1726,12 @@ export async function continueWorkflow(options, dependencies = {}) {
         targetHash: digest({ version: task.version, modules: task.modules, baseUrl: task.baseUrl }) }
       write(path.join(dir, `approval-r${task.revision}.json`), task.approval)
       transition(dir, task, 'APPROVED')
+      if (approveOnly) {
+        console.log(`[workflow] 审批已冻结（--approve-only）：任务 ${task.id} 状态 APPROVED，审批修订 r${task.approval.revision}，`
+          + `approved.xlsx 哈希 ${task.approval.tableHash}。未执行浏览器、未创建执行批次、未回填测试结果；`
+          + `后续使用 qa:continue -- --task ${task.id} --regression <计划编号> 执行已批准的回归计划。`)
+        return task
+      }
     }
     if (['APPROVED', 'EXECUTING', 'REPAIRING', 'RETESTING'].includes(task.state)) {
       verifyFileHash(path.join(dir, 'approved.xlsx'), task.approval.tableHash)
@@ -1709,6 +1740,11 @@ export async function continueWorkflow(options, dependencies = {}) {
       if (runtimeHash() !== task.approval.runtimeHash) throw new Error('审批后执行代码发生变化，请重新审核')
       if (task.approval.executionPolicy && digest(task.approval.executionPolicy) !== digest(executionPolicy(env))) throw new Error('审批后的执行策略已变化，请重新审核')
       if (task.approval.projectHash && task.approval.projectHash !== digest(PROJECT_CONFIG)) throw new Error('审批后的项目配置已变化，请重新审核')
+      if (approveOnly) {
+        console.log(`[workflow] 审批已冻结（--approve-only 无执行确认）：任务 ${task.id} 状态 ${task.state}，`
+          + `审批修订 r${task.approval.revision}，approved.xlsx 哈希 ${task.approval.tableHash}。不创建执行批次、不回填结果。`)
+        return task
+      }
       let cases = task.approval.models
       if (task.regression) {
         // 审批后再核对一次：计划审批与用例表必须仍然对应，不能拿旧计划跑新表。

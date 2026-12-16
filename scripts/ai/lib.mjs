@@ -115,6 +115,8 @@ function walkStrings(value, out = []) {
 function checkCoupling(value, where, errors) {
   for (const s of walkStrings(value)) {
     if (ALLOWED_PREFIXES.some((p) => s.startsWith(p))) continue
+    // 规则编号形如 RULE-0034-01，尾段会被 \d{4}-\d{2} 误判成日期，跳过纯规则编号。
+    if (/^RULE-\d{3,5}-\d{2}$/.test(s)) continue
     if (DATE_RE.test(s)) errors.push(`${where}: 出现写死日期「${s}」，请改成 $PARAM.* 或「字段名」`)
     else if (LONG_ID_RE.test(s)) errors.push(`${where}: 出现写死 ID「${s}」，请改成 $SAMPLE.* 或由样本夹具取`)
     else if (URL_RE.test(s)) errors.push(`${where}: 出现写死地址「${s}」，环境地址只能来自 .env`)

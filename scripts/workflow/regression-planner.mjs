@@ -68,15 +68,80 @@ function scopeAtLeast(current, target) {
   return SCOPE_ORDER.indexOf(target) > SCOPE_ORDER.indexOf(current) ? target : current
 }
 
-/** 计划指纹：任何一条选中/排除/范围变化都会让审批失效。 */
+/** 计划哈希算法版本：指纹字段扩展后旧计划不能静默沿用不兼容的审批指纹。 */
+export const PLAN_HASH_VERSION = 2
+
+function sortedStrings(value) {
+  return [...(Array.isArray(value) ? value : [])].map((item) => String(item)).sort()
+}
+
+function sortedByKey(value) {
+  return Object.fromEntries(Object.entries(value || {}).sort(([a], [b]) => a.localeCompare(b)))
+}
+
+function sortedJsonItems(value) {
+  // 对象数组不能直接 .sort()：默认比较器把每个元素 stringify 成 "[object Object]"，
+  // 全部相等 → 稳定排序原样保留，等于没排。必须按规范化后的 JSON 文本排序，
+  // 才能让 coverageGaps / uncoveredRequirements 这类集合数组与元素顺序无关。
+  return (Array.isArray(value) ? value : [])
+    .map((item) => canonicalJsonValue(item))
+    .sort((a, b) => {
+      const sa = JSON.stringify(a), sb = JSON.stringify(b)
+      return sa < sb ? -1 : sa > sb ? 1 : 0
+    })
+}
+
+/** 稳定规范化：对象键递归排序；数组语义由调用方先按集合语义排好顺序。 */
+function canonicalJsonValue(value) {
+  if (Array.isArray(value)) return value.map(canonicalJsonValue)
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(Object.keys(value).sort().map((key) => [key, canonicalJsonValue(value[key])]))
+  }
+  return value === undefined ? null : value
+}
+
+function baselineCompletenessForHash(baseline) {
+  if (!baseline) return null
+  const completeness = baseline.completeness || null
+  return {
+    versionId: baseline.versionId || '',
+    completeness: completeness ? {
+      baselineComplete: completeness.baselineComplete === true,
+      snapshotComplete: completeness.snapshotComplete === true,
+      counts: canonicalJsonValue(completeness.counts || {}),
+      gaps: sortedJsonItems(completeness.gaps)
+    } : null
+  }
+}
+
+/**
+ * 计划指纹：覆盖所有会影响审批结论与报告结论的字段。
+ * 审批之后只要任何一项变化（范围、选中/排除、风险、缺口、不完整原因、基线完整性、
+ * 任务/表/图哈希），原审批即失效。对象键顺序与集合数组顺序不影响指纹。
+ */
 export function regressionPlanHash(plan) {
-  return createHash('sha256').update(JSON.stringify({
-    planId: plan.planId, changeId: plan.changeId, scope: plan.scope, risk: plan.risk?.level,
-    selected: [...(plan.selectedCaseIds || [])].sort(),
-    excluded: (plan.excludedCaseIds || []).map((id) => [id, plan.exclusionReasons?.[id] || '']).sort(),
-    pendingReview: [...(plan.pendingReviewCaseIds || [])].sort(),
-    graphHash: plan.graphHash || '', tableHash: plan.tableHash || ''
-  })).digest('hex')
+  return createHash('sha256').update(JSON.stringify(canonicalJsonValue({
+    planId: plan.planId || '',
+    mode: plan.mode || 'change',
+    baselineVersionId: plan.baselineVersionId || '',
+    taskId: plan.taskId || '',
+    changeId: plan.changeId || '',
+    scope: plan.scope || '',
+    risk: { level: plan.risk?.level || '', basis: sortedStrings(plan.risk?.basis) },
+    selectedCaseIds: sortedStrings(plan.selectedCaseIds),
+    excludedCaseIds: sortedStrings(plan.excludedCaseIds),
+    exclusionReasons: sortedByKey(plan.exclusionReasons),
+    selection: Object.fromEntries(Object.entries(sortedByKey(plan.selection))
+      .map(([key, reasons]) => [key, sortedStrings(reasons)])),
+    pendingReviewCaseIds: sortedStrings(plan.pendingReviewCaseIds),
+    coverageGaps: sortedJsonItems(plan.coverageGaps),
+    uncoveredRequirements: sortedJsonItems(plan.uncoveredRequirements),
+    incomplete: plan.incomplete === true,
+    incompleteReasons: sortedStrings(plan.incompleteReasons),
+    graphHash: plan.graphHash || '',
+    tableHash: plan.tableHash || '',
+    baseline: baselineCompletenessForHash(plan.baseline)
+  }))).digest('hex')
 }
 
 /**
@@ -277,7 +342,8 @@ export function buildRegressionPlan({ changeManifest, graph, assetStore, cases =
   const overall = combineRisk(risks)
   const selectedCases = selectedCaseIds.map((id) => caseById.get(id)).filter(Boolean)
   const plan = {
-    schemaVersion: 1,
+    schemaVersion: 2,
+    planHashVersion: PLAN_HASH_VERSION,
     planId: planIdOf(changeManifest.changeId),
     changeId: changeManifest.changeId,
     fromVersion: changeManifest.from?.versionId || '',
@@ -388,7 +454,8 @@ export function buildBaselinePlan({ snapshot, graph, assetStore, cases = [], tas
     ...(graph.degraded?.reasons || [])
   ]
   const plan = {
-    schemaVersion: 1,
+    schemaVersion: 2,
+    planHashVersion: PLAN_HASH_VERSION,
     mode: 'baseline',
     planId: baselinePlanIdOf(versionId),
     changeId: '',
@@ -627,9 +694,17 @@ export function loadRegressionPlan(planId, { root } = {}) {
   return read(file)
 }
 
+function assertCurrentPlanHashVersion(plan) {
+  if (plan?.planHashVersion !== PLAN_HASH_VERSION) {
+    throw new Error(`回归计划 ${plan?.planId || '(未知)'} 使用旧版审批指纹（planHashVersion=${plan?.planHashVersion ?? '未记录'}），`
+      + `与当前版本 ${PLAN_HASH_VERSION} 不兼容，不能静默沿用旧审批指纹；请重新生成并审批计划`)
+  }
+}
+
 /** 计划审批：逐行读取工作表，全部批准才生效；有拒绝即整体拒绝。 */
 export function reviewRegressionPlan({ planId, workbook = null, role, note = '', root, at = new Date().toISOString() } = {}) {
   const plan = loadRegressionPlan(planId, { root })
+  assertCurrentPlanHashVersion(plan)
   const approver = resolveApprover(role)
   const dir = regressionDirOf(planId, { root })
   const table = workbook || path.join(dir, '回归测试计划.xlsx')
@@ -654,11 +729,19 @@ export function reviewRegressionPlan({ planId, workbook = null, role, note = '',
   if (!decisions.length) problems.push('回归计划表没有可读取的审批行')
   const anyReject = decisions.some((item) => item.decision === '拒绝')
   const allApprove = decisions.length > 0 && decisions.every((item) => item.decision === '批准')
-  if (allApprove && plan.pendingReviewCaseIds.length && !String(note || '').trim()) {
+  const approvalNote = String(note || '').trim()
+  // 计划存在影响结论真实性的缺口时，批准必须留下明确处理意见；拒绝/待确认保持原有语义。
+  if (allApprove && plan.incomplete === true && !approvalNote) {
+    problems.push(`计划标记为追溯不完整（incomplete=true，${(plan.incompleteReasons || []).length} 条原因），批准时必须填写审批意见说明本轮如何处理这些缺口`)
+  }
+  if (allApprove && (plan.uncoveredRequirements || []).length && !approvalNote) {
+    problems.push(`计划有 ${(plan.uncoveredRequirements || []).length} 条需求没有测试覆盖（uncoveredRequirements），批准时必须填写审批意见说明本轮如何处理这些缺口`)
+  }
+  if (allApprove && plan.pendingReviewCaseIds.length && !approvalNote) {
     problems.push(`计划包含 ${plan.pendingReviewCaseIds.length} 条待复核用例，批准时必须写审批意见说明复核方式`)
   }
   // 有覆盖缺口却一句话不说就批准，等于默认「受影响但不测」是可以接受的。必须留痕。
-  if (allApprove && (plan.coverageGaps || []).length && !String(note || '').trim()) {
+  if (allApprove && (plan.coverageGaps || []).length && !approvalNote) {
     problems.push(`计划存在 ${(plan.coverageGaps || []).length} 条本轮覆盖缺口（受影响用例未执行），批准时必须写审批意见说明处理方式`)
   }
   if (problems.length) throw new Error(`回归计划审批未通过：\n${problems.join('\n')}`)
@@ -671,16 +754,26 @@ export function reviewRegressionPlan({ planId, workbook = null, role, note = '',
 }
 
 /**
- * 执行前门禁：计划必须批准、指纹未变、用例表未变。
+ * 执行前门禁：计划必须批准、指纹版本兼容且未变、任务/用例表/版本一致。
  * 任何一项变化都要求重新审批，不能拿旧审批跑新用例。
  */
 export function assertPlanExecutable(plan, { task = null } = {}) {
   if (!plan) throw new Error('缺少回归计划')
   if (plan.approval?.status !== 'approved') throw new Error(`回归计划 ${plan.planId} 未批准（当前 ${plan.approval?.status || 'pending'}），不能执行`)
+  assertCurrentPlanHashVersion(plan)
   if (regressionPlanHash(plan) !== plan.approval.planHash) throw new Error(`回归计划 ${plan.planId} 在审批后被修改，审批已失效`)
   if (task) {
     if (!task.approval?.tableHash) throw new Error('任务尚未批准，不能执行回归计划')
+    if (task.id && plan.taskId && String(plan.taskId) !== String(task.id)) {
+      throw new Error(`回归计划 ${plan.planId} 属于任务 ${plan.taskId}，不能用于任务 ${task.id}`)
+    }
     if (plan.tableHash && plan.tableHash !== task.approval.tableHash) throw new Error('回归计划审批后用例表发生变化，请重新生成并审批计划')
+    if (plan.mode === 'baseline' && plan.baselineVersionId && task.version) {
+      const baselineBase = String(plan.baselineVersionId).split('+')[0]
+      if (baselineBase !== String(task.version)) {
+        throw new Error(`回归计划基线版本 ${plan.baselineVersionId} 与任务版本 ${task.version} 不一致`)
+      }
+    }
     if (plan.toVersion && task.version && plan.toVersion !== task.version) throw new Error(`计划版本 ${plan.toVersion} 与任务版本 ${task.version} 不一致`)
   }
   return plan.selectedCaseIds || []

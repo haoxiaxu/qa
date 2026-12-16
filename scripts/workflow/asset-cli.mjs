@@ -72,8 +72,17 @@ function report(options) {
   ]
   const payload = buildAssetReport({ store, graph: change.graph, suggestions })
   const written = writeAssetArtifacts({ store, report: payload, suggestions, graph: change.graph })
+  const casesNote = casesSourceNote(assets)
   print({ mode: 'change', versionId: store.versionId, counts: store.counts, summary: payload.summary,
+    // 与 baseline 模式同一口径：结论基于哪份用例清单、设计稿差集有多少，必须可查。
+    casesSource: assets.casesSource || '',
+    casesNote,
+    designCases: (assets.designCases || []).length,
+    executableCases: (assets.executableCases || []).length,
+    nonExecutableCaseIds: assets.nonExecutableCaseIds || [],
+    casesDiverged: Boolean(assets.casesDiverged),
     dir: written.dir, workbook: written.workbook, suggestions: suggestions.length })
+  if (casesNote) console.error(`\n[cases] ${casesNote}`)
   return { store, payload, suggestions, written }
 }
 
@@ -120,6 +129,10 @@ function baselineReport(options, baseline) {
     // 会直接改变 staleAssertions 等指标，不写出来就等于让人误读。
     casesSource: assets.casesSource,
     casesNote,
+    designCases: assets.designCases.length,
+    executableCases: assets.executableCases.length,
+    nonExecutableCaseIds: assets.nonExecutableCaseIds,
+    casesDiverged: assets.casesDiverged,
     dir: written.dir,
     workbook: written.workbook,
     suggestions: suggestions.length

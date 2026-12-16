@@ -12,10 +12,11 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { read, digest, actionCatalog } from './model.mjs'
-import { loadChange, loadTaskAssets, casesSourceNote, PROJECT_ROOT } from './governance-load.mjs'
+import { loadChange, loadTaskAssets, casesSourceNote, assertFormalExecutableCases, assertPlanCasesExecutable, PROJECT_ROOT } from './governance-load.mjs'
 import { snapshotOf } from './governance-load.mjs'
 import { buildImpactGraph } from './impact-graph.mjs'
 import { assetsRoot, regressionsRoot, baselineCompleteness } from './requirement-versions.mjs'
+import { runPythonJson } from '../lib/python.mjs'
 import {
   buildRegressionPlan, buildBaselinePlan, buildPlanReport, writeRegressionArtifacts, reviewRegressionPlan,
   loadRegressionPlan, regressionMetrics, regressionDirOf
@@ -34,6 +35,33 @@ function parse(argv) {
 }
 
 const print = (value) => console.log(JSON.stringify(value, null, 2))
+const ARTIFACTS = path.join(PROJECT_ROOT, 'scripts/workflow/artifacts.py')
+
+/**
+ * 正式回归只接受冻结后的 approved.xlsx 审批清单，不再回退 review.xlsx：
+ * 计划里的每条用例都必须能在执行任务的审批清单里找到，否则批准后也跑不了。
+ */
+function approvedCaseInfo(taskDir, task) {
+  const approvedFile = path.join(taskDir, 'approved.xlsx')
+  if (!fs.existsSync(approvedFile)) {
+    throw new Error(`任务 ${task.id || path.basename(taskDir)} 尚未冻结人工审批（缺少 approved.xlsx）：`
+      + `请先运行 qa:continue -- --task ${task.id || path.basename(taskDir)} --approved --approve-only`)
+  }
+  if (!task.approval || !task.approval.tableHash) {
+    throw new Error(`任务 ${task.id || path.basename(taskDir)} 缺少冻结的审批凭据（task.approval.tableHash）：`
+      + '请先完成人工审批冻结（--approved --approve-only），不能基于未冻结的审核表生成正式回归计划')
+  }
+  const tableHash = digest(fs.readFileSync(approvedFile))
+  if (tableHash !== task.approval.tableHash) {
+    throw new Error(`approved.xlsx 实际哈希与 task.approval.tableHash 不一致：任务 ${task.id || path.basename(taskDir)} 的审批凭据已失效，请重新审核并冻结审批`)
+  }
+  const review = runPythonJson(ARTIFACTS, ['review', '--source', approvedFile])
+  const ids = new Set((review.rows || [])
+    .filter((row) => row.用例编号 && String(row.审核结论 || '').trim() !== '不执行')
+    .map((row) => String(row.用例编号)))
+  if (!ids.size) throw new Error('approved.xlsx 审批清单为空，不能生成正式回归计划')
+  return { ids, tableHash }
+}
 
 function loadHistory(file) {
   if (!file) return {}
@@ -59,17 +87,25 @@ function plan(options) {
   }
   if (!options.task) throw new Error('请传 --task <任务号>')
   const taskAssets = loadTaskAssets(options.task)
+  // 正式回归计划必须先过可执行清单门禁：设计稿或空的可执行清单都不能生成计划。
+  const formalLabel = baseline ? '正式基线回归计划' : '正式回归计划'
+  assertFormalExecutableCases(taskAssets, { label: formalLabel })
   const storeFile = path.join(assetsRoot(), 'asset-status.json')
   if (!fs.existsSync(storeFile)) {
     throw new Error(`没有资产状态：请先运行 asset:report${baseline ? ` --baseline ${baseline}` : ` --change ${options.change}`}`)
   }
   const store = read(storeFile)
-  const approved = path.join(taskAssets.dir, 'approved.xlsx')
-  const tableFile = fs.existsSync(approved) ? approved : path.join(taskAssets.dir, 'review.xlsx')
-  const task = { id: taskAssets.task.id || path.basename(taskAssets.dir), tableHash: digest(fs.readFileSync(tableFile)),
-    version: taskAssets.task.version || '' }
+  const approval = approvedCaseInfo(taskAssets.dir, taskAssets.task)
+  // 计划用例与 approved.xlsx 审批清单的成员校验在计划生成后逐条执行（assertPlanCasesExecutable）。
+  const task = {
+    id: taskAssets.task.id || path.basename(taskAssets.dir),
+    tableHash: approval.tableHash,
+    version: taskAssets.task.version || '',
+    approval: taskAssets.task.approval,
+    sourceHash: taskAssets.task.sourceHash || ''
+  }
 
-  if (baseline) return baselinePlan(options, baseline, taskAssets, store, task)
+  if (baseline) return baselinePlan(options, baseline, taskAssets, store, task, approval)
 
   const change = loadChange(options.change)
   if (store.versionId !== change.manifest.to.versionId) {
@@ -80,6 +116,7 @@ function plan(options) {
   const previousCases = options['previous-task'] ? loadTaskAssets(options['previous-task']).cases : []
   const result = buildRegressionPlan({ changeManifest: change.manifest, graph: change.graph,
     assetStore: store, cases: taskAssets.cases, previousCases, history, sharedChanges: shared, task })
+  assertPlanCasesExecutable(result, taskAssets, { approvedCaseIds: approval.ids, label: formalLabel })
   const report = buildPlanReport(result)
   const written = writeRegressionArtifacts({ plan: result, report })
   print({ mode: 'change', planId: result.planId, scope: result.scope, risk: result.risk.level,
@@ -97,22 +134,39 @@ function plan(options) {
  * 基线不完整（缺规则/缺证据/未人工批准）时 buildBaselinePlan 会直接拒绝，
  * 不允许在半成品基线上出一份看起来正式的全量计划。
  */
-function baselinePlan(options, baseline, taskAssets, store, task) {
+function baselinePlan(options, baseline, taskAssets, store, task, approval) {
   const snapshot = snapshotOf(baseline)
   const versionId = String(snapshot.manifest?.versionId || baseline)
+  // 正式基线要求同一任务走完「审批冻结 → 快照 → 资产报告 → 回归计划」：
+  // 快照来源任务必须就是本次用例任务；跨任务复用需要显式授权与内容指纹，本次不放开。
+  const snapshotTask = String(snapshot.manifest?.taskId || '')
+  if (!snapshotTask) {
+    throw new Error(`需求快照 ${versionId} 未记录来源任务 taskId，无法证明与任务 ${task.id} 一致，不能生成正式基线计划`)
+  }
+  if (snapshotTask !== task.id) {
+    throw new Error(`需求快照 ${versionId} 来源任务 ${snapshotTask} 与用例任务 ${task.id} 不一致：`
+      + '正式基线计划必须由同一任务完成（需求审核 → approve-only → snapshot → asset report → regression plan），'
+      + '跨任务复用需另行设计显式授权与内容指纹校验，本次不放开')
+  }
+  const snapshotVersion = String(snapshot.manifest?.version || '')
+  if (snapshotVersion && task.version && snapshotVersion !== task.version) {
+    throw new Error(`需求快照版本 ${snapshotVersion} 与任务版本 ${task.version} 不一致，不能生成正式基线计划`)
+  }
+  if (task.sourceHash && snapshot.manifest?.sourceDocumentHash && task.sourceHash !== snapshot.manifest.sourceDocumentHash) {
+    throw new Error(`任务 ${task.id} 的源文档哈希 ${task.sourceHash} 与需求快照 ${versionId} 记录的 ${snapshot.manifest.sourceDocumentHash} 不一致：`
+      + '版本号相同不等于需求内容相同，不能生成正式基线计划')
+  }
   if (store.versionId !== versionId) {
     throw new Error(`资产状态版本 ${store.versionId} 与基线版本 ${versionId} 不一致，请先运行 asset:report --baseline ${baseline} --task ${options.task}`)
+  }
+  if (task.approval?.tableHash !== approval.tableHash) {
+    throw new Error('任务审批哈希与 approved.xlsx 不一致，不能生成正式基线计划')
   }
   const completeness = baselineCompleteness(baseline)
   const graph = buildImpactGraph({ snapshot, plan: taskAssets.plan, cases: taskAssets.cases,
     coverageMap: taskAssets.coverageMap, gaps: taskAssets.gaps, catalog: actionCatalog(PROJECT_ROOT) })
   const result = buildBaselinePlan({ snapshot, graph, assetStore: store, cases: taskAssets.cases, task, completeness })
-  // 快照来源任务与本次用例任务不一致时不静默放过：记进计划并打印，保留可追溯性。
-  const snapshotTask = String(snapshot.manifest?.taskId || '')
-  if (snapshotTask && snapshotTask !== task.id) {
-    result.baseline.taskIdMismatch = { snapshotTaskId: snapshotTask, caseTaskId: task.id }
-    console.error(`[baseline] 警告：需求快照来源任务 ${snapshotTask} 与用例任务 ${task.id} 不一致，已记入计划 baseline.taskIdMismatch`)
-  }
+  assertPlanCasesExecutable(result, taskAssets, { approvedCaseIds: approval.ids, label: '正式基线回归计划' })
   const report = buildPlanReport(result)
   const written = writeRegressionArtifacts({ plan: result, report })
   print({

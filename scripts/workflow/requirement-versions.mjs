@@ -20,6 +20,7 @@ import { fileURLToPath } from 'node:url'
 import { createHash } from 'node:crypto'
 import { read, write, digest } from './model.mjs'
 import { stripFormat } from './change-text.mjs'
+import { PROJECT_CONFIG } from '../../config/project-settings.mjs'
 
 const PROJECT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 
@@ -107,6 +108,82 @@ const trimRule = (rule) => ({
   evidenceRefs: (rule.evidenceRefs || []).map((ref) => ({ evidenceId: ref.evidenceId || '', claim: ref.claim || '' }))
 })
 
+const HASH64 = /^[0-9a-f]{64}$/
+
+/**
+ * 人工审批凭据：把 task.approval 压缩成可校验的哈希/修订/时间摘要，绝不把
+ * 审批记录里的模型定义、密钥或任何用户敏感信息写进需求快照。
+ *
+ * 校验项与 engine 批准及执行前的同一组约束一致：
+ *   - task.approval 存在，含 tableHash / revision / at / runtimeHash / projectHash；
+ *   - approved.xlsx 存在，且实际文件哈希 === approval.tableHash；
+ *   - approval.inputs 列出的审批输入文件全部存在且哈希未变；
+ *   - approval.targetHash 仍等于当前任务的版本/模块/地址组合；
+ *   - approval.projectHash 仍等于当前项目配置。
+ * 任何一项不成立时只把 approvalVerified 标成 false 并给出 problems，
+ * 不阻止生成诊断快照；正式基线完整性由 baselineCompleteness() 依据该凭据拒绝。
+ */
+export function approvalCredentialOf(taskDir, task = {}) {
+  const dir = path.resolve(taskDir)
+  const approval = task?.approval
+  const empty = {
+    approvalHash: '', approvalRevision: null, approvalAt: '', approvedTableHash: '',
+    approvalRuntimeHash: '', approvalProjectHash: '', approvalInputsHash: '',
+    approvalVerified: false, approvalProblems: []
+  }
+  if (!approval || typeof approval !== 'object') {
+    return { ...empty, approvalProblems: ['任务没有人工审批记录（task.approval 为空）'] }
+  }
+  const problems = []
+  const tableHash = typeof approval.tableHash === 'string' ? approval.tableHash.trim() : ''
+  if (!tableHash) problems.push('审批记录缺少 tableHash')
+  const approvedFile = path.join(dir, 'approved.xlsx')
+  if (!fs.existsSync(approvedFile)) {
+    problems.push('approved.xlsx 不存在，审批表无法验证')
+  } else if (tableHash) {
+    const actual = digest(fs.readFileSync(approvedFile))
+    if (actual !== tableHash) problems.push(`approved.xlsx 哈希与审批记录不一致（记录 ${tableHash}，实际 ${actual}）`)
+  }
+  const inputs = approval.inputs && typeof approval.inputs === 'object' && !Array.isArray(approval.inputs)
+    ? approval.inputs : null
+  const inputEntries = inputs ? Object.entries(inputs) : []
+  if (!inputEntries.length) problems.push('审批记录缺少输入文件哈希（approval.inputs）')
+  for (const [file, expected] of inputEntries) {
+    const resolved = path.resolve(dir, file)
+    const relative = path.relative(dir, resolved)
+    if (relative.startsWith('..') || path.isAbsolute(relative)) {
+      problems.push(`审批输入路径越界：${file}`)
+      continue
+    }
+    if (!fs.existsSync(resolved)) { problems.push(`审批输入文件缺失：${file}`); continue }
+    if (digest(fs.readFileSync(resolved)) !== expected) problems.push(`审批输入文件在审批后被改动：${file}`)
+  }
+  const targetHash = approval.targetHash ? String(approval.targetHash) : ''
+  if (!targetHash) problems.push('审批记录缺少 targetHash')
+  else if (targetHash !== digest({ version: task.version, modules: task.modules, baseUrl: task.baseUrl })) {
+    problems.push('审批后的测试版本、范围或环境已变化（targetHash 不一致）')
+  }
+  const projectHash = approval.projectHash ? String(approval.projectHash) : ''
+  if (!projectHash) problems.push('审批记录缺少 projectHash')
+  else if (projectHash !== digest(PROJECT_CONFIG)) problems.push('审批后的项目配置已变化（projectHash 不一致）')
+  const runtimeHash = approval.runtimeHash ? String(approval.runtimeHash) : ''
+  if (!runtimeHash) problems.push('审批记录缺少 runtimeHash')
+  const revision = Number(approval.revision)
+  if (!Number.isFinite(revision) || revision < 1) problems.push('审批记录缺少有效 revision')
+  if (!approval.at) problems.push('审批记录缺少审批时间 at')
+  return {
+    approvalHash: digest(approval),
+    approvalRevision: Number.isFinite(revision) ? revision : null,
+    approvalAt: String(approval.at || ''),
+    approvedTableHash: tableHash,
+    approvalRuntimeHash: runtimeHash,
+    approvalProjectHash: projectHash,
+    approvalInputsHash: inputs ? digest(inputs) : '',
+    approvalVerified: problems.length === 0,
+    approvalProblems: problems
+  }
+}
+
 /**
  * 从任务目录生成快照输入。任务目录是唯一已经产生过 index/rules/evidence 的地方，
  * 从这里冻结可以保证「需求 + 规则 + 证据」三者同版本，不需要再解析一次 docx。
@@ -131,6 +208,7 @@ export function snapshotFromTask(taskDir, { version, label = '', sourceCommit = 
   const sourcePath = task.sourceFile && fs.existsSync(path.join(dir, task.sourceFile))
     ? path.join(dir, task.sourceFile) : null
   const sourceDocumentHash = task.sourceHash || (sourcePath ? digest(fs.readFileSync(sourcePath)) : '')
+  const approval = approvalCredentialOf(dir, task)
   return {
     versionId: versionIdOf(version || task.version, label),
     version: version || task.version,
@@ -141,6 +219,8 @@ export function snapshotFromTask(taskDir, { version, label = '', sourceCommit = 
     sourceCommit,
     createdAt: createdAt || new Date().toISOString(),
     taskId: task.id, taskState: task.state || '', modules: task.modules || [],
+    // 审批凭据摘要：只记录哈希/修订/时间，不复制 task.approval 里的模型与业务内容。
+    ...approval,
     document, index, rules, evidence,
     complete: Boolean(index.requirements?.length)
   }
@@ -193,6 +273,19 @@ export function buildVersionPayload(input) {
     taskId: input.taskId || '',
     taskState: input.taskState || '',
     modules: input.modules || [],
+    // 人工审批凭据摘要（兼容旧快照：旧 manifest 没有这些字段时按缺失处理，读取不报错）。
+    approvalHash: input.approvalHash || '',
+    approvalRevision: input.approvalRevision !== null && Number.isFinite(Number(input.approvalRevision))
+      ? Number(input.approvalRevision) : null,
+    approvalAt: input.approvalAt || '',
+    approvedTableHash: input.approvedTableHash || '',
+    approvalRuntimeHash: input.approvalRuntimeHash || '',
+    approvalProjectHash: input.approvalProjectHash || '',
+    approvalInputsHash: input.approvalInputsHash || '',
+    approvalVerified: typeof input.approvalVerified === 'boolean'
+      ? input.approvalVerified
+      : Boolean(input.approvalHash) && !(Array.isArray(input.approvalProblems) && input.approvalProblems.length),
+    approvalProblems: Array.isArray(input.approvalProblems) ? input.approvalProblems : [],
     requirementIds: requirements.map((req) => req.id),
     blockIds: document.blocks.map((block) => block.id),
     rulesVersion: digest(rules),
@@ -216,6 +309,10 @@ export function createVersion(input, { root } = {}) {
       && existing.contentHash === payload.manifest.contentHash
       && existing.files?.['rules.json'] === payload.manifest.files['rules.json']
       && existing.files?.['evidence.json'] === payload.manifest.files['evidence.json']
+      // 审批凭据变化（例如同一内容从「未审批」变成「已审批」）不是同一个基线版本，
+      // 不允许静默复用旧快照让它继续缺少审批凭据。
+      && (existing.approvalHash || '') === (payload.manifest.approvalHash || '')
+      && Boolean(existing.approvalVerified) === Boolean(payload.manifest.approvalVerified)
     if (same) return { created: false, manifest: existing, dir: target }
     throw new Error(`版本 ${payload.manifest.versionId} 已存在且内容不同：需求版本不可覆盖。`
       + `请用 --label 建立新快照（如 --label rev2），或确认是否真的修改了历史基线。`)
@@ -291,10 +388,149 @@ export function snapshotIntegrity(versionId, { root } = {}) {
   return { versionId, snapshot, complete: !problems.length, problems }
 }
 
-/** 人工审核批准之后才可能出现的任务状态；之前的状态都说明这份快照没过人工关。 */
-const POST_APPROVAL_STATES = Object.freeze([
-  'APPROVED', 'EXECUTING', 'SYNCING', 'REVISING', 'REPAIRING', 'RETESTING'
+/**
+ * 这些状态下审批尚未完成或已被撤回（engine 进入 REVISING 时会把 approval 置空）。
+ * 正式基线不能只看状态名，但也不能无视这些状态明确否定审批的事实。
+ */
+export const APPROVAL_REVOKED_STATES = Object.freeze([
+  'IMPORTED', 'SCOPED', 'RULED', 'PLANNED', 'AWAITING_REVIEW', 'REVISING', 'DESIGN_REVIEW', 'AWAITING_DESIGN'
 ])
+
+function approvalCredentialStatus(manifest) {
+  const taskState = String(manifest?.taskState || '')
+  const problems = []
+  if (!manifest?.approvalHash) {
+    problems.push(`快照未记录人工审批凭据${taskState ? `（来源任务状态 ${taskState}）` : ''}，属于历史快照或未经人工审批`)
+    return { approved: false, problems }
+  }
+  if (APPROVAL_REVOKED_STATES.includes(taskState)) {
+    problems.push(`来源任务状态为 ${taskState}，该状态下审批尚未完成或已撤回`)
+  }
+  if (!HASH64.test(String(manifest.approvalHash || ''))) problems.push('approvalHash 缺失或不是有效的 SHA-256 摘要')
+  if (!HASH64.test(String(manifest.approvedTableHash || ''))) {
+    problems.push('approvedTableHash 缺失或不是有效的 SHA-256 摘要（无法证明 approved.xlsx 已被审批绑定）')
+  }
+  if (!Number.isFinite(Number(manifest.approvalRevision)) || Number(manifest.approvalRevision) < 1) {
+    problems.push('approvalRevision 缺失或无效')
+  }
+  if (!manifest.approvalAt) problems.push('approvalAt 缺失（无法确认审批时间）')
+  if (!manifest.approvalRuntimeHash) problems.push('approvalRuntimeHash 缺失（未绑定审批时的执行代码）')
+  if (!manifest.approvalProjectHash) problems.push('approvalProjectHash 缺失（未绑定审批时的项目配置）')
+  if (manifest.approvalVerified === false) {
+    const details = Array.isArray(manifest.approvalProblems) && manifest.approvalProblems.length
+      ? `：${manifest.approvalProblems.join('；')}` : ''
+    problems.push(`审批凭据校验未通过${details}`)
+  }
+  return { approved: problems.length === 0, problems }
+}
+
+/**
+ * 图片证据完整性：按 document.blocks[].imageRefs 的 (blockId, relationId) 对照 evidence.json。
+ * 只做完整性核对，不重写视觉解析器，也不改变已有 evidence 条目的判定。
+ */
+function imageEvidenceIntegrity(document, evidence) {
+  const blocks = Array.isArray(document?.blocks) ? document.blocks : []
+  const blockIds = new Set(blocks.map((block) => String(block?.id ?? '')))
+  const gaps = []
+  const expectedRefs = []
+  const docRefCounts = new Map()
+  const relationMissing = []
+  for (const block of blocks) {
+    const blockId = String(block?.id ?? '')
+    for (const ref of Array.isArray(block?.imageRefs) ? block.imageRefs : []) {
+      const relationId = String(ref?.relationId || '').trim()
+      if (!relationId) {
+        relationMissing.push({ source: 'document', blockId })
+        continue
+      }
+      const key = `${blockId}\u0000${relationId}`
+      const occurrences = (docRefCounts.get(key) || 0) + 1
+      docRefCounts.set(key, occurrences)
+      if (occurrences > 1) continue
+      expectedRefs.push({ blockId, relationId, name: String(ref?.name || '') })
+    }
+  }
+  const pairCounts = new Map()
+  const evidenceIds = new Map()
+  const unknownBlocks = []
+  for (const item of evidence) {
+    const evidenceId = String(item?.evidenceId || '').trim()
+    if (evidenceId) evidenceIds.set(evidenceId, (evidenceIds.get(evidenceId) || 0) + 1)
+    const blockId = String(item?.blockId || '').trim()
+    const relationId = String(item?.relationId || '').trim()
+    if (!blockIds.has(blockId)) unknownBlocks.push({ evidenceId, blockId })
+    const isImage = item?.type === 'image' || Boolean(relationId)
+    if (isImage && !relationId) relationMissing.push({ source: 'evidence', evidenceId, blockId })
+    if (relationId) {
+      const key = `${blockId}\u0000${relationId}`
+      pairCounts.set(key, (pairCounts.get(key) || 0) + 1)
+    }
+  }
+  const duplicateIds = [...evidenceIds.entries()].filter(([, count]) => count > 1)
+    .map(([evidenceId, count]) => ({ evidenceId, count }))
+  const duplicateRelations = [...pairCounts.entries()].filter(([, count]) => count > 1)
+    .map(([key, count]) => {
+      const [blockId, relationId] = key.split('\u0000')
+      return { blockId, relationId, count }
+    })
+  // relationId 重复要两侧都查：原文块里同一引用出现多次，或证据侧不同 evidenceId
+  // 指向同一 (blockId, relationId)。同键合并，次数取两侧较大值，不重复罗列。
+  const relationDupByKey = new Map()
+  for (const [key, count] of docRefCounts) {
+    if (count <= 1) continue
+    const [blockId, relationId] = key.split('\u0000')
+    relationDupByKey.set(key, { blockId, relationId, count })
+  }
+  for (const item of duplicateRelations) {
+    const key = `${item.blockId}\u0000${item.relationId}`
+    const existing = relationDupByKey.get(key)
+    if (!existing || item.count > existing.count) relationDupByKey.set(key, item)
+  }
+  const relationDupList = [...relationDupByKey.values()]
+  const missingRefs = expectedRefs.filter((ref) => !pairCounts.has(`${ref.blockId}\u0000${ref.relationId}`))
+
+  if (missingRefs.length) {
+    gaps.push({
+      code: 'EVIDENCE_MISSING', count: missingRefs.length,
+      message: `${missingRefs.length} 个预期图片引用缺少证据记录：`
+        + missingRefs.map((ref) => `${ref.blockId}/${ref.relationId}${ref.name ? `（${ref.name}）` : ''}`).join('、'),
+      refs: missingRefs
+    })
+  }
+  if (unknownBlocks.length) {
+    gaps.push({
+      code: 'EVIDENCE_UNKNOWN_BLOCK', count: unknownBlocks.length,
+      message: `${unknownBlocks.length} 条证据引用了不存在的原文块：`
+        + unknownBlocks.map((item) => `${item.evidenceId || '(无编号)'}→${item.blockId || '(空)'}`).join('、'),
+      items: unknownBlocks
+    })
+  }
+  if (duplicateIds.length) {
+    gaps.push({
+      code: 'EVIDENCE_DUPLICATE_ID', count: duplicateIds.length,
+      message: `证据编号重复：${duplicateIds.map((item) => `${item.evidenceId}（${item.count} 次）`).join('、')}`,
+      items: duplicateIds
+    })
+  }
+  if (relationMissing.length) {
+    gaps.push({
+      code: 'EVIDENCE_RELATION_MISSING', count: relationMissing.length,
+      message: `${relationMissing.length} 处图片引用缺少 relationId：`
+        + relationMissing.map((item) => item.source === 'document'
+          ? `原文块 ${item.blockId || '(空)'}` : `证据 ${item.evidenceId || '(无编号)'}@${item.blockId || '(空)'}`).join('、'),
+      items: relationMissing
+    })
+  }
+  if (relationDupList.length) {
+    gaps.push({
+      code: 'EVIDENCE_RELATION_DUPLICATE', count: relationDupList.length,
+      message: `${relationDupList.length} 处 relationId 重复：`
+        + relationDupList.map((item) => `${item.blockId}/${item.relationId}（${item.count} 次）`).join('、'),
+      items: relationDupList
+    })
+  }
+  return { gaps, expectedRefs, missingRefs }
+}
 
 /**
  * 业务基线完整性：需求、规则、证据、人工审核是否足以支撑一次正式回归。
@@ -304,8 +540,13 @@ const POST_APPROVAL_STATES = Object.freeze([
  * 人工设计稿也带着 complete=true，很容易被当成已批准的正式基线直接拿去做回归。
  * 这里不改 complete 的语义，而是把缺口逐条列出来——缺什么就说什么，不用一个布尔掩盖。
  *
+ * 人工审批以真实凭据（approvalHash / approvedTableHash / approvalRevision ...）为准：
+ * 正常终态 COMPLETED / COMPLETED_WITH_FAILURES / COMPLETED_WITH_GAPS 只要凭据有效都算已审批；
+ * REVISING 等审批已撤回状态、或历史快照没有审批凭据的，都报 NOT_HUMAN_APPROVED。
+ *
  * @returns {{versionId:string, snapshotComplete:boolean, snapshotProblems:string[],
- *   baselineComplete:boolean, gaps:Array<{code:string,message:string,count:number}>, counts:object}}
+ *   baselineComplete:boolean, gaps:Array<{code:string,message:string,count:number}>, counts:object,
+ *   approval:{approved:boolean, problems:string[]}}}
  */
 export function baselineCompleteness(versionId, { root } = {}) {
   const { snapshot, complete: snapshotComplete, problems: snapshotProblems } = snapshotIntegrity(versionId, { root })
@@ -315,7 +556,8 @@ export function baselineCompleteness(versionId, { root } = {}) {
       gaps: [{ code: 'SNAPSHOT_UNREADABLE', count: snapshotProblems.length || 1,
         message: `需求快照不可读：${snapshotProblems.join('；')}` }],
       counts: { requirements: 0, rules: 0, rulesConfirmed: 0, evidence: 0, evidenceAnalyzed: 0,
-        documentBlocks: 0, taskState: '' } }
+        documentBlocks: 0, taskState: '', humanApproved: false, evidenceMissing: 0, imageRefs: 0 },
+      approval: { approved: false, problems: snapshotProblems } }
   }
   const manifest = snapshot.manifest || {}
   const requirements = snapshot.index?.requirements || []
@@ -352,14 +594,17 @@ export function baselineCompleteness(versionId, { root } = {}) {
     .filter((block) => Array.isArray(block?.imageRefs) && block.imageRefs.length)
   push('NO_EVIDENCE', evidence.length === 0 && imageRefBlocks.length ? imageRefBlocks.length : 0,
     `文档里 ${imageRefBlocks.length} 个原文块带图片引用，但多模态证据为空：证据提取没有产出，依赖图片的规则无法确认`)
+  const imageIntegrity = imageEvidenceIntegrity(snapshot.document, evidence)
+  for (const gap of imageIntegrity.gaps) gaps.push(gap)
   const unresolvedImages = evidence.filter((item) => item.type === 'image' && item.status !== 'analyzed')
   push('EVIDENCE_UNRESOLVED', unresolvedImages.length,
     `${unresolvedImages.length} 条图片证据未解析（依赖它的规则只能停在待确认，不能据此判定需求通过）`)
 
   const taskState = String(manifest.taskState || '')
-  if (!POST_APPROVAL_STATES.includes(taskState)) {
+  const approvalStatus = approvalCredentialStatus(manifest)
+  if (!approvalStatus.approved) {
     gaps.push({ code: 'NOT_HUMAN_APPROVED', count: 1,
-      message: `来源任务状态为 ${taskState || '(空)'}，未经人工审核批准（需达到 ${POST_APPROVAL_STATES.join(' / ')} 之一）` })
+      message: `未经有效人工审批：${approvalStatus.problems.join('；')}` })
   }
   if (!manifest.complete) {
     gaps.push({ code: 'MANIFEST_INCOMPLETE', count: 1, message: '快照 manifest.complete=false（需求索引未冻结完整）' })
@@ -371,6 +616,7 @@ export function baselineCompleteness(versionId, { root } = {}) {
     snapshotProblems,
     baselineComplete: snapshotComplete && !gaps.length,
     gaps,
+    approval: approvalStatus,
     counts: {
       requirements: requirements.length,
       rules: rules.length,
@@ -378,6 +624,9 @@ export function baselineCompleteness(versionId, { root } = {}) {
       evidence: evidence.length,
       evidenceAnalyzed: evidence.filter((item) => item.status === 'analyzed').length,
       documentBlocks: (snapshot.document?.blocks || []).length,
+      imageRefs: imageIntegrity.expectedRefs.length,
+      evidenceMissing: imageIntegrity.missingRefs.length,
+      humanApproved: approvalStatus.approved,
       taskState
     }
   }

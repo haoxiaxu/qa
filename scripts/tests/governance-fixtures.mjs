@@ -15,6 +15,22 @@
  * 它不冒充真实产品需求：所有文本都是为了验证判定规则而写的最小样本。
  */
 import { createVersion } from '../workflow/requirement-versions.mjs'
+import { digest } from '../workflow/model.mjs'
+
+/** 夹具用的人工审批凭据字段：格式合法的 64 位摘要，模拟已核验的批准记录。 */
+export function fixtureApproval(tag = 'fixture-181') {
+  return {
+    approvalHash: digest(`approval:${tag}`),
+    approvalRevision: 1,
+    approvalAt: '2026-12-01T00:00:00.000Z',
+    approvedTableHash: digest(`approved-table:${tag}`),
+    approvalRuntimeHash: digest(`runtime:${tag}`),
+    approvalProjectHash: digest(`project:${tag}`),
+    approvalInputsHash: digest(`inputs:${tag}`),
+    approvalVerified: true,
+    approvalProblems: []
+  }
+}
 
 const req = (id, section, text, { module = '成果集市', prefix = 'MARKET', priority = '中' } = {}) => ({
   id, section, module, prefix, priority, text, kind: 'rule', version: ''
@@ -126,6 +142,7 @@ export function v1Input() {
     version: '1.8.1', versionId: '1.8.1', label: '', documentFormat: 'docx',
     sourceDocumentHash: 'hash-181', sourceCommit: 'commit-181', createdAt: '2026-12-01T00:00:00.000Z',
     taskId: 'fixture-181', taskState: 'APPROVED', modules: ['MARKET'], complete: true,
+    ...fixtureApproval('fixture-181'),
     document: { blocks: blockList(V1_BLOCKS, 'B0010') },
     index: { schemaVersion: 1, version: '1.8.1', requirements: V1_REQUIREMENTS.map((item, index) => ({ ...item, blockId: V1_BLOCKS[index][0] })), exclusions: [], notes: [] },
     rules: rules(V1_REQUIREMENTS.map((item) => item.id)),

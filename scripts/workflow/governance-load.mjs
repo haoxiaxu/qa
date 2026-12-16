@@ -33,6 +33,9 @@ export function taskDirOf(value) {
  * 设计稿不会被丢掉：designCases / nonExecutableCaseIds 一并返回，
  * 报告可以如实说明「本次结论基于哪一份、另有多少条不可执行」。
  */
+export const FORMAL_CASES_SOURCE = 'models-executable.json'
+const EXECUTABLE_FILE = 'models-executable.json'
+
 export function loadTaskAssets(task) {
   const dir = taskDirOf(task)
   const readIf = (name, fallback) => {
@@ -41,16 +44,19 @@ export function loadTaskAssets(task) {
   }
   const toCases = (value) => (Array.isArray(value) ? value : value?.models || [])
   const plan = readIf('plan.json', null)
-  const executableCases = toCases(readIf('models-executable.json', null))
+  const executableFileExists = fs.existsSync(path.join(dir, EXECUTABLE_FILE))
+  const executableCases = toCases(readIf(EXECUTABLE_FILE, null))
   const designCases = toCases(readIf('models.json', null))
   const useExecutable = executableCases.length > 0
   const cases = useExecutable ? executableCases : designCases
-  const casesSource = useExecutable ? 'models-executable.json' : designCases.length ? 'models.json' : ''
-  const caseIds = new Set(cases.map((item) => String(item?.id ?? '')))
+  const casesSource = useExecutable ? EXECUTABLE_FILE : designCases.length ? 'models.json' : ''
+  // 差集以「可执行清单」为基准：空的可执行清单不能把设计稿全部洗成可执行。
+  const executableIds = new Set(executableCases.map((item) => String(item?.id ?? '')).filter(Boolean))
   const nonExecutableCaseIds = designCases
     .map((item) => String(item?.id ?? ''))
-    .filter((id) => id && !caseIds.has(id))
+    .filter((id) => id && !executableIds.has(id))
     .sort()
+  const executableCasesEmpty = executableFileExists && executableCases.length === 0
   const coverageMap = readIf('coverage-map.json', null)
   const gapsFile = readIf('capability-gaps.json', { gaps: [] })
   const gaps = Array.isArray(gapsFile) ? gapsFile : gapsFile.gaps || []
@@ -62,7 +68,9 @@ export function loadTaskAssets(task) {
     executableCases,
     designCases,
     nonExecutableCaseIds,
-    casesDiverged: useExecutable && nonExecutableCaseIds.length > 0
+    casesDiverged: useExecutable && nonExecutableCaseIds.length > 0,
+    executableFileExists,
+    executableCasesEmpty
   }
 }
 
@@ -79,8 +87,73 @@ export function casesSourceNote(assets) {
       ? `用例依据 models-executable.json（${total} 条可执行）；设计稿另有 ${extra} 条不可执行用例未纳入回归范围`
       : `用例依据 models-executable.json（${total} 条可执行）`
   }
+  if (assets.executableCasesEmpty) {
+    return `警告：models-executable.json 存在但为空，已回退读取 models.json 设计稿（${total} 条）；`
+      + '正式回归计划会拒绝该回退，本结论不能当作可执行回归范围'
+  }
   return `警告：任务没有 models-executable.json，用例依据 models.json 设计稿（${total} 条）；`
     + '其中没有 assert.type 的用例无法被引擎执行，本结论不能当作可执行回归范围'
+}
+
+function executableCaseProblems(cases, { approvedCaseIds = null } = {}) {
+  const problems = []
+  const seen = new Set()
+  for (const testCase of cases || []) {
+    const id = String(testCase?.id ?? '').trim()
+    if (!id) { problems.push('存在缺少用例编号的条目'); continue }
+    if (seen.has(id)) problems.push(`${id} 在可执行清单中重复出现`)
+    seen.add(id)
+    if (!testCase.assert || !testCase.assert.type) problems.push(`${id} 缺少 assert.type，不是可执行用例`)
+    if (!Array.isArray(testCase.steps) || !testCase.steps.length) problems.push(`${id} 缺少执行步骤（steps 为空）`)
+    if (!Array.isArray(testCase.expected) || !testCase.expected.length) problems.push(`${id} 缺少预期结果（expected 为空）`)
+    if (approvedCaseIds && !approvedCaseIds.has(id)) problems.push(`${id} 不在 approved.xlsx 的审批清单中`)
+  }
+  return problems
+}
+
+/**
+ * 正式回归计划门禁：必须来自 models-executable.json，且非空、每条都是真正可执行的用例。
+ * 设计稿 models.json 只能用于资产诊断，不能冒充可执行用例，空的可执行清单也不能回退。
+ */
+export function assertFormalExecutableCases(assets, { approvedCaseIds = null, label = '正式回归计划' } = {}) {
+  if (!assets) throw new Error(`${label}缺少任务资产`)
+  if (assets.casesSource !== FORMAL_CASES_SOURCE) {
+    const reason = assets.executableCasesEmpty
+      ? 'models-executable.json 存在但为空（正式回归禁止回退到 models.json 设计稿）'
+      : assets.casesSource === 'models.json'
+        ? `只有 models.json 设计稿（${assets.designCases?.length || assets.cases?.length || 0} 条），缺少 models-executable.json`
+        : '缺少 models-executable.json 可执行用例清单'
+    throw new Error(`${label}必须使用 models-executable.json 可执行用例：${reason}`)
+  }
+  if (!assets.cases.length) throw new Error(`${label}的 models-executable.json 为空，不能生成空的可执行计划`)
+  const problems = executableCaseProblems(assets.cases, { approvedCaseIds })
+  if (problems.length) {
+    throw new Error(`${label}存在不可执行或未获人工批准的用例：\n${problems.map((item) => `  - ${item}`).join('\n')}`)
+  }
+  return assets.cases
+}
+
+/** 计划内每条用例都必须在可执行清单中并有对应审批记录，避免生成批准后无法执行的计划。 */
+export function assertPlanCasesExecutable(plan, assets, { approvedCaseIds = null, label = '正式回归计划' } = {}) {
+  const selected = Array.isArray(plan?.selectedCaseIds) ? plan.selectedCaseIds : []
+  const byId = new Map((assets?.executableCases || []).map((item) => [String(item?.id ?? ''), item]))
+  const problems = []
+  for (const id of selected) {
+    const key = String(id)
+    if (!byId.has(key)) {
+      problems.push(`${key} 不在 models-executable.json 中，没有可执行资产`)
+      continue
+    }
+    const testCase = byId.get(key)
+    if (!testCase.assert || !testCase.assert.type) problems.push(`${key} 缺少 assert.type，不是可执行用例`)
+    if (!Array.isArray(testCase.steps) || !testCase.steps.length) problems.push(`${key} 缺少执行步骤（steps 为空）`)
+    if (!Array.isArray(testCase.expected) || !testCase.expected.length) problems.push(`${key} 缺少预期结果（expected 为空）`)
+    if (approvedCaseIds && !approvedCaseIds.has(key)) problems.push(`${key} 不在 approved.xlsx 的审批清单中`)
+  }
+  if (problems.length) {
+    throw new Error(`${label}存在不可执行或未获人工批准的计划用例：\n${problems.map((item) => `  - ${item}`).join('\n')}`)
+  }
+  return selected
 }
 
 export function loadChange(changeId) {

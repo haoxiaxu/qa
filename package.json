@@ -116,6 +116,7 @@
     "regression:list": "node scripts/workflow/regression-cli.mjs list",
     "check:regression": "node --test scripts/tests/regression-planning.test.mjs",
     "check:baseline": "node --test scripts/tests/governance-baseline.test.mjs",
+    "check:wp5-lifecycle": "node --test scripts/tests/wp5-approval-lifecycle.test.mjs",
     "check:remediation": "node --test scripts/tests/quality-remediation.test.mjs",
     "check:vision-live": "node --test scripts/tests/vision-live.test.mjs",
     "check:run-manifest": "node --test scripts/tests/run-manifest.test.mjs",

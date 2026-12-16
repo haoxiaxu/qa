@@ -5,6 +5,10 @@
 >
 > 分支：`feat/site-inventory-wp4cde-from-wp4b`　远程：`https://github.com/haoxiaxu/qa.git`
 > 记录时间：2026-12-15
+>
+> **2026-12-16 更新**：WP5.1（正式基线审批与回归执行链路加固）已交付，
+> 见 `WP5.1-approval-lifecycle.md`。本文的配额阻塞与续跑指引仍然有效，
+> 但续跑链路新增 approve-only 暂停点，以 WP5.1 文档第十二节为准。
 
 ## 一、当前状态
 

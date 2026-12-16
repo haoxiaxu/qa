@@ -21,7 +21,7 @@ import { buildBaselinePlan, baselinePlanIdOf, buildPlanReport, SELECTION_RULES,
 import { resolvePython } from '../lib/python.mjs'
 import { loadTaskAssets, casesSourceNote } from '../workflow/governance-load.mjs'
 import { spawnSync } from 'node:child_process'
-import { buildFixture } from './governance-fixtures.mjs'
+import { buildFixture, fixtureApproval } from './governance-fixtures.mjs'
 
 const ROOT = path.resolve('.')
 fs.mkdirSync(path.join(ROOT, '.tmp-verify'), { recursive: true })
@@ -64,7 +64,7 @@ const EVIDENCE = [{ evidenceId: 'EVIDENCE-001', blockId: 'B0001', type: 'image',
 
 /** 完整基线：需求有原文块、规则已确认、图片证据已解析、任务已过人工审批。 */
 createVersion({ version: '2.0.0', versionId: '2.0.0', documentFormat: 'txt', sourceDocumentHash: 'h-full',
-  complete: true, taskId: 'task-full', taskState: 'APPROVED',
+  complete: true, taskId: 'task-full', taskState: 'APPROVED', ...fixtureApproval('2.0.0'),
   document: { blocks: BLOCKS }, index: { requirements: REQS },
   rules: { rules: RULES }, evidence: { items: EVIDENCE } }, { root: process.env.QA_GOVERNANCE_ROOT })
 
@@ -111,7 +111,7 @@ test('B2 纯文字文档没有图片时，证据为空不算缺口', () => {
   // 之前的判据是「evidence 为空就算 NO_EVIDENCE」，会把没有任何图片的需求文档
   // 永久判成不完整基线——那种文档本来就产不出图片证据，缺口永远补不上。
   createVersion({ version: '2.2.0', versionId: '2.2.0', documentFormat: 'txt', sourceDocumentHash: 'h-text',
-    complete: true, taskId: 'task-text', taskState: 'APPROVED',
+    complete: true, taskId: 'task-text', taskState: 'APPROVED', ...fixtureApproval('2.2.0'),
     document: { blocks: BLOCKS }, index: { requirements: REQS },
     rules: { rules: RULES }, evidence: { items: [] } }, { root: process.env.QA_GOVERNANCE_ROOT })
   const textOnly = baselineCompleteness('2.2.0')
@@ -120,7 +120,7 @@ test('B2 纯文字文档没有图片时，证据为空不算缺口', () => {
 
   // 反过来：文档里带图片引用却没有证据，仍然是缺口。
   createVersion({ version: '2.3.0', versionId: '2.3.0', documentFormat: 'docx', sourceDocumentHash: 'h-img',
-    complete: true, taskId: 'task-img', taskState: 'APPROVED',
+    complete: true, taskId: 'task-img', taskState: 'APPROVED', ...fixtureApproval('2.3.0'),
     document: { blocks: [{ ...BLOCKS[0], imageRefs: [{ relationId: 'rId1', name: 'image1.png' }] }, BLOCKS[1]] },
     index: { requirements: REQS }, rules: { rules: RULES }, evidence: { items: [] } },
     { root: process.env.QA_GOVERNANCE_ROOT })
@@ -129,7 +129,7 @@ test('B2 纯文字文档没有图片时，证据为空不算缺口', () => {
 
   // 证据存在但没解析成功：依赖图片的规则只能停在待确认，同样是缺口。
   createVersion({ version: '2.4.0', versionId: '2.4.0', documentFormat: 'docx', sourceDocumentHash: 'h-unres',
-    complete: true, taskId: 'task-unres', taskState: 'APPROVED',
+    complete: true, taskId: 'task-unres', taskState: 'APPROVED', ...fixtureApproval('2.4.0'),
     document: { blocks: BLOCKS }, index: { requirements: REQS }, rules: { rules: RULES },
     evidence: { items: [{ ...EVIDENCE[0], status: 'unresolved', reason: '模型网关 429' }] } },
     { root: process.env.QA_GOVERNANCE_ROOT })
@@ -141,7 +141,7 @@ test('B2 纯文字文档没有图片时，证据为空不算缺口', () => {
 
   // 规则没确认（toConfirm / risk）也不能当基线依据。
   createVersion({ version: '2.5.0', versionId: '2.5.0', documentFormat: 'txt', sourceDocumentHash: 'h-unconf',
-    complete: true, taskId: 'task-unconf', taskState: 'APPROVED',
+    complete: true, taskId: 'task-unconf', taskState: 'APPROVED', ...fixtureApproval('2.5.0'),
     document: { blocks: BLOCKS }, index: { requirements: REQS },
     rules: { rules: [{ ...RULES[0], status: 'toConfirm' }, RULES[1]] }, evidence: { items: [] } },
     { root: process.env.QA_GOVERNANCE_ROOT })
@@ -154,7 +154,7 @@ test('B2 纯文字文档没有图片时，证据为空不算缺口', () => {
 test('B3 快照被手改：snapshotIntegrity 与 verifyVersion 判据一致', () => {
   const created = createVersion({ version: '2.6.0', versionId: '2.6.0+tamper', label: 'tamper',
     documentFormat: 'txt', sourceDocumentHash: 'h-tamper', complete: true, taskId: 'task-tamper',
-    taskState: 'APPROVED', document: { blocks: BLOCKS }, index: { requirements: REQS },
+    taskState: 'APPROVED', ...fixtureApproval('2.6.0'), document: { blocks: BLOCKS }, index: { requirements: REQS },
     rules: { rules: RULES }, evidence: { items: [] } }, { root: process.env.QA_GOVERNANCE_ROOT })
   const file = path.join(created.dir, 'index.json')
   const original = fs.readFileSync(file, 'utf8')
