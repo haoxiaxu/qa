@@ -49,7 +49,8 @@ def style(ws):
         ws.column_dimensions[col[0].column_letter].width = 52 if name in (
             "测试步骤", "预期结果", "验证方式", "需求原文", "需求摘要", "审核意见",
             "原文引用", "条件", "预期结果", "所需能力", "原因", "备注",
-            "原文内容", "业务条件", "排除原因", "能力缺口原因") else 24
+            "原文内容", "业务条件", "排除原因", "能力缺口原因",
+            "需求内容", "发现的问题", "已实现范围", "未实现范围", "证据", "需求外行为", "AI建议", "人工意见") else 24
 
 
 def image_rids(node):
@@ -358,22 +359,120 @@ def review(source):
               # 新工作表：缺失时返回空数组，由 model.inspectExclusions 判定「未确认」并阻止执行。
               "exclusions": rows("范围排除对照"), "ruleTrace": rows("规则验证对照"),
               # PR 4B：多模态证据签署页。缺失时返回空数组，不改变旧任务的批准流程。
-              "multimodal": rows("多模态证据对照")}
+              "multimodal": rows("多模态证据对照"),
+              # WP5-D Lite：实现核对人工决定。缺失时返回空数组，旧任务批准流程不变。
+              "implementation": rows("实现核对")}
     wb.close()
     return result
 
 
+# WP5-D Lite：实现核对 Sheet。AI 生成字段与人工填写字段分开；
+# 人工改过的 AI 字段与人工决定/意见在下一次核对时保留，不被覆盖。
+IMPL_HEADERS = ["ruleId", "caseId", "页面模块", "需求内容", "AI核对结果", "发现的问题",
+                "已实现范围", "未实现范围", "证据", "可信程度", "需求外行为", "AI建议",
+                "人工决定", "人工意见"]
+IMPL_AI_FIELDS = IMPL_HEADERS[:12]
+IMPL_HUMAN_FIELDS = ["人工决定", "人工意见"]
+
+
+def impl_sheet_rows(book):
+    if "实现核对" not in book.sheetnames:
+        return {}
+    ws = book["实现核对"]
+    keys = [str(c.value or "") for c in ws[1]]
+    out = {}
+    for values in ws.iter_rows(min_row=2, values_only=True):
+        if not any(v is not None for v in values):
+            continue
+        row = dict(zip(keys, values))
+        key = str(row.get("ruleId") or "").strip() or str(row.get("需求内容") or "")[:40]
+        if key:
+            out[key] = row
+    return out
+
+
+def implementation(payload, target, carry=None):
+    """在现有 review.xlsx 上增/更新「实现核对」Sheet，其余 Sheet 原样保留。
+
+    合并规则：
+    - 人工决定/人工意见永远沿用已有值（新行默认 AUTO）；
+    - AI 字段与上一次 AI 写入基准（payload.previous）不一致 → 视为人工修改，保留现值；
+    - 本次未再评估的旧行保留，不丢人工数据；
+    - carry：review.xlsx 重建（qa:revise）后从旧表找回人工填写。
+    """
+    wb = load_workbook(target)
+    existing = impl_sheet_rows(wb)
+    carry_rows = {}
+    if carry and os.path.exists(carry):
+        cwb = load_workbook(carry)
+        carry_rows = impl_sheet_rows(cwb)
+        cwb.close()
+    previous = payload.get("previous") or {}
+    if "实现核对" in wb.sheetnames:
+        del wb["实现核对"]
+    ws = wb.create_sheet("实现核对")
+    ws.append(IMPL_HEADERS)
+    seen = set()
+    preserved = 0
+    for row in payload.get("rows") or []:
+        key = str(row.get("rowKey") or row.get("ruleId") or "").strip() or str(row.get("需求内容") or "")[:40]
+        old = existing.get(key) or carry_rows.get(key)
+        base = previous.get(key)
+        human_edited = False
+        if old is not None:
+            if base is None:
+                human_edited = True
+            else:
+                for field in IMPL_AI_FIELDS:
+                    if str(old.get(field) if old.get(field) is not None else "") != str(base.get(field) if base.get(field) is not None else ""):
+                        human_edited = True
+                        break
+        merged = {}
+        for field in IMPL_AI_FIELDS:
+            if old is not None and human_edited:
+                merged[field] = old.get(field) if old.get(field) is not None else ""
+            else:
+                merged[field] = row.get(field, "")
+        if old is not None and human_edited:
+            preserved += 1
+        for field in IMPL_HUMAN_FIELDS:
+            value = (old or {}).get(field)
+            if value is not None and str(value).strip():
+                merged[field] = value
+            else:
+                merged[field] = "AUTO" if field == "人工决定" else ""
+        literal(ws, [merged.get(h, "") for h in IMPL_HEADERS])
+        seen.add(key)
+    for key, old in {**carry_rows, **existing}.items():
+        if key in seen:
+            continue
+        literal(ws, [old.get(h, "") if old.get(h) is not None else "" for h in IMPL_HEADERS])
+        seen.add(key)
+    validation = DataValidation(type="list", formula1='"AUTO,MANUAL,DEFER"')
+    ws.add_data_validation(validation)
+    letter = ws.cell(1, IMPL_HEADERS.index("人工决定") + 1).column_letter
+    validation.add("%s2:%s%d" % (letter, letter, max(2, ws.max_row)))
+    style(ws)
+    save(wb, target)
+    return {"file": target, "sheet": "实现核对", "rows": ws.max_row - 1, "humanEditedPreserved": preserved}
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("action", choices=["document", "workbook", "review"])
+    parser.add_argument("action", choices=["document", "workbook", "review", "implementation"])
     parser.add_argument("--source", required=True)
     parser.add_argument("--target")
     parser.add_argument("--outdir", help="document 动作导出内嵌图片的目录")
+    parser.add_argument("--carry", help="implementation 动作：review.xlsx 重建后从旧表找回人工填写")
     args = parser.parse_args()
     if args.action == "document":
         result = document(args.source, args.outdir)
     elif args.action == "review":
         result = review(args.source)
+    elif args.action == "implementation":
+        if not args.target:
+            raise SystemExit("implementation 动作需要 --target <review.xlsx>")
+        result = implementation(json.load(open(args.source, encoding="utf-8")), args.target, args.carry)
     else:
         result = workbook(json.load(open(args.source, encoding="utf-8")), args.target)
     print(json.dumps(result, ensure_ascii=False))

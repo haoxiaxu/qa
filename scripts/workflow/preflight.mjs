@@ -143,6 +143,9 @@ export function roleReviewOf(cases = [], env = process.env, { authNeeded = null 
 export function preflight({ dir, cases, env = process.env }) {
   const declaredFile = path.join(dir, 'preflight.json')
   const declared = fs.existsSync(declaredFile) ? read(declaredFile) : {}
+  // WP5-D Lite：实现核对人工决定（审批时冻结落盘）。没有该文件 → 旧任务行为完全不变。
+  const implementationFile = path.join(dir, 'implementation-decisions.json')
+  const implementationDecisions = fs.existsSync(implementationFile) ? (read(implementationFile).decisions || {}) : {}
   const policy = reviewedPolicy(env)
   const blocked = {}
   const warnings = []
@@ -154,6 +157,10 @@ export function preflight({ dir, cases, env = process.env }) {
     const storageKey = deps.identity === 'admin' ? 'QA_AGENT_STORAGE_STATE' : `QA_AGENT_${deps.identity.toUpperCase()}_STORAGE_STATE`
     const storage = agent && env[storageKey]
     if (executionModeOf(testCase) === 'manual') reasons.push(`人工执行：${testCase.manualReason}`)
+    // WP5-D Lite：MANUAL/DEFER 映射到现有 BLOCKED 机制，不新增执行状态；原因随阻塞留痕。
+    const implDecision = implementationDecisions[testCase.id]
+    if (implDecision?.decision === 'MANUAL') reasons.push(`人工测试（实现核对人工决定）：${implDecision.reason || '见实现核对 Sheet'}`)
+    if (implDecision?.decision === 'DEFER') reasons.push(`本轮暂缓（实现核对人工决定）：${implDecision.reason || '未填写原因'}`)
     // 验证契约是「凭什么判通过」的唯一依据：没有契约的 Agent 预期无法产生可信结果，
     // 必须在开浏览器之前拦下，而不是跑完再给一个 INCONCLUSIVE。
     if (agent) {
@@ -197,7 +204,8 @@ export function preflight({ dir, cases, env = process.env }) {
       reasons.push(...roleEntry.reasons)
       roleReview.push(roleEntry)
     }
-    if (reasons.length) blocked[testCase.id] = { reasons, dependencies: deps }
+    if (reasons.length) blocked[testCase.id] = { reasons, dependencies: deps,
+      ...(implDecision?.decision === 'DEFER' ? { category: 'DEFERRED' } : implDecision?.decision === 'MANUAL' ? { category: 'MANUAL' } : {}) }
   }
   // 数据就绪（U4）：缺样本不是产品缺陷，必须在执行前 BLOCKED，不能等到断言失败再归因。
   // 声明了 dataRefs 的用例没有「预检不可用也继续」的放行路径：没检查过数据 ≠ 数据没问题。

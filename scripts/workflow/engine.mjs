@@ -14,6 +14,7 @@ import { referenceProviders, CASE_ENV_KEYS } from '../../src/data/references.mjs
 import { read, write, digest, modulesOf, documentVersion, buildIndex, validatePlan, validateCases, workbookRows, inspectReview, actionCatalog } from './model.mjs'
 import { validateRules, blocksOf, requirementSource, normalizeRuleBatch } from './rules.mjs'
 import { roleReviewOf } from './preflight.mjs'
+import { inspectImplementation, applyImplementationSheet } from './implementation-check.mjs'
 import { buildCoverage, validateCoverage } from './coverage.mjs'
 import { designPoints, checkPlanDesign, checkCaseDesign } from './design-quality.mjs'
 import { buildDesignMatrix } from './design-matrix.mjs'
@@ -1296,7 +1297,8 @@ ${revision ? '按 input.json 的 reviewFeedback 落实审核意见，保持未�
       + capabilityGaps.map((gap) => `${gap.scenarioId}→${gap.requiredCapability}`).join('、'))
   }
   const workbook = path.join(dir, 'review.xlsx')
-  if (fs.existsSync(workbook)) fs.copyFileSync(workbook, path.join(dir, `review-r${task.revision}.xlsx`), fs.constants.COPYFILE_EXCL)
+  const previousWorkbook = path.join(dir, `review-r${task.revision}.xlsx`)
+  if (fs.existsSync(workbook)) fs.copyFileSync(workbook, previousWorkbook, fs.constants.COPYFILE_EXCL)
   const ruleNotes = rules.filter((rule) => rule.status !== 'confirmed')
     .map((rule) => `规则 ${rule.id}（${rule.status}）：${rule.condition} → ${rule.expected}${rule.reason ? `（${rule.reason}）` : ''}`)
   const gapNotes = capabilityGaps.map((gap) => `能力缺口 ${gap.scenarioId}：${gap.requiredCapability}（规则 ${(gap.ruleIds || []).join('、')}）`)
@@ -1358,6 +1360,18 @@ ${revision ? '按 input.json 的 reviewFeedback 落实审核意见，保持未�
     ruleTrace: trace, imageEvidence, evidence: evidenceItems, designMatrix, designReview, roleReview,
     notes: [...index.notes, ...ruleNotes, ...gapNotes, ...(plan.discrepancies || []).map((d) => JSON.stringify(d))] })
   runPythonJson(ARTIFACTS, ['workbook', '--source', path.join(dir, 'workbook-data.json'), '--target', workbook])
+  // WP5-D Lite：重建审核表不得丢实现核对 Sheet 与人工决定；从上一版旧表找回人工填写。
+  const implementationFile = path.join(dir, 'implementation-check.json')
+  if (fs.existsSync(implementationFile)) {
+    try {
+      const record = read(implementationFile)
+      if (record.state === 'COMPLETED' && (record.sheetRows || []).length) {
+        applyImplementationSheet(dir, record, { carry: fs.existsSync(previousWorkbook) ? previousWorkbook : null })
+      }
+    } catch (error) {
+      console.warn(`[workflow] 实现核对 Sheet 恢复失败（不阻断，可重跑 implementation:check）：${error.message}`)
+    }
+  }
   task.revision++
   task.reviewProjectHash = digest(PROJECT_CONFIG)
   task.reviewRuntimeHash = runtimeHash()
@@ -1513,11 +1527,23 @@ function summary(dir, task) {
       passed: counts.PASS || 0, failed: counts.FAIL || 0, inconclusive: counts.INCONCLUSIVE || 0, blocked: counts.BLOCKED || 0 } }
   lines.push('', '## 设计覆盖与执行验证', '', `需求设计覆盖 ${metrics.design.requirementsWithCases}/${metrics.design.requirements}；规则已绑定预期 ${metrics.design.rulesWithExpected}/${metrics.design.rules}。`,
     `实际尝试 ${metrics.execution.attempted}/${metrics.execution.selected}；验证通过 ${metrics.execution.passed}，失败 ${metrics.execution.failed}，无法判定 ${metrics.execution.inconclusive}，阻塞 ${metrics.execution.blocked}。设计关联不代表验证通过。`)
+  // WP5-D Lite：人工决定留痕。MANUAL 不进 Playwright；DEFER 本轮不执行且必须保留原因，均不计 PASS。
+  const implementationDecisionsFile = path.join(dir, 'implementation-decisions.json')
+  const implementationDecisions = fs.existsSync(implementationDecisionsFile) ? read(implementationDecisionsFile).decisions || {} : {}
+  const manualDecisions = Object.entries(implementationDecisions).filter(([, d]) => d.decision === 'MANUAL')
+  const deferredDecisions = Object.entries(implementationDecisions).filter(([, d]) => d.decision === 'DEFER')
+  if (manualDecisions.length || deferredDecisions.length) {
+    lines.push('', '## 实现核对人工决定（不计通过）', '')
+    for (const [id, d] of manualDecisions) lines.push(`- MANUAL ${id}：${brief(d.reason, 160) || '人工测试'}（不进入 Playwright，见 manual-test-list.md）`)
+    for (const [id, d] of deferredDecisions) lines.push(`- DEFER ${id}：${brief(d.reason, 160)}（本轮暂缓，保留原因，不计 PASS）`)
+  }
   fs.writeFileSync(path.join(dir, 'report.md'), lines.join('\n') + '\n')
   write(path.join(dir, 'summary.json'), { state, counts, metrics, gaps: task.approval.gaps,
     blocked: blockedCases.map(([id, c]) => ({ id, reason: c.error })), scopeNotes: index.notes, runId: run.runId, errors: results.errors,
     ...(outcome ? { rules: { summary: outcome.summary, rows: outcome.rows } } : {}),
-    ...(ruleReview ? { ruleReview } : {}) })
+    ...(ruleReview ? { ruleReview } : {}),
+    ...(manualDecisions.length || deferredDecisions.length ? { implementationDecisions: { manual: manualDecisions.map(([id, d]) => ({ id, reason: d.reason })),
+      deferred: deferredDecisions.map(([id, d]) => ({ id, reason: d.reason })) } } : {}) })
   transition(dir, task, state, { error: null })
   console.log(`\n${state}：PASS ${counts.PASS || 0} / FAIL ${counts.FAIL || 0} / SKIP ${counts.SKIP || 0}`
     + ` / INCONCLUSIVE ${counts.INCONCLUSIVE || 0} / BLOCKED ${counts.BLOCKED || 0}`
@@ -1705,6 +1731,9 @@ export async function continueWorkflow(options, dependencies = {}) {
         transition(dir, task, 'REVISING')
         await generateWorkbook(dir, task, deps, true); return task
       }
+      // WP5-D Lite：实现核对人工决定（AUTO/MANUAL/DEFER）。无 Sheet/空表 → null，旧任务行为不变。
+      // GAP_FOUND 不改变默认 AUTO：需求要求而产品未实现，正是要让自动化测出真实 FAIL。
+      const implementation = inspectImplementation(review.implementation || [], { active: inspected.active, excluded: inspected.excluded })
       for (const [f, hash] of Object.entries(task.reviewInputs)) verifyFileHash(path.join(dir, f), hash)
       if (runtimeHash() !== task.reviewRuntimeHash) throw new Error('用例生成后执行代码发生变化；请运行 qa:revise 更新并重新审核')
       if (task.reviewProjectHash && task.reviewProjectHash !== digest(PROJECT_CONFIG)) throw new Error('用例生成后项目配置已变化，请 qa:revise 重新审核')
@@ -1723,7 +1752,16 @@ export async function continueWorkflow(options, dependencies = {}) {
           ? { at: stamp(), decisions: inspected.ruleReview.decisions, accepted: inspected.ruleReview.accepted }
           : null,
         executionPolicy: executionPolicy(env), projectHash: digest(PROJECT_CONFIG),
-        targetHash: digest({ version: task.version, modules: task.modules, baseUrl: task.baseUrl }) }
+        targetHash: digest({ version: task.version, modules: task.modules, baseUrl: task.baseUrl }),
+        implementationDecisions: implementation ? implementation.decisions : null }
+      const implementationDecisionsFile = path.join(dir, 'implementation-decisions.json')
+      if (implementation) {
+        write(implementationDecisionsFile, { taskId: task.id, at: stamp(), revision: task.revision,
+          source: '实现核对 Sheet 人工决定', decisions: implementation.decisions,
+          manual: implementation.manual, deferred: implementation.deferred })
+      } else if (fs.existsSync(implementationDecisionsFile)) {
+        fs.rmSync(implementationDecisionsFile)
+      }
       write(path.join(dir, `approval-r${task.revision}.json`), task.approval)
       transition(dir, task, 'APPROVED')
       if (approveOnly) {
@@ -1754,6 +1792,28 @@ export async function continueWorkflow(options, dependencies = {}) {
         if (missing.length) throw new Error(`回归计划 ${plan.planId} 中有 ${missing.length} 条用例不在本任务已批准用例表中：${missing.join('、')}`)
         const planned = new Set(ids)
         cases = cases.filter((testCase) => planned.has(testCase.id))
+      }
+      // WP5-D Lite：MANUAL/DEFER 不进 Playwright。决定文件供 preflight 阻塞（记 BLOCKED，不算 PASS），
+      // 同时产出待人工测试清单与暂缓留痕；AUTO 用例原样进入现有执行流程，原始预期不被修改。
+      if (task.approval.implementationDecisions) {
+        const decisions = task.approval.implementationDecisions
+        write(path.join(dir, 'implementation-decisions.json'), { taskId: task.id, at: stamp(),
+          revision: task.approval.revision, source: '审批冻结的实现核对人工决定', decisions })
+        const manualCases = cases.filter((item) => decisions[item.id]?.decision === 'MANUAL')
+        const deferredCases = cases.filter((item) => decisions[item.id]?.decision === 'DEFER')
+        const brief = (item) => ({ caseId: item.id, title: item.title, module: item.module,
+          reason: decisions[item.id].reason, ruleIds: decisions[item.id].ruleIds || [],
+          steps: (item.steps || []).map((step) => step.text), expected: (item.expected || []).map((exp) => exp.text) })
+        write(path.join(dir, 'manual-test-list.json'), { taskId: task.id, at: stamp(), cases: manualCases.map(brief) })
+        write(path.join(dir, 'deferred-cases.json'), { taskId: task.id, at: stamp(), cases: deferredCases.map(brief) })
+        const md = ['# 待人工测试清单（实现核对人工决定 MANUAL，不进入 Playwright）', '',
+          ...manualCases.map((item) => `- ${item.id} ${item.title}\n  - 原因：${decisions[item.id].reason || '人工测试'}\n  - 步骤：${(item.steps || []).map((s) => s.text).join(' → ')}\n  - 预期：${(item.expected || []).map((e) => e.text).join('；')}`),
+          '', '# 本轮暂缓（DEFER，保留原因，不计 PASS）', '',
+          ...deferredCases.map((item) => `- ${item.id} ${item.title}\n  - 暂缓原因：${decisions[item.id].reason}`)].join('\n')
+        fs.writeFileSync(path.join(dir, 'manual-test-list.md'), md + '\n')
+        if (manualCases.length || deferredCases.length) {
+          console.log(`[workflow] 实现核对决定：MANUAL ${manualCases.length} 条（见 manual-test-list.md），DEFER ${deferredCases.length} 条（留痕，不计 PASS）`)
+        }
       }
       console.log(`[workflow] 执行：${cases.length} 条用例，${task.headed ? '有头模式（可以看到浏览器窗口）' : '无头模式'}；`
         + `逐条结果由 Playwright 实时打印，报告与截图在 ${path.join(dir, 'runs')}`)

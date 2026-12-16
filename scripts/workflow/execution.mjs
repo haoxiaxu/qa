@@ -213,7 +213,7 @@ export function normalizeReport(report, cases, runId, blocked = {}) {
   for (const c of cases) if (!found.has(c.id)) {
     // 前置缺失的用例没有生成 spec，不算「漏跑」，也不能记成 FAIL；单独记 BLOCKED 并保留原因。
     if (blocked[c.id]) {
-      found.set(c.id, { result: 'BLOCKED', runId, executionMode: executionModeOf(c), failureCategory: executionModeOf(c) === 'manual' ? 'MANUAL' : 'ENVIRONMENT', error: `前置缺失：${blocked[c.id].reasons.join('；')}`,
+      found.set(c.id, { result: 'BLOCKED', runId, executionMode: executionModeOf(c), failureCategory: blocked[c.id].category || (executionModeOf(c) === 'manual' ? 'MANUAL' : 'ENVIRONMENT'), error: `前置缺失：${blocked[c.id].reasons.join('；')}`,
         evidence: [], at: new Date().toISOString(), dependencies: blocked[c.id].dependencies })
       continue
     }
