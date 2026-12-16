@@ -131,6 +131,14 @@ WP4 巡检结果（reports/site/*/routes.json 取当前模块最新一条）、�
 新增测试覆盖任务书第十四节全部断言，含全链路集成：真实 engine + 真实 Excel 往返，
 GAP_FOUND 保持 AUTO → 真实 FAIL 回填；MANUAL/DEFER → BLOCKED 留痕；旧任务无 Sheet 行为不变。
 
+真实失败路径验证（2026-12-16 11:44，对大任务 20261215091644-ba65b3ab 实跑）：
+`npm run implementation:check -- --task 20261215091644-ba65b3ab --module Activity --source-root D:\KEC1.8.2\v1.8.2\web --no-probe`
+→ AI 网关 401，命令非零退出；implementation-check.json 记 `state:FAILED`、完整 error、
+`assessmentResults:[]`（0 条结论）、92 条真实证据（registry 6 + patrol 6 + source 80，
+源码事实命中 src/apis/activityManage/index.ts 的 queryActivityPage 定义等）；
+review.xlsx 完全未动（mtime 保持 09:41:02，原 9 个 Sheet 齐全，无实现核对 Sheet）。
+证明「AI 失败不产生假结论、不碰审核表」契约在真实任务上成立，且真实源码采集链路可用。
+
 ## 9. 样例（单测替身产出，非真实 AI 结论；真实样例待 D5 补）
 
 implementation-check.json assessmentResults 片段：
@@ -157,7 +165,7 @@ implementation-check.json assessmentResults 片段：
 - 源码目录可用：`D:\KEC1.8.2\v1.8.2\web`（activityManage/activityList/index.vue 已确认存在，
   搜索框 placeholder「请输入活动标题」，查询函数把 activityTitle 传入 queryActivityPage）。
 
-阻塞（2026-12-16 11:35 实测）：
+阻塞（2026-12-16 实测，11:35 / 11:41 / 11:44 / 11:48 / 11:52 五轮复核均失败；已向用户提问，120s 未获回复）：
 1. 测试环境 `http://192.168.100.153:8861` 不可达（TCP 8861 与 ping 均失败）→ 无法实时探测与真实执行。
 2. AI 网关 `http://36.155.92.159:33301/v1` 返回 401 Invalid token（deepseek/ark 两个别名同一网关同一密钥均失败）
    → 无法生成用例与 AI 核对。今晨 09:41 该网关曾成功生成大任务，密钥疑似其后失效/轮换。
